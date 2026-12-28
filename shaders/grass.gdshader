@@ -39,9 +39,9 @@ void vertex() {
 	float lush = smoothstep(0.05, 0.42, m.g) * smoothstep(0.62, 0.28, m.r) * smoothstep(0.76, 0.87, n.y) * smoothstep(1.0, 2.1, y - g_sky.w + (mid - 0.5) * 0.9);
 
 	// thin out with distance, and let the rest grow wider so the meadow keeps its weight
-	float share = min(1.0, u_amount * pow(u_near / max(d, u_near), 1.35)) * smoothstep(u_reach, u_reach * 0.72, d);
+	float share = min(1.0, u_amount * pow(max(u_near / max(d, u_near), 0.0), 1.35)) * smoothstep(u_reach, u_reach * 0.72, d);
 	float stay = clamp((share * lush - UV2.x) / max(share * 0.18, 0.004) + 0.5, 0.0, 1.0);
-	float wide = u_blade.y * pow(max(d, u_near) / u_near, 0.74);
+	float wide = u_blade.y * pow(max(max(d, u_near) / u_near, 0.0), 0.74);
 
 	float side = UV.x;
 	float t = UV.y;

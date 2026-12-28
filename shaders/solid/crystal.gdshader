@@ -32,7 +32,7 @@ void fragment() {
 	float own = hash12(floor(v_seat.xz * 3.1) + 0.5);
 	vec3 c = COLOR.rgb * COLOR.rgb;
 	float nv = sat(-dot(n, rd));
-	float rim = pow(1.0 - nv, 3.0);
+	float rim = pow(max(1.0 - nv, 0.0), 3.0);
 	// what the eye finds inside: veils and flaws that slide against the facets
 	vec3 q = p + refract(rd, n, 0.72) * 0.35;
 	float veil = texture(g_noise, q.xz * 0.9 + q.y * 0.7).r * 0.6 + texture(g_noise, q.zy * 1.9 + 0.3).g * 0.4;

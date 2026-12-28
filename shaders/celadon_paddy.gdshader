@@ -38,7 +38,7 @@ void fragment() {
 	float lit = far_sun(p);
 	vec3 light = g_sun_col * lit * max(g_sun_dir.y, 0.05) + sky_light(vec3(0.0, 1.0, 0.0)) * PI;
 	vec3 mud = mix(g_sand_a, g_sand_b, mid) * vec3(0.62, 0.60, 0.52) * (0.6 + 0.5 * fine) * light / PI;
-	float F = 0.05 + 0.95 * pow(1.0 - abs(dot(n, rd)), 4.0);
+	float F = 0.05 + 0.95 * pow(max(1.0 - abs(dot(n, rd)), 0.0), 4.0);
 	F = mix(F, 1.0, 0.30);
 	vec3 col = mix(mud, sky, F * smoothstep(0.0, 0.10, dep));
 

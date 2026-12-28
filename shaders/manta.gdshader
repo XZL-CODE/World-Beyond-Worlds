@@ -8,14 +8,14 @@ void vertex() {
 	v_aux = CUSTOM0;
 	float part = floor(CUSTOM0.y * 5.0 + 0.5);
 	v_rest = VERTEX;
-	v_pos = laid(VERTEX, VERTEX, UV.x, part);
+	v_pos = laid(MODEL_MATRIX, VERTEX, VERTEX, UV.x, part);
 	vec3 n = NORMAL;
 	if (!IN_SHADOW_PASS) {
 		// the normal follows the stretch of the whole bend
 		const float e = 0.06;
-		vec3 a = laid(VERTEX, VERTEX + vec3(e, 0.0, 0.0), UV.x, part) - v_pos;
-		vec3 b = laid(VERTEX, VERTEX + vec3(0.0, e, 0.0), UV.x + e, part) - v_pos;
-		vec3 c = laid(VERTEX, VERTEX + vec3(0.0, 0.0, e), UV.x, part) - v_pos;
+		vec3 a = laid(MODEL_MATRIX, VERTEX, VERTEX + vec3(e, 0.0, 0.0), UV.x, part) - v_pos;
+		vec3 b = laid(MODEL_MATRIX, VERTEX, VERTEX + vec3(0.0, e, 0.0), UV.x + e, part) - v_pos;
+		vec3 c = laid(MODEL_MATRIX, VERTEX, VERTEX + vec3(0.0, 0.0, e), UV.x, part) - v_pos;
 		n = normalize(cross(b, c) * n.x + cross(c, a) * n.y + cross(a, b) * n.z);
 		v_t = normalize(c);
 	}
@@ -68,8 +68,8 @@ void fragment() {
 		float band = mix(0.42, smoothstep(0.30, 0.74, wave), k) * (0.40 + 0.60 * room);
 		vec3 back = mix(crest, dark, band * 0.80);
 		// darker down the middle and along the hind edge, two pale shoulders
-		back = mix(back, dark * 0.85, 0.62 * exp(-pow(q.x / 0.75, 2.0)) * smoothstep(-4.4, -1.6, q.z) + 0.55 * smoothstep(0.90, 1.0, UV.y));
-		float shoulder = exp(-pow((x - 3.3 - 0.35 * (q.z + 1.4)) / 1.15, 2.0) - pow((q.z + 1.15 + 0.3 * x * 0.4) / 0.62, 2.0));
+		back = mix(back, dark * 0.85, 0.62 * exp(-pow(abs(q.x / 0.75), 2.0)) * smoothstep(-4.4, -1.6, q.z) + 0.55 * smoothstep(0.90, 1.0, UV.y));
+		float shoulder = exp(-pow(abs((x - 3.3 - 0.35 * (q.z + 1.4)) / 1.15), 2.0) - pow(abs((q.z + 1.15 + 0.3 * x * 0.4) / 0.62), 2.0));
 		back = mix(back, cream * 1.03, sat(shoulder * 1.5 - 0.25 + (fine.r - 0.5) * 0.7) * 0.72);
 		back *= 0.86 + 0.28 * fine.g;
 		// worn: the front edge is rubbed pale, thin beds of stone show where it is highest

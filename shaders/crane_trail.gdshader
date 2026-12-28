@@ -28,7 +28,7 @@ void fragment() {
 	float a = texture(g_noise, vec2(UV.y * 2.6 - TIME * 0.10, UV.x * 0.30 + UV.y * 0.7)).r;
 	float b = texture(g_noise, vec2(UV.y * 7.0 - TIME * 0.22, UV.x * 0.9)).g;
 	float curl = 0.55 * sin(UV.y * 26.0 + a * 5.0) * v_age;
-	float body = exp(-pow((x - curl) / (0.28 + 0.25 * v_age), 2.0)) * smoothstep(0.24, 0.66, a * 0.7 + b * 0.4) * smoothstep(1.0, 0.7, abs(x));
+	float body = exp(-pow(abs((x - curl) / (0.28 + 0.25 * v_age)), 2.0)) * smoothstep(0.24, 0.66, a * 0.7 + b * 0.4) * smoothstep(1.0, 0.7, abs(x));
 	float k = body * u_much * smoothstep(0.0, 0.10, v_age) * smoothstep(1.0, 0.35, v_age) * smoothstep(2.0, 9.0, distance(CAMERA_POSITION_WORLD, v_pos));
 	k = sat(k * 0.42);
 	vec4 air = haze_at(CAMERA_POSITION_WORLD, v_pos, 0.0);

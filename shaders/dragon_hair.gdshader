@@ -36,10 +36,10 @@ void fragment() {
 	float own = v_aux.w;
 	// bristles part as the stroke runs out
 	float hair = texture(g_noise, vec2(UV.y * 0.36 + own * 5.0, UV.x * 0.035 + own * 3.0)).r * 0.6 + texture(g_noise, vec2(UV.y * 1.1 + own * 9.0, UV.x * 0.05)).g * 0.4;
-	if (hair < 0.62 * smoothstep(0.25, 1.05, down) * smoothstep(0.03, 0.09, v_aux.x) + 0.42 * pow(across, 6.0) - 0.02) discard;
+	if (hair < 0.62 * smoothstep(0.25, 1.05, down) * smoothstep(0.03, 0.09, v_aux.x) + 0.42 * pow(max(across, 0.0), 6.0) - 0.02) discard;
 	float tone = v_aux.y * (1.0 - 0.32 * down) + 0.35 * (hair - 0.5);
 	float along = v_rest.z + 7.5;
-	tone = mix(tone * 0.86, pow(clamp(tone, 0.0, 1.0), 0.6), u_ink.z) + exp(-pow((along - u_ink.x) / 2.2, 2.0)) * u_ink.y * 0.5;
+	tone = mix(tone * 0.86, pow(clamp(tone, 0.0, 1.0), 0.6), u_ink.z) + exp(-pow(abs((along - u_ink.x) / 2.2), 2.0)) * u_ink.y * 0.5;
 	if (u_ghost > 0.5) {
 		if (hair < 0.52) discard;
 		tone = 0.12;

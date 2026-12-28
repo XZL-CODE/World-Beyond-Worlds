@@ -40,7 +40,7 @@ void vertex() {
 		vec3 aside = turned(q, vec3(side, 0.0, 0.0));
 		aside = normalize(vec3(aside.x, 0.0, aside.z));
 		float v = UV.y;
-		vec2 go = vec2(1.6 + 3.8 * v * (1.0 - 0.35 * v), 0.4 + 5.4 * pow(v, 0.8)) * mix(0.55, 1.0, much) * (0.72 + 0.62 * own);
+		vec2 go = vec2(1.6 + 3.8 * v * (1.0 - 0.35 * v), 0.4 + 5.4 * pow(max(v, 0.0), 0.8)) * mix(0.55, 1.0, much) * (0.72 + 0.62 * own);
 		p = from + aside * go.x * (1.0 - exp(-age * 0.9)) / 0.9 + vec3(0.0, go.y * age - 2.7 * age * age, 0.0);
 		// the lip rolls over outward
 		float ang = v * (1.0 + 2.6 * age);

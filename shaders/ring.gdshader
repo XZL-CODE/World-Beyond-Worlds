@@ -33,7 +33,7 @@ void vertex() {
 		a += g_time * (0.25 + 0.5 * r.y) * (r.x < 0.3 ? -1.0 : 1.0);
 		vec3 rim = vec3(sin(a), cos(a), 0.0);
 		float t = i_ring.y;
-		float go = 1.0 - pow(1.0 - t, 3.0);
+		float go = 1.0 - pow(max(1.0 - t, 0.0), 3.0);
 		vec3 off = rim * ((r.z - 0.5) * 0.24 + go * (0.3 + 1.9 * r.w)) + vec3(0.0, 0.0, (r.x - 0.5) * 0.24 + (r.z - 0.5) * go * 2.6);
 		vec3 at = mid + m * (rim * i_ring.w + off) + vec3(0.0, sin(g_time * 1.3 + r.w * 30.0) * 0.05 + go * (r.y - 0.2) * 1.1 - t * t * 0.7, 0.0);
 		float size = (0.05 + 0.06 * r.w * r.w) * (1.0 + 0.9 * sin(t * PI)) * (1.0 + near * 0.02);
@@ -57,10 +57,10 @@ void fragment() {
 		float s = sqrt(max(1.0 - f * f, 0.0));
 		float wide = mix(0.10, 0.27, press * press) * mix(0.75, 1.0, i_ring.x);
 		float core = smoothstep(wide, wide * 0.55, s) * mix(1.0, smoothstep(0.15, 0.5, dry + press * 0.5), 0.6);
-		float soft = pow(f, 4.0) * mix(0.10, 0.30, i_ring.x);
+		float soft = pow(max(f, 0.0), 4.0) * mix(0.10, 0.30, i_ring.x);
 		// what is lit of it is the time that is left
 		float left = smoothstep(i_ring.z + 0.004, i_ring.z - 0.004, v_round);
-		float run = pow(0.5 + 0.5 * sin(v_round * 12.566 - g_time * 2.2), 8.0) * i_ring.x;
+		float run = pow(max(0.5 + 0.5 * sin(v_round * 12.566 - g_time * 2.2), 0.0), 8.0) * i_ring.x;
 		a = max(core * mix(0.34, 0.96, i_ring.x), soft * (1.0 + run)) * mix(0.16, 1.0, left) * (1.0 - smoothstep(0.0, 0.45, i_ring.y));
 		ALBEDO = mix(gold, vec3(1.0, 0.93, 0.78), core * (0.45 + 0.5 * run)) * mix(0.8, 1.25, i_ring.x) * dim;
 	} else {

@@ -80,7 +80,7 @@ void fragment() {
 	vec4 m = mirror(VERTEX, normalize((VIEW_MATRIX * vec4(r, 0.0)).xyz), 0.35 + 0.65 * dither, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
 	refl = mix(refl, m.rgb, m.a);
 	// a truer mirror than water is: this sea was poured to hold the sky
-	float F = 0.10 + 0.90 * pow(1.0 - nv, 2.7);
+	float F = 0.10 + 0.90 * pow(max(1.0 - nv, 0.0), 2.7);
 	F *= smoothstep(0.0, 0.05, dep + 0.012);
 	vec3 col = mix(body, refl * vec3(0.93, 0.95, 0.98), F);
 

@@ -23,7 +23,7 @@ void fragment() {
 	float a = texture(g_noise, vec2(q.x * 0.33 + v_seed, q.y * 0.42 + v_seed * 3.0 - t * 1.6)).r;
 	float b = texture(g_noise, vec2(q.x * 0.8 - v_seed, q.y * 0.9 - t * 3.1 + a * 0.25)).g;
 	float puff = smoothstep(0.34, 0.95, a * 0.62 + b * 0.46);
-	float shape = smoothstep(0.0, 0.28, q.x) * smoothstep(1.0, 0.72, q.x) * smoothstep(0.0, 0.12, q.y) * pow(1.0 - q.y, 1.3);
+	float shape = smoothstep(0.0, 0.28, q.x) * smoothstep(1.0, 0.72, q.x) * smoothstep(0.0, 0.12, q.y) * pow(max(1.0 - q.y, 0.0), 1.3);
 	vec4 far = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, textureLod(u_depth, SCREEN_UV, 0.0).r, 1.0);
 	float gap = VERTEX.z - far.z / far.w;
 	vec3 eye = CAMERA_POSITION_WORLD;

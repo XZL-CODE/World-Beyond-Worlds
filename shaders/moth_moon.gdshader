@@ -66,7 +66,7 @@ void fragment() {
 	s.ao = COLOR.a;
 	s.rough = 0.92;
 	s.trans = 0.55;
-	float rim = pow(1.0 - abs(dot(n, rd)), 2.5);
+	float rim = pow(max(1.0 - abs(dot(n, rd)), 0.0), 2.5);
 	vec3 silver = vec3(0.86, 0.94, 1.0);
 	s.glow = s.c * silver * u_glow * (0.35 + 0.65 * v_aux.x) * (0.55 + 0.9 * rim);
 	if (part < 3.5) {

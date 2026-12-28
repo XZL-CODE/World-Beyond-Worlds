@@ -87,7 +87,7 @@ void fragment() {
 	s.trans = 0.95 * thin;
 	// silk full of light when the moon stands behind it
 	float behind = pow(sat(dot(rd, g_sun_dir)), 3.0) * far_sun(v_pos);
-	float edge = pow(1.0 - abs(dot(n, rd)), 3.0);
+	float edge = pow(max(1.0 - abs(dot(n, rd)), 0.0), 3.0);
 	vec3 silver = vec3(0.86, 0.94, 1.0);
 	s.glow = s.c * thin * g_sun_col * behind * 0.30;
 	s.glow += s.c * silver * u_glow * thin * (0.75 + 0.5 * grain.g) * (0.7 + 0.6 * edge);

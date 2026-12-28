@@ -53,7 +53,7 @@ void fragment() {
 	bool inside = !FRONT_FACING;
 	if (inside) n = -n;
 	vec3 pale = mix(vec3(1.0, 0.90, 0.70), vec3(0.80, 0.92, 1.0), 0.45);
-	float heart = exp(-pow((y + 1.75) / 0.85, 2.0));
+	float heart = exp(-pow(abs((y + 1.75) / 0.85), 2.0));
 	float through = mix(1.0, 0.42, thread) * (0.35 + 0.65 * pow(abs(dot(n, rd)), 1.5));
 	s.glow = pale * u_light * (inside ? 0.85 : 0.34 * through) * (0.25 + heart) * (1.0 - v_aux.x * 0.8);
 	s.glow += pale * u_light * 0.8 * smoothstep(0.10, 0.0, gap) * high * step(0.01, u_slit);

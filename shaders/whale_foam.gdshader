@@ -38,7 +38,7 @@ vec2 off_side(vec3 w) {
 	vec4 h = mix(u_hull[int(i)], u_hull[min(int(i) + 1, 23)], fract(i));
 	float half_y = q.y > h.w ? h.y - h.w : h.w - h.z;
 	float k = clamp((q.y - h.w) / max(half_y, 0.05), -1.0, 1.0);
-	float wide = h.x * sqrt(1.0 - k * k);
+	float wide = h.x * sqrt(max(1.0 - k * k, 0.0));
 	float past = length(vec2(max(abs(q.x) - wide, 0.0), q.z - z));
 	return vec2(past > 0.0 ? past : abs(q.x) - wide, q.y - h.y);
 }

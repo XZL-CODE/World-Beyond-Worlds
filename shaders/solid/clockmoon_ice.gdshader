@@ -21,7 +21,7 @@ void fragment() {
 	float ribs = texture(g_noise, vec2(p.x * 0.21 + p.z * 0.17, p.y * 0.55)).r;
 	float veins = texture(g_noise, vec2((p.x + p.z) * 1.1, p.y * 0.16)).g;
 	n = normalize(n + vec3(0.0, (ribs - 0.5) * 0.7, 0.0));
-	float thin = pow(1.0 - abs(dot(n, rd)), 1.6);
+	float thin = pow(max(1.0 - abs(dot(n, rd)), 0.0), 1.6);
 	vec3 c = mix(COLOR.rgb * COLOR.rgb * (0.55 + 0.6 * veins), vec3(0.78, 0.85, 0.90), 0.55 * thin + 0.25 * smoothstep(0.55, 0.85, ribs));
 	float rough = 0.18;
 	c = snow_on(c, n, normalize(v_n), p, -0.05, rough);

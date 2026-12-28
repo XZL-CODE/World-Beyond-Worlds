@@ -91,11 +91,11 @@ void fragment() {
 		c *= mix(0.62, 1.0, smoothstep(0.0, 0.06, abs(q.x))) * (0.7 + 0.6 * v_seed);
 	} else {
 		// pollen is only seen against the light
-		a = exp(-r * r * 5.0) * (0.10 + 0.9 * pow(into, 5.0)) * smoothstep(1.0, 0.8, r) * 0.8;
+		a = exp(-r * r * 5.0) * (0.10 + 0.9 * pow(max(into, 0.0), 5.0)) * smoothstep(1.0, 0.8, r) * 0.8;
 	}
 	a = sat(a * v_a);
 	float lit = far_sun(v_pos);
-	vec3 light = sky_light(vec3(0.0, open, 0.0)) + g_sun_col / PI * lit * (0.35 + 0.45 * v_face + 0.5 * pow(into, 4.0));
+	vec3 light = sky_light(vec3(0.0, open, 0.0)) + g_sun_col / PI * lit * (0.35 + 0.45 * v_face + 0.5 * pow(max(into, 0.0), 4.0));
 	if (u_kind == 0) light = sky_light(vec3(0.0, 1.0, 0.0)) * 1.25 + g_sun_col / PI * 0.25;
 	vec4 air = haze_at(CAMERA_POSITION_WORLD, v_pos, 0.0);
 	float hush = hush_at(v_pos.xz);

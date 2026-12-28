@@ -11,7 +11,7 @@ void fragment() {
 	vec2 p = (UV * 2.0 - 1.0) * vec2(1.0, 1.0);
 	float r = length(p);
 	float n = texture(g_noise, v_pos.xz * 0.35 + TIME * 0.03).r;
-	float rim = exp(-pow((r - 0.80) / 0.045, 2.0));
+	float rim = exp(-pow(abs((r - 0.80) / 0.045), 2.0));
 	float bed = smoothstep(0.85, 0.2, r) * (0.55 + 0.6 * n);
 	float halo = smoothstep(1.0, 0.8, r) * smoothstep(0.7, 0.85, r) * 0.35;
 	float day = 0.35 + 0.65 * luma(sky_light(vec3(0.0, 1.0, 0.0)) + g_sun_col * 0.18);

@@ -79,7 +79,7 @@ void fragment() {
 	float dither = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 	vec4 m = mirror(VERTEX, rv, 0.35 + 0.65 * dither, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
 	vec3 refl = mix(sky, m.rgb, m.a);
-	float F = 0.02 + 0.98 * pow(1.0 - nv, 5.0 * exp(-2.69 * sigma)) / (1.0 + 22.7 * pow(sigma, 1.5));
+	float F = 0.02 + 0.98 * pow(max(1.0 - nv, 0.0), 5.0 * exp(-2.69 * sigma)) / (1.0 + 22.7 * pow(max(sigma, 0.0), 1.5));
 	vec3 col = mix(body, refl, F);
 
 	// surf: rings that push up the shore with a sharp front and lace behind it

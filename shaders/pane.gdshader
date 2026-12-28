@@ -73,7 +73,7 @@ void fragment() {
 	vec3 col;
 	float a;
 	if (u_paper < 0.5) {
-		float rim = pow(1.0 - nv, 3.0);
+		float rim = pow(max(1.0 - nv, 0.0), 3.0);
 		float F = 0.05 + 0.75 * rim;
 		vec2 off = (VIEW_MATRIX * vec4(tilt, 0.0)).xy * 0.10 * shown;
 		vec3 behind = textureLod(u_screen, clamp(SCREEN_UV + off, 0.002, 0.998), 1.5 * shown).rgb;

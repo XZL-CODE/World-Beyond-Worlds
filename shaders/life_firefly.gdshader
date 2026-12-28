@@ -17,7 +17,7 @@ void vertex() {
 	float ground = land_y(p) - g_sky.w;
 	float lush = textureLod(g_mask, p / g_land.x + 0.5, 0.0).g;
 	float y = max(ground, 0.0) + g_sky.w + 0.35 + 1.5 * own.z * own.z + 0.25 * sin(t * 0.5 + w);
-	float on = pow(0.5 + 0.5 * sin(t * (0.8 + 0.7 * own.z) + w), 3.0);
+	float on = pow(max(0.5 + 0.5 * sin(t * (0.8 + 0.7 * own.z) + w), 0.0), 3.0);
 	on *= h.y * is_out(own.w) * max(smoothstep(0.22, 0.45, lush) * smoothstep(0.2, 0.7, ground), u_wet * smoothstep(-6.0, -1.0, ground));
 	vec3 at = vec3(p.x, y, p.y);
 	float d = distance(at, g_eye);

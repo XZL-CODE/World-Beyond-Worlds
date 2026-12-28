@@ -8,7 +8,7 @@ varying vec3 v_pos;
 varying vec3 v_along;
 
 void vertex() {
-	float slow = 1.0 - 0.45 * pow(abs(UV.x) / 6.4, 2.0);
+	float slow = 1.0 - 0.45 * pow(abs(abs(UV.x) / 6.4), 2.0);
 	VERTEX.y += 0.07 * slow * sin(UV.y * 1.25 + TIME * 3.4 + sin(UV.x * 0.8) * 1.2) + 0.05 * sin(UV.y * 2.9 + TIME * 6.1 + UV.x * 1.3);
 	v_pos = VERTEX;
 }

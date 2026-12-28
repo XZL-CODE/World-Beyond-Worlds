@@ -28,7 +28,7 @@ vec3 filmic(vec3 x) {
 	vec3 w0 = 1.0 - smoothstep(vec3(0.0), vec3(m), x);
 	vec3 w2 = step(vec3(m + l0), x);
 	vec3 w1 = 1.0 - w0 - w2;
-	vec3 T = m * pow(max(x, 0.0) / m, vec3(c));
+	vec3 T = m * pow(max(max(x, 0.0) / m, vec3(0.0)), vec3(c));
 	vec3 L = m + a * (x - m);
 	vec3 S = P - (P - S1) * exp(-C2 * (x - S0) / P);
 	return T * w0 + L * w1 + S * w2;
@@ -77,7 +77,7 @@ void fragment() {
 	}
 	float y = luma(c);
 	if (u_faint > 0.001) c = mix(c, vec3(y) * vec3(0.55, 0.58, 0.68) * (1.0 - r2 * 1.5), u_faint * smoothstep(0.02, 0.45, r2 + u_faint * 0.35));
-	vec3 g = pow(c, vec3(1.0 / 2.2));
+	vec3 g = pow(max(c, vec3(0.0)), vec3(1.0 / 2.2));
 	float n = hash(px + fract(TIME * 7.13) * 311.0) + hash(px * 1.31 + 71.0 + fract(TIME * 5.77) * 173.0) - 1.0;
 	g += n * u_grain * (0.55 + 0.45 * (1.0 - y));
 	g *= 1.0 + (textureLod(u_noise, px / 900.0, 0.0).g - 0.5) * 0.018;
@@ -88,5 +88,5 @@ void fragment() {
 	}
 	// the canvas is linear and the screen applies the exact sRGB curve, so undo exactly that
 	g = max(g, 0.0);
-	COLOR = vec4(mix(pow((g + 0.055) / 1.055, vec3(2.4)), g / 12.92, lessThan(g, vec3(0.04045))), 1.0);
+	COLOR = vec4(mix(pow(max((g + 0.055) / 1.055, vec3(0.0)), vec3(2.4)), g / 12.92, lessThan(g, vec3(0.04045))), 1.0);
 }

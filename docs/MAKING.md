@@ -30,7 +30,7 @@ and models can be made side by side; `python3 tools/bake/promises.py [world]` sa
 
 ```bash
 tools/dev.sh import                                 # after adding a class_name script, texture or sound
-tools/dev.sh check                                  # every script loads
+tools/dev.sh check                                  # every script and shader loads, and no shader does what a Mac cannot
 python3 tools/bake/rocks.py                         # models  -> build/mesh/<name>.mesh
 tools/dev.sh view out.png lighthouse --marks        # a look at build/mesh in two seconds, without the engine and without a queue
 tools/dev.sh pack lighthouse mirror                 #         -> props/<name>.res
@@ -110,6 +110,9 @@ between the camera and the traveller. Trees do not.
 
 What is written over the picture is light with a dark edge. Where a world is blank paper it turns to ink: set `World.paper` (0 to 1;
 above a half the interface changes over).
+
+The game runs on Metal, which is stricter than the software renderer here: `pow()` of anything below zero is not a number there and shows
+as black or white specks. Write `pow(max(x, 0.0), k)`, and `x * x` for squares; `dev.sh check` finds the rest.
 
 Albedos are linear and stay between 0.02 and 0.8. Soft, slightly grey colours. Vermilion (0xC8321E) only for the traveller and
 for things that matter.

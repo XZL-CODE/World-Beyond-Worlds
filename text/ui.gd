@@ -17,7 +17,7 @@ const LINES := {
 
 	"menu.resume": ["接着走", "Resume"],
 	"menu.map": ["地图", "Map"],
-	"menu.picture": ["取景", "Take a picture"],
+	"menu.picture": ["留影", "Take a picture"],
 	"menu.help": ["操作", "Controls"],
 	"menu.settings": ["设置", "Settings"],
 	"menu.leave": ["存好，回扉页", "Save, title page"],
@@ -140,7 +140,7 @@ const LINES := {
 	"help.guide": ["请一点光带路", "Ask a wisp for the way"],
 	"help.map": ["地图，还有各界的界图", "Map, and the nest of worlds"],
 	"help.boon": ["升级后，挑一样本领", "After a new level: choose a boon"],
-	"help.picture": ["取景，拍一张", "Take a picture"],
+	"help.picture": ["留影", "Take a picture"],
 	"help.help": ["这一页", "This page"],
 	"help.menu": ["歇一歇", "Pause"],
 

@@ -39,13 +39,13 @@ vec2 hash22(vec2 p) {
 
 vec3 sky_base(vec3 d, float peak) {
 	float e = max(d.y, 0.0);
-	float t = pow(e, 0.45);
+	float t = pow(max(e, 0.0), 0.45);
 	vec3 c = mix(g_horizon, g_mid, smoothstep(0.0, 0.5, t));
 	c = mix(c, g_zenith, smoothstep(0.38, 0.95, t));
 	float s = max(dot(d, g_sun_dir), 0.0);
 	// clamped: a hair below 0 is not a number once pow() has had it, and the bloom would spread it over the picture
 	float side = sat(0.5 + 0.5 * dot(normalize(d.xz + 1e-4), normalize(g_sun_dir.xz + 1e-4)));
-	c += g_glow * (pow(side, 4.0) * exp(-e * 6.0) * 0.5 + pow(s, 9.0) * 0.3 + pow(s, 120.0) * 0.7 * peak);
+	c += g_glow * (pow(max(side, 0.0), 4.0) * exp(-e * 6.0) * 0.5 + pow(max(s, 0.0), 9.0) * 0.3 + pow(max(s, 0.0), 120.0) * 0.7 * peak);
 	return c;
 }
 vec3 haze_col(vec3 d) { return sky_base(normalize(vec3(d.x, max(d.y, 0.025), d.z)), 0.25); }

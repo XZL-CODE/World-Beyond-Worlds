@@ -25,8 +25,11 @@ the code in this repository; nothing was downloaded, except the typefaces.
 2. 双击 `play.command`；或者在终端里： Double-click `play.command`, or in a terminal:
 
    ```bash
-   godot --path .
+   ./play.command
    ```
+
+   从网上下载的压缩包，macOS 头一次会拦下它：到「系统设置 → 隐私与安全性」点「仍要打开」。
+   A copy downloaded as a zip is stopped by macOS the first time: System Settings → Privacy & Security → Open Anyway.
 
 第一次打开要准备贴图和声音，约一分钟。语言跟着系统走，标题页上随时能换。进度自动保存。
 
@@ -44,8 +47,8 @@ title page. The journey saves itself.
 | 用学会的本事 Use what you have learned | R | Y |
 | 请一点光带路 Ask a wisp for the way | Q | ↑ |
 | 升级以后选一样心得 Choose a boon after a level | B | B |
-| 地图与界图 Map and nest | M | ⧉ |
-| 留影：镜头随你飞，照片存进「图片」文件夹 Take a picture: fly the camera, it is saved in your Pictures folder | P | 菜单里 In the menu |
+| 地图，还有各界的界图 Map, and the nest of worlds | M | ⧉ |
+| 留影：镜头随你飞，照片存进「图片」文件夹 Take a picture: fly the camera, it is saved in your Pictures folder | P | ← |
 | 所有操作 All controls | H | ↓ |
 
 不知道该做什么的时候：屏幕右上角永远写着下一件事，**Q** 会放出一点光，沿着路飞给你看。

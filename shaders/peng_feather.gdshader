@@ -101,7 +101,7 @@ void fragment() {
 	s.c = mix(s.c, vec3(0.55, 0.62, 0.60), sat(lit) * 0.3);
 	s.glow = star * lit * (0.10 + 0.95 * g_lamps * g_lamps);
 	// feathers of light, before they are feathers
-	float line = pow(1.0 - abs(vane), 3.0);
+	float line = pow(max(1.0 - abs(vane), 0.0), 3.0);
 	vec3 dawn = mix(vec3(1.0, 0.70, 0.36), vec3(0.50, 0.76, 1.0), smoothstep(0.1, 0.9, along + (barb - 0.5) * 0.5));
 	s.glow += dawn * v_light * (0.45 + 1.9 * line + 1.2 * smoothstep(0.75, 1.0, along)) * (0.7 + 0.6 * barb);
 	s.trans = 0.42;

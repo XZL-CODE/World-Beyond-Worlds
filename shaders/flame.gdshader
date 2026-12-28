@@ -66,8 +66,8 @@ void fragment() {
 			float beat = hash12(vec2(cell, 3.0));
 			float tip = 1.0 - abs(fract(u) * 2.0 - 1.0);
 			float leap = 0.5 + 0.5 * sin(t * (2.6 + 2.0 * beat) + beat * 40.0);
-			float env = pow(max(1.0 - pow(abs(open_x) * 2.0, 2.4), 0.0), 0.7);
-			float top = env * (0.36 + 0.14 * hash12(vec2(cell, 9.0)) + (0.16 + 0.34 * leap) * pow(tip, 1.25));
+			float env = pow(max(1.0 - pow(max(abs(open_x) * 2.0, 0.0), 2.4), 0.0), 0.7);
+			float top = env * (0.36 + 0.14 * hash12(vec2(cell, 9.0)) + (0.16 + 0.34 * leap) * pow(max(tip, 0.0), 1.25));
 			e = (top - y + lick * 0.16 * env) * 0.55 * smoothstep(0.0, 0.10, env);
 		} else {
 			float half_w = 0.47 * pow(sat(y * 1.35 + 0.05), 0.42) * pow(max(1.0 - y, 0.0), 0.82);

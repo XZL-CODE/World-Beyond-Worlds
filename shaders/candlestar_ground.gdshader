@@ -135,7 +135,7 @@ void fragment() {
 		vec3 pn = normalize(vec3(rip.x, 1.0, rip.y));
 		s = normalize(mix(s, pn, pool * 0.9));
 		vec3 rr = reflect(rd, pn);
-		float F = 0.12 + 0.88 * pow(1.0 - max(-dot(pn, rd), 0.0), 2.7);
+		float F = 0.12 + 0.88 * pow(max(1.0 - max(-dot(pn, rd), 0.0), 0.0), 2.7);
 		em += heaven(p, normalize(vec3(rr.x, abs(rr.y) + 0.002, rr.z))) * F * pool * m.a;
 		c *= 1.0 - F * pool;
 		rough = mix(rough, 0.9, pool);

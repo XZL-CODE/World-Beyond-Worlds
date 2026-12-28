@@ -53,7 +53,7 @@ void fragment() {
 	vec3 r = reflect(rd, n);
 	r.y = abs(r.y) + 0.002;
 	vec3 sky = sky_seen(r, 0.25);
-	float F = 0.02 + 0.98 * pow(1.0 - max(abs(dot(n, rd)), 0.02), 5.0) * 0.8;
+	float F = 0.02 + 0.98 * pow(max(1.0 - max(abs(dot(n, rd)), 0.02), 0.0), 5.0) * 0.8;
 	vec3 col = mix(body, sky, F);
 
 	// falling water. Its pattern is drawn over the time since the lip, not over metres: so it speeds up and stretches by itself
@@ -66,7 +66,7 @@ void fragment() {
 	float fine = texture(g_noise, vec2(x * 1.55, (since - TIME * 1.05) * 0.34)).r;
 	float spray = texture(g_noise, vec2(x * 1.2, UV.y * 0.16 - TIME * 2.2)).b;
 	float sheet = bundle * 0.50 + strand * 0.34 + fine * 0.26 + (spray - 0.5) * 0.30 * torn;
-	float border = 0.62 * pow(COLOR.g, 3.0) * (0.35 + 0.65 * torn);
+	float border = 0.62 * pow(max(COLOR.g, 0.0), 3.0) * (0.35 + 0.65 * torn);
 	float cover = smoothstep(0.30, 0.58, sheet + 0.20 * (1.0 - torn) - 0.09 * torn - border - 0.06 * u_veil);
 	float white = smoothstep(0.44, 0.80, sheet + 0.10 * fine - border * 0.5);
 

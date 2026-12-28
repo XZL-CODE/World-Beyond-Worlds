@@ -12,12 +12,12 @@ void vertex() {
 	vec3 at = MODEL_MATRIX[3].xyz;
 	float d = distance(CAMERA_POSITION_WORLD, at);
 	// each grain turns, and only now and then shows its bright side
-	float turn = pow(0.5 + 0.5 * sin(TIME * (1.2 + 2.6 * v_own.x) + v_own.y * 40.0), 9.0);
+	float turn = pow(max(0.5 + 0.5 * sin(TIME * (1.2 + 2.6 * v_own.x) + v_own.y * 40.0), 0.0), 9.0);
 	v_lit = mix(0.16 + 1.9 * turn, 0.75, u_snow);
 	float size = length(MODEL_MATRIX[0].xyz) * mix(0.75 + 0.8 * turn, 1.0, u_snow);
 	// never smaller than a pixel or so: fainter instead
 	float least = d * 0.0016;
-	v_lit *= min(1.0, pow(size / least, 1.4));
+	v_lit *= min(1.0, pow(max(size / least, 0.0), 1.4));
 	size = max(size, least);
 	vec2 q = UV - 0.5;
 	VERTEX = at + (INV_VIEW_MATRIX[0].xyz * q.x + INV_VIEW_MATRIX[1].xyz * q.y) * size * 2.0;

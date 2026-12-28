@@ -25,7 +25,7 @@ void fragment() {
 	vec2 at = (id + 0.25 + 0.5 * hash22(id)) / 0.45;
 	float beat = fract(TIME * 0.35 + hash12(id + 5.0));
 	float l = distance(p, at);
-	sl += normalize(p - at + 1e-4) * cos((l - beat * 0.9) * 26.0) * exp(-pow((l - beat * 0.9) * 6.0, 2.0)) * (1.0 - beat) * 0.22;
+	sl += normalize(p - at + 1e-4) * cos((l - beat * 0.9) * 26.0) * exp(-pow(abs((l - beat * 0.9) * 6.0), 2.0)) * (1.0 - beat) * 0.22;
 	vec3 n = normalize(vec3(-sl.x, 1.0, -sl.y));
 	float lit = far_sun(v_pos);
 	vec3 day = g_sun_col * lit * max(g_sun_dir.y, 0.05) + sky_light(vec3(0.0, 1.0, 0.0)) * PI;
@@ -37,7 +37,7 @@ void fragment() {
 	float dither = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 	vec4 m = mirror(VERTEX, normalize((VIEW_MATRIX * vec4(r, 0.0)).xyz), 0.35 + 0.65 * dither, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
 	vec3 refl = mix(sky_seen(r, 0.12), m.rgb, m.a);
-	float F = 0.03 + 0.80 * pow(1.0 - max(-dot(n, rd), 0.02), 4.5);
+	float F = 0.03 + 0.80 * pow(max(1.0 - max(-dot(n, rd), 0.02), 0.0), 4.5);
 	vec3 col = mix(body, refl, F);
 	col = mix(col, vec3(luma(col)) * vec3(0.62, 0.66, 0.74), hush_at(p) * 0.92) + wave_glow(v_pos) * 0.5;
 	ALBEDO = vec3(0.0);

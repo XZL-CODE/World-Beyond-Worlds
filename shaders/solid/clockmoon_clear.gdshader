@@ -20,7 +20,7 @@ void fragment() {
 	vec3 n = normalize(v_n);
 	vec3 way = refract(rd, n, 0.76);
 	float nv = sat(-dot(n, rd));
-	float rim = pow(1.0 - nv, 3.0);
+	float rim = pow(max(1.0 - nv, 0.0), 3.0);
 	// two veils of cracks and bubbles, one near the skin, one deep, that slide against each other as one walks round
 	float veil = 0.0;
 	for (int k = 0; k < 2; k++) {

@@ -19,6 +19,6 @@ vec3 water_light(vec3 p, vec3 n) {
 	float nl = dot(n, vec3(g_sun_dir.x, -g_sun_dir.y, g_sun_dir.z));
 	if (nl <= 0.0 || g_sun_dir.y < 0.04 || up > 8.0 || up < 0.0 || g_rock_mix.z < 0.01) return vec3(0.0);
 	float k = net(p.xz + g_sun_dir.xz / g_sun_dir.y * up, 0.5 + up * 0.4);
-	float F = 0.025 + 0.97 * pow(1.0 - g_sun_dir.y, 5.0);
+	float F = 0.025 + 0.97 * pow(max(1.0 - g_sun_dir.y, 0.0), 5.0);
 	return g_sun_col * F * nl * k * k * exp(-up * 0.30) * 2.2;
 }

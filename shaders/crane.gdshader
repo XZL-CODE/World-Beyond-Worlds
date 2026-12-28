@@ -52,7 +52,7 @@ void fragment() {
 		vec3 white = s.c * (0.94 + 0.10 * (f.w - 0.5) * seen + barb * 0.10 * seen);
 		white *= mix(vec3(1.0), vec3(0.80, 0.83, 0.88), f.z * 0.75 * seen);
 		white *= 1.0 + 0.06 * rim * seen;
-		vec3 dark = vec3(0.020, 0.021, 0.025) * (1.0 + (0.9 * rim + barb * 0.8 - 0.6 * f.z) * seen) + vec3(0.004, 0.006, 0.011) * pow(1.0 - abs(dot(n, rd)), 2.0) * 6.0;
+		vec3 dark = vec3(0.020, 0.021, 0.025) * (1.0 + (0.9 * rim + barb * 0.8 - 0.6 * f.z) * seen) + vec3(0.004, 0.006, 0.011) * pow(abs(1.0 - abs(dot(n, rd))), 2.0) * 6.0;
 		s.c = mix(white, dark, black);
 		s.ao *= 1.0 - 0.28 * f.z * seen;
 		n = normalize(n + (t * (0.16 - 0.30 * rim) + bt * f.y * 0.30 + bt * barb * 0.25) * seen * 0.75);

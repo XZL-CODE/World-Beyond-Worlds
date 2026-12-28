@@ -185,7 +185,7 @@ func wait_for_rider() -> void:
 	var p := world.player
 	if not lying:
 		await _kneel(1.6)
-	_spot = Spot.new("ui.use.ride", 3.6)
+	_spot = Spot.new("ui.use.ride", 5.4)
 	_spot.rank = 2
 	add_child(_spot)
 	_spot.on_use = func() -> void: await _climb_on(p)
@@ -513,7 +513,7 @@ func _offer_wing(p: Player) -> void:
 		_solid(true)
 	var out := 1.0 if side == 0 else -1.0
 	var foot := Vector3(out * clampf(absf(at.x), 1.9, 5.5), 0.0, clampf(at.z, -3.0, -0.4) - 0.5)
-	foot.y = clampf(at.y + 0.6, -LOW + 0.6, 1.2)
+	foot.y = clampf(at.y + 0.6, -LOW + 0.6, 4.6)             # also for whoever has jumped onto her back
 	_spot.position = foot
 
 

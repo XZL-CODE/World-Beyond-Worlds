@@ -37,13 +37,13 @@ float density(vec3 p, bool fine) {
 	}
 	return sat(d * 3.4);
 }
-float hg(float c, float g) { return (1.0 - g * g) / (4.0 * PI * pow(1.0 + g * g - 2.0 * g * c, 1.5)); }
+float hg(float c, float g) { return (1.0 - g * g) / (4.0 * PI * pow(max(1.0 + g * g - 2.0 * g * c, 0.0), 1.5)); }
 
 void fragment() {
 	vec2 at = vec2(mix(u_strip.x, u_strip.y, UV.x), UV.y);
 	float az = (at.x - 0.5) * 2.0 * PI;
 	float y = at.y * at.y;
-	float r = sqrt(1.0 - y * y);
+	float r = sqrt(max(1.0 - y * y, 0.0));
 	vec3 d = vec3(sin(az) * r, y, cos(az) * r);
 	vec3 col = vec3(0.0);
 	float T = 1.0;

@@ -17,7 +17,7 @@ void vertex() {
 	float behind = max(u_tail - s, 0.0) * (1.0 - u_set);
 	float ahead = u_head - s;
 	// the tip is thick with ink, and trembles
-	float bead = exp(-pow((ahead - 0.9) / 1.0, 2.0)) * (1.0 - u_set);
+	float bead = exp(-pow(abs((ahead - 0.9) / 1.0), 2.0)) * (1.0 - u_set);
 	VERTEX.y += (bead * 0.16 + 0.025 * sin(TIME * 9.0 + s * 2.0) * smoothstep(5.0, 0.0, ahead) * (1.0 - u_set)) * (1.0 - 2.0 * UV2.x) * (1.0 - UV.y * UV.y);
 	// what has dried curls, breaks and falls
 	float k = texture(g_noise, vec2(s * 0.13 + u_seed, UV.y * 0.3)).r;

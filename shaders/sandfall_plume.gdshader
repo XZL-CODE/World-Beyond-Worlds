@@ -30,7 +30,7 @@ void fragment() {
 	float n2 = texture(g_noise, vec2(UV.x * 1.1 - TIME * 0.62 * speed + v_seed, UV.y * 0.9)).g;
 	float gust = smoothstep(0.40, 0.62, texture(g_noise, v_pos.xz * 0.006 - TIME * vec2(0.045, 0.011) * speed).g);
 	float y = UV.y * 2.0 - 1.0;
-	float a = smoothstep(0.38, 0.85, n1 * 0.6 + n2 * 0.4 + 0.12 * (1.0 - UV.x)) * (1.0 - y * y) * smoothstep(0.0, 0.05, UV.x) * pow(1.0 - UV.x, 1.4);
+	float a = smoothstep(0.38, 0.85, n1 * 0.6 + n2 * 0.4 + 0.12 * (1.0 - UV.x)) * (1.0 - y * y) * smoothstep(0.0, 0.05, UV.x) * pow(max(1.0 - UV.x, 0.0), 1.4);
 	ALPHA = a * (0.25 + 0.75 * gust) * 0.75 * smoothstep(0.08, 0.6, g_weather.x) * smoothstep(2.0, 9.0, d);
 	vec3 rd = normalize(v_pos - CAMERA_POSITION_WORLD);
 	float through = pow(sat(dot(rd, g_sun_dir)), 4.0);

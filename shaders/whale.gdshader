@@ -101,7 +101,7 @@ void fragment() {
 		vec3 dn = vec3(fine.r - 0.5, mid.r - 0.5, fine.g - 0.5) * 0.20 * near;
 		n = normalize(n + t * dn.x + bt * dn.z + (t * (mid.r - 0.5) + bt * (mid.g - 0.5)) * 0.22);
 		// freckles along the flank, waking with the lamps
-		float flank = v_aux.w > 0.5 ? 0.35 * smoothstep(0.1, 0.5, v_aux.z) * step(0.0, v_n.y) : exp(-pow((abs(abs(UV.y - 0.5) - 0.42) - 0.0) / 0.12, 2.0)) * step(UV.y, 1.15) + 0.8 * step(1.85, UV.y);
+		float flank = v_aux.w > 0.5 ? 0.35 * smoothstep(0.1, 0.5, v_aux.z) * step(0.0, v_n.y) : exp(-pow(abs((abs(abs(UV.y - 0.5) - 0.42) - 0.0) / 0.12), 2.0)) * step(UV.y, 1.15) + 0.8 * step(1.85, UV.y);
 		flank *= smoothstep(-21.0, -14.0, q.z) * smoothstep(23.0, 17.0, q.z);
 		vec2 at = v_aux.w > 0.5 ? q.xz : vec2(q.z, UV.y * 9.0);
 		float grouped = smoothstep(0.42, 0.68, mid.b * 0.5 + big.b * 0.5) * 0.7 + 0.18;

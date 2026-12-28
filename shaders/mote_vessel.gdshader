@@ -96,7 +96,7 @@ void fragment() {
 		vec3 tint = u_kind == 0 ? vec3(0.66, 0.90, 0.84) : vec3(0.90, 0.95, 0.98);
 		c = room(through) * tint;
 		// thick glass gathers colour where one looks along it, and light at its folds
-		float edge = pow(1.0 - nv, 3.0);
+		float edge = pow(max(1.0 - nv, 0.0), 3.0);
 		vec3 deep = (u_kind == 0 ? vec3(0.10, 0.36, 0.31) : vec3(0.30, 0.42, 0.50)) * light * 0.55;
 		c = mix(c, deep, sat(edge * 0.9 + 0.10));
 		float fold = smoothstep(0.012, 0.055, abs(bend.x)) * 0.5;
@@ -135,7 +135,7 @@ void fragment() {
 		base = mix(base, vec3(0.62, 0.40, 0.33), 0.5 * smoothstep(0.35, 0.9, up) * mid);
 		c = base * mix(vec3(1.0), pearl, 0.30) * (0.55 + 0.55 * swell) * (0.94 + 0.10 * smoothstep(0.2, 0.0, line));
 		c *= light * 0.62;
-		c += pearl * pow(1.0 - nv, 2.0) * light * 0.12 + shine * g_sun_col * 0.10;
+		c += pearl * pow(abs(1.0 - nv), 2.0) * light * 0.12 + shine * g_sun_col * 0.10;
 		// daylight comes through where it is thin
 		c += vec3(1.0, 0.62, 0.42) * (luma(g_sun_col) * 0.055 + luma(g_amb_up) * 0.10) * smoothstep(0.25, 0.9, up) * swell;
 	} else if (u_kind == 2) {
@@ -162,7 +162,7 @@ void fragment() {
 		c *= light * 0.66;
 		float gold = smoothstep(u_top - 5.0, u_top - 4.6, q.y);
 		c = mix(c, vec3(0.86, 0.55, 0.18) * light * (0.5 + 0.35 * mid), gold);
-		c += shine * g_sun_col * 0.35 + pow(1.0 - nv, 4.0) * light * 0.14;
+		c += shine * g_sun_col * 0.35 + pow(max(1.0 - nv, 0.0), 4.0) * light * 0.14;
 		c += band(fract(UV.x + 0.08), 0.5, 0.02) * smoothstep(0.35, 0.75, up) * light * 0.20 * (0.5 + 0.5 * mid);
 	} else if (u_kind == 3) {
 		// lacquered boards, and before them the works: wheels that turn a tooth at a time
@@ -200,7 +200,7 @@ void fragment() {
 			c = mix(c, vec3(0.86, 0.58, 0.24) * light * 0.6, gold);
 		} else {
 			float r = length(p.xz);
-			float glow = exp(-pow(length(p.xz - g_sun_dir.xz / max(g_sun_dir.y, 0.35) * 90.0) / 95.0, 2.0));
+			float glow = exp(-pow(abs(length(p.xz - g_sun_dir.xz / max(g_sun_dir.y, 0.35) * 90.0) / 95.0), 2.0));
 			float vein = smoothstep(0.06, 0.0, abs(texture(g_noise, p.xz * 0.0045).r - 0.5)) + 0.6 * smoothstep(0.05, 0.0, abs(texture(g_noise, p.xz * 0.0130).g - 0.5));
 			vec3 skin = mix(vec3(0.96, 0.80, 0.56), vec3(0.82, 0.58, 0.36), smoothstep(30.0, 135.0, r) * 0.7 + 0.3 * mid);
 			skin *= 1.0 - 0.10 * vein;
@@ -221,7 +221,7 @@ void fragment() {
 	} else {
 		// black lacquer strewn with gold, a branch in mother of pearl
 		vec3 lac = mix(vec3(0.010, 0.009, 0.010), vec3(0.030, 0.022, 0.020), slow);
-		c = lac * light + sky_seen(reflect(rd, n), 0.6) * (0.05 + 0.5 * pow(1.0 - nv, 4.0));
+		c = lac * light + sky_seen(reflect(rd, n), 0.6) * (0.05 + 0.5 * pow(max(1.0 - nv, 0.0), 4.0));
 		float dust = step(0.985 - 0.05 * smoothstep(0.45, 0.8, mid), hash12(floor(q * 1.6))) * smoothstep(0.3, 0.7, grain(q * 0.006 + 0.3));
 		c += vec3(0.95, 0.62, 0.22) * dust * light * 0.35;
 		vec3 b = branch(q * vec2(1.0, 0.86));

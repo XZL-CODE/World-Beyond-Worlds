@@ -49,7 +49,7 @@ vec3 night(vec3 d, float open, float crowded) {
 	float core = exp(-r.y * r.y * 70.0);
 	float wash = sat(flow * 1.1 + (vein - 0.5) * 0.9 + (hair - 0.5) * 0.45 + bank * 0.45 - 0.42);
 	// dark lanes, torn like the edge of wet paper
-	float lane = smoothstep(0.50, 0.70, texture(g_noise, r * vec2(0.9, 3.0) + 0.61).r * 0.6 + vein * 0.25 + hair * 0.15) * exp(-pow(r.y + 0.04, 2.0) * 60.0);
+	float lane = smoothstep(0.50, 0.70, texture(g_noise, r * vec2(0.9, 3.0) + 0.61).r * 0.6 + vein * 0.25 + hair * 0.15) * exp(-pow(abs(r.y + 0.04), 2.0) * 60.0);
 	vec3 teal = vec3(0.022, 0.105, 0.130), violet = vec3(0.092, 0.058, 0.160), pale = vec3(0.215, 0.175, 0.185);
 	vec3 pigment = mix(teal, violet, smoothstep(0.38, 0.62, texture(g_noise, r * vec2(0.19, 0.5) + 0.13).g + curl.x * 0.4));
 	pigment = mix(pigment, pale, core * (0.35 + 0.65 * vein));
@@ -117,7 +117,7 @@ vec3 lantern(vec3 c, vec3 ro, vec3 rd) {
 	float up = smoothstep(18.0, 230.0, h.y);
 	float turn = atan(h.x, -h.z);          // the seam lies in the south
 	float near = max(dot(out_, g_sun_dir), 0.0);
-	float light = (pow(near, 14.0) * 1.0 + pow(near, 3.0) * 0.42 + 0.085) * u_heaven.z * breath();
+	float light = (pow(max(near, 0.0), 14.0) * 1.0 + pow(max(near, 0.0), 3.0) * 0.42 + 0.085) * u_heaven.z * breath();
 	// long fibres, one web of them near and one far
 	float x = turn / (2.0 * PI);
 	vec2 bend = textureLod(g_noise, vec2(x * 4.0, h.y / 900.0), 1.0).rg - 0.5;

@@ -39,9 +39,9 @@ void vertex() {
 	lush = step(0.35 + 0.4 * hash12(bed + 9.0), lush) * kept;
 
 	float reach = u_reach * 0.62;
-	float share = pow(u_near / max(d, u_near), 1.35) * smoothstep(reach, reach * 0.6, d) * 0.85;
+	float share = pow(max(u_near / max(d, u_near), 0.0), 1.35) * smoothstep(reach, reach * 0.6, d) * 0.85;
 	float stay = clamp((share - UV2.x) / max(share * 0.18, 0.004) + 0.5, 0.0, 1.0) * lush;
-	float wide = u_blade.y * pow(max(d, u_near) / u_near, 0.62);
+	float wide = u_blade.y * pow(max(max(d, u_near) / u_near, 0.0), 0.62);
 
 	vec4 r = COLOR;
 	float t = UV.y;

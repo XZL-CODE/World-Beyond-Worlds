@@ -31,10 +31,10 @@ vec3 horn(vec3 p) {
 	float l = max(-q.z, 0.0);
 	vec2 at = vec2(0.0);
 	for (int i = 0; i < 6; i++) {
-		float a = how.x * pow((float(i) + 0.5) / 6.0 * l / HORN_LONG, 1.45);
+		float a = how.x * pow(max((float(i) + 0.5) / 6.0 * l / HORN_LONG, 0.0), 1.45);
 		at += l / 6.0 * vec2(cos(a), sin(a));
 	}
-	float a = how.x * pow(l / HORN_LONG, 1.45);
+	float a = how.x * pow(max(l / HORN_LONG, 0.0), 1.45);
 	float over = dot(q, INWARD);
 	vec3 across = vec3(q.xy - INWARD.xy * over, max(q.z, 0.0));
 	vec3 r = across + vec3(0.0, 0.0, -at.x + sin(a) * over) + INWARD * (at.y + cos(a) * over);
@@ -75,8 +75,8 @@ vec3 bent(vec3 p, float part) {
 }
 
 // up: metres above the underside at rest. The limp parts sink onto the land, the body is carried there by the script
-vec3 laid(vec3 p, vec3 rest, float up, float part) {
-	vec3 w = (MODEL_MATRIX * vec4(bent(rest, part), 1.0)).xyz;
+vec3 laid(mat4 stand, vec3 p, vec3 rest, float up, float part) {
+	vec3 w = (stand * vec4(bent(rest, part), 1.0)).xyz;
 	if (u_pose.w < 0.001) return w;
 	float x = abs(rest.x);
 	float limp = part < 0.5 ? smoothstep(1.7, 5.5, x) : (part > 1.5 && part < 2.5 ? smoothstep(5.0, 9.0, rest.z) : 0.0);
@@ -84,7 +84,7 @@ vec3 laid(vec3 p, vec3 rest, float up, float part) {
 	float still = smoothstep(1.4, 4.0, distance(w, g_feet.xyz));
 	float tip = smoothstep(0.62, 1.0, x / SPAN);
 	float breath = 0.34 * tip * tip * max(u_edge.z, 0.0) * still * (part < 0.5 ? 1.0 : 0.0);
-	float free = w.y - (MODEL_MATRIX * vec4(rest, 1.0)).y;
+	float free = w.y - (stand * vec4(rest, 1.0)).y;
 	float y = land_y(w.xz) + up - 0.03 - u_edge.w * smoothstep(0.35, 1.0, x / SPAN) + breath + free * 0.45 * smoothstep(0.0, 0.3, u_edge.w);
 	w.y = mix(w.y, y, limp * u_pose.w);
 	return w;

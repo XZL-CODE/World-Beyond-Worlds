@@ -52,7 +52,7 @@ void fragment() {
 	// moss: one pale wet wash whose edge dried dark
 	float moss = smoothstep(0.68, 0.82, n.y) * smoothstep(0.30, 0.42, m.g + (blot - 0.5) * 0.7 + (mid - 0.5) * 0.7);
 	float rim = smoothstep(0.02, 0.30, moss) * (1.0 - smoothstep(0.35, 0.95, moss));
-	r.pigment = mix(r.pigment, turf_col(p.xz, m.g) * 2.0, moss * 0.9);
+	r.pigment = mix(r.pigment, turf_col(p.xz, m.g) * 2.6, moss * 0.9);
 	r.wash = mix(r.wash, max(r.wash * 0.7, 0.11 + 0.05 * fine), moss) + 0.05 * rim;
 	// ways and places where people stand: paper nobody touched
 	float worn = smoothstep(0.22, 0.72, m.r + (fine - 0.5) * 0.35 + (blot - 0.5) * 0.35) * smoothstep(0.52, 0.72, n.y);

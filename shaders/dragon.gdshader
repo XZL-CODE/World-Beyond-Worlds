@@ -135,10 +135,10 @@ void fragment() {
 	}
 	// from the eyes ink runs through all of it; what it has reached is dark and wet
 	float along = q.z + 7.5;
-	float ring = exp(-pow((along - u_ink.x + 1.8 * (fine.r - 0.5)) / 2.2, 2.0)) * u_ink.y;
+	float ring = exp(-pow(abs((along - u_ink.x + 1.8 * (fine.r - 0.5)) / 2.2), 2.0)) * u_ink.y;
 	float wet = u_ink.z;
 	tone = clamp(tone, 0.0, 1.0);
-	tone = mix(tone * 0.80, pow(tone, 0.72), wet) + ring * 0.75;
+	tone = mix(tone * 0.80, pow(max(tone, 0.0), 0.72), wet) + ring * 0.75;
 	if (u_ghost > 0.5) {
 		tone = 0.06 + 0.34 * smoothstep(0.40, 0.10, turn) * bristle;
 		tint = vec3(0.0);

@@ -39,8 +39,8 @@ void fragment() {
 	float b = texture(g_noise, vec2(skin * 2.3 + 0.4, up * 0.0131 + TIME * 0.36)).g;
 	float c = texture(g_noise, vec2(skin * 7.0, up * 0.041 + TIME * 1.15)).r;
 	float strand = mix(a * 0.55 + b * 0.45, a * 0.35 + b * 0.35 + c * 0.30, smoothstep(160.0, 30.0, v_far));
-	float mid = exp(-pow(x / wide, 2.0) * 1.35);
-	float veil = exp(-pow(x / (wide * 2.1), 2.0) * 1.2) * (1.0 - UV.x * UV.x);
+	float mid = exp(-pow(abs(x / wide), 2.0) * 1.35);
+	float veil = exp(-pow(abs(x / (wide * 2.1)), 2.0) * 1.2) * (1.0 - UV.x * UV.x);
 	float thick = mid * (0.62 + 1.25 * smoothstep(0.30, 0.75, strand)) + veil * 0.34 * smoothstep(0.35, 0.8, a * 0.5 + c * 0.5);
 	thick *= smoothstep(1.0, 0.66, UV.y);
 	float alpha = 1.0 - exp(-thick * 1.9);

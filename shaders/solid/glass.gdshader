@@ -23,7 +23,7 @@ void fragment() {
 	vec3 uneven = textureLod(g_noise, UV * 0.55, 1.0).rgb - 0.5;
 	n = normalize(n + uneven * 0.22);
 	float nv = sat(-dot(n, rd));
-	float rim = pow(1.0 - nv, 3.2);
+	float rim = pow(max(1.0 - nv, 0.0), 3.2);
 	float F = 0.035 + 0.75 * rim;
 	vec3 tint = COLOR.rgb * COLOR.rgb * i_tint.rgb;
 	vec3 r = reflect(rd, n);

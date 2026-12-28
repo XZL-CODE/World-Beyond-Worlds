@@ -47,7 +47,7 @@ void fragment() {
 	vec3 white = s.c * (0.95 + barb * 0.16 + fine * 0.03 - split * 0.10 + rim * 0.04);
 	white = mix(white, vec3(0.60, 0.55, 0.45), shaft * 0.45);
 	vec3 dark = vec3(0.019, 0.020, 0.025) * (1.0 + barb * 1.3 + fine * 0.12 + rim * 0.7 - split * 0.4);
-	dark += vec3(0.010, 0.014, 0.024) * pow(1.0 - abs(dot(n, rd)), 2.0) * 2.5;
+	dark += vec3(0.010, 0.014, 0.024) * pow(abs(1.0 - abs(dot(n, rd))), 2.0) * 2.5;
 	dark = mix(dark, vec3(0.050, 0.048, 0.046), shaft * 0.7);
 	s.c = mix(white, dark, black);
 	n = normalize(n + (t * barb * 0.35 + t * fine * 0.12 + bt * side * shaft * 0.5) * smoothstep(60.0, 15.0, d));
