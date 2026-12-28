@@ -37,7 +37,7 @@ var _skin: ShaderMaterial
 var _isle: ShaderMaterial
 var _foam: MeshInstance3D
 var _foam_mat: ShaderMaterial
-var _body: AnimatableBody3D
+var _body: StaticBody3D
 var _shape: CollisionShape3D
 var _seat_at: Vector3
 var _lamp_at: Vector3
@@ -84,8 +84,7 @@ func _init() -> void:
 	lantern.shadow_enabled = false
 	lantern.add_to_group("evening")
 	add_child(lantern)
-	_body = AnimatableBody3D.new()
-	_body.sync_to_physics = false
+	_body = StaticBody3D.new()
 	_body.collision_layer = 2
 	_body.collision_mask = 0
 	_shape = CollisionShape3D.new()
@@ -352,6 +351,8 @@ func _solid(on: bool) -> void:
 	var f: PackedVector3Array = (data.shapes[0] as ConcavePolygonShape3D).get_faces()
 	for i in f.size():
 		f[i] = bend(f[i])
+	if (f[1] - f[0]).cross(f[2] - f[0]).y > 0.0:
+		f.reverse()                  # physics wants the side one stands on to run clockwise
 	var s := ConcavePolygonShape3D.new()
 	s.set_faces(f)
 	_shape.shape = s

@@ -23,7 +23,8 @@ var gift: Gift
 var page: Page                        ## the open page, or null
 
 var _readout: Readout
-var _cover: Control                   ## blank paper while a world is being made
+var _waiting: Control                 ## a small lantern on blank paper
+var _blank_for := 0.0
 var _stack: Array[String] = []
 var _quiet := false
 var _holding := false
@@ -47,6 +48,10 @@ func _ready() -> void:
 	for c: Control in [hud, verses, speech, gift, slips, _readout]:
 		add_child(c)
 	_readout.visible = Save.prefs.readout
+	_waiting = Control.new()
+	_waiting.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_waiting.draw.connect(_draw_waiting)
+	add_child(_waiting)
 	hud.visible = false
 	hud.steps_skipped.connect(func() -> void: steps_skipped.emit())
 	Text.changed.connect(_on_words)
@@ -126,6 +131,8 @@ func open(which: String) -> void:
 		return
 	if which == "title":
 		_stack.clear()
+		if Save.prefs.fullscreen and not Keys.bot and not OS.has_environment("WBW_STAY"):
+			Prefs.fullscreen(get_tree().root)
 	_stack.append(which)
 	Sound.play("ui_open" if which != "map" else "ui_page")
 	_show_page()
@@ -144,8 +151,6 @@ func close() -> void:
 ## Hide everything for pictures and travel between worlds. Talk, poems, names of places and pages can still be shown.
 func quiet(on: bool) -> void:
 	_quiet = on
-	if not on:
-		_uncover()
 
 
 ## ---- pages
@@ -162,8 +167,6 @@ func _show_page() -> void:
 		page.asked.connect(_on_asked)
 		add_child(page)
 		Ink.fade(page, true, 0.3)
-		if _stack[-1] == "title":
-			_uncover()
 	get_tree().paused = _stands_still()
 
 
@@ -186,8 +189,6 @@ func _on_asked(what: String, about: String) -> void:
 		"prefs": _on_pref(about)
 		"continue", "new":
 			_close_all()
-			if what == "new":
-				await _cover_up()
 			title_chosen.emit(what)
 		"lamp":
 			_close_all()
@@ -197,10 +198,10 @@ func _on_asked(what: String, about: String) -> void:
 			journey_chosen.emit(about)
 		"leave":
 			Game.store()
-			await _cover_up()
 			_close_all()
 			quiet(true)
 			if Main.it:
+				await Main.it.cover(0.6)
 				Main.it.title()
 		"quit":
 			if _stack[0] != "title":
@@ -224,46 +225,29 @@ func _on_words() -> void:
 	get_tree().call_group("inked", "refresh")
 
 
-## ---- blank paper with one small lantern, while there is nothing to see yet
-
-func _cover_up() -> void:
-	if _cover:
-		return
-	_cover = Control.new()
-	_cover.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_cover.visible = false
-	add_child(_cover)
-	var s := Sheet.make(Vector4.ZERO)
-	_cover.add_child(s)
-	s.cover(Rect2(Vector2.ZERO, _cover.get_viewport_rect().size))
-	var l := Control.new()
-	_cover.add_child(l)
-	l.position = _cover.get_viewport_rect().size * 0.5
-	l.draw.connect(func() -> void: Ink.lantern(l, Vector2.ZERO, 22.0, 0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.002), Ink.INK))
-	l.set_meta("lantern", true)
-	await Ink.fade(_cover, true, 0.4).finished
+## How much blank paper lies over the world now, 0..1: what is written on it then has to be ink.
+static func on_paper() -> float:
+	if Main.it == null or not is_instance_valid(Main.it):
+		return 0.0
+	if Main.it._sheet and Main.it._sheet.visible:
+		return 1.0
+	return Main.it.world.post.paper if Main.it.world and Main.it.world.post else 0.0
 
 
-func _uncover() -> void:
-	if _cover:
-		var c := _cover
-		_cover = null
-		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		Ink.fade(c, false, 0.9).finished.connect(c.queue_free)
+## One small lantern on the blank paper, while a world is being made.
+func _draw_waiting() -> void:
+	var a := smoothstep(0.4, 1.4, _blank_for)
+	Ink.lantern(_waiting, Vector2.ZERO, 20.0, 0.5 + 0.4 * sin(_blank_for * 2.0), Color(Ink.INK, a))
 
 
 ## ---- hands
 
 func _process(delta: float) -> void:
-	if _cover:
-		for c in _cover.get_children():
-			if c.has_meta("lantern"):
-				c.queue_redraw()
-	elif page == null and Main.it and Main.it.world == null and not OS.has_environment("WBW_STAY"):
-		# the very first moment of the game
-		if Save.prefs.fullscreen:
-			Prefs.fullscreen(get_tree().root)
-		_cover_up()
+	_blank_for = _blank_for + delta if on_paper() > 0.99 and page == null and not verses.busy else 0.0
+	_waiting.visible = _blank_for > 0.0
+	if _waiting.visible:
+		_waiting.position = _waiting.get_viewport_rect().size * 0.5
+		_waiting.queue_redraw()
 	var playing := World.current != null and is_instance_valid(World.current) and World.current.player != null
 	var show := playing and not _quiet and page == null and not slips.open and not gift.open and not speech.busy()
 	if show != (hud.visible and hud.get_meta("on", false)):

@@ -16,7 +16,7 @@ GREY_WOOD, OLD_WOOD, DARK_WOOD, NEW_WOOD = hexcol(0x978C7C), hexcol(0x776A5A), h
 OLD_ROPE, IRON, RUST = hexcol(0xA08D6B), hexcol(0x2A2A2B), hexcol(0x5A3F30)
 PAPER, PORCELAIN = hexcol(0xE9DDBE), hexcol(0xE3E6DF)
 MOSS, WEED = hexcol(0x5A6A36), hexcol(0x3B4526)
-FLAME = (1.0, 0.60, 0.27)
+FLAME = (1.0, 0.68, 0.38)
 
 
 # ---------------------------------------------------------------- shapes
@@ -155,21 +155,24 @@ def rope(path, r=0.018, seg=6, closed=False):
     return tube(path, r, seg, closed=closed)
 
 
-def laid_rope(path, r, pitch=6.0, seg=9, lobes=3, deep=0.2, closed=False):
-    """rope whose strands can be seen: a twisted three-lobed section. The path must already be fine enough"""
+def laid_rope(path, r, pitch=6.5, seg=9, lobes=3, deep=0.24, closed=False):
+    """rope whose strands can be seen: a lobed section that turns as it goes, so every edge of the mesh follows a strand"""
+    p = tube(path, 1.0, seg, closed=closed, caps=False)
     P = np.asarray(path, float)
-    p = tube(P, 1.0, seg, closed=closed, caps=False)
-    n = len(P) + (1 if closed else 0)
-    along = p.uv[:, 0]
-    a = np.tile(np.linspace(0, TAU, seg + 1), n)
+    P = np.vstack([P, P[:1]]) if closed else P
+    n = len(P)
+    along = p.uv[:: seg + 1, 0]
     if closed:
-        pitch = along.max() / r / max(1, round(along.max() / r / pitch))
-    twist = a * lobes + along / (r * pitch) * TAU
-    centre = np.repeat(np.vstack([P, P[:1]]) if closed else P, seg + 1, 0)
-    p.pos = centre + p.nrm * (r * (1 - deep + deep * np.cos(twist)))[:, None]
-    side = np.cross(norm(np.repeat(np.gradient(np.vstack([P, P[:1]]) if closed else P, axis=0), seg + 1, 0)), p.nrm)
-    p.nrm = norm(p.nrm + side * (deep * lobes * 0.8 * np.sin(twist))[:, None])
-    p.uv[:, 1] = a * r
+        pitch = along[-1] / r / max(1, round(along[-1] / r / pitch))
+    N = p.nrm.reshape(n, seg + 1, 3)
+    X, Y = N[:, :1], np.cross(np.cross(N[:, 0], N[:, 1]), N[:, 0])[:, None]
+    a = np.linspace(0, TAU, seg + 1)[None]
+    t = (a - (along / (r * pitch) * TAU / lobes)[:, None])[..., None]
+    out, side = X * np.cos(t) + norm(Y) * np.sin(t), norm(Y) * np.cos(t) - X * np.sin(t)
+    wave = (a * lobes)[..., None]
+    p.pos = (P[:, None] + out * r * (1 - deep + deep * np.cos(wave))).reshape(-1, 3)
+    p.nrm = norm(out + side * (deep * lobes * 0.8 * np.sin(wave))).reshape(-1, 3)
+    p.uv[:, 1] = np.tile(a[0] * r, n)
     return p
 
 
@@ -565,7 +568,8 @@ def crate_at(m, at=(0, 0, 0), yaw=0.0, s=0.62, rng=None, lid=True):
     for face in range(4):
         for i in range(n):
             y = h * (i + 0.5) / n
-            q = beam((-s / 2 + t, y, s / 2 - t), (s / 2 - t, y + rng.uniform(-0.004, 0.004), s / 2 - t), t, h / n - rng.uniform(0.006, 0.014), 0.004, rng=rng)
+            e = s / 2 - t
+            q = timber([(x, y, e) for x in (-e, -e + 0.075, e - 0.075, e)], t, h / n - rng.uniform(0.006, 0.014), 0.004, rng=rng)
             out.append((q.rot_y(face * np.pi / 2), GREY_WOOD * rng.uniform(0.78, 1.08)))
         for x in (-1, 1):
             q = beam((x * (s / 2 - 0.045), 0, s / 2), (x * (s / 2 - 0.045), h, s / 2), 0.075, 0.024, 0.005, up=(0, 0, 1), rng=rng)
@@ -616,7 +620,8 @@ def barrel():
 
 def pot():
     m = Model("pot")
-    p = lathe([(0, 0), (0.13, 0), (0.15, 0.02), (0.24, 0.13), (0.275, 0.24), (0.25, 0.35), (0.185, 0.42), (0.175, 0.44), (0.215, 0.47), (0.22, 0.485), (0.195, 0.49), (0.155, 0.44), (0.20, 0.36), (0.235, 0.24), (0.14, 0.06), (0, 0.05)], 28, 0.75)
+    belly = [tuple(q) for q in curve([(0.15, 0.02), (0.24, 0.13), (0.275, 0.24), (0.25, 0.35), (0.185, 0.42), (0.175, 0.44)], 3)]
+    p = lathe([(0, 0), (0.13, 0)] + belly + [ (0.215, 0.47), (0.22, 0.485), (0.195, 0.49), (0.155, 0.44), (0.20, 0.36), (0.235, 0.24), (0.14, 0.06), (0, 0.05)], 28, 0.75)
     worn(p, 0.007, 4, 2)
     glaze, clay = hexcol(0x37433F), hexcol(0x7A5C46)
     drip = 0.17 + 0.05 * cloud(p.pos * [1, 0, 1], 6, 3)
@@ -627,7 +632,8 @@ def pot():
 
 def pot_tall():
     m = Model("pot_tall")
-    p = lathe([(0, 0), (0.12, 0), (0.135, 0.02), (0.18, 0.22), (0.235, 0.52), (0.225, 0.68), (0.15, 0.80), (0.105, 0.85), (0.105, 0.90), (0.14, 0.93), (0.135, 0.945), (0.10, 0.935), (0.08, 0.88), (0.085, 0.84), (0.0, 0.70)], 26, 0.75)
+    belly = [tuple(q) for q in curve([(0.135, 0.02), (0.18, 0.22), (0.232, 0.50), (0.226, 0.66), (0.155, 0.80), (0.105, 0.86)], 4)]
+    p = lathe([(0, 0), (0.12, 0)] + belly + [ (0.105, 0.90), (0.14, 0.93), (0.135, 0.945), (0.10, 0.935), (0.08, 0.88), (0.085, 0.84), (0.0, 0.70)], 26, 0.75)
     worn(p, 0.008, 3, 6)
     a, b = hexcol(0x6E5B49), hexcol(0x43382E)
     m.add(p, "paint", blend(np.tile(a, (p.count, 1)), b, ease(0.42, 0.52, p.pos[:, 1] + 0.06 * cloud(p.pos, 5, 7))), wear=0.75)
@@ -973,7 +979,7 @@ def shell():
     n, s = 96, 20
     a = np.linspace(0, turns * TAU, n + 1)
     size = grow ** ((a - a[-1]) / TAU)
-    R0, w0 = 0.165, 0.150
+    R0, w0 = 0.215, 0.200
     c = np.stack([0 * a, -np.sin(a) * R0 * size * 1.0, -np.cos(a) * R0 * size], 1)
     T = norm(np.gradient(c, axis=0))
     out = norm(c)
@@ -993,7 +999,7 @@ def shell():
     around = np.tile(np.cos(b), n + 1)
     stripe = ease(0.1, 0.5, np.sin(np.repeat(a, s + 1) * 6.5 + around * 1.3) + 0.35 * cloud(p.pos, 9, 4)) * ease(0.94, 0.72, t) * ease(-0.45, 0.35, around)
     col = blend(np.tile(PORCELAIN, (p.count, 1)), hexcol(0xA66E45), stripe * 0.75)
-    spin = lambda q: q.rot_x(-0.55).move(0, h + 0.285, 0.01)
+    spin = lambda q: q.rot_x(-0.55).move(0, h + 0.375, 0.01)
     m.add(spin(p), "paint", col, wear=0.12)
     m.add(spin(inner), "paint", hexcol(0xE9DED6), wear=0.0)
     e = ring_[-1]

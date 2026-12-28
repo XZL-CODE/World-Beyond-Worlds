@@ -131,6 +131,13 @@ const LINES := {
 	"rise.1": ["越往上，海越圆。", "The higher we go, the rounder the sea."],
 	"rise.2": ["天是凉的，滑的，敲着会响。", "The sky is cold, and smooth, and it rings when you knock."],
 
+	"home.1": ["是第一个早上。", "It is the first morning."],
+	"home.2": ["睡在那儿的人，是你。", "The one asleep over there is you."],
+	"home.goal.take": ["拾起那盏灯，它快灭了", "Pick up the lantern. It has nearly gone out"],
+	"home.goal.put": ["把灯放回长凳上", "Put it back on the bench"],
+	"home.goal.walk": ["陪他走一段", "Walk with them a little way"],
+	"home.toast": ["他醒了。他看不见你", "They are awake. They can't see you"],
+
 	"toast.wind": ["石拱脚下起风了", "The wind is rising at the foot of the arch"],
 	"toast.mirrors": ["光走到火盆了", "The light has reached the brazier"],
 	"toast.view": ["给砚青看过的风景：{n} / 3", "Views for Yanqing: {n} / 3"],

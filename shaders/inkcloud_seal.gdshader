@@ -58,7 +58,7 @@ void fragment() {
 	float soft = max(fwidth(p.x) * 1.2, 0.012);
 	float line = 1.0 - smoothstep(-soft, soft, cut * 0.355 + (grit - 0.5) * 0.025);
 	float bare = smoothstep(0.72, 0.80, grit + 0.10 * texture(g_noise, p * 2.7).b);
-	vec3 red = u_red * (0.82 + 0.36 * grit) * max(max(g_sun_col.r, 0.9) * 0.62, 0.6);
+	vec3 red = u_red * (0.82 + 0.36 * grit) * 1.6;
 	ALBEDO = mix(red, u_paper * 0.95, max(line * 0.92, bare * 0.5));
 	ALPHA = u_show * (1.0 - smoothstep(-soft, soft, block));
 }

@@ -35,7 +35,7 @@ func _run() -> void:
 		elif a.begins_with("--fov="): fov = float(a.trim_prefix("--fov="))
 		elif a.begins_with("--call="): call_name = a.trim_prefix("--call=")
 		else: things.append(a)
-	RenderingServer.render_loop_enabled = false
+	Snap.blind(get_tree())
 	World.publish(flat_land())
 	var stage := Node3D.new()
 	get_tree().root.add_child(stage)

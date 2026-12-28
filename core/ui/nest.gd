@@ -21,6 +21,9 @@ var _alpha := 1.0
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
+	material = ShaderMaterial.new()
+	material.shader = load("res://shaders/ui_print.gdshader")
+	material.set_shader_parameter("u_noise", load("res://art/noise.png"))
 
 
 func _set_look(v: float) -> void:
@@ -53,7 +56,7 @@ func _draw() -> void:
 	var c: Vector2 = a[0]
 	if hi != lo and not is_equal_approx(a[1], b[1]):
 		c = (a[0] as Vector2).lerp(b[0], (s - a[1]) / (b[1] - a[1]))
-	var unit := minf(size.x, size.y) * 0.44 / s
+	var unit := minf(size.x, size.y) * 0.375 / s
 	for i in range(5, -3, -1):
 		var big: float = unit * f[i + 2][1]
 		if big < 3.0 or big > 9000.0 or (i < 0 and not looped):
@@ -94,10 +97,6 @@ func _loop(pts: PackedVector2Array, width := 1.0, alpha := 1.0) -> void:
 	p.append(p[0])
 	var w := clampf(sqrt(_big) * 0.17 * width, 0.7, 7.0)
 	Ink.stroke(self, _on(p), w, Color(Ink.INK, 0.9 * alpha * _alpha))
-
-
-func _wash(pts: PackedVector2Array, c: Color, strength := 1.0) -> void:
-	Ink.fill(self, _on(pts), Color(Ink.PAPER.lerp(c, strength), 1.0 if _alpha > 0.99 else 1.0))
 
 
 func _blank(pts: PackedVector2Array) -> void:
@@ -187,7 +186,7 @@ func _hourglass(seen: bool) -> void:
 	Ink.fill(self, _on(whole), _tint(0, seen, 0.18))
 	if seen:
 		Ink.fill(self, _on(_c([Vector2(-0.43, -0.36), Vector2(-0.2, -0.42), Vector2(0.1, -0.33), Vector2(0.43, -0.4), Vector2(0.33, -0.2), Vector2(0.05, -0.02), Vector2(-0.05, -0.02), Vector2(-0.33, -0.2), Vector2(-0.43, -0.36)])), _tint(2, seen))
-		Ink.fill(self, _on(_c([Vector2(-0.46, 0.82), Vector2(-0.49, 0.62), Vector2(-0.22, 0.58), Vector2(0.0, 0.3), Vector2(0.24, 0.58), Vector2(0.49, 0.64), Vector2(0.46, 0.82)])), _tint(2, seen))
+		Ink.fill(self, _on(_c([Vector2(-0.46, 0.88), Vector2(-0.49, 0.62), Vector2(-0.22, 0.58), Vector2(0.0, 0.3), Vector2(0.24, 0.58), Vector2(0.49, 0.64), Vector2(0.46, 0.88)])), _tint(2, seen))
 		_ink(_c([Vector2(-0.49, 0.62), Vector2(-0.22, 0.58), Vector2(0.0, 0.3), Vector2(0.24, 0.58), Vector2(0.49, 0.64)]), 0.7, 0.5)
 		_ink(PackedVector2Array([Vector2(0, 0.0), Vector2(0, 0.16), Vector2(0, 0.3)]), 0.8)
 		_ink(_c([Vector2(-0.43, -0.36), Vector2(-0.2, -0.42), Vector2(0.1, -0.33), Vector2(0.43, -0.4)]), 0.7, 0.5)

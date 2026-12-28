@@ -81,16 +81,16 @@ void fragment() {
 	vec3 down = normalize(vec3(n.x, 0.0, n.z) + 1e-5);
 	float steep = 1.0 - n.y;
 	float slip = smoothstep(0.105, 0.14, steep) * smoothstep(0.1, 0.6, dot(down.xz, u_wind));
-	float bent = 3.4 * texture(g_noise, p.xz * 0.0047).r + 0.34 * texture(g_noise, p.xz * 0.031 + 0.3).g + p.y * 0.12;
+	float bent = 3.4 * texture(g_noise, p.xz * 0.0047).r + 0.95 * texture(g_noise, p.xz * 0.023 + 0.3).g + p.y * 0.12;
 	float worn = smoothstep(0.25, 0.75, m.r + (fine - 0.5) * 0.45);
-	float combed = u_ripples * (1.0 - slip) * (1.0 - 0.8 * worn) * smoothstep(0.20, 0.55, texture(g_noise, p.xz * 0.017 + 0.6).r + 0.15);
-	vec2 r1 = comb(p.xz, 0.36, bent);
+	float combed = u_ripples * (1.0 - slip) * (1.0 - 0.8 * worn) * (0.25 + 0.75 * smoothstep(0.32, 0.62, texture(g_noise, p.xz * 0.027 + 0.6).r));
+	vec2 r1 = comb(p.xz, 0.30, bent);
 	vec2 r2 = comb(p.xz, 2.9, bent * 2.2);
 	vec3 sand = mix(g_sand_a, g_sand_b, smoothstep(0.15, 0.85, big * 0.55 + mid * 0.45));
 	sand = mix(sand, sand * vec3(1.02, 0.80, 0.66), smoothstep(120.0, 420.0, p.x + (big - 0.5) * 260.0) * 0.8);
 	sand *= 0.93 + 0.14 * fine;
-	sand *= 1.0 + (0.10 * r1.y + 0.045 * r2.y) * combed;
-	vec3 push = vec3(u_wind.x, 0.0, u_wind.y) * (r1.x * 0.20 + r2.x * 0.045) * combed;
+	sand *= 1.0 + (0.06 * r1.y + 0.045 * r2.y) * combed;
+	vec3 push = vec3(u_wind.x, 0.0, u_wind.y) * (r1.x * 0.135 + r2.x * 0.05) * combed;
 	// tongues of sand that have slid down the lee
 	float across = dot(p.xz, vec2(-u_wind.y, u_wind.x));
 	float tongue = texture(g_noise, vec2(across * 0.21, p.y * 0.035)).r;

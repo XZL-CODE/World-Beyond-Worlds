@@ -71,10 +71,11 @@ void fragment() {
 		// a printer's gradation from slate to paper, broken into speckles where the two meet
 		float pale = v_aux.x;
 		float edge = pale + (mid.r - 0.5) * 0.42 + (fine.g - 0.5) * 0.34;
-		vec3 slate = mix(vec3(0.026, 0.048, 0.066), vec3(0.075, 0.118, 0.142), smoothstep(0.32, 0.72, big.r * 0.6 + mid.g * 0.4));
+		vec3 slate = mix(vec3(0.030, 0.056, 0.078), vec3(0.085, 0.138, 0.168), smoothstep(0.32, 0.72, big.r * 0.6 + mid.g * 0.4));
 		slate = mix(slate, vec3(0.150, 0.195, 0.205), smoothstep(0.57, 0.72, fine.r * 0.45 + mid.b * 0.55) * 0.55);
 		slate = mix(slate, vec3(0.092, 0.098, 0.052), smoothstep(0.50, 0.75, big.g + 0.12 * mid.r) * smoothstep(0.1, 0.8, rn.y * sign(rn.y)) * 0.45 * step(v_aux.w, 0.5) * (1.0 - pale));
-		vec3 paper = mix(vec3(0.40, 0.42, 0.40), vec3(0.62, 0.62, 0.56), smoothstep(0.3, 0.7, mid.r));
+		slate *= 1.0 + 0.75 * smoothstep(0.0, 0.42, pale);
+		vec3 paper = mix(vec3(0.50, 0.52, 0.50), vec3(0.72, 0.71, 0.65), smoothstep(0.3, 0.7, mid.r));
 		paper *= 0.86 + 0.28 * fine.r;
 		s.c = mix(slate, mix(slate, paper, 0.5) , smoothstep(0.30, 0.50, edge));
 		s.c = mix(s.c, paper, smoothstep(0.48, 0.66, edge));
@@ -88,7 +89,7 @@ void fragment() {
 		float thin = fwidth(k);
 		float clear = smoothstep(0.9, 0.25, thin);
 		float cut = smoothstep(0.30, 0.49, abs(f));
-		s.c *= 1.0 - room * mix(0.30, 0.82 * cut, clear);
+		s.c *= 1.0 - room * mix(0.22, 0.74 * cut, clear);
 		s.c = mix(s.c, s.c * vec3(1.08, 0.94, 0.88), room * cut * 0.6);
 		s.ao *= 1.0 - 0.6 * room * mix(0.3, cut, clear);
 		n = normalize(n + bt * room * clear * sin(f * PI) * abs(f) * 1.5);
@@ -121,8 +122,8 @@ void fragment() {
 		vec2 e = (UV - 0.5) * 2.0;
 		float r = length(e);
 		float fan = texture(g_noise, vec2(atan(e.x, e.y) * 0.9, r * 0.35)).r;
-		float hole = smoothstep(0.30, 0.24, length(e * vec2(0.62, 1.0)));
-		vec3 iris = mix(vec3(0.16, 0.085, 0.030), vec3(0.42, 0.27, 0.10), fan * smoothstep(0.62, 0.30, r));
+		float hole = smoothstep(0.38, 0.31, length(e * vec2(0.66, 1.0)));
+		vec3 iris = mix(vec3(0.085, 0.052, 0.026), vec3(0.24, 0.155, 0.065), fan * smoothstep(0.62, 0.30, r));
 		s.c = mix(iris, vec3(0.05, 0.05, 0.055), smoothstep(0.56, 0.70, r)) * (1.0 - 0.94 * hole);
 		vec3 warm = mix(vec3(1.0, 0.66, 0.28), vec3(0.62, 0.84, 1.0), 0.18);
 		s.glow = warm * u_calm * (0.50 * smoothstep(0.60, 0.28, r) * (1.0 - hole) * (0.35 + fan) + 0.10 * hole) * (0.35 + 1.1 * g_lamps);
@@ -134,10 +135,9 @@ void fragment() {
 	float under = smoothstep(0.35, -0.25, v_pos.y - g_sky.w) * g_rock_mix.z;
 	float wet = max(max(u_wet, under), g_weather.y * 0.6);
 	s.c *= 1.0 - 0.30 * wet * step(look, 2.5);
-	if (look < 2.5) s.rough = mix(s.rough, 0.20 + 0.22 * fine.g, wet * 0.9);
+	if (look < 2.5) s.rough = mix(s.rough, 0.34 + 0.26 * fine.g, wet * 0.9);
 	if (u_run > 0.01) {
-		vec2 fall = vec2(dot(v_pos.xz, normalize(v_t.xz + 1e-4)) * 0.55, v_pos.y * 0.085 + TIME * 0.42);
-		fall = vec2(q.z * 0.55 + (v_aux.w > 0.5 ? q.x * 0.55 : 0.0), v_pos.y * 0.085 + TIME * 0.42);
+		vec2 fall = vec2(q.z * 0.55 + (v_aux.w > 0.5 ? q.x * 0.55 : 0.0), v_pos.y * 0.085 + TIME * 0.42);
 		float thread = texture(g_noise, fall).r * 0.55 + texture(g_noise, fall * vec2(3.1, 1.6) + 0.4).g * 0.45;
 		float drip = smoothstep(0.60 - 0.12 * u_run, 0.80 - 0.12 * u_run, thread) * u_run * (1.0 - under) * (1.0 - 0.55 * sat(n.y));
 		s.c = mix(s.c, vec3(0.70, 0.74, 0.74), drip * 0.75);

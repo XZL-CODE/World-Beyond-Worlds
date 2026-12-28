@@ -148,9 +148,14 @@ def fir(name, seed, h, spread, droop, bare=0.10, tiers=11, per=8):
             for i in range(7):
                 q = i / 6.6
                 y = h * (bare + 0.10 + (0.86 - bare) * q)
-                r = h * spread * (1 - q) ** 0.82 * 0.98 + 0.12
-                m.add(skirt(y, r, r * (droop * 0.9 + 0.25), 6, seed + i, cut=0.34), "clockmoon_leaf", NEEDLE * 1.25, wear=0.2, glow=0.1, sway=0.2, shade=0.62)
-                heap(m, skirt(y + 0.042 * h * (1 - 0.6 * q), r * 0.88, r * 0.88 * (droop * 0.8 + 0.2), 6, seed + i, cut=0.30), shade=1.0)
+                r = h * spread * (1 - q) ** 0.82 * g.uniform(0.88, 1.08) + 0.12
+                tilt = g.uniform(-0.10, 0.10, 2)
+                sides = [skirt(0, r, r * (droop * 0.9 + 0.25), 7, seed + i, cut=0.38),
+                         skirt(0.042 * h * (1 - 0.6 * q), r * g.uniform(0.74, 0.95), r * 0.85 * (droop * 0.8 + 0.2), 7, seed + i * 3, cut=0.42)]
+                for p in sides:
+                    p.rot_x(tilt[0]).rot_z(tilt[1]).move(0, y, 0)
+                m.add(sides[0], "clockmoon_leaf", NEEDLE * 1.25, wear=0.2, glow=0.1, sway=0.2, shade=0.62)
+                heap(m, sides[1])
         knob = icosphere(1 if lv < 2 else 0)
         knob.pos = knob.pos * [0.09, 0.26, 0.09] + [0, h * 0.985, 0]
         heap(m, knob)
@@ -183,7 +188,8 @@ def birch(name, seed, h, lean):
     models = []
     for lv in range(3):
         m = Model(name if lv == 0 else f"{name}.{lv}")
-        T.wood(m, C.birch * 0.95, thinnest=(0, 0.011, 0.024)[lv], sides=(0.62, 0.5, 0.35)[lv], skip=(1, 2, 3)[lv], rough=0.05, flare=0.35, height=h)
+        g = np.random.default_rng(seed)
+        T.wood(m, C.birch * 0.95, thinnest=(0, 0.011, 0.018)[lv], sides=(0.62, 0.5, 0.35)[lv], skip=(1, 2, 3)[lv], rough=0.05, flare=0.35, height=h)
         # the trunk is white with dark scars, twigs are dark red-brown
         done = []
         for p, col, aux, shade in m.bins["bark"]:
@@ -193,6 +199,14 @@ def birch(name, seed, h, lean):
             done.append((p, col, aux, shade))
         m.bins["clockmoon_bark"] = done
         del m.bins["bark"]
+        if lv > 0:
+            # far twigs are a mist of long thin blades
+            n = (0, 90, 44)[lv]
+            tips = T.P[g.choice(np.where(T.r < 0.012)[0], n)]
+            part, _, which = leaves(tips - [0, 0.2, 0], g.uniform(0.7, 1.3, n) * (1, 0.8, 1.3)[lv], g.normal(size=(n, 3)), BLADE, seed, 0.2)
+            part.pos[:, 1] += 0.25 * np.abs(part.pos[:, 1] - tips[which][:, 1])
+            part.nrm = norm(part.nrm * 0.3 + [0, 1, 0])
+            m.add(part, "clockmoon_leaf", hexcol(0x6A5650), wear=0.5, glow=0.3, sway=0.3)
         models.append(m)
     finish(models, (0, 30, 90))
 
@@ -236,7 +250,7 @@ def plums():
          [(0, -0.4, 0), (0.12, 0.35, 0.05), (0.42, 0.95, 0.10), (0.38, 1.5, 0.22), (0.02, 2.0, 0.20), (-0.22, 2.5, 0.0), (-0.05, 3.0, -0.18), (0.3, 3.5, -0.1)],
          [((0.6, 6.1, 0), (1.7, 0.75, 1.6)), ((-1.9, 5.2, 0.9), (1.5, 0.6, 1.3)), ((2.6, 5.3, -0.5), (1.7, 0.6, 1.5)), ((0.4, 4.9, -2.4), (1.6, 0.55, 1.2)),
           ((0.5, 4.7, 2.5), (1.7, 0.5, 1.3)), ((4.1, 3.9, 1.0), (1.5, 0.45, 1.2)), ((-3.3, 3.7, -0.8), (1.4, 0.45, 1.1)), ((2.7, 3.4, -2.8), (1.2, 0.4, 1.0))],
-         5000, 1.7)
+         5000, 1.7, tip=0.0088)
     for i, bend in enumerate((0.5, -0.8)):
         plum(f"clockmoon_plum_{i}", 640 + i,
              [(0, -0.3, 0), (0.1 * bend, 0.3, 0.05), (0.42 * bend, 0.75, 0.1), (0.35 * bend, 1.15, 0.15), (0.62 * bend, 1.6, 0.0), (0.5 * bend, 2.05, -0.1)],
@@ -355,7 +369,7 @@ def icefall():
             u = g.uniform(-1, 1)
             ledge = g.choice([15.2, 15.0, 10.4, 6.2], p=[0.45, 0.2, 0.2, 0.15])
             deep = (15.5 - ledge) * 0.16
-            l = g.uniform(3.5, 7.0) if ledge < 14 else g.uniform(5.0, 15.0) * (1 - 0.45 * abs(u) ** 2)
+            l = g.uniform(3.5, 7.0) if ledge < 14 else g.uniform(8.0, 19.0) * (1 - 0.4 * abs(u) ** 2)
             r = g.uniform(0.24, 0.78) * (0.6 + 0.4 * (1 - abs(u)))
             p = spike(u * 5.2, g.uniform(-0.6, 0.9) + deep, ledge, min(l, ledge + 0.3), r, i * 2.3, (10, 7, 4)[lv], (16, 8, 4)[lv])
             m.add(p, "clockmoon_ice", lambda q: ICE_DEEP * 0.8 + (ICE - ICE_DEEP * 0.8) * np.clip(0.5 + 0.5 * np.sin(q[:, 1:2] * 0.9 + q[:, :1]), 0, 1))
@@ -385,13 +399,19 @@ def stones():
 def rocks():
     """crags and boulders in this world's own stone: fewer triangles than World 1's, for there is snow on most of them"""
     for i in range(5):
-        kind = [("crag", crag(400 + i, 4, [1.3, 1.8, 1.0, 1.5, 2.2][i])),
-                ("boulder", boulder(420 + i, 3, [9, 12, 8, 14, 10][i], [(1, 0.72, 0.9), (1.1, 0.62, 0.95), (0.9, 0.95, 1), (1.2, 0.5, 0.85), (1, 0.8, 1)][i]))]
-        for name, p in kind:
-            m = Model(f"clockmoon_{name}_{i}")
-            m.add(p, "clockmoon_rock", np.ones(3))
-            m.solid_hull(p.pos[:: max(1, p.count // 40)])
-            m.save(ao=True, rays=32, far=0.8, floor=None)
+        flat = [(1, 0.72, 0.9), (1.1, 0.62, 0.95), (0.9, 0.95, 1), (1.2, 0.5, 0.85), (1, 0.8, 1)][i]
+        shapes = {"crag": lambda level: crag(400 + i, level, [1.3, 1.8, 1.0, 1.5, 2.2][i]), "boulder": lambda level: boulder(420 + i, level - 1, [9, 12, 8, 14, 10][i], flat)}
+        for name, shape in shapes.items():
+            models = []
+            for lv in range(3):
+                m = Model(f"clockmoon_{name}_{i}")
+                m.add(shape(4 - lv), "clockmoon_rock", np.ones(3))
+                models.append(m)
+            p = shape(3)
+            models[0].solid_hull(p.pos[:: max(1, p.count // 40)])
+            models[0].lod(models[1], 14)
+            models[0].lod(models[2], 42)
+            models[0].save(ao=True, rays=32, far=0.8, floor=None, lods=False)
 
 
 ALL = {

@@ -18,9 +18,9 @@ func _ready() -> void:
 	var heads := Control.new()
 	leaf.add_child(heads)
 	for k in 2:
-		var h := Words.make(["ui.help.keys", "ui.help.pad"][k], 21, "text", "faint", 200)
+		var h := Words.make(["ui.help.keys", "ui.help.pad"][k], 21, "text", "faint", 360)
 		h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		h.position = Vector2([640, 1090][k] - 100, 186)
+		h.position = Vector2([640, 1090][k] - 180, 186)
 		leaf.add_child(h)
 	for i in ROWS.size():
 		var y := 228.0 + i * 51.0

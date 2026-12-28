@@ -21,7 +21,7 @@ void vertex() {
 		w = max(w, min(px * 13.0, w * 9.0));
 		p += (INV_VIEW_MATRIX[0].xyz * q.x + INV_VIEW_MATRIX[1].xyz * q.y) * w + INV_VIEW_MATRIX[2].xyz * 0.12;
 	}
-	v_near = 1.0 - smoothstep(140.0, 260.0, d);
+	v_near = 1.0 - smoothstep(0.55, 1.0, d / (190.0 + 170.0 * i_gleam.x));
 	VERTEX = p;
 	v_pos = p;
 }

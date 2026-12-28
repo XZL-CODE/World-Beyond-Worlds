@@ -32,7 +32,7 @@ func _run() -> void:
 	var t0 := Time.get_ticks_msec()
 	while bot.clock < most and bot.stuck == "" and is_instance_valid(main.world) and main.world.id == id:
 		await get_tree().physics_frame
-	var over: bool = bot.stuck == "" and bot.clock < most
+	var over: bool = bot.stuck == "" and bot.clock < most and bot.clock > 1.0
 	print("%s: %s after %.1f minutes of play (%.0f s real). level %d, light %d, glimmers %d, lamps %d, beacons %d" % [id, "finished" if over else "NOT FINISHED at " + bot.goal,
 		bot.clock / 60.0, (Time.get_ticks_msec() - t0) / 1000.0, Game.level, Game.light, Game.count("glimmer"), Game.count("lamp"), Game.count("beacon")])
 	get_tree().quit(0 if over else 1)

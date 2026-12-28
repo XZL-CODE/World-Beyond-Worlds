@@ -6,6 +6,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_opaque, blend_
 global uniform vec3 g_eye;
 uniform sampler2D u_depth : hint_depth_texture, repeat_disable, filter_nearest;
 uniform float u_rim = 598.0;
+uniform float u_level = 1.0;       // see hour() in worlds/inkcloud/world.gd
 varying vec3 v_pos;
 
 void vertex() {
@@ -23,7 +24,7 @@ void fragment() {
 	if (length(p.xz) > u_rim) discard;
 	float d = distance(eye, p);
 	vec3 rd = (p - eye) / d;
-	float e = 1.5 + d * 0.012;
+	float e = 5.0 + d * 0.02;
 	float h = p.y - g_sky.w;
 	vec3 n = normalize(vec3(cloud_height(p.xz - vec2(e, 0.0)) - cloud_height(p.xz + vec2(e, 0.0)), 2.0 * e, cloud_height(p.xz - vec2(0.0, e)) - cloud_height(p.xz + vec2(0.0, e))));
 	float puff = texture(g_noise, p.xz * 0.013 + g_time * vec2(0.0011, -0.0006)).g * 0.6 + texture(g_noise, p.xz * 0.041 - g_time * 0.0013).r * 0.4;
@@ -37,9 +38,9 @@ void fragment() {
 	float lit = 0.5 + 0.5 * dot(n, normalize(g_sun_dir + vec3(0.0, 0.25, 0.0)));
 	float hollow = smoothstep(-7.0, 6.0, h + (puff - 0.5) * 6.0);
 	vec3 up = (g_amb_up + g_amb_side) * 0.5;
-	vec3 c = up * mix(0.34, 0.60, hollow) + g_sun_col * 0.20 * lit * lit * mix(0.55, 1.0, hollow);
+	vec3 c = up * mix(0.20, 0.58, hollow) + g_sun_col * 0.20 * lit * lit * mix(0.35, 1.0, hollow);
 	c += g_sun_col * 0.10 * pow(sat(dot(rd, g_sun_dir)), 4.0);
-	c *= 0.92 + 0.16 * puff;
+	c *= (0.90 + 0.20 * puff) * u_level;
 	vec4 haze = haze_at(eye, p, 0.0);
 	ALBEDO = mix(c, haze.rgb, haze.a * 0.85);
 	ALPHA = soft * smoothstep(0.5, 7.0, d);

@@ -158,7 +158,7 @@ func _physics_process(delta: float) -> void:
 	var step := _walk(delta, far) if _goal.is_finite() else 0.0
 	figure.speed = lerpf(figure.speed, step, minf(1.0, delta * 8.0))
 	var busy := does if does != "stand" and does != "work" and step == 0.0 else "walk"
-	figure.state = busy
+	figure.state = "sit" if busy == "sleep" and talking else busy
 	if far > 90.0:
 		return
 	_attend(p, off, far, step)
@@ -185,7 +185,7 @@ func _attend(p: Player, off: Vector3, far: float, step: float) -> void:
 		figure.gaze = p.figure.point("head")
 		var ahead := absf(wrapf(atan2(-off.x, -off.z) - rotation.y, -PI, PI))
 		var turns := does == "stand" or does == "work"
-		if step == 0.0 and (talking or turns and (far < NEAR * 0.55 or ahead > 1.1)):
+		if step == 0.0 and turns and (talking or far < NEAR * 0.55 or ahead > 1.1):
 			_face = atan2(-off.x, -off.z)
 		if not _greeted and not talking and step == 0.0 and far < NEAR * 0.8:
 			_greeted = true

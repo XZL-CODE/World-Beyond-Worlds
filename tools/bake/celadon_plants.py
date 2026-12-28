@@ -8,10 +8,10 @@ import sys
 
 import numpy as np
 
-from kit import C, Model, Part, V, hexcol, icosphere, norm, smooth_normals, tube
+from kit import C, Model, Part, V, box, extrude, hexcol, icosphere, lathe, norm, smooth_normals, tube
 from noise import fbm, gnoise
 from rocks import n3, save
-from trees import BLADE, OVAL, PETAL, Tree, bush, cores, finish, leaves, pine, tufts
+from trees import BLADE, OVAL, PETAL, Tree, bush, cores, finish, leaves, over_pads, pine, tufts
 
 SPRIG = [(0, 0), (-0.34, 0.42), (0, 1.0), (0.34, 0.42)]
 LANCE = [(0, 0), (-0.15, 0.32), (0, 1.0), (0.15, 0.32)]
@@ -75,18 +75,19 @@ def crowned(name, seed, trunk, pads, dark, light, counts=(2400, 620, 150, 40), l
         m, r = level(name, lv), np.random.default_rng(seed)
         if lv < 3:
             T.wood(m, bark, thinnest=(0, 0.02, 0.05)[lv], sides=(0.8, 0.5, 0.36)[lv], skip=(1, 2, 4)[lv], height=high)
-        at = T.P[r.choice(twigs, count)] + r.normal(0, 1, (count, 3)) * [0.24, 0.16, 0.24]
+        few = count // 5                       # most leaves clothe the cushions, the rest sit along the twigs
+        at = np.concatenate([over_pads(T.pads, count - few, r, seed=seed)[0], T.P[r.choice(twigs, few)] + r.normal(0, 1, (few, 3)) * [0.2, 0.14, 0.2]])
         _, q, out = T.pad_of(at)
         size = r.uniform(*leaf, count) * (1.0, 1.9, 3.5, 6.0)[lv]
         part, along, which = leaves(at, size, norm(out * 0.7 + [0, 0.8, 0]), OVAL if lv < 2 else SPRIG, seed + 1, tilt)
         part.nrm = norm(part.nrm * 0.35 + out[which] * 0.7 + [0, 0.2, 0])
-        col = mixed(a, b, np.clip(0.2 + 0.4 * along + 0.35 * q[which, 1], 0, 1)) * r.uniform(0.72, 1.2, count)[which][:, None]
+        col = mixed(a, b, np.clip(0.2 + 0.4 * along + 0.45 * q[which, 1], 0, 1)) * r.uniform(0.75, 1.25, count)[which][:, None]
         if flower is not None:
             bloom = (r.uniform(0, 1, count) < share)[which]
             col = np.where(bloom[:, None], hexcol(flower) * (0.75 + 0.3 * along[:, None]), col)
         shade = np.clip(0.55 + 0.42 * q[:, 1] + 0.16 * np.hypot(q[:, 0], q[:, 2]), 0.25, 1)[which]
-        m.add(part, "leaf", col, wear=along, glow=0.45, sway=0.8, phase=r.uniform(0, 1, count)[which], shade=shade)
-        cores(m, T, a * 0.75, size=(0.66, 0.70, 0.84, 0.94)[lv], level=(2, 1, 1, 0)[lv], seed=seed)
+        m.add(part, "leaf", col, wear=along, glow=0.65, sway=0.8, phase=r.uniform(0, 1, count)[which], shade=shade)
+        cores(m, T, a * 0.95, size=(0.62, 0.66, 0.80, 0.92)[lv], shade=0.55, level=(2, 1, 1, 0)[lv], seed=seed)
         for ps in m.bins.values():
             for p, *_ in ps:
                 p.pos *= scale
@@ -104,7 +105,7 @@ def cloud_tree(name, seed, h, dark, light):
         a, d = i * 2.2 + g.uniform(-0.5, 0.5), h * g.uniform(0.22, 0.34)
         s = h * g.uniform(0.17, 0.24)
         pads.append(((bend[0] + np.cos(a) * d, h * g.uniform(0.42, 0.66), bend[1] + np.sin(a) * d), (s, s * 0.74, s)))
-    crowned(name, seed, trunk, pads, dark, light, counts=(1700, 430, 110, 26), leaf=(0.16, 0.25), food=9)
+    crowned(name, seed, trunk, pads, dark, light, counts=(1900, 520, 130, 30), leaf=(0.17, 0.27), food=9)
 
 
 def willow(name, seed, h=7.5):
@@ -152,7 +153,7 @@ def willow(name, seed, h=7.5):
 
 def tea(name, seed, long=4.4):
     """a length of clipped hedge along x, as round as a loaf"""
-    a, b = hexcol(0x24402C), hexcol(0x7E9E62)
+    a, b = hexcol(0x2C4E35), hexcol(0x90B26E)
     models = []
     for lv, (count, fat) in enumerate([(820, 1.0), (190, 2.1), (42, 4.0)]):
         m, r = level(name, lv), np.random.default_rng(seed)
@@ -316,16 +317,51 @@ def slab(seed, tall=2.5):
     return smooth_normals(p)
 
 
-GREENS = [(0x1B3328, 0x5E8064), (0x223A2A, 0x71906A), (0x1E3830, 0x557B69), (0x2C402C, 0x869C6C)]
+SAND = hexcol(0xC9A67C)
+
+
+def colonnade():
+    """for the sky: a fallen palace of sandstone, 10 m to the lintel. Few big shapes, a clear outline"""
+    m = Model("celadon_colonnade")
+    r = np.random.default_rng(171)
+    for i, (x, h) in enumerate(((-6.6, 10), (-2.2, 10), (2.2, 10), (6.6, 6.3), (11.0, 2.4))):
+        p = lathe([(0.98, 0), (0.98, 0.5), (0.80, 0.8), (0.74, 1.1), (0.66, min(h, 8.7))], 24)
+        a = np.arctan2(p.pos[:, 2], p.pos[:, 0])
+        p.pos[:, [0, 2]] *= (1 - 0.05 * np.abs(np.sin(a * 6)) * (p.pos[:, 1] > 1))[:, None]
+        p.pos[:, 1] += (p.pos[:, 1] > h - 0.1) * (h < 9) * 0.7 * np.sin(a * 2 + i)
+        m.add(p.at((x, 0, 0)), "stone", SAND * r.uniform(0.88, 1.08))
+        if h > 9:
+            m.add(lathe([(0.66, 8.6), (0.74, 8.8), (1.18, 9.6), (1.18, 10.0), (0, 10.0)], 24).at((x, 0, 0)), "stone", SAND * 1.05)
+        else:
+            m.add(icosphere(2).scale(0.6).at((x, h - 0.35, 0)), "stone", SAND * 0.9)
+    m.add(box(5.6, 1.5, 2.2, 0.10).at((-4.6, 10.75, 0)), "stone", SAND)
+    m.add(box(4.6, 0.8, 2.6, 0.10).at((-5.0, 11.9, 0)), "stone", SAND * 1.06)
+    m.add(box(2.4, 1.5, 2.2, 0.10).rot_z(-0.05).at((1.6, 10.72, 0)), "stone", SAND * 0.94)
+    m.save()
+
+
+def gateway():
+    """for the sky: one pointed arch that still stands, 12 m high"""
+    m = Model("celadon_gateway")
+    t = np.linspace(0, 1, 13)
+    rise = np.column_stack([2.6 * np.cos(t * 1.32) + 0.0, 5.2 + 3.6 * np.sin(t * 1.32) / np.sin(1.32)])
+    rise[-1, 0] = 0
+    hole = np.concatenate([[(2.6, -0.1)], rise, (rise * [-1, 1])[::-1][1:], [(-2.6, -0.1)]])
+    outer = np.array([(4.6, -0.1), (4.7, 9.6), (4.2, 10.9), (2.4, 11.2), (1.7, 12.0), (-3.0, 11.8), (-4.5, 11.0), (-4.6, -0.1)])
+    m.add(extrude(np.concatenate([outer, hole[::-1]]), 2.4, 0.08), "stone", SAND)
+    m.save()
+
+
+GREENS = [(0x2E4C3A, 0x86A886), (0x36523C, 0x98B488), (0x305048, 0x7CA492), (0x415A3E, 0xA9BC88)]
 ALL = {
     "bamboo": lambda: [bamboo(f"celadon_bamboo_{i}", 70 + i, n, t) for i, (n, t) in enumerate([(8, 13.5), (6, 11.5), (7, 15.0)])],
     "tree": lambda: [cloud_tree(f"celadon_tree_{i}", 80 + i, h, *GREENS[i]) for i, h in enumerate((6.4, 5.2, 7.4, 4.6))],
-    "shrub": lambda: [bush("celadon_shrub_0", 41, 0x1B3226, 0x5C7E5C), bush("celadon_shrub_1", 42, 0x24382A, 0x7A9670, flower=0xE8E4D8)],
-    "pine": lambda: [pine(f"celadon_pine_{i}", 51 + i, h, t, s, 0x172A22, 0x4A6A4C) for i, (h, t, s) in enumerate([(6.6, 0.5, 1.7), (5.4, 0.66, 1.7), (7.2, 0.28, 1.8)])],
+    "shrub": lambda: [bush("celadon_shrub_0", 41, 0x2A4836, 0x7C9F78), bush("celadon_shrub_1", 42, 0x34503A, 0x98B488, flower=0xE8E4D8)],
+    "pine": lambda: [pine(f"celadon_pine_{i}", 51 + i, h, t, s, 0x24402F, 0x6A8E68) for i, (h, t, s) in enumerate([(6.6, 0.5, 1.7), (5.4, 0.66, 1.7), (7.2, 0.28, 1.8)])],
     "willow": lambda: [willow("celadon_willow_0", 91), willow("celadon_willow_1", 93, 6.4)],
     "osmanthus": lambda: crowned("celadon_osmanthus", 97, [(0, -0.5, 0), (0.05, 0.5, 0), (-0.1, 1.1, 0.1), (0.05, 1.7, 0)],
                                  [((0, 3.9, 0), (1.5, 1.1, 1.5)), ((1.4, 3.1, 0.5), (1.1, 0.8, 1.1)), ((-1.3, 3.0, 0.7), (1.1, 0.8, 1.1)), ((0.1, 3.0, -1.4), (1.2, 0.8, 1.1))],
-                                 0x264032, 0x6F9068, flower=0xEBCB7A, share=0.2, leaf=(0.11, 0.17)),
+                                 0x345542, 0x8AAC80, flower=0xEBCB7A, share=0.2, leaf=(0.11, 0.17)),
     "plum": lambda: crowned("celadon_plum", 98, [(0, -0.5, 0), (0.12, 0.4, 0), (0.42, 0.95, 0.1), (0.3, 1.5, 0.3), (0.0, 2.0, 0.2)],
                             [((0.1, 3.7, 0.2), (1.4, 0.6, 1.3)), ((1.6, 3.0, 0.2), (1.2, 0.5, 1.0)), ((-1.4, 2.9, -0.2), (1.2, 0.5, 1.0)), ((0.2, 2.8, 1.7), (1.1, 0.45, 1.0)), ((0.1, 3.0, -1.4), (1.1, 0.45, 0.9))],
                             0x5F7A5C, 0xA9BC95, flower=0xEDE9EC, share=0.86, leaf=(0.09, 0.14), bark=C.pine_bark, tilt=0.9),
@@ -335,6 +371,7 @@ ALL = {
     "rice": lambda: [rice("celadon_rice_0", 161), rice("celadon_rice_1", 162)],
     "lotus": lambda: [lotus("celadon_lotus_0", 131), lotus("celadon_lotus_1", 132)],
     "pillar": lambda: [save(f"celadon_pillar_{i}", pillar(141 + i, t, w)) for i, (t, w) in enumerate([(3.0, 0.70), (2.3, 0.62), (3.8, 0.76)])],
+    "beyond": lambda: [colonnade(), gateway()],
     "slab": lambda: [save(f"celadon_slab_{i}", slab(151 + i, t)) for i, t in enumerate((2.4, 3.2, 1.9))],
 }
 

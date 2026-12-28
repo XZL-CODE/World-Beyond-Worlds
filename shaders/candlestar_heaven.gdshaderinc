@@ -39,27 +39,30 @@ vec3 night(vec3 d, float open) {
 	vec3 b = cross(pole, a);
 	float off = dot(d, pole);
 	vec2 r = vec2(atan(dot(d, b), dot(d, a)), off);
-	vec2 warp = texture(g_noise, r * vec2(0.13, 0.30)).rg - 0.5;
-	r += warp * vec2(0.5, 0.34);
-	float flow = texture(g_noise, r * vec2(0.33, 1.25)).r;
-	float curl = texture(g_noise, r * vec2(1.10, 3.1) + 0.37).g;
-	float bank = exp(-r.y * r.y * 13.0);
-	float core = exp(-r.y * r.y * 60.0);
-	float wash = smoothstep(0.30, 0.78, flow * 0.62 + curl * 0.38 + bank * 0.16);
-	float lane = smoothstep(0.50, 0.66, texture(g_noise, r * vec2(0.62, 2.0) + 0.61).r * 0.7 + curl * 0.3) * exp(-pow(r.y + 0.05, 2.0) * 90.0);
-	vec3 teal = vec3(0.030, 0.150, 0.170), violet = vec3(0.135, 0.070, 0.210), rose = vec3(0.260, 0.150, 0.150);
-	vec3 pigment = mix(teal, violet, smoothstep(0.36, 0.62, texture(g_noise, r * vec2(0.21, 0.7) + 0.13).g));
-	pigment = mix(pigment, rose, core * smoothstep(0.45, 0.7, flow));
-	vec3 c = pigment * bank * wash * (0.55 + 1.1 * core) * (1.0 - 0.82 * lane) * u_heaven.x;
-	// ink clouds away from the river, wet at the rim the way ink dries
-	vec2 q = disc(d);
-	float ink = texture(g_noise, q * 1.35 + warp * 0.45).r * 0.66 + texture(g_noise, q * 3.7 - warp * 0.3).g * 0.34;
-	float rim = smoothstep(0.50, 0.565, ink) * smoothstep(0.66, 0.565, ink);
-	c += (mix(teal, violet, smoothstep(0.3, 0.7, warp.x + 0.5)) * 0.42 * smoothstep(0.46, 0.70, ink) + vec3(0.09, 0.08, 0.10) * rim * 0.35) * u_heaven.y;
+	vec2 warp = texture(g_noise, r * vec2(0.16, 0.34)).rg - 0.5;
+	vec2 curl = texture(g_noise, r * vec2(0.71, 1.60) + warp * 0.5).rg - 0.5;
+	r += warp * vec2(0.6, 0.30) + curl * vec2(0.16, 0.09);
+	float flow = texture(g_noise, r * vec2(0.42, 1.10)).r;
+	float vein = texture(g_noise, r * vec2(1.60, 5.2) + 0.37).g;
+	float hair = texture(g_noise, r * vec2(4.10, 15.0) + 0.71).r;
+	float bank = exp(-r.y * r.y * 11.0);
+	float core = exp(-r.y * r.y * 70.0);
+	float wash = sat(flow * 1.1 + (vein - 0.5) * 0.9 + (hair - 0.5) * 0.45 + bank * 0.45 - 0.42);
+	// dark lanes, torn like the edge of wet paper
+	float lane = smoothstep(0.50, 0.70, texture(g_noise, r * vec2(0.9, 3.0) + 0.61).r * 0.6 + vein * 0.25 + hair * 0.15) * exp(-pow(r.y + 0.04, 2.0) * 60.0);
+	vec3 teal = vec3(0.022, 0.105, 0.130), violet = vec3(0.092, 0.058, 0.160), pale = vec3(0.215, 0.175, 0.185);
+	vec3 pigment = mix(teal, violet, smoothstep(0.38, 0.62, texture(g_noise, r * vec2(0.19, 0.5) + 0.13).g + curl.x * 0.4));
+	pigment = mix(pigment, pale, core * (0.35 + 0.65 * vein));
+	vec3 c = pigment * bank * wash * (0.7 + 1.5 * core) * (1.0 - 0.80 * lane) * u_heaven.x;
+	// thin washes of ink away from the river, darker where the brush went twice
+	vec2 q = disc(d) * 1.7 + warp * 0.55 + curl * 0.22;
+	float ink = texture(g_noise, q).r * 0.55 + texture(g_noise, q * 2.7 + 0.2).g * 0.30 + texture(g_noise, q * 7.9).r * 0.15;
+	c += mix(teal, violet, smoothstep(-0.25, 0.25, warp.y + curl.x)) * smoothstep(0.42, 0.78, ink) * 0.42 * u_heaven.y;
+	float rim = smoothstep(0.53, 0.57, ink) * smoothstep(0.62, 0.57, ink);
 	// stars, thick in the river; gold dust where the ink has dried
-	vec3 s = star_layer(uv, 21.0, 16.0, 0.075, 0.0) * 4.2;
-	s += star_layer(uv, 47.0, 9.0, 0.105, 71.0) * 1.7;
-	s += star_layer(uv, 96.0, 5.0 - 2.6 * bank * wash, 0.15, 142.0) * (0.42 + 1.0 * bank * wash);
+	vec3 s = star_layer(uv, 21.0, 18.0, 0.052, 0.0) * 4.6;
+	s += star_layer(uv, 47.0, 13.0, 0.075, 71.0) * 2.0;
+	s += star_layer(uv, 104.0, 9.0 - 6.0 * bank * wash, 0.115, 142.0) * (0.55 + 0.9 * bank * wash);
 	vec2 g = uv * 150.0;
 	float gold = step(0.90 - 0.14 * core, hash12(floor(g) + 9.1)) * smoothstep(0.34, 0.05, length(fract(g) - 0.5));
 	s += vec3(1.0, 0.68, 0.30) * gold * (rim * 0.55 + bank * wash * 0.42) * u_heaven.w * (0.6 + 0.4 * sin(TIME * 0.7 + hash12(floor(g)) * 40.0));
@@ -90,12 +93,12 @@ vec4 flame(vec3 d) {
 	float t = q.y * 0.5 + 0.5;
 	float up = sat(t);
 	q.x += u_flame.z * up * up + 0.07 * up * sin(TIME * 0.61 + up * 2.6) + 0.10 * up * up * (texture(g_noise, vec2(TIME * 0.017, up * 0.21 - TIME * 0.045)).r - 0.5);
-	float w = 0.80 * sqrt(max(t, 0.0)) * pow(max(1.0 - t, 0.0), 0.92) + 1e-4;
+	float w = 0.70 * sqrt(max(t, 0.0)) * pow(max(1.0 - t, 0.0), 0.92) + 1e-4;
 	float in_ = 1.0 - abs(q.x) / w;
 	float body = smoothstep(0.0, 0.42, in_) * smoothstep(0.0, 0.10, t) * step(t, 1.0);
 	float heart = smoothstep(0.18, 0.95, in_) * smoothstep(0.10, 0.42, t) * smoothstep(1.0, 0.62, t);
-	vec3 c = mix(vec3(1.0, 0.36, 0.075), vec3(1.0, 0.70, 0.28), smoothstep(0.1, 0.7, body));
-	c = mix(c, vec3(1.0, 0.90, 0.66), heart) * (0.75 + 1.5 * heart);
+	vec3 c = mix(vec3(1.0, 0.36, 0.075), vec3(1.0, 0.70, 0.28), smoothstep(0.35, 1.0, body));
+	c = mix(c, vec3(1.0, 0.90, 0.66), heart) * (0.62 + 1.1 * heart);
 	c = mix(vec3(0.16, 0.20, 0.42), c, smoothstep(0.03, 0.30, t));
 	float near = length(vec2(q.x, (q.y + 0.12) * 0.62));
 	vec3 halo = vec3(1.0, 0.50, 0.19) * (exp(-near * 1.9) * 0.62 + exp(-near * 0.62) * 0.13);
@@ -113,21 +116,21 @@ vec3 lantern(vec3 c, vec3 ro, vec3 rd) {
 	vec3 h = ro + rd * t;
 	vec3 out_ = normalize(h);
 	float up = smoothstep(18.0, 230.0, h.y);
-	float turn = atan(h.x, h.z);
+	float turn = atan(h.x, -h.z);          // the seam lies in the south
 	float near = max(dot(out_, g_sun_dir), 0.0);
 	float light = (pow(near, 14.0) * 1.0 + pow(near, 3.0) * 0.42 + 0.085) * u_heaven.z * breath();
 	// long fibres, one web of them near and one far
-	vec2 q = vec2(turn * 600.0, h.y);
-	vec2 bend = texture(g_noise, q / 900.0).rg - 0.5;
-	float f1 = texture(g_noise, (q + bend * 190.0) * vec2(1.0 / 520.0, 1.0 / 90.0)).b;
-	float f2 = texture(g_noise, (q * mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) + bend * 120.0) * vec2(1.0 / 60.0, 1.0 / 410.0)).b;
+	float x = turn / (2.0 * PI);
+	vec2 bend = textureLod(g_noise, vec2(x * 4.0, h.y / 900.0), 1.0).rg - 0.5;
+	float f1 = textureLod(g_noise, vec2(x * 7.0, h.y / 90.0) + bend * vec2(0.35, 2.1), 0.5).b;
+	float f2 = textureLod(g_noise, vec2(x * 59.0, h.y / 390.0) + bend * vec2(1.9, 0.3), 0.5).b;
 	float fibre = smoothstep(0.55, 0.95, f1) + 0.7 * smoothstep(0.6, 0.95, f2);
-	float pulp = texture(g_noise, q / 330.0).g;
+	float pulp = textureLod(g_noise, vec2(x * 11.0, h.y / 330.0) + bend * 0.3, 1.0).g;
 	vec3 paper = u_paper * light * (0.72 + 0.5 * pulp + 0.30 * fibre);
 	float ink = textureLod(u_ink, disc(out_), 0.0).b;
 	paper *= 1.0 - 0.62 * ink;
 	// bamboo: eighteen great staves with their knots, hoops between them, and thin canes the paper is pasted on
-	float bay = turn * 18.0 / (2.0 * PI);
+	float bay = x * 18.0;
 	float side = (fract(bay) - 0.5) * 2.0 * PI / 18.0 * length(h.xz);
 	float knot = abs(fract(h.y / 118.0 + 0.37 * floor(bay)) - 0.5) * 118.0;
 	float wide = 6.6 + 1.6 * smoothstep(4.0, 0.0, knot);

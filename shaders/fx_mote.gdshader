@@ -72,10 +72,10 @@ void fragment() {
 	} else if (u_shape == 4) {
 		a = smoothstep(1.0, 0.35, r + (noise - 0.5) * 0.7);
 	} else if (u_shape == 5) {
-		a = pow(max(1.0 - r, 0.0), 0.8) * smoothstep(v_age * 0.75 - 0.1, v_age * 0.75 + 0.45, noise + 0.35 * (1.0 - r)) * 0.55;
+		a = pow(max(1.0 - r * r, 0.0), 1.6) * smoothstep(v_age * 0.75 - 0.1, v_age * 0.75 + 0.45, noise + 0.35 * (1.0 - r)) * 0.55;
 	} else if (u_shape == 6) {
-		float blot = r + (noise - 0.5) * 0.75 + (texture(g_noise, UV * 1.1 + v_seed).b - 0.5) * 0.3;
-		a = smoothstep(0.78, 0.60, blot) * (0.88 + 0.12 * smoothstep(0.3, 0.7, blot));
+		float blot = r + (textureLod(g_noise, UV * 0.16 + v_seed * 7.0, 1.0).r - 0.5) * 0.9 + (noise - 0.5) * 0.25;
+		a = smoothstep(0.74, 0.62, blot) * 0.94;
 	} else if (u_shape == 7) {
 		float bend = q.x - 0.13 * q.y * q.y + 0.05;
 		float w = 0.30 * pow(max(1.0 - q.y * q.y, 0.0), 0.5) * (1.0 + 0.3 * q.y);
@@ -96,6 +96,7 @@ void fragment() {
 	a = sat(a * COLOR.a);
 	vec4 air = haze_at(CAMERA_POSITION_WORLD, v_pos, 0.0);
 	vec3 lit = c * (sky_light(vec3(0.0, 0.35 + 0.65 * abs(v_face), 0.0)) + g_sun_col / PI * (u_shape == 5 ? 0.6 : 0.35 + 0.5 * abs(v_face)));
+	if (u_shape == 6) lit *= 0.5;
 	vec3 shine = c * mix(1.7, 0.75, g_lamps);
 	ALBEDO = mix(mix(lit, air.rgb, air.a), shine * (1.0 - air.a), u_glow) * a;
 	ALPHA = a * mix(1.0, u_shape == 1 ? 0.8 : 0.35, u_glow);

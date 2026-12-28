@@ -24,7 +24,9 @@ func poem(keys: Array[String], seconds: float) -> void:
 	while busy:
 		await finished
 	busy = true
-	_lines.assign(keys.map(func(k: String) -> String: return Text.t(k)))
+	_lines.clear()
+	for k in keys:
+		_add(Text.t(k))
 	_time = 0.0
 	_hold = seconds
 	visible = true
@@ -33,6 +35,19 @@ func poem(keys: Array[String], seconds: float) -> void:
 	visible = false
 	busy = false
 	finished.emit()
+
+
+## Long Chinese lines are broken at their comma; a column does not end in a mark, unless it asks something.
+func _add(line: String) -> void:
+	if Text.lang != "zh":
+		_lines.append(line)
+		return
+	var half := line.find("，")
+	if line.length() > 10 and half > 1 and half < line.length() - 2:
+		_add(line.left(half))
+		_add(line.substr(half + 1))
+	else:
+		_lines.append(line.rstrip("，。、；："))
 
 
 func _letters() -> int:
@@ -68,7 +83,8 @@ func _draw() -> void:
 		var most := 0
 		for l in _lines:
 			most = maxi(most, l.length())
-		var top := size.y * 0.44 - most * s * 1.12 * 0.5
+		s = mini(s, int(size.y * 0.66 / (most * 1.12)))
+		var top := size.y * 0.43 - most * s * 1.12 * 0.5
 		for k in _lines.size():
 			var y := top + k * s * 0.55
 			for c in _lines[k]:
@@ -99,6 +115,7 @@ func _shown(n: int) -> float:
 func _letter(f: Font, p: Vector2, c: String, s: int, a: float) -> void:
 	if a <= 0.0:
 		return
-	for k: Array in [[0.5, 0.07], [0.28, 0.11], [0.12, 0.2]]:
-		draw_string_outline(f, p + Vector2(0, 1), c, HORIZONTAL_ALIGNMENT_LEFT, -1, s, int(s * k[0]), Color(Ink.INK, k[1] * a))
-	draw_string(f, p, c, HORIZONTAL_ALIGNMENT_LEFT, -1, s, Color(Ink.PAPER, a))
+	var dark := Ui.on_paper()
+	for k: Array in [[0.62, 0.08], [0.36, 0.13], [0.16, 0.26]]:
+		draw_string_outline(f, p + Vector2(0, 1), c, HORIZONTAL_ALIGNMENT_LEFT, -1, s, int(s * k[0]), Color(Ink.INK, k[1] * a * (1.0 - dark)))
+	draw_string(f, p, c, HORIZONTAL_ALIGNMENT_LEFT, -1, s, Color(Ink.PAPER.lerp(Ink.INK, dark), a))

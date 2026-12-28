@@ -27,6 +27,8 @@ var look: Dictionary                 ## what it was made from
 var build: FigureBuild
 var time := 0.0
 var pace := 0.0                      ## speed for a body of size 1, smoothed
+var tip := Vector2.ZERO              ## lean, smoothed
+var rise := 0.0                      ## climb, smoothed
 var phase := 0.0                     ## of the left foot's step
 var stroke := 0.0                    ## of swimming and rowing
 var sway := 0.0                      ## the foot that carries the weight when standing, -1..1
@@ -46,6 +48,7 @@ var _tails: Array[Scarf] = []
 var _weight := {&"walk": 1.0}
 var _pose := FigurePose.new()
 var _one := FigurePose.new()
+var _moved := FigurePose.new()       # what a gesture adds
 var _bones: Array[Transform3D] = []
 var _gesture := ""
 var _gesture_t := 0.0
@@ -81,6 +84,8 @@ static func traveller() -> Figure:
 
 
 static func make(look_ := {}) -> Figure:
+	if look_.has("beast"):
+		return Beast.of(look_)
 	var f := Figure.new()
 	var l := LOOK.duplicate()
 	l.merge(look_, true)
@@ -226,6 +231,8 @@ func advance(delta: float) -> void:
 	time += delta
 	var size: float = look.size
 	pace = lerpf(pace, speed / size, 1.0 - exp(-delta * 14.0))
+	tip = tip.lerp(lean, 1.0 - exp(-delta * 8.0))
+	rise = lerpf(rise, climb, 1.0 - exp(-delta * 12.0))
 	_tick_gait(delta)
 	_tick_moods(delta)
 	_mix(delta)
@@ -333,11 +340,20 @@ func _tick_gesture(delta: float) -> void:
 	var left: float = FigurePose.GESTURES.get(_last_gesture, 1.0) - _gesture_t
 	var on := _gesture != "" and left > 0.18
 	_gesture_k = move_toward(_gesture_k, 1.0 if on else 0.0, delta * (fast if on else 5.0))
+	_one.clear()
+	_one.add(_pose, -1.0)
 	if _gesture_k > 0.0 and _last_gesture != "":
 		var side := holding()
 		var lamp := side if side != 0 else 1
 		var free := -side if side != 0 else 1
 		_pose.gesture(_last_gesture, clampf(_gesture_t / float(FigurePose.GESTURES[_last_gesture]), 0.0, 1.0), smoothstep(0.0, 1.0, _gesture_k), lamp, free, self)
+	# what the gesture changes is eased, so one can break into another
+	_one.add(_pose, 1.0)
+	_pose.add(_one, -1.0)
+	var k := 1.0 - exp(-delta * 24.0)
+	_moved.add(_moved, -k)
+	_moved.add(_one, k)
+	_pose.add(_moved, 1.0)
 
 
 ## Landing presses the body together, a jump draws it out.
@@ -468,6 +484,9 @@ func _things_in_hand(chest: Transform3D, world: Transform3D, delta: float) -> vo
 			"basket": upright *= FigurePose.turn(Vector3(0.08 * walking, 0, 0))
 		if _weight.has(&"sleep"):
 			upright = upright.slerp(upright * FigurePose.turn(Vector3(0, 0, 1.45)), _weight[&"sleep"])
+		if look.hold in ["staff", "broom"] and (grounded or _pose.fold > 0.5):
+			# long things stand on the ground and slide through the hand
+			fist.y = maxf(fist.y, 0.80 * upright.y.y)
 		_bones[B.HOLD] = Transform3D(upright, fist)
 		_bones[B.SWING] = _hang(world, _bones[B.HOLD] * (B.TIP if look.hold == "lantern" else Vector3(0, 0.0, 0)), upright, delta)
 	if _glow:

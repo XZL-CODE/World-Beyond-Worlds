@@ -45,7 +45,7 @@ func hour(h: String) -> Dictionary:
 	match h:
 		"snowfall": return Hours.make("snow", {
 			sun = LIGHT, moon = 0.0, sun_col = Vector3(0.24, 0.29, 0.39),
-			haze = Vector4(0.0024, 0.0035, 14, 1.4), cloud = Vector3(0.52, 1.3, 2.7), wind = 0.18, stars = 0.35})
+			haze = Vector4(0.0018, 0.0030, 12, 1.4), cloud = Vector3(0.52, 1.3, 2.7), wind = 0.18, stars = 0.35})
 		"moonlight": return Hours.make("night", {
 			sun = LIGHT, moon = 0.0, snow = 1.0, sun_col = Vector3(0.34, 0.41, 0.56),
 			zenith = Vector3(0.0016, 0.0052, 0.0230), mid = Vector3(0.0050, 0.0205, 0.0700), horizon = Vector3(0.0260, 0.0640, 0.1350),
@@ -60,19 +60,19 @@ func hour(h: String) -> Dictionary:
 			amb_up = Vector3(0.034, 0.096, 0.142), amb_side = Vector3(0.040, 0.100, 0.125), amb_down = Vector3(0.026, 0.055, 0.080),
 			exposure = 2.3, saturation = 1.0})
 		"before": return Hours.make("night", {
-			sun = LIGHT, moon = 0.0, snow = 1.0, sun_col = Vector3(0.15, 0.20, 0.34),
-			zenith = Vector3(0.0030, 0.0100, 0.0480), mid = Vector3(0.0130, 0.0440, 0.1500), horizon = Vector3(0.1500, 0.1500, 0.2350),
-			glow = Vector3(0.014, 0.018, 0.030),
-			haze = Vector4(0.0010, 0.0055, 8, 1.0), cloud = Vector3(0.2, 1.5, 2.3), cirrus = 0.35,
-			amb_up = Vector3(0.070, 0.115, 0.250), amb_side = Vector3(0.070, 0.098, 0.190), amb_down = Vector3(0.045, 0.062, 0.115),
-			exposure = 1.9, saturation = 1.0})
+			sun = LIGHT, moon = 0.0, snow = 1.0, sun_col = Vector3(0.17, 0.20, 0.30),
+			zenith = Vector3(0.0036, 0.0125, 0.0520), mid = Vector3(0.0560, 0.0880, 0.1850), horizon = Vector3(0.2300, 0.1900, 0.2400),
+			glow = Vector3(0.020, 0.018, 0.026), stars = 0.85,
+			haze = Vector4(0.0008, 0.0045, 8, 1.0), cloud = Vector3(0.2, 1.5, 2.3), cirrus = 0.35,
+			amb_up = Vector3(0.084, 0.118, 0.218), amb_side = Vector3(0.090, 0.104, 0.170), amb_down = Vector3(0.052, 0.062, 0.100),
+			exposure = 1.9, saturation = 0.94})
 		"sunrise": return Hours.make("dawn", {
-			sun = Vector2(62, 13), snow = 1.0, wet = 0.0, sun_col = Vector3(3.5, 1.75, 1.02),
-			zenith = Vector3(0.050, 0.130, 0.300), mid = Vector3(0.270, 0.330, 0.450), horizon = Vector3(0.800, 0.470, 0.400),
+			sun = Vector2(62, 13), snow = 1.0, wet = 0.0, sun_col = Vector3(4.1, 2.05, 1.15),
+			zenith = Vector3(0.050, 0.130, 0.300), mid = Vector3(0.230, 0.340, 0.480), horizon = Vector3(0.800, 0.470, 0.400),
 			glow = Vector3(1.00, 0.42, 0.24), haze = Vector4(0.0009, 0.0050, 7, 1.1), cloud = Vector3(0.34, 1.5, 2.6),
 			cloud_sun = Vector3(2.8, 1.45, 1.05), cloud_amb = Vector3(0.44, 0.44, 0.56),
 			amb_up = Vector3(0.44, 0.56, 0.84), amb_side = Vector3(0.50, 0.48, 0.60), amb_down = Vector3(0.30, 0.30, 0.38),
-			exposure = 0.86, wind = 0.12, lamps = 0.35})
+			exposure = 0.9, wind = 0.12, lamps = 0.35})
 	return Hours.make(h, {snow = 1.0})
 
 
@@ -80,12 +80,24 @@ func arrival() -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, land.places.arrival.yaw), place("arrival"))
 
 
+## Through the glass of the globe it is all snow, with dark rock, a dark lake and a darker spot where the springs are.
+func seen_from_above(p: Vector3, up: Vector3, mask: Color) -> Color:
+	if p.y < 0.0:
+		return Color(0.10, 0.19, 0.25)
+	var snow := Color(0.78, 0.83, 0.90).lerp(Color(0.58, 0.66, 0.78), clampf(mask.r, 0.0, 1.0))
+	return snow.lerp(Color(0.075, 0.088, 0.110), maxf(smoothstep(0.68, 0.54, up.y), smoothstep(0.4, 0.6, mask.b)))
+
+
+func landmarks() -> Array:
+	return [["clockmoon_great_plum", Vector3(place("moth_tree").x, INF, place("moth_tree").z), 0.4, 1.0]]
+
+
 func has_sea() -> bool:
 	return false
 
 
 func living() -> Dictionary:
-	return {snow = 1.0, snow_up = 0.05, moths = 8, moth_color = Color(0.93, 0.95, 1.0)}
+	return {snow_up = 0.06, white_moths = 8, white_moths_at = [place("moth_tree", 3.0), place("springs", 2.0)]}
 
 
 ## Only a little dry grass stands out of the snow, by the lake and in sheltered places; where, the cover map says.
@@ -132,8 +144,9 @@ func footing(p: Vector3, floor_body: Object = null) -> String:
 		return "wood"
 	if p.y < 0.2 and land.y_at(p.x, p.z) < 0.0:
 		return "rock"
-	for q: Vector3 in land.lines.pools:
-		if Vector2(p.x - q.x, p.z - q.z).length() < 9.0 and p.y < q.y - 0.05:
+	for pool in land.transforms("pool"):
+		var off := p - pool.origin
+		if Vector2(off.x, off.z).length() < pool.basis.x.x + 1.0 and off.y < -0.05:
 			return "water"
 	return "rock" if land.mask_at(p.x, p.z).b > 0.5 else "snow"
 
@@ -213,16 +226,16 @@ func _fill_springs() -> void:
 	water.shader = load("res://shaders/clockmoon_pool.gdshader")
 	water.set_shader_parameter("u_wave_a", load("res://art/wave_a.png"))
 	water.set_shader_parameter("u_wave_b", load("res://art/wave_b.png"))
-	var wide: PackedFloat32Array = land.lines["pools.width"]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var at: Array[Transform3D] = []
-	for i in wide.size():
-		var c: Vector3 = land.lines.pools[i]
-		_sheet(c, wide[i] * 2.0 + 2.4, water)
-		for k in int(wide[i] * 1.3):
+	for pool in land.transforms("pool"):
+		var c := pool.origin
+		var wide := pool.basis.x.x
+		_sheet(c, wide * 2.0 + 2.4, water)
+		for k in int(wide * 1.3):
 			var a := rng.randf() * TAU
-			var r := sqrt(rng.randf()) * wide[i] * 0.85
+			var r := sqrt(rng.randf()) * wide * 0.85
 			var size := Vector3(rng.randf_range(3.0, 5.5), rng.randf_range(4.0, 9.0), 1.0)
 			at.append(Transform3D(Basis.from_scale(size), c + Vector3(cos(a) * r, -0.05, sin(a) * r)))
 	var puff := QuadMesh.new()

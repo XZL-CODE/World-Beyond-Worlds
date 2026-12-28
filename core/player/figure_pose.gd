@@ -150,7 +150,7 @@ func _walk(f: Figure) -> void:
 	var side := cos(TAU * (ph - d * 0.5))        # 1 over the left foot
 	hip.x -= side * 0.020 * go * (1.0 - 0.5 * run)
 	var speed_lean := lerpf(0.04, 0.33, run) * go
-	tilt = Vector3(speed_lean * 0.55 + f.lean.y * 0.10, side * 0.0, -f.lean.x * 0.15 * go - shift * 0.035)
+	tilt = Vector3(speed_lean * 0.55 + f.tip.y * 0.10, side * 0.0, -f.tip.x * 0.15 * go - shift * 0.035)
 	var twist := sin(TAU * (ph - d * 0.5)) * go
 	tilt.y = -twist * lerpf(0.10, 0.17, run)
 	tilt.z += side * 0.035 * go
@@ -202,12 +202,12 @@ static func _hermite(a: float, b: float, ma: float, mb: float, u: float) -> floa
 ## ------------------------------------------------------------------ off the ground
 
 func _air(f: Figure) -> void:
-	var k := clampf(f.climb / 5.0, -1.0, 1.0)
+	var k := clampf(f.rise / 5.0, -1.0, 1.0)
 	var up := maxf(k, 0.0)
 	var down := maxf(-k, 0.0)
 	var t := f.time
 	var fwd := smoothstep(0.5, 6.0, f.pace)
-	tilt = Vector3(0.10 + 0.14 * fwd * up - 0.06 * down, 0, -f.lean.x * 0.14)
+	tilt = Vector3(0.10 + 0.14 * fwd * up - 0.06 * down, 0, -f.tip.x * 0.14)
 	hip = Vector3(0, 0.0, 0)
 	chest = Vector3(0.02 + 0.10 * fwd - 0.10 * up, 0, 0)
 	head = Vector3(-0.10 - 0.12 * up + 0.28 * down, 0, 0)
@@ -223,11 +223,11 @@ func _air(f: Figure) -> void:
 func _glide(f: Figure) -> void:
 	var t := f.time
 	var sway := sin(t * 1.7) * 0.05 + sin(t * 2.9 + 1.0) * 0.02
-	tilt = Vector3(0.20 + 0.06 * sin(t * 1.3) + f.lean.y * 0.16, 0, -f.lean.x * 0.34 + sway)
+	tilt = Vector3(0.20 + 0.06 * sin(t * 1.3) + f.tip.y * 0.16, 0, -f.tip.x * 0.34 + sway)
 	# the hips swing out under the hands
-	hip = Vector3(-f.lean.x * 0.10 + sway * 0.5, 0.0, 0.03 + 0.02 * sin(t * 1.3))
-	chest = Vector3(-0.12, 0, f.lean.x * 0.16 - sway * 0.6)
-	head = Vector3(-0.12, -f.lean.x * 0.22, f.lean.x * 0.10)
+	hip = Vector3(-f.tip.x * 0.10 + sway * 0.5, 0.0, 0.03 + 0.02 * sin(t * 1.3))
+	chest = Vector3(-0.12, 0, f.tip.x * 0.16 - sway * 0.6)
+	head = Vector3(-0.12, -f.tip.x * 0.22, f.tip.x * 0.10)
 	var kick := sin(t * 2.3) * 0.030
 	_legs(Vector3(-0.065, 0.115 + 0.01 * sin(t * 1.9), 0.13 + kick), Vector3(0.062, 0.150, 0.20 - kick), 0.75)
 	toe_r.x += 0.15
@@ -243,7 +243,7 @@ const GRIP := Vector3(0.0, 1.10, -0.355)     ## where the umbrella is held, in c
 
 func _dash(f: Figure) -> void:
 	var t := f.time
-	tilt = Vector3(0.78, 0, -f.lean.x * 0.2)
+	tilt = Vector3(0.78, 0, -f.tip.x * 0.2)
 	hip = Vector3(0, -0.04, 0.05)
 	chest = Vector3(0.18, 0, 0)
 	head = Vector3(-0.72, 0, 0)
@@ -258,10 +258,10 @@ func _fly(f: Figure) -> void:
 	var t := f.time
 	var go := smoothstep(0.5, 7.0, f.pace)
 	var wave := sin(t * 1.6)
-	tilt = Vector3(lerpf(0.10, 1.12, go) - clampf(f.climb * 0.05, -0.4, 0.5) * go, 0, -f.lean.x * 0.55)
+	tilt = Vector3(lerpf(0.10, 1.12, go) - clampf(f.rise * 0.05, -0.4, 0.5) * go, 0, -f.tip.x * 0.55)
 	hip = Vector3(0, 0.10 + wave * 0.03, 0.18 * go)
 	chest = Vector3(-0.10 * go, 0, 0)
-	head = Vector3(-0.92 * go, -f.lean.x * 0.25, 0)
+	head = Vector3(-0.92 * go, -f.tip.x * 0.25, 0)
 	var k := sin(t * 2.4) * 0.03
 	_legs(Vector3(-0.06, 0.12 + 0.05 * (1.0 - go), 0.05 + k), Vector3(0.06, 0.15, 0.09 - k), 0.8)
 	hand_l = Vector3(-0.36, lerpf(0.82, 0.90, go) + 0.03 * wave, lerpf(-0.06, 0.10, go))
@@ -271,9 +271,9 @@ func _fly(f: Figure) -> void:
 
 func _swim(f: Figure) -> void:
 	var t := f.time
-	var go := smoothstep(0.2, 1.8, f.pace)
+	var go := smoothstep(0.2, 3.0, f.pace)
 	var c := f.stroke
-	tilt = Vector3(lerpf(0.12, 1.02, go), 0, -f.lean.x * 0.2)
+	tilt = Vector3(lerpf(0.12, 1.02, go), 0, -f.tip.x * 0.2)
 	var bob := sin(t * 1.8) * 0.018 + 0.02 * go * sin(c - 0.8)
 	hip = Vector3(0, WATER + 0.035 - 0.485 * cos(tilt.x) - HIP.y + bob, 0.30 * go)
 	chest = Vector3(-0.10 * go, 0, 0)
@@ -323,8 +323,8 @@ func _ride(f: Figure) -> void:
 	_down(f, f.perch)
 	var t := f.time
 	var fast := smoothstep(1.0, 14.0, f.speed)
-	chest += Vector3(0.10 + 0.24 * fast - clampf(f.climb * 0.02, -0.2, 0.25), 0, -f.lean.x * 0.16 + sin(t * 1.1) * 0.02)
-	head += Vector3(-0.10 - 0.18 * fast, 0, f.lean.x * 0.08)
+	chest += Vector3(0.10 + 0.24 * fast - clampf(f.rise * 0.02, -0.2, 0.25), 0, -f.tip.x * 0.16 + sin(t * 1.1) * 0.02)
+	head += Vector3(-0.10 - 0.18 * fast, 0, f.tip.x * 0.08)
 	hand_l = Vector3(-0.115, 0.69, -0.215)
 	hand_r = Vector3(0.115, 0.69, -0.215)
 	hip.y += sin(t * 2.2) * 0.004

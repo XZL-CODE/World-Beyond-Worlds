@@ -20,10 +20,15 @@ func _init() -> void:
 	material.shader = load("res://shaders/ui_paper.gdshader")
 	material.set_shader_parameter("u_noise", load("res://art/noise.png"))
 	material.set_shader_parameter("u_margin", MARGIN)
-	resized.connect(func() -> void: material.set_shader_parameter("u_size", size))
 
 
 ## Lays the paper over this rect.
 func cover(r: Rect2) -> void:
 	position = r.position - Vector2.ONE * MARGIN
 	size = r.size + Vector2.ONE * MARGIN * 2.0
+	material.set_shader_parameter("u_size", size)
+
+
+## A round window in it, through which one sees what lies beneath.
+func open_window(at: Vector2, radius: float) -> void:
+	material.set_shader_parameter("u_window", Vector3(at.x - position.x, at.y - position.y, radius))

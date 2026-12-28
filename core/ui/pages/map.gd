@@ -15,6 +15,8 @@ const INKS := {
 	candlestar = [Color("e2dccb"), Color("cdbfae"), Color("8b8fae")],
 }
 
+var _paper: Sheet
+var _mat: Sheet                       ## the same paper with a round window, over the nest
 var _land_leaf: Control
 var _nest_leaf: Control
 var _on_nest := false
@@ -37,17 +39,25 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	var s := Sheet.make(Vector4.ZERO)
-	add_child(s)
-	resized.connect(func() -> void: s.cover(Rect2(Vector2.ZERO, size)))
+	_paper = Sheet.make(Vector4.ZERO)
+	add_child(_paper)
+	_mat = Sheet.make(Vector4.ZERO)
 	add_leaf()
 	_land_leaf = _new_leaf()
 	_nest_leaf = _new_leaf()
 	_nest_leaf.visible = false
+	resized.connect(_lay)
 	_make_land()
 	_make_nest()
 	_make_tabs()
 	foot([["map", "ui.foot.close"]]).position = Vector2(1130, 918)
+	_lay()
+
+
+func _lay() -> void:
+	_paper.cover(Rect2(Vector2.ZERO, size))
+	_mat.cover(Rect2(-leaf.position, size))
+	_mat.open_window(MIDDLE, RADIUS)
 
 
 func _new_leaf() -> Control:
@@ -98,10 +108,10 @@ func turn(_by: int) -> void:
 func _make_land() -> void:
 	var w := World.current
 	var side := _side(_land_leaf)
-	_title = Words.make("story." + Game.world, 68, "brush")
+	_title = Words.make("story." + Game.world, 68, "brush").fit(380)
 	side.add_child(_title)
 	side.add_child(Rule.make(360, 1.6))
-	var sub := Words.make("ui.nest." + Ink.NUMERALS[maxi(Game.WORLDS.find(Game.world), 0)], 22, "soft", "faint")
+	var sub := Words.make("ui.nest." + Ink.NUMERALS[maxi(Game.WORLDS.find(Game.world), 0)], 22, "soft", "faint").fit(400)
 	side.add_child(sub)
 	side.add_child(_gap(16))
 	if w == null or w.land == null:
@@ -278,19 +288,20 @@ func _show_lamp() -> void:
 ## ---- the nest
 
 func _seen(i: int) -> bool:
-	return Game.cycle > 1 or Game.books.has(Game.WORLDS[i]) or Game.WORLDS[i] == Game.world
+	return i < 0 or Game.cycle > 1 or Game.books.has(Game.WORLDS[i]) or Game.WORLDS[i] == Game.world
 
 
 func _make_nest() -> void:
 	_nest = Nest.new()
-	_nest.position = Vector2(90, 50)
-	_nest.size = Vector2(980, 900)
+	_nest.size = Vector2.ONE * RADIUS * 2.0
+	_nest.position = MIDDLE - Vector2.ONE * RADIUS
 	_nest.looped = Game.cycle > 1
 	for i in 6:
 		_nest.known[i] = _seen(i)
 	_nest_leaf.add_child(_nest)
+	_nest_leaf.add_child(_mat)
 	var side := _side(_nest_leaf)
-	side.add_child(Words.make("ui.map.nest_name", 68, "brush"))
+	side.add_child(Words.make("ui.map.nest_name", 68, "brush").fit(380))
 	side.add_child(Rule.make(360, 1.6))
 	var sub := Words.make("ui.map.round", 22, "soft", "faint")
 	sub.args = {n = Game.cycle}
@@ -305,6 +316,8 @@ func _make_nest() -> void:
 		c.hovered.connect(_look_at.bind(i))
 		c.picked.connect(_enter.bind(i))
 		_names.push_front(c)
+		# of what lies further out one only knows that there is something
+		c.visible = _seen(i) or _seen(i - 1)
 	side.add_child(_gap(6))
 	if Game.depth > 0:
 		var deep := Words.make("ui.map.depth", 23, "text", "faint", 380)

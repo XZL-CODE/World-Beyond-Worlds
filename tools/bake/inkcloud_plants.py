@@ -8,7 +8,7 @@ import numpy as np
 
 from kit import Model, Part, V, _grid, hexcol, icosphere, norm, smooth_normals, tube
 from noise import cells, fbm, gnoise
-from rocks import crag, n3
+from rocks import boulder, crag, n3
 from trees import PETAL, Tree, cores, finish, leaves, tufts
 
 BARK = hexcol(0x2C2826)
@@ -199,9 +199,17 @@ def smoothstep(a, b, x):
 
 def stone(name, seed, radius, depth, level, far):
     m = Model(name)
-    m.add(hanging(seed, radius, depth, level), "rock", np.ones(3))
+    m.add(hanging(seed, radius, depth, level), "inkrock", np.ones(3))
     m.solid_mesh()
     m.save(ao=True, rays=24, far=far, floor=None)
+
+
+def block(name, part):
+    """a loose block lying on the ground, its foot sunk"""
+    m = Model(name)
+    m.add(part, "inkrock", np.ones(3))
+    m.solid_hull(part.pos[np.random.default_rng(1).choice(part.count, 40, replace=False)])
+    m.save(ao=True, rays=24, far=0.8, floor=None)
 
 
 def span(name, seed, long=30.0):
@@ -226,7 +234,7 @@ def span(name, seed, long=30.0):
     p.nrm = np.zeros_like(p.pos)
     smooth_normals(p, 1e-4)
     m = Model(name)
-    m.add(p, "rock", np.ones(3))
+    m.add(p, "inkrock", np.ones(3))
     m.solid_mesh()
     m.save(ao=True, rays=24, far=4.0, floor=None)
 
@@ -242,7 +250,7 @@ def face(name="inkcloud_face"):
     p.pos = q
     smooth_normals(p)
     m = Model(name)
-    m.add(p, "rock", np.full(3, 1.6))
+    m.add(p, "inkrock", np.full(3, 1.25))
     m.solid_mesh()
     m.mark("painting", (0, 15, -2.4))
     m.save(ao=True, rays=24, far=3.0, floor=None)
@@ -258,6 +266,8 @@ ALL = {
     "floe": lambda: [stone(f"inkcloud_floe_{i}", 131 + i, 12.0, (17, 24, 13, 30)[i], 5, 5.0) for i in range(4)],
     "span": lambda: [span(f"inkcloud_span_{i}", 141 + i) for i in range(3)],
     "face": face,
+    "crag": lambda: [block(f"inkcloud_crag_{i}", crag(300 + i, 4, (1.5, 2.2, 1.2, 1.9, 2.8)[i])) for i in range(5)],
+    "boulder": lambda: [block(f"inkcloud_boulder_{i}", boulder(320 + i, 3, (9, 13, 8, 11)[i], (1, (0.7, 0.55, 0.9, 0.62)[i], 0.9))) for i in range(4)],
 }
 
 if __name__ == "__main__":

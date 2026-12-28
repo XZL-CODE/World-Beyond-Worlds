@@ -170,6 +170,19 @@ L.put("icefall", [(26, -328.6, 0.0, 1.0, 0)])
 L.lists["icefall"][:, 1] = 73.8
 L.pad(340, 190, 7, soft=10, y=73.0)
 
+
+def look_out(x, z, near, drop=0.24, reach=110):
+    """the ground before a high place falls away on the side of the lake, so one sees the whole valley from there"""
+    ax, az = np.array([-x, -40.0 - z]) / np.hypot(x, z + 40)
+    along, off = (X - x) * ax + (Z - z) * az, np.abs((X - x) * az - (Z - z) * ax)
+    eye = L.at(x, z) + 0.2 - drop * np.maximum(along - near, 0)
+    lower = np.minimum(L.h, eye + 0.030 * np.maximum(off - 9 - 0.12 * along, 0) ** 2)
+    return lerp(L.h, lower, smooth(near - 4, near + 3, along) * smooth(reach, reach * 0.6, along)).astype(F)
+
+
+for x, z, near in [(*PASS, 9), (*SLEDGE, 7), (386, -128, 11), (290, -92, 8)]:
+    L.h = look_out(x, z, near)
+
 W = 2.6
 L.trail([(20, 372), (6, 366), (-4, 350), (4, 334), (22, 326), (24, 310), (6, 296), (-6, 280), (4, 264), (6, 250)], W, name="first", grade=0.36)
 L.trail([(6, 246), (36, 236), (40, 220), (20, 208), (16, 196)], W, name="village_a", grade=0.45)
@@ -222,11 +235,12 @@ gentle = 1 - smooth(0.45, 0.9, s)
 moist = 0.5 + 0.5 * fbm_a(X, Z, 0.013, 4, 50)
 L.lush = (gentle * smooth(0.55, 0.8, moist) * smooth(70, 20, L.h) * (shore > 2) * 0.7).astype(F)
 L.lush = np.maximum(L.lush, gentle * smooth(12, 3, shore) * (shore > 1.0) * smooth(0.4, 0.6, moist)).astype(F)
+L.lush = L.lush * smooth(0.52, 0.72, 0.5 + 0.5 * fbm_a(X, Z, 0.16, 3, 68))        # in tufts
 L.lush = (L.lush * (1 - np.clip(L.path * 2, 0, 1))).astype(F)
 pools = union([circle(X, Z, x, z, rad) for x, z, rad, _ in POOLS], 6)
 L.extra = np.clip(smooth(7.5, 1.0, pools + 5 * fbm_a(X, Z, 0.09, 3, 63)), 0, 1).astype(F)
 
-keep = [(*terrace, 19), (*clock, 15), (*moth, 17), (*fox, 10), (-128, -76, 13), (*PASS, 13), (*SLEDGE, 12), (*FALL, 14), (26, -336, 13), (340, 190, 10)]
+keep = [(*terrace, 19), (*clock, 15), (*moth, 30), (*fox, 10), (-128, -76, 13), (*PASS, 13), (*SLEDGE, 12), (*FALL, 14), (26, -336, 13), (340, 190, 10)]
 keep += [(x + k, z, 17) for x, z, w in [(*v3, 50), (*v2, 58), (*v1, 50)] for k in range(-w, w + 1, 12)]
 keep += [(x, z, rad + 3) for x, z, rad in GEARS] + [(x, z, rad + 2.5) for x, z, rad, _ in POOLS]
 clear = (shore > 5) & (np.hypot(X, Z) < 600) & (D > 8.5)
@@ -267,6 +281,7 @@ for i, (x, z) in enumerate(LAMPS):
     L.place(f"lamp_{i + 1}", x, z)
 toward = lambda a, b: float(np.arctan2(a[0] - b[0], a[1] - b[1]))
 L.place("arrival", *arrival, yaw=toward(arrival, (-60, -300)))
+L.place("hourglass", 40, 375, yaw=toward((40, 375), arrival))
 L.place("clock_house", *clock, yaw=toward(clock, arrival))
 for k, p in {"village_1": v1, "village_2": v2, "village_3": v3, "square": square, "bell_tower": (-128, -76), "springs": (196, 126), "pass": PASS, "moth_tree": moth,
              "fox": fox, "sledge_top": SLEDGE}.items():
@@ -286,16 +301,13 @@ L.place("vista_a", -366, 142, yaw=toward((-366, 142), LAKE))
 L.place("vista_b", 26, -316, yaw=toward((26, -316), arrival))
 L.place("icefall", 26, -324)
 L.place("vista_c", 340, 190, yaw=toward((340, 190), LAKE))
-L.lines["pools"] = [[float(x), float(y), float(z), float(rad)] for x, z, rad, y in POOLS]
+L.lists["pool"] = np.array([[x, y, z, 0, rad, 0, 0, 0] for x, z, rad, y in POOLS], F)
 
 for k in L.lines:
-    if k != "pools":
-        L.lines[k] = [[p[0], float(max(0.0, L.at(p[0], p[2]))), p[2]] for p in L.lines[k]]
+    L.lines[k] = [[p[0], float(max(0.0, L.at(p[0], p[2]))), p[2]] for p in L.lines[k]]
 
 # how steep the trails came out, in degrees along the way
 for k, pts in L.lines.items():
-    if k == "pools":
-        continue
     q = np.array(pts)[:, :3]
     d = np.diff(q, axis=0)
     print(f"  {k}: {np.hypot(d[:, 0], d[:, 2]).sum():.0f} m, steepest {np.degrees(np.arctan2(np.abs(d[:, 1]), np.hypot(d[:, 0], d[:, 2]))).max():.0f} degrees")

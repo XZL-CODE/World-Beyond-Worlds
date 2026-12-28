@@ -1,12 +1,10 @@
 class_name InkColours
 extends Node3D
 ## Where the painting has its colours. Keeps a map (1 = still ink) and hands it to every shader as g_hush, so rock, moss, trees and
-## water show their pigments only inside it; mixes azurite and malachite into the rock as the last hour comes.
+## water show their pigments only inside it. The last hour colours the whole sheet by itself.
 
 const SIZE := 128
 const SPAN := 1536.0
-const AZURITE := {rock_warm = Vector3(0.250, 0.390, 0.290), rock_cool = Vector3(0.040, 0.135, 0.235), rock_seam = Vector3(0.500, 0.350, 0.150)}
-const INK := {rock_warm = Vector3(0.360, 0.355, 0.340), rock_cool = Vector3(0.118, 0.125, 0.138), rock_seam = Vector3(0.420, 0.400, 0.360)}
 
 var _ink := PackedByteArray()        ## what the traveller has done
 var _map: ImageTexture
@@ -20,7 +18,6 @@ func _ready() -> void:
 	_ink.fill(255)
 	_map = ImageTexture.create_from_image(Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_L8, _ink))
 	RenderingServer.global_shader_parameter_set("g_hush", _map)
-	_mix(0.0)
 
 
 ## How much colour is here, 0..1.
@@ -53,7 +50,6 @@ func _wash(where: Vector3, radius: float) -> void:
 func follow(mineral: float) -> void:
 	if absf(mineral - _shown) < 0.004:
 		return
-	_mix(mineral)
 	_shown = mineral
 	_whole = smoothstep(0.15, 0.9, mineral)
 	_upload()
@@ -64,9 +60,3 @@ func _upload() -> void:
 	if _whole > 0.0:
 		img.adjust_bcs(1.0 - _whole, 1.0, 1.0)
 	_map.update(img)
-
-
-func _mix(k: float) -> void:
-	for c: String in INK:
-		var from: Vector3 = INK[c]
-		RenderingServer.global_shader_parameter_set("g_" + c, from.lerp(AZURITE[c], smoothstep(0.1, 0.9, k)))

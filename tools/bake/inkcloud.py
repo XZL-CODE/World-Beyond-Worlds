@@ -175,6 +175,9 @@ L.h = lerp(L.h, POOL_Y + 1.0, bank * 0.8).astype(F)
 upper = L.river([SPRING, (-262, 113), LIP], width=2.6, depth=0.5, bank=1.6, name="spring", fall=([0, 20], [121.6, 121.0]))
 brook = L.river([(-241, 122), (-240, 134), (-235, 144), RIM], width=3.0, depth=0.7, bank=3.0, name="brook", fall=([0, 14, 34], [POOL_Y, POOL_Y - 0.5, POOL_Y - 2.0]))
 
+for k in ("spring", "brook"):
+    L.lines[k] = [q[:3] for q in L.lines[k]]
+
 # ---- the ways
 W = 2.4
 T = L.trail
@@ -298,9 +301,9 @@ L.scatter("bamboo", 4.6, 0.62 * wet * gentle * high * smooth(0.42, 0.56, damp), 
 L.scatter("orchid", 3.2, high * gentle * (0.10 + 0.26 * groves), seed=10, scale=(0.7, 1.5), variants=2, sink=0.02, avoid=[(x, z, q * 0.7) for x, z, q in keep], keep_off_path=1.4)
 L.scatter("dots", 3.4, np.clip(0.5 * brink + 0.20 * high * smooth(0.45, 0.9, s) * (1 - smooth(1.6, 2.6, s)), 0, 1), seed=11, scale=(0.7, 1.9), variants=3, sink=0.05, align=0.8,
           avoid=[(x, z, q * 0.8) for x, z, q in keep], keep_off_path=1.6)
-L.scatter("boulder", 7.0, np.clip(0.16 * ledges + 0.2 * brink, 0, 1), seed=12, variants=6, sink=0.4, align=0.4, lean=0.3, keep_off_path=2.4, avoid=keep,
+L.scatter("boulder", 7.0, np.clip(0.16 * ledges + 0.2 * brink, 0, 1), seed=12, variants=4, sink=0.4, align=0.4, lean=0.3, keep_off_path=2.4, avoid=keep,
           sizes=lambda x, z, g: 0.35 + 1.9 * g.uniform(0, 1, len(x)) ** 2.2)
-L.scatter("crag", 9.0, high * smooth(1.2, 2.2, s) * 0.5, seed=13, variants=6, sink=0.5, align=0.35, lean=0.10, keep_off_path=4.5, avoid=keep, sizes=lambda x, z, g: 1.8 + 3.4 * g.uniform(0, 1, len(x)) ** 1.5)
+L.scatter("crag", 9.0, high * smooth(1.2, 2.2, s) * 0.5, seed=13, variants=5, sink=0.5, align=0.35, lean=0.10, keep_off_path=4.5, avoid=keep, sizes=lambda x, z, g: 1.8 + 3.4 * g.uniform(0, 1, len(x)) ** 1.5)
 # where the cloud laps at the rock
 shore = smooth(9, 3, np.abs(L.h - 2))
 L.scatter("wisp", 13.0, 0.8 * ndimage.maximum_filter(shore, 13), seed=14, scale=(0.7, 1.5), variants=4, keep_off_path=0, y_from=lambda x, z: 4 + 0 * x)

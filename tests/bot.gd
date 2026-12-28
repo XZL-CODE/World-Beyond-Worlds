@@ -174,6 +174,11 @@ func go(p: Player, w: World, to: Vector3, delta: float) -> void:
 	if p.spot and p.spot.label != "ui.use.rest" and (p.spot.global_position.distance_to(to) < 6.0 or p.spot.label in ["ui.use.kindle", "ui.use.look"]):
 		press("use", 0.05, 0.6)
 		return
+	var here := p.global_position
+	var over := here.y - maxf(w.way.floor_at(here.x, here.z), 0.0)
+	if over > 8.0 and here.y > to.y + 4.0 and Game.can("glide") and not _stairs(w, here):
+		_leap_off(p, to)
+		return
 	_fresh -= delta
 	if _fresh <= 0.0 or _path.is_empty():
 		_path = w.way.find(p.global_position, to)
@@ -238,6 +243,17 @@ func _rise(p: Player, foot: Vector3) -> void:
 	if d.length() > 1.0:
 		turn(p, d, 0.1)
 		Keys.bot_move = Vector2(0, 0.6)
+
+
+## Standing on something high without a stair: run off it and open the umbrella.
+func _leap_off(p: Player, to: Vector3) -> void:
+	var d := _flat(to - p.global_position)
+	turn(p, d, 0.12)
+	Keys.bot_move = Vector2(0, 1.0)
+	if not p.is_on_floor():
+		hold("jump")
+	elif p.velocity.length() < 1.0:
+		press("jump", 0.25, 0.6)
 
 
 func _float_to(p: Player, to: Vector3) -> void:

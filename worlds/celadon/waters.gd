@@ -1,22 +1,24 @@
 extends RefCounted
 ## Makes the meshes of Celadon Valley that are neither land nor model: river, terraces, glazed rim, mist.
-## Everything is read from the lines and lists the bake left in land.res.
+## Everything is read from the lists the bake left in land.res, eight numbers a row.
 
 const STEPS := 5            ## cuts across a river
 
 
-static func river(land: LandData, line: String) -> ArrayMesh:
-	var p: PackedVector3Array = land.lines[line]
-	var w: PackedFloat32Array = land.lines[line + ".width"]
+## x y z of the middle of the stream, half its width.
+static func river(land: LandData, list: String) -> ArrayMesh:
+	var a: PackedFloat32Array = land.lists[list]
+	var p := PackedVector3Array()
+	for k in range(0, a.size(), 8):
+		p.append(Vector3(a[k], a[k + 1], a[k + 2]))
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var col := PackedColorArray()
 	var along := 0.0
 	for i in p.size():
-		var a := p[maxi(i - 1, 0)]
-		var b := p[mini(i + 1, p.size() - 1)]
-		var d := b - a
+		var d := p[mini(i + 1, p.size() - 1)] - p[maxi(i - 1, 0)]
+		var half := a[i * 8 + 3]
 		if i > 0:
 			along += p[i].distance_to(p[i - 1])
 		var side := Vector3(-d.z, 0, d.x).normalized()
@@ -24,9 +26,9 @@ static func river(land: LandData, line: String) -> ArrayMesh:
 		var up := side.cross(d.normalized())
 		for k in STEPS + 1:
 			var q := float(k) / STEPS * 2.0 - 1.0
-			v.append(p[i] + side * q * w[i])
+			v.append(p[i] + side * q * half)
 			n.append(up if up.y > 0.0 else -up)
-			uv.append(Vector2(q * w[i], along))
+			uv.append(Vector2(q * half, along))
 			col.append(Color(steep, absf(q), 0, 1))
 	return _mesh(v, n, uv, col, _strip(p.size(), STEPS + 1))
 
@@ -39,27 +41,26 @@ static func paddies(land: LandData, mains: PackedInt32Array) -> ArrayMesh:
 	var uv := PackedVector2Array()
 	var uv2 := PackedVector2Array()
 	var idx := PackedInt32Array()
-	var level := 0
-	while land.lines.has("paddy_%02d_in" % level):
-		var a: PackedVector3Array = land.lines["paddy_%02d_in" % level]
-		var b: PackedVector3Array = land.lines["paddy_%02d_out" % level]
+	var a: PackedFloat32Array = land.lists.fields
+	var along := 0.0
+	for i in a.size() / 8:
+		var k := i * 8
+		var inner := Vector3(a[k], a[k + 1], a[k + 2])
+		var outer := Vector3(a[k + 3], a[k + 4], a[k + 5])
+		var level := int(a[k + 6])
+		if i == 0 or int(a[k - 2]) != level:
+			along = 0.0
+		else:
+			along += outer.distance_to(v[-1])
+			var q := i * 2
+			idx.append_array([q - 2, q - 1, q, q - 1, q + 1, q])
 		var turn := 0.0
 		for m in range(1, mains.size()):
 			turn += clampf(float(level - mains[m - 1]) / (mains[m] - mains[m - 1]), 0.0, 1.0)
-		var base := v.size()
-		var along := 0.0
-		for i in a.size():
-			if i > 0:
-				along += b[i].distance_to(b[i - 1])
-			for q: Vector3 in [a[i], b[i]]:
-				v.append(q)
-				n.append(Vector3.UP)
-				uv2.append(Vector2(turn, level))
-			uv.append(Vector2(along, 0))
-			uv.append(Vector2(along, a[i].distance_to(b[i])))
-		for i in _strip(a.size(), 2):
-			idx.append(base + i)
-		level += 1
+		v.append_array([inner, outer])
+		n.append_array([Vector3.UP, Vector3.UP])
+		uv.append_array([Vector2(along, 0), Vector2(along, inner.distance_to(outer))])
+		uv2.append_array([Vector2(turn, level), Vector2(turn, level)])
 	return _mesh(v, n, uv, PackedColorArray(), idx, uv2)
 
 
@@ -67,19 +68,17 @@ static func paddies(land: LandData, mains: PackedInt32Array) -> ArrayMesh:
 static func rim(land: LandData) -> ArrayMesh:
 	var v := PackedVector3Array()
 	var uv := PackedVector2Array()
-	var rings := 0
 	var up := PackedFloat32Array()
-	while land.lines.has("rim_%02d" % rings):
-		var p: PackedVector3Array = land.lines["rim_%02d" % rings]
-		if rings == 0:
-			up.resize(p.size())
-		for i in p.size():
-			if rings > 0:
-				up[i] += p[i].distance_to(v[(rings - 1) * p.size() + i])
-			v.append(p[i])
-			uv.append(Vector2(float(i) / (p.size() - 1) * TAU * 590.0, up[i]))
-		rings += 1
-	var wide := v.size() / rings
+	var a: PackedFloat32Array = land.lists.rim
+	var rings := int(a[a.size() - 5]) + 1
+	var wide := a.size() / 8 / rings
+	up.resize(wide)
+	for i in a.size() / 8:
+		var p := Vector3(a[i * 8], a[i * 8 + 1], a[i * 8 + 2])
+		if i >= wide:
+			up[i % wide] += p.distance_to(v[i - wide])
+		v.append(p)
+		uv.append(Vector2(float(i % wide) / (wide - 1) * TAU * 590.0, up[i % wide]))
 	var n := PackedVector3Array()
 	for j in rings:
 		for i in wide:

@@ -23,7 +23,7 @@ void vertex() {
 	vec3 side = normalize(vec3(to.z, 0.0, -to.x) + vec3(1e-4, 0.0, 0.0));
 	float px = d * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float natural = i_shape.x * mix(0.55, 1.0 + i_color.a * 1.6, y);
-	float w = max(natural, px * mix(3.2, 4.2, i_color.a));
+	float w = max(natural, px * mix(3.0 + min(i_shape.x, 2.0), 4.2, i_color.a));
 	v_thin = pow(natural / w, 0.35);
 	p += side * (UV.x - 0.5) * w;
 	VERTEX = p;

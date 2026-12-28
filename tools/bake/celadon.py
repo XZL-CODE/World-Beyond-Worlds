@@ -116,7 +116,9 @@ def pinnacle(x, z, tall, wide, seed, blunt=4.0, taper=0.36, skirt=0.16, parts=((
         dx, dz = gx - x - ex, gz - z - ez
         d, R = np.hypot(dx, dz), wide * pw
         ux, uz = dx / (d + 1e-3), dz / (d + 1e-3)
-        flute = 0.17 * fbm_a(ux.astype(F), uz.astype(F), 1.1, 2, seed + i) + 0.085 * fbm_a(ux.astype(F), uz.astype(F), 4.2, 3, seed + 20 + i)
+        stray = 0.16 * fbm_a(gx, gz, 0.055, 2, seed + 70 + i)      # gullies wander, run together and give out
+        cut = 0.35 + 1.3 * smooth(0.38, 0.68, 0.5 + 0.5 * fbm_a(gx, gz, 0.028, 2, seed + 80 + i))
+        flute = 0.19 * fbm_a(ux.astype(F), uz.astype(F), 1.1, 2, seed + i) + 0.075 * cut * fbm_a((ux + stray).astype(F), (uz - stray).astype(F), 3.4, 3, seed + 20 + i)
         t = np.linspace(0, 1, 160)
         rho = (1 - taper * t) * np.sqrt(np.maximum(1 - t**blunt, 0))
         for q in rng.uniform(0.18, 0.8, 4):     # ledges, where the bushes hold on
@@ -186,6 +188,11 @@ rock = lerp(L.h, np.clip(L.h, bank - 0.3, bank + 1.2 + lerp(0.4, 0.10, open_vall
 L.h = np.where(D < half + 1.2, np.minimum(rock, ys - deep * (1 - np.clip(D / half, 0, 1.4) ** 2)), rock).astype(F)
 
 
+def curve(name, rows):
+    """keeps a curve that is not a path: lines are for walking on, so these go with the lists"""
+    L.lists[name] = np.array([list(q) + [0] * (8 - len(q)) for q in rows], F)
+
+
 def flow(name, S, ys, w, falls=()):
     """the sheet of water itself: points down the middle, leaving the rock in an arc where it falls"""
     out, at = [], 0.0
@@ -200,7 +207,7 @@ def flow(name, S, ys, w, falls=()):
         for t in np.linspace(0, end, max(4, int(fall / 1.6)))[1:]:
             out.append((start + v * t, top - 4.9 * t * t))
         at = start + v * end + 1.0
-    L.lines[name] = [[float(np.interp(q, S, P[:, 0])), y - 0.05, float(np.interp(q, S, P[:, 1])), float(np.interp(q, S, w)) * 0.5 + 0.9] for q, y in out]
+    curve(name, [(np.interp(q, S, P[:, 0]), y - 0.05, np.interp(q, S, P[:, 1]), np.interp(q, S, w) * 0.5 + 0.9) for q, y in out])
 
 
 flow("river", arc, surf, wide, ((f1, 38.4), (f2, 8.5), (f3, 1.45)))
@@ -239,9 +246,10 @@ def on_hill(s, a):
 
 
 spread = np.linspace(-0.965, 0.965, 200)
-for i in range(len(levels)):
-    for name, s in (("in", edges[i] - 0.2), ("out", edges[i + 1] - 0.9)):
-        L.lines[f"paddy_{i:02d}_{name}"] = [[x, float(levels[i] + 0.24), z] for x, z in (on_hill(s, a) for a in spread)]
+rows = []                                       # the water on each level: its inner edge, its outer edge, which level
+for i, top in enumerate(levels + 0.24):
+    rows += [(a[0], top, a[1], b[0], top, b[1], i) for a, b in ((on_hill(edges[i] - 0.2, q), on_hill(edges[i + 1] - 0.9, q)) for q in spread)]
+curve("fields", rows)
 
 # ---- places people use
 arrival, ferry_a, ferry_b = (6, 370), (106, 322), (22, 2)
@@ -317,13 +325,15 @@ L.h = np.where(r > crest, np.maximum(wall, -40), lerp(L.h, lerp(smax(np.minimum(
 around = np.linspace(0, 2 * np.pi, 621)
 petal = np.abs(np.cos(around * 13)) ** 0.62
 crest, tall = 597 + 4 * petal, 55 + 11 * petal + 3 * np.sin(around * 2 + 1)
+rows = []
 creep = fbm_a((np.cos(around) * 550)[None].astype(F), (np.sin(around) * 550)[None].astype(F), 0.03, 3, 95)[0] * 8
 for j, q in enumerate([-50, -44, -39, -34, -29, -24, -19, -14, -10, -7, -5, -3.5, -2, -1, 0, 1, 2, 3.2, 4.6, 6.2, 8, 9.5, 11, 14]):
     ring = crest + q
     y = L.at(np.cos(around) * ring, np.sin(around) * ring) + lerp(-1.6, 0.6, smooth(-46, -34, q + creep))
     if q > 0:                                   # over the crest the lip rolls outward
         y = tall + 0.6 - 0.09 * min(q, 8) ** 2 - max(q - 8, 0) * 5.5
-    L.lines[f"rim_{j:02d}"] = [[float(np.cos(a) * w), float(h), float(np.sin(a) * w)] for a, w, h in zip(around, ring, y)]
+    rows += [(np.cos(a) * w, h, np.sin(a) * w, j) for a, w, h in zip(around, ring, y)]
+curve("rim", rows)
 
 # ---- what covers the ground
 s = ndimage.gaussian_filter(L.slope(), 0.8)
@@ -362,7 +372,7 @@ for i in range(4):
         for ds, dy in ((-1.6, 0.27), (-0.6, 0.27), (0.2, 0.05), (0.9, -0.9), (1.5, -1.75)):
             x, z = on_hill(edges[j + 1] + ds, a)
             line.append([x, float(levels[j] + dy), z, 0.75])
-    L.lines[f"spill_{i + 1}"] = line
+    curve(f"spill_{i + 1}", line)
 rests = [(70, 361), (158, 281), (252, 226), (186, 128), (264, 14), (270, -104), (150, -128), (-26, -76), (-172, -112), (-218, 74), (-230, 246), (-124, 378)]
 for i, (x, z) in enumerate(rests):
     ways = [np.array(L.lines[n]) for n in ("tea", "bamboo", "cloud", "north", "village", "mender", "shore")]
@@ -380,7 +390,7 @@ wide_path = ndimage.maximum_filter(L.path, 7)
 # ---- what grows where
 people = [(*village, 24), (*mill, 15), (*temple, 14), (*tea, 11), (*cloud_foot, 9), (*CLOUD, 11), (*falls, 8), (*crane, 4), (*arrival, 13), (arrival[0], arrival[1] - 14, 15), (*ferry_a, 6), (*ferry_b, 6), (*mender, 13),
           (*vista_a, 6), (*vista_b, 6), (*vista_c, 6), (-206, 158, 9), (-236, 92, 9), (-262, 146, 9)] + [(p["p"][0], p["p"][2], 2.6) for n, p in L.places.items() if n.startswith("lamp")]
-for n in ("arrival", "ferry_a", "ferry_b", "mender", "falls", "vista_a", "vista_b", "vista_c", "cloud_foot", "temple"):     # nothing grows into the view
+for n in ("arrival", "ferry_a", "ferry_b", "mender", "falls", "vista_a", "vista_b", "vista_c", "cloud_foot", "cloud_top", "temple"):     # nothing grows into the view
     (x, z), q = names[n], towards[n]
     d = np.hypot(q[0] - x, q[1] - z)
     people += [(x + (q[0] - x) / d * m, z + (q[1] - z) / d * m, w) for m, w in ((13, 8), (27, 12))]
@@ -461,6 +471,6 @@ L.lists["mist"] = np.array(rows, F)
 print("levels of the five terraces:", mains)
 L.save()
 L.preview("/tmp/claude-0/s/670770906000/scratchpad/out/celadon/map.png", 1100)
-steep = {n: max(np.degrees(np.arctan(np.abs(np.diff(np.array(v)[:, 1])) / np.maximum(np.hypot(*np.diff(np.array(v)[:, [0, 2]], axis=0).T), 0.01)))) for n, v in L.lines.items() if not n.startswith(("paddy", "spill", "river", "rim"))}
+steep = {n: max(np.degrees(np.arctan(np.abs(np.diff(np.array(v)[:, 1])) / np.maximum(np.hypot(*np.diff(np.array(v)[:, [0, 2]], axis=0).T), 0.01)))) for n, v in L.lines.items() }
 print({k: round(float(v)) for k, v in steep.items()})
 print({k: [round(q, 1) for q in v["p"]] for k, v in L.places.items()})

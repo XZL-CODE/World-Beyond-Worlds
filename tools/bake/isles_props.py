@@ -65,8 +65,10 @@ def deck_planks(m, z0, z1, y, wide, rng, gone=(), fresh=(), nails=True):
             if nails:
                 for x in (-wide / 2 + 0.16, wide / 2 - 0.16):
                     for k in (-0.25, 0.25):
-                        n = box(0.022, 0.012, 0.022, skip="-y").rot_y(rng.uniform(0, 1.5)).move(x + rng.uniform(-0.02, 0.02), h + up + 0.003, z + w / 2 + k * w)
-                        m.add(n, "metal", RUST * 0.6, wear=1.0)
+                        if rng.uniform() < 0.35:
+                            continue
+                        n = box(0.015, 0.010, 0.015, skip="-y").rot_y(rng.uniform(0, 1.5)).move(x + rng.uniform(-0.02, 0.02), h + up + 0.003, z + w / 2 + k * w)
+                        m.add(n, "metal", RUST * 1.3, wear=1.0)
         z += w
         i += 1
 
@@ -127,7 +129,7 @@ def jetty():
         m.add(lash(q - V(0, 0.17, 0), (0, 1, 0), 0.153, int(rng.integers(2, 5)), 0.0185, 12), "rope", OLD_ROPE * rng.uniform(0.85, 1.05))
     P = curve([tops[(6, 1)] - V(0, 0.20, 0.0), tops[(6, 1)] + V(0.32, -0.75, -0.25), tops[(6, 1)] + V(0.42, -1.75, -0.5), tops[(6, 1)] + V(0.35, -3.2, -0.9)], 6)
     m.add(rope(P, 0.02, 6), "rope", OLD_ROPE * 0.8)
-    post_with_lantern(m, (-1.08, deck, 17.55), 2.45, (1, 0, 0.12), 0.75, rng, energy=1.6, reach=11.0)
+    post_with_lantern(m, (-1.08, deck, 17.55), 2.45, (1, 0, 0.12), 0.75, rng, energy=1.2, reach=10.0)
     bench_at(m, (0.98, deck, 15.9), np.pi / 2, 1.55, rng)
     ladder(m, wide / 2 + 0.17, 13.4, deck + 0.42, -1.5, rng)
     m.add(coil(0.21, 4, 0.021, 2, 3).move(0.92, deck, 18.75), "rope", OLD_ROPE)
@@ -214,11 +216,11 @@ def jetty_giant():
         m.add(beam((s * 1.0, deck - 0.18, -0.2), (s * 1.0, deck - 0.18, 20.1), 0.16, 0.22, 0.02, rng=rng), "wood", OLD_WOOD * 0.95)
     for a, b, sag in ((tops[(1, -1)], tops[(4, -1)], 0.62), (tops[(4, -1)], tops[(5, -1)], 0.28), (tops[(3, 1)], tops[(5, 1)], 0.45)):
         P = hang(a - V(0, 0.22, 0), b - V(0, 0.22, 0), sag, 90)
-        m.add(laid_rope(P, 0.042, 7, 9), "rope", OLD_ROPE)
+        m.add(laid_rope(P, 0.042), "rope", OLD_ROPE)
     for q in (tops[(1, -1)], tops[(4, -1)], tops[(5, -1)], tops[(5, 1)], tops[(3, 1)]):
         m.add(lash(q - V(0, 0.22, 0), (0, 1, 0), 0.19, 4, 0.036, 12), "rope", OLD_ROPE)
     P = curve([tops[(5, 1)] - V(0, 0.25, 0), tops[(5, 1)] + V(0.5, -1.3, 0.35), tops[(5, 1)] + V(0.8, -3.0, 0.7), tops[(5, 1)] + V(0.8, -5.5, 1.0)], 30)
-    m.add(laid_rope(P, 0.042, 7, 9), "rope", OLD_ROPE)
+    m.add(laid_rope(P, 0.042), "rope", OLD_ROPE)
     m.save(far=1.5, floor=None)
 
 
@@ -332,7 +334,7 @@ def skiff():
     foot = V(0.0, bow[1] - 0.05, bow[2])
     P = curve([foot, foot + V(0.02, 0.45, -0.02), foot + V(0.03, 0.85, -0.10), foot + V(0.0, 1.02, -0.34)], 5)
     m.add(tube(P, lambda t: 0.021 - 0.009 * t, 7), "wood", hexcol(0x8F8055))
-    lantern(m, P[-1] + V(0, -0.005, 0), 0.105, 0.24, ribs=6, seg=14, string=0.06, energy=1.3, reach=9.0)
+    lantern(m, P[-1] + V(0, -0.005, 0), 0.105, 0.24, ribs=6, seg=14, string=0.06, energy=0.8, reach=7.0)
     m.mark("lantern", P[-1] - V(0, 0.2, 0))
     m.add(coil(0.12, 3, 0.012, 2, 8).move(0.0, H.at(0.95, 0.93)[1] + 0.012, H.at(0.95, 0.93)[2]), "rope", OLD_ROPE)
     m.mark("seat", (0, H.at(0.30, 0.80)[1] + 0.018, H.at(0.30, 0.80)[2]))
@@ -395,7 +397,7 @@ def sampan():
         m.add(rod((x, y, 1.95), (x, y + 0.02, -1.35), 0.016, 6), "wood", hexcol(0xA08D58))
     stern_oar(m, H, rng, 0.2, 0.02)
     m.add(rod((0.62, 0.98, 2.4), (0.75, 1.62, -2.6), 0.024, 7, 0.018), "wood", hexcol(0x9C8C5A))
-    lantern(m, (0.0, 1.36, -1.36), 0.12, 0.27, ribs=6, seg=14, string=0.07, energy=1.1, reach=8)
+    lantern(m, (0.0, 1.36, -1.36), 0.12, 0.27, ribs=6, seg=14, string=0.07, energy=0.7, reach=6.5)
     basket_at(m, (0.28, H.at(0.82, 0.88)[1] + 0.01, -2.2), 0.17, 0.2)
     pole = V(-1.15, 0, -3.0)
     m.add(tube([pole + V(0.1, -4.0, 0), pole + V(0, 0.4, 0), pole + V(-0.09, 2.3, 0.03)], [0.055, 0.05, 0.042], 8), "wood", OLD_WOOD)
@@ -697,7 +699,7 @@ def wreck():
              lambda t: 2.75 + 2.3 * ease(0.62, 1.05, t) + 1.9 * ease(0.30, -0.05, t), [(0.0, 0.0), (0.42, 0.05), (0.72, 0.20), (0.90, 0.42), (0.98, 0.66), (1.0, 0.85), (0.97, 1.0)], 0.75)
     heel, pitch = 0.13, 0.035
     def place(p):
-        return p.rot_z(heel).rot_x(pitch).rot_y(0.0)
+        return p.rot_z(heel).rot_x(pitch).move(0, 0.85, 0)
     grey, dark = hexcol(0x7F7566), hexcol(0x4B4238)
     n = 12
     def gaps(j, side):
@@ -711,14 +713,16 @@ def wreck():
         for a, b in zip(cuts[:-1], cuts[1:]):
             if b - a > 0.03 and not (rng.uniform() < 0.13 and j > 5):
                 out.append((a, b - 0.002))
-        if j < 7 or rng.uniform() < 0.35:
-            a = rng.uniform(0.66, 0.80)
-            out.append((a, min(1.0, a + rng.uniform(0.12, 0.3))))
+        if rng.uniform() < 0.92 - 0.045 * j:
+            a = rng.uniform(0.62, 0.80)
+            out.append((a, min(1.0, a + rng.uniform(0.14, 0.36))))
+        if 4 < j < 9 and rng.uniform() < 0.4:   # one that still spans the gap
+            out.append((end + 0.004, end + rng.uniform(0.08, 0.15)))
         return out
     H.skin(m, n, 0.075, lambda j, s: blend(grey, dark, [0.65 - 0.05 * j])[0] if j != 9 else FADED_BLUE * 0.8, rng, 22, lap=0.012, gaps=gaps, solid=True, place=place)
     for i, t in enumerate(np.linspace(0.05, 0.95, 21)):   # the ribs, bare towards the bow
         for s in (-1, 1):
-            top = 1.0 if t < 0.45 else rng.uniform(0.62, 1.05)
+            top = 1.0 if t < 0.45 else rng.uniform(0.70, 1.12)
             v = np.linspace(0, top, 9)
             R = np.array([H.at(t, k, s, 0.16) for k in v]) + V(0, 0, rng.uniform(-0.05, 0.05))
             q = timber(R, 0.20, 0.17, 0.025, up=(0, 0, 1), rng=rng, taper=0.8)
@@ -780,21 +784,21 @@ def wreck():
     for k in range(5):   # splinters
         a = k / 5 * TAU
         m.add(place(beam((np.cos(a) * 0.12, 2.95, 2.9 + np.sin(a) * 0.12), (np.cos(a) * 0.10, 3.25 + 0.3 * _hash(k, 2), 2.92 + np.sin(a) * 0.10), 0.12, 0.07, 0.02, up=(0, 0, 1), taper=0.2)), "wood", NEW_WOOD * 0.6)
-    mast = curve([(-2.4, 3.35, 2.2), (-5.5, 1.7, -0.6), (-9.2, 0.12, -4.4)], 5)
+    mast = curve([(-2.4, 4.15, 2.2), (-5.6, 2.15, -0.8), (-9.6, 0.12, -5.0)], 5)
     m.add(tube(mast, lambda t: 0.23 - 0.09 * t, 11), "wood", OLD_WOOD * 1.05, solid=True)
     for t in (3, 6):
         m.add(lash(mast[t], mast[t + 1] - mast[t], 0.225, 4, 0.02, 12), "rope", OLD_ROPE * 0.8)
-    m.add(rope(curve([mast[2], (-4.6, 1.2, 1.6), (-5.4, 0.12, 2.6), (-6.4, 0.05, 2.2), (-6.0, 0.05, 1.2)], 5), 0.025, 6), "rope", OLD_ROPE * 0.8)
-    rag = patch(10, 12, lambda u, v: (-6.1 - 2.2 * u + 0.3 * v, 1.42 - 1.05 * u - v * (1.0 + 0.35 * np.sin(u * 9)) * (0.62 - 0.35 * u) * 1.4, -1.1 - 2.3 * u + 0.25 * np.sin(v * 5 + u * 6) * v))
+    m.add(rope(curve([mast[2], (-4.6, 1.6, 1.6), (-5.4, 0.12, 2.6), (-6.4, 0.05, 2.2), (-6.0, 0.05, 1.2)], 5), 0.025, 6), "rope", OLD_ROPE * 0.8)
+    rag = patch(10, 12, lambda u, v: (-6.2 - 2.2 * u + 0.3 * v, 1.78 - 1.12 * u - v * (1.0 + 0.35 * np.sin(u * 9)) * (0.62 - 0.35 * u) * 1.4, -1.4 - 2.3 * u + 0.25 * np.sin(v * 5 + u * 6) * v))
     m.add(rag, "cloth", hexcol(0xA39B86) * 0.8, sway=np.linspace(0, 1, 13).repeat(11) * 0.4)
     # the way up: broken deck boards slope from the sand to the edge of the deck
-    foot, head = V(-0.35, 0.02, -4.3), place(Part([(0.0, 1.76, 26 * (0.5 - tb) + 0.4)], [(0, 1, 0)])).pos[0]
+    foot, head = V(-0.35, 0.02, -5.4), place(Part([(0.0, 1.76, 26 * (0.5 - tb) + 0.4)], [(0, 1, 0)])).pos[0]
     for i in range(5):
         x = (i - 2) * 0.33
         a, b = foot + V(x + rng.uniform(-0.05, 0.05), 0, rng.uniform(-0.5, 0.2)), head + V(x, x * np.tan(heel) + 0.0, 0.2)
         m.add(beam(a, b, 0.30, 0.07, 0.012, rng=rng, sag=0.05, div=4), "wood", GREY_WOOD * rng.uniform(0.75, 1.1))
-    for k in range(6):
-        c = foot + (head - foot) * (k + 0.7) / 6.6
+    for k in range(8):
+        c = foot + (head - foot) * (k + 0.7) / 8.6
         m.add(beam(c - V(0.78, 0.0, 0), c + V(0.78, 0.0, 0), 0.07, 0.10, 0.012, rng=rng), "wood", OLD_WOOD)
     ramp(m, foot + V(0, -0.02, -0.5), head + V(0, 0.05, 0.3), 1.65, 0.3)
     # scattered timbers in the sand
@@ -982,7 +986,7 @@ def net(m, r, fine, low_fine=None, color=C.tarred, loop=0.22):
         P = norm(P) * R
         cut = P[:, 1] > -0.16 if low_fine else np.ones(len(P), bool)
         top = P[: cut.sum() + 1] if low_fine else P
-        m.add(laid_rope(top, r, 6.5, 8), "rope", color)
+        m.add(laid_rope(top, r), "rope", color)
         if low_fine:
             m.add(tube(P[cut.sum():][:: fine // low_fine], r * 0.95, 5), "rope", color)
     for i, k in enumerate(knots):
@@ -990,13 +994,13 @@ def net(m, r, fine, low_fine=None, color=C.tarred, loop=0.22):
         side = norm(np.cross(n, (0, 1, 0)))
         up = np.cross(side, n)
         c = k * (R + r * 0.2)
-        a = np.linspace(0, TAU * 1.6, 15)
+        a = np.linspace(0, TAU * 1.6, 25)
         q = c + side * (np.cos(a) * r * 1.5)[:, None] + up * (np.sin(a) * r * 1.35)[:, None] + n * (r * (0.75 + 0.5 * np.sin(a * 0.9 + i)))[:, None]
-        m.add(tube(q, r * 0.92, 6), "rope", np.asarray(color) * 0.9)
-        m.add(sphere(r * 1.45, 8, 5).at(c), "rope", np.asarray(color) * 0.8)
+        m.add(tube(q, r * 0.92, 8), "rope", np.asarray(color) * 0.9)
+        m.add(sphere(r * 1.45, 14, 9).at(c), "rope", np.asarray(color) * 0.8)
     a = np.arange(60) / 60 * TAU
     for y, q, k in ((0.988, 0.157, 1.35), (-0.988, 0.157, 1.2)):
-        m.add(laid_rope(np.stack([np.cos(a) * q, 0 * a + y * R, np.sin(a) * q], 1), r * k, 6, 9, closed=True), "rope", color)
+        m.add(laid_rope(np.stack([np.cos(a) * q, 0 * a + y * R, np.sin(a) * q], 1), r * k, closed=True), "rope", color)
     # the eight ropes gather into one, which makes the loop
     for i in range(8):
         t = (i + 0.5) / 8 * TAU
@@ -1005,7 +1009,7 @@ def net(m, r, fine, low_fine=None, color=C.tarred, loop=0.22):
     m.add(lash((0, 1.115, 0), (0, 1, 0), r * 2.2, 4, r * 0.7, 14), "rope", np.asarray(color) * 0.85)
     w = loop * 0.42
     p = curve([(-r * 0.8, 1.12, 0), (-w * 0.8, 1.12 + loop * 0.4, 0.01), (-w * 0.9, 1.12 + loop * 0.8, 0), (0, 1.12 + loop, 0), (w * 0.9, 1.12 + loop * 0.8, 0), (w * 0.8, 1.12 + loop * 0.4, -0.01), (r * 0.8, 1.12, 0)], 12)
-    m.add(laid_rope(p, r * 1.25, 6.5, 9), "rope", color)
+    m.add(laid_rope(p, r * 1.25), "rope", color)
 
 
 def glass_float():
@@ -1018,14 +1022,14 @@ def glass_float():
     bubble(m, 1.0, (0, 0, 0), 12, 22)
     # the seal, where the glass was closed
     m.add(lathe([(0.10, 0.985), (0.085, 1.012), (0.04, 1.025), (0, 1.022)], 18, 2).scale(1, -1, 1), "glass", hexcol(0x86B79A), wear=0.8)
-    net(m, 0.017, 26)
+    net(m, 0.017, 20)
     m.save(rays=32, far=0.12, floor=None)
 
 
 def net_giant():
     m = Model("net_giant")
-    net(m, 0.0125, 36, 6, hexcol(0x6E6252))
-    m.save(rays=24, far=0.06, floor=None)
+    net(m, 0.0125, 26, 6, hexcol(0x6E6252))
+    m.save(rays=24, far=0.06, floor=None, lods=False)
 
 
 ALL = {f.__name__: f for f in (jetty, pier_small, jetty_giant, skiff, skiff_old, sampan, bridge_red, arch_rock, stack_steps, whale_ribs, whale_skull, wreck, net_rack, fish_rack,

@@ -3,10 +3,14 @@ extends Label
 ## A line of text by its key. Follows the language and the text size by itself.
 ## Tones: "ink" on paper, "faint" on paper, "seal", and "paper" straight on the picture, with a soft ink shadow.
 
+const SHADE: Array[float] = [0.46, 0.27, 0.18, 0.11]
+
+var inked := 0.0: set = _set_inked   ## tone "paper" turns to ink when there is blank paper behind it
 var key := "": set = _set_key
 var args: Dictionary = {}: set = _set_args
 var points := 26.0: set = _set_points
 var face := "text"
+var most := 0.0                      ## see fit()
 var tone := "ink": set = _set_tone
 
 
@@ -41,6 +45,18 @@ func say(plain: String) -> Words:
 	return self
 
 
+## Never wider than this on one line: the letters grow smaller instead.
+func fit(wide: float) -> Words:
+	most = wide
+	refresh()
+	return self
+
+
+## How wide a text is on one line.
+static func width(text_key: String, size_in_points: float, lettering := "text") -> float:
+	return Ink.face(lettering).get_string_size(Text.t(text_key), HORIZONTAL_ALIGNMENT_LEFT, -1, Ink.size(size_in_points)).x
+
+
 func refresh() -> void:
 	var s := label_settings
 	s.font = Ink.face("strong" if face == "text" and tone == "paper" else face)
@@ -48,6 +64,10 @@ func refresh() -> void:
 	s.line_spacing = points * (0.22 if Text.lang == "zh" else 0.02)
 	if key != "":
 		text = Text.t(key, args)
+	if most > 0.0:
+		var w := s.font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, s.font_size).x
+		if w > most:
+			s.font_size = int(s.font_size * most / w)
 
 
 func _set_key(k: String) -> void:
@@ -66,6 +86,15 @@ func _set_points(p: float) -> void:
 	refresh()
 
 
+func _set_inked(k: float) -> void:
+	if k != inked and tone == "paper":
+		inked = k
+		var s := label_settings
+		s.font_color = Ink.PAPER.lerp(Ink.INK, k)
+		for i in s.stacked_shadow_count:
+			s.set_stacked_shadow_color(i, Color(Ink.INK, SHADE[i] * (1.0 - k)))
+
+
 func _set_tone(t: String) -> void:
 	tone = t
 	var s := label_settings
@@ -78,9 +107,9 @@ func _set_tone(t: String) -> void:
 			for i in 4:
 				s.add_stacked_shadow(i)
 				s.set_stacked_shadow_offset(i, Vector2(0, 1))
-				s.set_stacked_shadow_color(i, Color(Ink.INK, [0.42, 0.24, 0.16, 0.1][i]))
+				s.set_stacked_shadow_color(i, Color(Ink.INK, SHADE[i]))
 				s.set_stacked_shadow_outline_size(i, int(far * [0.25, 0.7, 1.3, 2.1][i]))
 		"seal": s.font_color = Ink.SEAL
-		"faint": s.font_color = Color(Ink.INK, 0.62)
+		"faint": s.font_color = Color(Ink.INK, 0.76)
 		_: s.font_color = Ink.INK
 	refresh()

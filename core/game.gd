@@ -30,6 +30,8 @@ var lamp := ""                       ## the last lamp rested at in this world
 var depth := 0                       ## deepest mote world reached
 var seconds := 0.0
 var steps: Dictionary = {}           ## onboarding cards already done
+var lights: Dictionary = {}          ## world -> [[x, y, z], ...]: what burns there, to be seen from the world above
+var trace: Array = []                ## how the traveller walked in the very first minute, see core/trace.gd
 
 
 func _process(delta: float) -> void:
@@ -51,6 +53,20 @@ func fresh() -> void:
 	depth = 0
 	seconds = 0.0
 	steps = {}
+	lights = {}
+	trace = []
+
+
+## The ring has closed: the first morning again. What one has become stays; what there was to do is there again, a little stronger.
+func next_round() -> void:
+	cycle += 1
+	world = "isles"
+	books = {isles = {story = {lantern = true}}}
+	bag = {}
+	lights = {}
+	lamp = ""
+	steps.all = true
+	flame = most_flame()
 
 
 ## ---- Light and levels
@@ -170,9 +186,17 @@ func give(item: String, n := 1) -> bool:
 	return true
 
 
+## Something burns here now: a lamp or a beacon.
+func burns(at: Vector3) -> void:
+	var l: Array = lights.get_or_add(world, [])
+	var p := [roundf(at.x), roundf(at.y), roundf(at.z)]
+	if not l.has(p):
+		l.append(p)
+
+
 ## ---- the journey on disk
 
-const KEPT: Array[String] = ["world", "cycle", "level", "light", "boons", "abilities", "flame", "waiting", "bag", "books", "lamp", "depth", "seconds", "steps"]
+const KEPT: Array[String] = ["world", "cycle", "level", "light", "boons", "abilities", "flame", "waiting", "bag", "books", "lamp", "depth", "seconds", "steps", "lights", "trace"]
 
 
 func store() -> void:

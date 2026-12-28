@@ -2,25 +2,25 @@ class_name Fx
 extends RefCounted
 ## Short effects, fired and forgotten: Fx.burst("sparks", at). Unknown kinds do nothing.
 ## Kinds: sparks light dust splash ripple petals leaves snow ink mist sand feathers stars
-## burst's opts, all optional: amount 0..1 (how many), size, speed (times the usual), color, dir (which way, Vector3), radius (metres they
+## burst's opts, all optional: amount 0..1 (how many), size, speed (times the usual), color (linear), dir (which way, Vector3), radius (metres they
 ## start from). Everything is made once per world (Glimmers calls Fx.prepare) and used again and again.
 
 ## shape: see shaders/fx_mote.gdshader. n how many, life seconds, speed and size from-to, spread degrees, fall m/s², drag, from the
 ## radius they start in, turb how much the air stirs them, also: another kind that goes with it.
 const KINDS := {
-	sparks = {shape = 1, glow = 1.0, n = 30, life = 1.0, speed = Vector2(1.2, 3.6), size = Vector2(0.018, 0.045), spread = 55.0, fall = 1.2, drag = 1.6, from = 0.08, turb = 0.7, color = Color(1.0, 0.24, 0.035)},
-	light = {shape = 0, glow = 1.0, n = 14, life = 0.75, speed = Vector2(0.4, 1.5), size = Vector2(0.05, 0.13), spread = 180.0, fall = -0.6, drag = 2.2, from = 0.05, turb = 0.3, color = Color(1.0, 0.72, 0.32)},
-	dust = {shape = 5, glow = 0.0, n = 10, life = 0.95, speed = Vector2(0.4, 1.2), size = Vector2(0.35, 0.75), spread = 80.0, fall = -0.15, drag = 2.0, from = 0.18, turb = 0.0, color = Color(0.50, 0.44, 0.34, 0.55)},
+	sparks = {shape = 1, glow = 1.0, n = 30, life = 1.0, speed = Vector2(1.2, 3.6), size = Vector2(0.018, 0.045), spread = 55.0, fall = 1.2, drag = 1.6, from = 0.08, turb = 0.7, color = Color(1.0, 0.27, 0.045)},
+	light = {shape = 0, glow = 1.0, n = 14, life = 0.75, speed = Vector2(0.4, 1.5), size = Vector2(0.05, 0.13), spread = 180.0, fall = -0.6, drag = 2.2, from = 0.05, turb = 0.3, color = Color(1.0, 0.60, 0.22)},
+	dust = {shape = 5, glow = 0.0, n = 10, life = 0.95, speed = Vector2(0.4, 1.2), size = Vector2(0.35, 0.75), spread = 80.0, fall = -0.15, drag = 2.0, from = 0.18, turb = 0.0, color = Color(0.36, 0.31, 0.24, 0.45)},
 	splash = {shape = 10, glow = 0.0, n = 30, life = 0.8, speed = Vector2(1.6, 4.2), size = Vector2(0.03, 0.08), spread = 32.0, fall = 9.0, drag = 0.2, from = 0.2, turb = 0.0, color = Color(0.80, 0.88, 0.90, 0.85), also = "ripple"},
 	ripple = {shape = 9, glow = 0.0, n = 2, life = 1.5, speed = Vector2.ZERO, size = Vector2(1.1, 2.4), spread = 0.0, fall = 0.0, drag = 0.0, from = 0.05, turb = 0.0, color = Color(0.82, 0.90, 0.92, 0.6)},
 	petals = {shape = 2, glow = 0.0, n = 22, life = 3.4, speed = Vector2(0.6, 2.0), size = Vector2(0.06, 0.11), spread = 70.0, fall = 0.55, drag = 1.0, from = 0.5, turb = 1.0, tumble = 0.45, color = Color(0.80, 0.72, 0.74)},
-	leaves = {shape = 3, glow = 0.0, n = 18, life = 3.0, speed = Vector2(0.8, 2.4), size = Vector2(0.09, 0.17), spread = 70.0, fall = 0.9, drag = 1.0, from = 0.5, turb = 1.0, tumble = 0.55, color = Color(0.17, 0.23, 0.07)},
+	leaves = {shape = 3, glow = 0.0, n = 18, life = 3.0, speed = Vector2(0.8, 2.4), size = Vector2(0.09, 0.17), spread = 70.0, fall = 0.9, drag = 1.0, from = 0.5, turb = 1.0, tumble = 0.55, color = Color(0.11, 0.16, 0.045)},
 	snow = {shape = 4, glow = 0.0, n = 34, life = 1.6, speed = Vector2(0.6, 2.4), size = Vector2(0.03, 0.09), spread = 75.0, fall = 1.6, drag = 1.6, from = 0.25, turb = 0.5, color = Color(0.80, 0.84, 0.90, 0.95), also = "mist"},
 	ink = {shape = 6, glow = 0.0, n = 22, life = 1.2, speed = Vector2(0.6, 3.0), size = Vector2(0.10, 0.42), spread = 180.0, fall = 0.8, drag = 2.6, from = 0.2, turb = 0.5, color = Color(0.020, 0.022, 0.032)},
-	mist = {shape = 5, glow = 0.0, n = 9, life = 2.4, speed = Vector2(0.2, 0.7), size = Vector2(0.9, 1.9), spread = 90.0, fall = -0.08, drag = 0.8, from = 0.5, turb = 0.0, color = Color(0.72, 0.77, 0.80, 0.34)},
-	sand = {shape = 5, glow = 0.0, n = 14, life = 1.1, speed = Vector2(0.8, 2.6), size = Vector2(0.25, 0.65), spread = 50.0, fall = 1.6, drag = 1.8, from = 0.2, turb = 0.0, color = Color(0.60, 0.49, 0.34, 0.6)},
+	mist = {shape = 5, glow = 0.0, n = 9, life = 2.4, speed = Vector2(0.2, 0.7), size = Vector2(0.9, 1.9), spread = 90.0, fall = -0.08, drag = 0.8, from = 0.5, turb = 0.0, color = Color(0.66, 0.72, 0.76, 0.24)},
+	sand = {shape = 5, glow = 0.0, n = 14, life = 1.1, speed = Vector2(0.8, 2.6), size = Vector2(0.25, 0.65), spread = 50.0, fall = 1.6, drag = 1.8, from = 0.2, turb = 0.0, color = Color(0.50, 0.39, 0.26, 0.55)},
 	feathers = {shape = 7, glow = 0.0, n = 12, life = 4.0, speed = Vector2(0.5, 1.8), size = Vector2(0.14, 0.27), spread = 80.0, fall = 0.4, drag = 1.2, from = 0.4, turb = 0.9, tumble = 0.22, color = Color(0.78, 0.78, 0.76)},
-	stars = {shape = 8, glow = 1.0, n = 18, life = 1.7, speed = Vector2(0.4, 1.9), size = Vector2(0.07, 0.24), spread = 180.0, fall = 0.15, drag = 1.4, from = 0.15, turb = 0.3, color = Color(0.72, 0.80, 1.0)},
+	stars = {shape = 8, glow = 1.0, n = 18, life = 1.7, speed = Vector2(0.4, 1.9), size = Vector2(0.07, 0.24), spread = 180.0, fall = 0.15, drag = 1.4, from = 0.15, turb = 0.3, color = Color(0.55, 0.68, 1.0)},
 }
 const COPIES := {light = 7, dust = 5, ripple = 5, ink = 4}   ## how many of a kind can play at once; the rest have three
 const RINGS := 6
@@ -105,7 +105,7 @@ static func burst(kind: String, at: Vector3, opts := {}) -> void:
 	m.initial_velocity_max = k.speed.y * speed
 	m.emission_sphere_radius = opts.get("radius", k.from * size)
 	m.direction = opts.get("dir", Vector3.UP)
-	m.color = opts.get("color", k.color)
+	m.color = Color(opts.get("color", k.color)).linear_to_srgb()
 	p.amount_ratio = clampf(opts.get("amount", 1.0), 0.05, 1.0)
 	p.global_position = at
 	p.restart()
@@ -227,7 +227,7 @@ static func _emitter(k: Dictionary) -> GPUParticles3D:
 	m.initial_velocity_max = k.speed.y
 	m.scale_min = k.size.x
 	m.scale_max = k.size.y
-	m.color = k.color
+	m.color = Color(k.color).linear_to_srgb()
 	m.color_ramp = _ramp(k.shape)
 	m.lifetime_randomness = 0.35
 	if k.shape == 5:

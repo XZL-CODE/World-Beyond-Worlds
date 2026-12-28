@@ -23,6 +23,8 @@ var rings: Rings
 var whale: Warden
 var _moored: Prop                     ## Zhou's boat while it has no oar
 var _awake := false                   ## the whale has been called
+var _home := false                    ## the end is being told
+var _told := {}                       ## and what is asked for meanwhile: {text, at}
 
 
 func props() -> Array[String]:
@@ -438,11 +440,18 @@ func begin(first: bool) -> void:
 		player.figure.show_thing("has_lantern", 0.0)
 	player.figure.show_thing("has_umbrella", 1.0 if Game.can("glide") else 0.0)
 	Game.ability_gained.connect(func(a: String) -> void: player.figure.show_thing("has_umbrella", 1.0 if a == "glide" or Game.can("glide") else 0.0))
-	if first and not Keys.bot:
+	if opens_itself(first):
 		await _wake()
-	_teach()
+	if first and Game.cycle == 1:
+		Trace.record(player)
+	if not _home:
+		_teach()
 	if Game.count("beacon") >= 3 and not Game.finished():
 		warden()
+
+
+func opens_itself(first: bool) -> bool:
+	return first and Game.cycle == 1 and not Keys.bot
 
 
 ## The first picture of the game: the sea, the isles, and somebody asleep at the end of a jetty.
@@ -450,10 +459,11 @@ func _wake() -> void:
 	var end := jetty.at("end").origin
 	player.hold(true)
 	Ui.quiet(true)
-	post.paper = 1.0
 	player.figure.state = "sleep"
-	create_tween().tween_property(post, "paper", 0.0, 4.5).set_trans(Tween.TRANS_SINE)
-	player.cam.shot(view(end + Vector3(34, 13, 66), end + Vector3(-14, 20, -120)), view(end + Vector3(7.5, 2.6, 10.5), end + Vector3(-1.2, 1.4, -4)), 13.0, 44.0)
+	var far := view(end + Vector3(34, 13, 66), end + Vector3(-14, 20, -120))
+	player.cam.shot(far, far, 0.0, 44.0)
+	await Main.seen()
+	player.cam.shot(far, view(end + Vector3(7.5, 2.6, 10.5), end + Vector3(-1.2, 1.4, -4)), 13.0, 44.0)
 	await _pause(2.0)
 	await Ui.poem(["isles.open.1", "isles.open.2"] as Array[String], 4.0)
 	await _pause(1.0)
@@ -519,6 +529,8 @@ func _teach() -> void:
 
 
 func goals() -> Array[Dictionary]:
+	if _home:
+		return [] if _told.is_empty() else [_told]
 	var out: Array[Dictionary] = [
 		{text = "isles.goal.lantern", at = jetty.at("bench").origin, done = func() -> bool: return Game.has("story", "lantern")},
 		{text = "isles.goal.lamp", at = lamps.village.global_position + Vector3.UP, done = func() -> bool: return Game.count("lamp") > 0},
@@ -531,7 +543,8 @@ func goals() -> Array[Dictionary]:
 		b.merge({done = func() -> bool: return false, have = Game.count.bind("beacon"), most = 3})
 		out.append(b)
 	elif not Game.finished():
-		out.append({text = "isles.goal.whale" if whale and near(place("bay"), 90.0) else "isles.goal.bay", at = place("bay"), done = func() -> bool: return false})
+		var waits: bool = whale != null and whale.lying
+		out.append({text = "isles.goal.whale" if waits else "isles.goal.bay", at = whale.seat.global_position if waits else place("bay"), done = func() -> bool: return false})
 	return out
 
 
@@ -586,11 +599,202 @@ func turf() -> Dictionary:
 	return {height = 0.42}
 
 
+## ------------------------------------------------------------------ the whale
+
+const BERTH_OF_WHALE := Vector3(-151, 0, 74)       ## alongside the western shore, where it falls off steeply
+const GLASS := 820.0                               ## the ball this world lies in: see the net in lay()
+
+
 ## All beacons burn: the whale rises, takes the traveller on its back, and goes up through the sky.
 func warden() -> void:
 	if _awake:
 		return
 	_awake = true
-	if not ResourceLoader.exists("res://creatures/whale.gd"):
-		return
-	push_warning("the whale is not here yet")
+	var again := Game.has("story", "whale")
+	whale = Whale.new()
+	whale.world = self
+	add_child(whale)
+	if not again:
+		await _pause(6.0)
+		await until(func() -> bool: return not player.held and not Ui.speech.busy())
+		Sound.music("warden", 4.0)
+		var out := place("bay") + Vector3(-34, 0, -8)
+		if near(out, 900.0):
+			player.cam.face(out + Vector3.UP * 6.0, 1.6)
+		await whale.breach(out, 0.5)
+		Game.note("story", "whale", Vector3.INF, 0)
+		await Ui.poem(["isles.whale.1", "isles.whale.2"] as Array[String], 4.0)
+	await whale.surface(BERTH_OF_WHALE, 0.0)
+	await whale.wait_for_rider()
+	await _ascent()
+
+
+## Out of the bay, once round the isles that shine again, and up. The music breaks open at its fortieth second: that is when the sky does.
+func _ascent() -> void:
+	Ui.goal("")
+	Ui.quiet(true)
+	player.held = true
+	Sound.music("warden", 1.0)
+	var round_the_isles: Array[Vector3] = [BERTH_OF_WHALE + Vector3(0, -2.45, 0), Vector3(-158, -2.4, 8), Vector3(-214, -2.3, -30), Vector3(-262, -2.2, 44), Vector3(-226, -2.2, 150),
+		Vector3(-140, -2.2, 236), Vector3(-20, -2.2, 262), Vector3(96, -2.2, 268), Vector3(190, -2.6, 214)]
+	whale.carry(Warden.path(round_the_isles), 30.0, true, false)
+	chase(whale, Vector3(15, 7, 21), Vector3(12, 6, 26), Vector3(0, 2, -6), Vector3(0, 3, -14), 9.0, 50.0)
+	await _pause(8.8)
+	await chase(whale, Vector3(-16, 5, 10), Vector3(-20, 9, 18), Vector3(6, 3, -14), Vector3(26, 9, -30), 10.0, 56.0)
+	await chase(whale, Vector3(7, 7, 24), Vector3(3, 9, 30), Vector3(0, 5, -20), Vector3(0, 12, -40), 11.0, 60.0)
+	# up: a wide turn round the peak, narrower and steeper towards the crown of the sky
+	var up: Array[Vector3] = [round_the_isles[-1]]
+	var turn := 1.35 * TAU
+	var from := atan2(190.0, 214.0)
+	for i in range(1, 15):
+		var k := i / 14.0
+		var a := from + turn * pow(k, 0.9)
+		var r := lerpf(287.0, 34.0, pow(k, 1.25))
+		up.append(Vector3(sin(a) * r, lerpf(-2.6, 30.0 + GLASS - 30.0, pow(k, 1.45)), cos(a) * r))
+	var pane := Pane.new(GLASS, up[-1] + Vector3.UP * 30.0 - Vector3(0, 30, 0))
+	pane.position = Vector3(0, 30, 0)
+	add_child(pane)
+	var curve := Warden.path(up)
+	var puffs := Puffs.new()
+	add_child(puffs)
+	puffs.along(curve, 90, 130.0)
+	puffs.come(8.0)
+	Sound.music("ascent", 0.6)
+	Sound.ambience({wind = 0.7, wind_high = 0.5}, 6.0)
+	whale.carry(curve, 40.6, false, false)
+	Ui.poem(["isles.rise.1", "isles.rise.2"] as Array[String], 4.5)
+	await chase(whale, Vector3(17, -3, 13), Vector3(20, -7, 20), Vector3(0, 4, -8), Vector3(0, 6, -10), 9.0, 58.0)
+	await chase(whale, Vector3(-9, 13, 22), Vector3(-14, 20, 25), Vector3(0, -2, -8), Vector3(4, -14, -4), 11.0, 60.0)
+	await chase(whale, Vector3(10, 4, 27), Vector3(7, -3, 34), Vector3(0, 6, -14), Vector3(0, 14, -20), 11.5, 58.0)
+	Sound.play("glass_ring")
+	chase(whale, Vector3(6, -9, 34), Vector3(3, -14, 30), Vector3(0, 16, -14), Vector3(0, 26, -10), 9.5, 62.0)
+	await _pause(8.04)
+	await pane.shatter(0.46)
+	player.cam.shake(0.8, 1.2)
+	await _pause(0.12)
+	Main.it.ascend("celadon", ["celadon.rise.1", "celadon.rise.2"] as Array[String])
+
+
+## ------------------------------------------------------------------ the end, which is the beginning
+
+## Out of the mouth of a lantern, onto the first jetty on the first morning. Someone lies asleep there, and will need a light.
+func homecoming() -> void:
+	_home = true
+	var end := jetty.at("end").origin
+	var bench := jetty.at("bench").origin
+	var planks := end + Vector3(0.62, 0, 0.3)
+	var other := Trace.new({}, _first_steps())
+	add_child(other)
+	other.ready_to_go()
+	other.figure.state = "sleep"
+	var lamp_there := put("hand_lantern", planks, 0.3, 1.0, false)
+	var inside := Tiny.new("candlestar", 0.075)
+	inside.position = planks + Vector3.UP * 0.12
+	add_child(inside)
+	inside.make()
+	player.warp(end + Vector3(-1.5, 0, -2.6), toward(end + Vector3(-1.5, 0, -2.6), other.global_position))
+	player.figure.gaze = other.global_position + Vector3.UP * 0.3
+	player.cam.near = 0.012
+	Sound.music("title", 5.0)
+	Sound.ambience({waves = 0.8, wind = 0.3})
+	var mouth := planks + Vector3.UP * 0.2
+	var a := Transform3D(Basis(), mouth + Vector3(0.05, 0.16, 0.10)).looking_at(planks + Vector3.UP * 0.1)
+	var b := view(mouth + Vector3(0.9, 0.75, 1.3), end + Vector3(0, 0.2, 0))
+	var c := view(end + Vector3(4.6, 2.0, 5.4), end + Vector3(-1.0, 0.7, -3.0))
+	player.cam.shot(a, a, 0.0, 46.0)
+	await Main.seen()
+	await player.cam.shot(a, b, 7.0, 46.0)
+	player.cam.shot(b, c, 9.0, 44.0)
+	await _pause(1.5)
+	await Ui.poem(["isles.home.1", "isles.home.2"] as Array[String], 4.5)
+	await player.cam.release(2.4)
+	player.cam.near = 0.08
+	player.figure.gaze = Vector3.INF
+	Ui.quiet(false)
+	player.hold(false)
+	var never := func() -> bool: return false
+	_told = {text = "isles.home.goal.take", at = planks, done = never}
+	await _use("ui.use.take", planks, "pick")
+	Sound.play("pickup", planks)
+	lamp_there.queue_free()
+	inside.queue_free()
+	_told = {text = "isles.home.goal.put", at = bench, done = never}
+	await _use("ui.use.put", bench - Vector3.UP * 0.4, "pick")
+	var given := put("hand_lantern", bench, 0.3, 1.0, false)
+	Sound.play("lamp_kindle", bench)
+	Fx.burst("light", bench, {size = 0.9})
+	var glow := Fx.gleam(Color(1.0, 0.76, 0.42, 0.9), 0.8, 0.35)
+	glow.position = bench + Vector3.UP * 0.15
+	add_child(glow)
+	await _pause(1.2)
+	Ui.toast("isles.home.toast")
+	other.figure.state = "sit"
+	await _pause(1.6)
+	_told = {text = "isles.home.goal.walk", at = func() -> Vector3: return other.global_position + Vector3.UP * 1.8, done = never}
+	other.took_lantern.connect(func() -> void:
+		Fx.burst("light", bench, {size = 0.9})
+		given.queue_free()
+		glow.queue_free())
+	await other.play()
+	_told = {}
+	show_goal()
+	player.hold(true)
+	Ui.quiet(true)
+	create_tween().tween_property(post, "paper", 1.0, 3.0)
+	await _pause(3.2)
+	other.queue_free()
+	if is_instance_valid(given):
+		given.queue_free()
+		glow.queue_free()
+	for page: Array in [["story.end.1", "story.end.2"], ["story.end.3", "story.end.4"], ["story.credits.1", "story.credits.2"], ["story.credits.3", "story.credits.4"]]:
+		await Ui.poem(Array(page, TYPE_STRING, &"", null), 5.0)
+	_home = false
+	Sound.music("isles")
+	player.warp(arrival().origin, 0.0)
+	create_tween().tween_property(post, "paper", 0.0, 3.0)
+	Ui.quiet(false)
+	player.hold(false)
+	Ui.place("story.isles")
+	Ui.toast("story.round", {n = Game.cycle})
+	Game.store()
+
+
+## A place to use once, then gone.
+func _use(label: String, where: Vector3, gesture: String) -> void:
+	var s := Spot.new(label, 2.4)
+	s.position = where
+	add_child(s)
+	var done := [false]
+	s.on_use = func() -> void:
+		s.enabled = false
+		player.figure.play(gesture)
+		await _pause(0.35)
+		done[0] = true
+	await until(func() -> bool: return done[0])
+	s.queue_free()
+
+
+## What the traveller did in the very first minute; where nobody remembers, what most people do.
+func _first_steps() -> Array:
+	if Game.trace.size() >= Trace.WIDE * 60:
+		return Game.trace
+	var out: Array = []
+	var p := arrival().origin
+	var bench := jetty.at("bench").origin
+	for q: Array in [[p, 14, 0], [Vector3(bench.x - 0.6, 1.2, bench.z + 0.5), 26, 0], [Vector3(15, 1.2, 206), 30, 1], [at(12, 190), 40, 1], [at(4, 166), 60, 1], [at(-2, 140), 66, 1]]:
+		var from := p if out.is_empty() else Vector3(out[-7], out[-6], out[-5])
+		for i in q[1]:
+			var k := smoothstep(0.0, 1.0, (i + 1.0) / q[1])
+			var r: Vector3 = from.lerp(q[0], k)
+			r.y = maxf(r.y, land.y_at(r.x, r.z))
+			var walked: float = from.distance_to(q[0]) / (q[1] * Trace.PACE)
+			out.append_array([r.x, r.y, r.z, toward(from, q[0]) if walked > 0.1 else 0.0, walked, 0, q[2]])
+	return out
+
+
+## ------------------------------------------------------------------ seen from the valley
+
+func landmarks() -> Array:
+	return [["jetty", Vector3(15, 0, 206), 0.0, 1.2], ["lighthouse", place("lighthouse"), PI, 1.5], ["observatory", Vector3(161, INF, 33), PI, 1.3],
+		["arch_rock", ARCH, 0.0, 1.0], ["white_house", place("white"), 0.0, 1.5], ["house_a", place("house_a"), 0.0, 1.5], ["house_b", place("house_b"), 1.0, 1.5],
+		["house_c", place("house_c"), 2.0, 1.5], ["house_d", place("house_d"), 3.0, 1.5], ["maple", place("maple"), 0.0, 1.3]]

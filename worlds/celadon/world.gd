@@ -1,6 +1,9 @@
 extends World
 ## World 2, Celadon Valley: lake, pinnacles, terraces and bamboo in a glazed tray.
 
+const Crowd := preload("res://worlds/celadon/crowd.gd")
+const Waters := preload("res://worlds/celadon/waters.gd")
+const MAINS: PackedInt32Array = [0, 4, 8, 12, 16]        ## which of the hill's levels are terrace_1 to terrace_5
 const BAMBOO: Array[String] = ["celadon_bamboo_0", "celadon_bamboo_1", "celadon_bamboo_2"]
 const TREES: Array[String] = ["celadon_tree_0", "celadon_tree_1", "celadon_tree_2", "celadon_tree_3"]
 const PINES: Array[String] = ["celadon_pine_0", "celadon_pine_1", "celadon_pine_2"]
@@ -16,6 +19,10 @@ const PILLARS: Array[String] = ["celadon_pillar_0", "celadon_pillar_1", "celadon
 const SLABS: Array[String] = ["celadon_slab_0", "celadon_slab_1", "celadon_slab_2"]
 const BOULDERS: Array[String] = ["boulder_0", "boulder_1", "boulder_2", "boulder_3", "boulder_4", "boulder_5"]
 
+var crowd: Crowd
+var fields: ShaderMaterial                               ## the water on the terraces
+var spills: Array[MeshInstance3D] = []                   ## the thread of water below each sluice
+
 
 ## ------------------------------------------------------------------ the look
 
@@ -26,11 +33,11 @@ func props() -> Array[String]:
 ## Pale limestone with dark stains, greens that lean to grey and blue, soft brown silt by the water.
 func palette() -> Dictionary:
 	return {
-		rock_warm = Vector3(0.400, 0.395, 0.360), rock_cool = Vector3(0.118, 0.140, 0.142), rock_seam = Vector3(0.300, 0.300, 0.262),
+		rock_warm = Vector3(0.430, 0.440, 0.412), rock_cool = Vector3(0.120, 0.146, 0.150), rock_seam = Vector3(0.290, 0.305, 0.278),
 		rock_mix = Vector4(0.55, 0.35, 0.3, 1.05),
 		grass_a = Vector3(0.058, 0.108, 0.058), grass_b = Vector3(0.170, 0.245, 0.122), straw = Vector3(0.268, 0.292, 0.158),
 		path_a = Vector3(0.235, 0.218, 0.180), path_b = Vector3(0.385, 0.365, 0.312),
-		sand_a = Vector3(0.150, 0.140, 0.108), sand_b = Vector3(0.262, 0.248, 0.198),
+		sand_a = Vector3(0.215, 0.206, 0.170), sand_b = Vector3(0.375, 0.362, 0.306),
 		bed_a = Vector3(0.160, 0.190, 0.140), bed_b = Vector3(0.050, 0.082, 0.062),
 	}
 
@@ -54,7 +61,7 @@ func hour(h: String) -> Dictionary:
 		"rain": return Hours.make("day", {
 			sun = Vector2(80, 44), sun_col = Vector3(0.62, 0.66, 0.66),
 			zenith = Vector3(0.215, 0.275, 0.290), mid = Vector3(0.320, 0.395, 0.395), horizon = Vector3(0.500, 0.560, 0.530), glow = Vector3(0.05, 0.05, 0.04),
-			haze = Vector4(0.0034, 0.0055, 18, 1.5), cloud = Vector3(0.95, 1.0, 2.6), cloud_sun = Vector3(0.85, 0.90, 0.90), cloud_amb = Vector3(0.36, 0.42, 0.44), cirrus = 0.0,
+			haze = Vector4(0.0034, 0.0055, 18, 1.5), cloud = Vector3(1.15, 1.0, 2.6), cloud_sun = Vector3(0.36, 0.39, 0.39), cloud_amb = Vector3(0.36, 0.42, 0.44), cirrus = 0.0,
 			amb_up = Vector3(0.78, 0.92, 0.94), amb_side = Vector3(0.56, 0.66, 0.65), amb_down = Vector3(0.22, 0.27, 0.24),
 			sea = Vector4(0.55, 0, 0.07, 0.14), sea_deep = Vector3(0.013, 0.043, 0.040), sea_clear = Vector3(0.8, 0.40, 0.42),
 			wind = 0.38, exposure = 1.05, wet = 0.8, fall = Vector2(0.8, 0), lamps = 0.45, drift = 0.0, shade = Vector3(0.95, 1.0, 1.04), tint = Vector3(1.0, 1.0, 0.98), saturation = 0.92, bloom = 0.07})
@@ -67,9 +74,9 @@ func hour(h: String) -> Dictionary:
 			wind = 0.34, wet = 0.22, drift = 0.3, saturation = 1.06})
 		"dusk": return Hours.make("sunset", {
 			sun = Vector2(268, 5.5), sun_col = Vector3(2.8, 1.35, 0.72),
-			zenith = Vector3(0.050, 0.070, 0.190), mid = Vector3(0.250, 0.215, 0.340), horizon = Vector3(0.860, 0.450, 0.300), glow = Vector3(1.5, 0.62, 0.28),
-			haze = Vector4(0.0018, 0.0075, 11, 1.2), cloud = Vector3(0.44, 1.5, 3.2), cloud_sun = Vector3(3.1, 1.35, 0.85), cloud_amb = Vector3(0.30, 0.28, 0.42), cirrus = 0.7,
-			amb_up = Vector3(0.46, 0.48, 0.72), amb_side = Vector3(0.54, 0.44, 0.50), amb_down = Vector3(0.21, 0.19, 0.21),
+			zenith = Vector3(0.050, 0.070, 0.190), mid = Vector3(0.235, 0.255, 0.390), horizon = Vector3(0.740, 0.460, 0.350), glow = Vector3(1.5, 0.66, 0.28),
+			haze = Vector4(0.0012, 0.0042, 9, 1.1), cloud = Vector3(0.44, 1.5, 3.2), cloud_sun = Vector3(3.1, 1.35, 0.85), cloud_amb = Vector3(0.30, 0.28, 0.42), cirrus = 0.7,
+			amb_up = Vector3(0.44, 0.52, 0.78), amb_side = Vector3(0.46, 0.44, 0.54), amb_down = Vector3(0.21, 0.19, 0.21),
 			sea = Vector4(0.16, 0, 0.03, 0.10), sea_deep = Vector3(0.010, 0.030, 0.040), sea_clear = Vector3(0.7, 0.30, 0.30),
 			wind = 0.14, exposure = 1.22, lamps = 0.95, saturation = 1.04, bloom = 0.11})
 		"moon", "night": return Hours.make("night", {
@@ -88,7 +95,7 @@ func arrival() -> Transform3D:
 ## Soft and knee high, cooler than World 1's, with small white and blue flowers on the open slopes.
 func turf() -> Dictionary:
 	return {
-		height = 0.42,                                   # metres, where the ground is lush
+		height = 0.35,                                   # metres, where the ground is lush
 		width = 0.011,
 		lean = 0.38,
 		tip = Vector3(1.40, 1.42, 1.22),                 # what the ends of the blades add to the ground's colour
@@ -103,18 +110,13 @@ func living() -> Dictionary:
 
 ## ------------------------------------------------------------------ the place
 
-const Crowd := preload("res://worlds/celadon/crowd.gd")
-const Waters := preload("res://worlds/celadon/waters.gd")
-const MAINS: PackedInt32Array = [0, 4, 8, 12, 16]        ## which of the hill's levels are terrace_1 to terrace_5
-
-var crowd: Crowd
-var fields: ShaderMaterial
-var spills: Array[MeshInstance3D] = []                   ## the thread of water below each sluice
-
-
 func lay() -> void:
 	sea.mat.set_shader_parameter("u_shore", 0.12)
 	_waters()
+	beyond.stand("celadon_colonnade", Vector3(620, -260, -2500), 0.30, 112.0)
+	beyond.stand("celadon_gateway", Vector3(-1500, -260, -2350), 0.62, 104.0)
+	beyond.stand("sandfall_palm_0", Vector3(-2500, -260, -500), 0.0, 105.0)
+	beyond.stand("sandfall_palm_1", Vector3(2350, -260, 900), 1.0, 95.0)
 	await breathe()
 	scatter.add(land, "pillar", PILLARS, 1300.0, 0.0)
 	scatter.add(land, "blossom", BLOSSOMS, 700.0, 0.15)

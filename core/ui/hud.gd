@@ -325,7 +325,7 @@ func place(key: String, under: String) -> void:
 	_place.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_place)
 	var big := key.begins_with("story.")
-	var w := Words.make(key, 128 if big else 76, "brush", "paper")
+	var w := Words.make(key, 128 if big else 76, "brush", "paper").fit(size.x * 0.8)
 	w.size = w.get_combined_minimum_size()
 	w.position = Vector2(-w.size.x * 0.5, 0)
 	_place.add_child(w)
@@ -370,11 +370,8 @@ func step(id: String, action: String, key: String) -> void:
 	_step = Control.new()
 	_step.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var cap := KeyCap.make(action, 46)
-	var line := Words.make(key, 25)
-	var wide := clampf(line.get_combined_minimum_size().x, 200.0, 330.0)
-	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	line.custom_minimum_size.x = wide
-	line.size.x = wide
+	var wide := clampf(Words.width(key, 25) + 4.0, 230.0 * Ink.text_size, 340.0 * Ink.text_size)
+	var line := Words.make(key, 25, "text", "ink", wide)
 	var skip := HBoxContainer.new()
 	skip.add_theme_constant_override("separation", 8)
 	skip.add_child(KeyCap.make("help", 25))

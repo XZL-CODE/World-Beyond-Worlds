@@ -56,16 +56,17 @@ void fragment() {
 	vec3 col = mix(body, sky, F);
 
 	// white water: threads down the falls, streaks after them, a rim against every stone
-	float threads = texture(g_noise, vec2(UV.x * 0.34, UV.y * 0.020 - TIME * 0.34)).r * 0.6 + texture(g_noise, vec2(UV.x * 0.95 + 0.3, UV.y * 0.055 - TIME * 0.62)).g * 0.5;
-	float drops = texture(g_noise, vec2(UV.x * 1.9, UV.y * 0.16 - TIME * 1.1)).b;
-	float white = smoothstep(0.36, 0.72, threads + drops * 0.16 - 0.14 * COLOR.g * COLOR.g);
+	vec2 q = UV + vec2((texture(g_noise, vec2(UV.x * 0.05, UV.y * 0.045 - TIME * 0.16)).r - 0.5) * 3.2, 0.0);
+	float threads = texture(g_noise, vec2(q.x * 0.085, q.y * 0.022 - TIME * 0.26)).r * 0.55 + texture(g_noise, vec2(q.x * 0.24 + 0.3, q.y * 0.060 - TIME * 0.55)).g * 0.45;
+	float drops = texture(g_noise, vec2(q.x * 0.62, q.y * 0.21 - TIME * 1.2)).b;
+	float white = smoothstep(0.26, 0.74, threads + (drops - 0.5) * 0.5 - 0.10 * COLOR.g * COLOR.g);
 	float lace = smoothstep(0.52, 0.80, texture(g_noise, vec2(UV.x * 0.30, UV.y * 0.085 - TIME * u_speed * 0.085)).b * 0.7 + texture(g_noise, vec2(UV.x * 0.11, UV.y * 0.03 - TIME * u_speed * 0.03)).g * 0.45);
 	float edge = smoothstep(0.30, 0.0, thick) * smoothstep(80.0, 20.0, d);
 	float foam = mix(lace * (0.10 + 0.9 * quick) + edge * 0.45 * (0.3 + lace), white, fall);
 	foam = sat(foam);
 	vec3 milk = vec3(0.70, 0.76, 0.75) * (light * 0.75 + sky_light(vec3(0.0, 0.3, 0.0)) * PI * 0.5) / PI;
 	col = mix(col, milk, foam * mix(0.8, 0.92, fall));
-	float show = mix(smoothstep(0.0, 0.14, thick), sat(0.18 + white) * smoothstep(1.0, 0.72, COLOR.g + 0.35 * (0.5 - threads)), fall);
+	float show = mix(smoothstep(0.0, 0.14, thick), sat(0.45 + white) * smoothstep(1.0, 0.72, COLOR.g + 0.35 * (0.5 - threads)), fall);
 	vec4 air = haze_at(eye, p, 0.0);
 	col = mix(col, air.rgb, air.a);
 	col = mix(textureLod(u_screen, SCREEN_UV, 0.0).rgb, col, show);

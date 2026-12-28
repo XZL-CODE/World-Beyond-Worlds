@@ -10,7 +10,7 @@ import numpy as np
 from kit import C, Model, Part, V, curve, hexcol, icosphere, norm, patch, smooth_normals, tube
 from noise import fbm, gnoise
 from rocks import boulder, crag, n3
-from trees import OVAL, Tree, finish, leaves, tufts
+from trees import OVAL, Tree, cores, finish, leaves, tufts
 
 # ---------------------------------------------------------------- plants
 
@@ -98,24 +98,25 @@ def poplar(name, seed, h, spread, gold):
         q = i / 10
         a = i * 2.39996 + rng.uniform(-0.4, 0.4)
         out = spread * np.sin(np.pi * (0.16 + 0.80 * q)) * rng.uniform(0.45, 0.8)
-        s = h * 0.155 * (1.15 - 0.4 * q) * rng.uniform(0.85, 1.2)
-        pads.append((V(np.cos(a) * out, h * (0.40 + 0.56 * q), np.sin(a) * out), (s * 1.15, s * 0.72, s * 1.15)))
+        s = h * 0.175 * (1.15 - 0.4 * q) * rng.uniform(0.85, 1.2)
+        pads.append((V(np.cos(a) * out, h * (0.40 + 0.56 * q), np.sin(a) * out), (s * 1.2, s * 0.8, s * 1.2)))
     T = Tree(trunk, pads, food=26, first=4, step=0.22, kill=0.4, tip=0.0068, pipe=2.05, seed=seed)
     cols = np.array([hexcol(c) for c in gold])
     twigs = np.where((T.r < 0.022) & (T.P[:, 1] > h * 0.25))[0]
     models = []
-    for lv, (count, fat) in enumerate([(7600, 1.0), (2300, 1.75), (560, 3.4)]):
+    for lv, (count, fat) in enumerate([(9000, 1.0), (2700, 1.75), (640, 3.4)]):
         m = Model(name if lv == 0 else f"{name}.{lv}")
         T.wood(m, hexcol(0x6E5F50), thinnest=(0, 0.016, 0.045)[lv], sides=(1, 0.6, 0.4)[lv], skip=(1, 2, 3)[lv], rough=0.34, height=h)
         g = np.random.default_rng(seed)
         k = g.choice(twigs, count)
         at = T.P[k] + g.normal(0, 1, (count, 3)) * [0.24, 0.19, 0.24]
         _, q, out = T.pad_of(at)
-        part, along, which = leaves(at, g.uniform(0.085, 0.135, count) * fat, norm(out * 0.7 + [0, 0.7, 0]), OVAL, seed + 1, 0.7)
+        part, along, which = leaves(at, g.uniform(0.13, 0.20, count) * fat, norm(out * 0.7 + [0, 0.7, 0]), OVAL, seed + 1, 0.7)
         part.nrm = norm(part.nrm * 0.4 + out[which] * 0.65 + [0, 0.2, 0])
         lump = np.array([fbm(p[0] * 0.55, p[1] * 0.7 + p[2] * 0.55, 2, seed) for p in at])
         u = np.clip(0.5 + 0.55 * lump + g.normal(0, 0.16, count), 0, 1)
         c = np.where(u[:, None] < 0.5, cols[0] + (cols[1] - cols[0]) * u[:, None] * 2, cols[1] + (cols[2] - cols[1]) * (u[:, None] * 2 - 1))
+        cores(m, T, cols[0] * 0.55, size=0.62, level=(2, 1, 1)[lv], seed=seed)
         shade = np.clip(0.60 + 0.38 * q[:, 1] + 0.16 * np.hypot(q[:, 0], q[:, 2]), 0.3, 1)[which]
         m.add(part, "leaf", c[which], wear=along, glow=0.8, sway=1.0, phase=g.uniform(0, 1, count)[which], shade=shade)
         models.append(m)

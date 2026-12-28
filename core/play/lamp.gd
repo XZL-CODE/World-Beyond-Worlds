@@ -25,6 +25,7 @@ var _pace := 0.0
 func _init(lamp_id := "") -> void:
 	id = lamp_id
 	name = "Lamp_" + lamp_id
+	process_priority = -10            # a pose held here must reach the figure before it moves
 
 
 func _ready() -> void:
@@ -45,6 +46,7 @@ func _ready() -> void:
 	set_process(false)
 	if lit:
 		flame.set_amount(1.0, 0.0)
+		_be_seen()
 	else:
 		_gleam = Fx.gleam(COLD, 0.55, 0.16)
 		_gleam.position = hearth + Vector3.UP * 0.1
@@ -62,6 +64,7 @@ func kindle(quiet := false) -> void:
 		if _gleam:
 			_gleam.queue_free()
 			_gleam = null
+			_be_seen()
 	if not quiet:
 		_open_light()
 		Game.note("lamp", id, global_position)
@@ -69,6 +72,13 @@ func kindle(quiet := false) -> void:
 		Game.heal(99)
 		Game.store()
 		kindled.emit(self)
+
+
+## A lit lamp is a small warm star from far away.
+func _be_seen() -> void:
+	var star := Fx.gleam(Color(WARM, 0.45), 0.7, 0.0)
+	star.position = flame.position
+	add_child(star)
 
 
 ## Where someone who rests or wakes here stands: a little in front of it and to the side, facing away.

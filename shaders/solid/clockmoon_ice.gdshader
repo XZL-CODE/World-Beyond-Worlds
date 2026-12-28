@@ -32,7 +32,7 @@ void fragment() {
 	AO = COLOR.a;
 	IRRADIANCE = vec4(sky_light(n), 1.0);
 	RADIANCE = vec4(sky_seen(reflect(rd, n), 0.2), 1.0);
-	EMISSION = wave_glow(p) * (0.12 + c) + c * (g_amb_up + g_sun_col * 0.5) * 0.16;
+	EMISSION = wave_glow(p) * (0.12 + c) + c * (g_amb_up + g_sun_col * 0.5) * 0.5;
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = far_sun(p);
 	v_trans = 0.8;

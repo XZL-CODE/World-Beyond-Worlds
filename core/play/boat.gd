@@ -11,6 +11,8 @@ const CRUISE := 9.0
 const FAST := 12.0
 const BACK := 2.6
 const FAR := 150.0                   ## metres from the traveller at which it goes home by itself
+const FLOOR := -0.06                  ## height of the floorboards in the model
+const RAISED := 0.16                 ## how much higher it floats than the model, so no swell shows above the floorboards
 const FEELERS: Array[Vector2] = [Vector2(0, -2.3), Vector2(-0.6, -1.4), Vector2(0.6, -1.4), Vector2(-0.8, 0.2), Vector2(0.8, 0.2), Vector2(-0.6, 1.9), Vector2(0.6, 1.9)]
 
 static var _hull: ArrayMesh
@@ -18,7 +20,7 @@ static var _hull: ArrayMesh
 var world: World
 var manned := false
 var speed := 0.0                     ## metres per second over the bow
-var berths: Array[Transform3D] = []  ## where it may wait: the first is where it was moored. Worlds add their other jetties
+var berths: Array[Transform3D] = []  ## where it may wait: the first is where it was first moored. Worlds add their other jetties
 
 var _place := Vector2.ZERO
 var _going := Vector2.ZERO           ## its real way over the water, which follows the bow a little late
@@ -34,7 +36,8 @@ var _moving := false                 ## the traveller is climbing in or out
 var _body: AnimatableBody3D
 var _shape: CollisionShape3D
 var _seat: Node3D
-var _seat_at := Vector3(0, 0.35, 1.0)
+var _seat_at := Vector3(0, FLOOR, 0.9)
+var _perch := 0.36                   ## height of the thwart above the floorboards
 var _spot: Spot
 var _wake: Wake
 
@@ -48,7 +51,9 @@ func _ready() -> void:
 		var p := Prop.make("skiff", false)
 		add_child(p)
 		if p.has_mark("seat"):
-			_seat_at = p.data.marks.seat.origin
+			var thwart: Vector3 = p.data.marks.seat.origin
+			_seat_at = Vector3(thwart.x, FLOOR, thwart.z)
+			_perch = thwart.y - FLOOR
 	else:
 		var m := MeshInstance3D.new()
 		m.mesh = _plain_hull()
@@ -74,8 +79,9 @@ func _ready() -> void:
 	add_child(_spot)
 	_wake = Wake.new()
 	add_child(_wake)
-	if berths.is_empty():
-		moor(position, rotation.y)
+	_place = Vector2(position.x, position.z)
+	_clear = _place
+	_yaw = rotation.y
 
 
 func _exit_tree() -> void:
@@ -111,7 +117,7 @@ func board() -> void:
 	p.ride(_seat)
 	Sound.play("boat_creak", global_position)
 	await _carry(Transform3D(Basis(), _seat_at))
-	p.figure.state = "row"
+	p.figure.perch = _perch
 	boarded.emit()
 
 
@@ -125,6 +131,7 @@ func step_ashore() -> bool:
 	var to := Transform3D(Basis(Vector3.UP, atan2(-way.x, -way.z)), _shore)
 	speed *= 0.2
 	Sound.play("boat_creak", global_position)
+	p.figure.perch = 0.0
 	_seat.top_level = true
 	_seat.global_transform = global_transform * Transform3D(Basis(), _seat_at)
 	await _carry(to)
@@ -193,6 +200,7 @@ func _steer(delta: float) -> void:
 	else:
 		speed *= exp(-0.42 * delta)
 	_rudder = move_toward(_rudder, hands.x, delta * 2.6)
+	world.player.figure.state = "row" if hands.length() > 0.1 else "ride"
 	# it turns by its way through the water; standing still the oar can only nudge it round
 	var way := clampf(absf(speed) / 4.0, 0.0, 1.0)
 	var turn := -_rudder * lerpf(0.34, 0.92, way) * (1.0 if speed > -0.2 else -1.0) * delta
@@ -277,7 +285,7 @@ func _float(delta: float) -> void:
 	var pitch := atan2(ahead - behind, 3.4) + _heel.y + idle.y
 	var roll := atan(Vector2(s.y, s.z).dot(right)) + _heel.x + idle.x
 	global_transform = Transform3D(Basis(Vector3.UP, _yaw) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll),
-			Vector3(_place.x, (s.x * 2.0 + ahead + behind) * 0.25 + 0.03 * clampf(speed / FAST, 0.0, 1.0), _place.y))
+			Vector3(_place.x, (s.x * 2.0 + ahead + behind) * 0.25 + RAISED + 0.03 * clampf(speed / FAST, 0.0, 1.0), _place.y))
 
 
 ## Says on screen whether one can step out here.
@@ -336,7 +344,7 @@ func _go_home(p: Player, delta: float) -> void:
 		return
 	_check = 1.0
 	var here := p.global_position
-	if here.distance_to(global_position) < FAR:
+	if berths.is_empty() or here.distance_to(global_position) < FAR:
 		return
 	var best := berths[0]
 	for b in berths:

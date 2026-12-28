@@ -37,6 +37,7 @@ WIDE = line((-23, 2.35), (-21, 2.95), (-18, 3.55), (-14, 4.05), (-10, 4.6), (-5,
 MOUTH = line((-23, -1.35), (-21, -0.95), (-18, -0.5), (-16, -0.42), (-14.6, -0.75), (-13.4, -1.5), (-12.7, -2.0), (-10, -1.3), (-5, -0.7), (0, -0.35), (9, 0.4), (20.6, 0.6))
 CORNER = -12.8                     # the mouth ends here, under the eye
 EYE_AT = (-12.6, -0.5)             # z, y
+NOSTRIL = -11.9
 
 
 def ease(a, b, x):
@@ -68,7 +69,8 @@ def section(z, a):
     # the lower jaw is wider than the upper and holds it like a bowl; the keel along the top of the snout
     x = x * np.where(up, 1 - 0.035 * head, 1 + 0.05 * head * np.exp(-np.abs(sn) * 1.5))
     y = y + up * head * 0.34 * np.exp(-((x / 0.42) ** 2)) * b * ease(-23, -20, z)
-    # a groove runs from the corner of the mouth back under the eye
+    # the mound in front of the nostrils falls away steeply behind them
+    y = y + up * 0.44 * np.exp(-((x / 0.75) ** 2) - ((z - NOSTRIL) / np.where(z < NOSTRIL, 1.7, 0.6)) ** 2)
     # cheeks, the hump of the shoulders, knuckles along the tail
     for side in (1, -1):
         d = ((z - EYE_AT[0]) / 1.5) ** 2 + ((y - EYE_AT[1]) / 1.1) ** 2
@@ -91,7 +93,7 @@ def paleness(p, a):
     down = (MOUTH(z) - y) / np.maximum(MOUTH(z) - LOW(z), 0.3)
     n = np.array([fbm(u * 0.17, v * 0.5, 4, 11) for u, v in zip(z.ravel(), y.ravel())]).reshape(z.shape)
     lip = ease(-12, -15, z)
-    return np.clip(0.5 + (down - 0.34 + 0.16 * lip + n * 0.55) * 1.15 - 0.35 * ease(6, 17, z), 0, 1)
+    return np.clip(0.5 + (down - 0.20 + 0.20 * lip + n * 0.50) * 1.35 - 0.35 * ease(6, 17, z), 0, 1)
 
 
 def body(m):
@@ -115,7 +117,7 @@ def body(m):
         rows.append(ring)
         uv.append([[zi, v] for v in (0, *over, 1, 1, *under, 2, 2)])
         w_j = ease(CORNER + 0.6, CORNER - 3.4, zi)
-        jaw.append([0] * (len(over) + 2) + [w_j] + [w_j * (0.25 + 0.75 * max(0, 1 - 0.0 * abs(np.sin(v * np.pi)))) for v in under] + [w_j, 0])
+        jaw.append([0] * (len(over) + 2) + [w_j] + [w_j] * len(under) + [w_j, 0])
         look.append([INSIDE] + [SKIN] * len(over) + [INSIDE, INSIDE] + [SKIN] * len(under) + [INSIDE, INSIDE])
         dark.append([0.25] + [1] * len(over) + [0.25, 0.2] + [1] * len(under) + [0.2, 0.25])
     P = np.array(rows)
@@ -209,7 +211,7 @@ def hook(m):
 def eyes(m):
     z, y = EYE_AT
     for side in (1, -1):
-        g = section(np.full(2000, z), np.linspace(0, 1, 2000) if True else 0)
+        g = section(np.full(2000, z), np.linspace(0, 1, 2000))
         x = np.interp(y, g[:1000, 1], g[:1000, 0])
         n = norm(V(side * 0.93, 0.10, -0.34))
         at = V(side * x, y, z) - n * 0.10
@@ -232,23 +234,16 @@ def eyes(m):
 
 
 def nostrils(m):
-    z = -11.6
-    guard = icosphere(3)
-    guard.pos = guard.pos * [0.75, 0.34, 1.35]
-    guard.pos[:, 1] *= 1 - 0.35 * ease(0.3, 1.3, guard.pos[:, 2])
-    guard.at((0, float(back(0, z)) - 0.02, z - 0.3))
-    smooth_normals(guard)
-    guard.uv = np.stack([guard.pos[:, 2], np.full(guard.count, 0.5)], 1)
-    m.add(guard, "whale", C.white, wear=0.0, glow=SKIN)
+    top = float(back(0, NOSTRIL))
     for side in (1, -1):
         hole = icosphere(2)
-        hole.pos = hole.pos * [0.085, 0.06, 0.52]
-        hole.rot_y(side * 0.26).rot_x(0.12).at((side * 0.24, float(back(0, z)) + 0.27, z - 0.15))
+        hole.pos = hole.pos * [0.075, 0.09, 0.50]
+        hole.rot_y(side * 0.30).rot_x(-0.16).at((side * 0.21, top + 0.36, NOSTRIL + 0.12))
         m.add(hole, "whale", C.white, glow=INSIDE, shade=0.12)
-    m.mark("blow", (0, float(back(0, z)) + 0.4, z))
+    m.mark("blow", (0, top + 0.5, NOSTRIL))
 
 
-def knobs(m, parts):
+def knobs(m):
     """the bumps on snout and chin, each with its one hair"""
     out = Part()
     spots = []
@@ -275,14 +270,13 @@ def knobs(m, parts):
         b.aim(n).at(p)
         b.uv = np.tile([z, a], (b.count, 1))
         out.merge(b)
-        b.jaw = 0 if top else 1
     jaw = np.where(out.uv[:, 1] > 1, ease(CORNER + 0.6, CORNER - 3.4, out.pos[:, 2]), 0)
     m.add(out, "whale", C.white, wear=np.where(out.uv[:, 1] > 1, 0.35, 0.05), glow=SKIN, sway=jaw)
 
 
 def barnacles(m, b, jaw, skin, fins, tail):
     """little limestone craters, thick in the places where water runs fast"""
-    k = 6
+    k = 5
     def crater(n):
         a = np.arange(n) * TAU / n
         ring = lambda r, z: np.stack([np.cos(a) * r, np.sin(a) * r, np.full(n, z)], 1)
@@ -355,7 +349,7 @@ def island(m):
     K = "whale_isle"
     moss, dry, deep = hexcol(0x6C7A3C), hexcol(0x9A9558), hexcol(0x36452B)
     grown = lambda x, z: 0.62 - (np.abs(x) / (0.60 * WIDE(z))) ** 2.2 * 0.75 - (np.abs(z - 1.6) / 7.6) ** 3 + 0.72 * fbm(x * 0.42 + 2, z * 0.34, 4, 21)
-    nx, nz = 60, 120
+    nx, nz = 52, 100
     X, Z = np.meshgrid(np.linspace(-3.9, 3.9, nx), np.linspace(-6.4, 9.8, nz))
     G = np.vectorize(grown)(X, Z)
     lump = np.vectorize(lambda x, z: fbm(x * 1.7, z * 1.7, 4, 33))(X, Z)
@@ -465,7 +459,7 @@ def whale():
     hook(m)
     eyes(m)
     nostrils(m)
-    knobs(m, b)
+    knobs(m)
     barnacles(m, b, jaw, skin, fins, tail)
     island(m)
     m.mark("seat", (0, float(back(0, -8.6)) + 0.02, -8.6))

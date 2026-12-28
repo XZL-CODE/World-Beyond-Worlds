@@ -17,19 +17,19 @@ TAU = 2 * np.pi
 WORLD = os.path.join(HERE, "..", "..", "worlds", "candlestar")
 OUT = "/tmp/claude-0/s/670770906000/scratchpad/out/candlestar"
 
-ARRIVAL = (0, 470)
+ARRIVAL = (0, 478)
 HOME = (-262, 236)
 GARDEN = (196, 262)
 KEEPER = (-118, -462)
 KUN = (-150, 78)
 # x, z, height, foot radius, top radius, turns of the road, where it starts (x, z it faces), which way it winds
 TABLES = {
-    "whale": (-336, -96, 60, 37, 12.5, 1.7, (-150, -20), 1),
-    "crane": (206, -322, 108, 51, 12.5, 2.5, (40, -170), -1),
-    "dragon": (344, 34, 83, 44, 12.5, 2.1, (250, 160), 1),
+    "whale": (-336, -96, 66, 30, 12.0, 1.7, (-150, -20), 1),
+    "crane": (206, -322, 112, 40, 12.0, 2.5, (40, -170), -1),
+    "dragon": (344, 34, 88, 35, 12.0, 2.2, (250, 160), 1),
 }
-WICK = (0, 0, 40, 21.5, 8.2, 1.35, (0, 60), 1)
-LEDGE = 5.6                                   # how wide the winding roads are
+WICK = (0, 0, 40, 19.0, 8.0, 1.4, (0, 60), 1)
+LEDGE = 4.8                                   # how wide the winding roads are
 
 
 # ---------------------------------------------------------------- shapes
@@ -152,9 +152,9 @@ def land():
     isle(-circle(wx, wz, *GARDEN, 50) + lobe, 3.4, 14, 0.5)
     isle(-circle(wx, wz, *KEEPER, 25) + lobe, 3.0, 8, 0.6)
     # salt pans of no name, long and low like brush marks, for the eye to rest on: x, z, half length, half width, turn, height
-    for px, pz, rx, rz, turn_, y in [(-78, 350, 22, 8, 0.5, 0.9), (104, 398, 17, 7, -0.6, 0.8), (-186, 404, 27, 10, 0.3, 1.2), (338, 322, 34, 13, -0.7, 1.6), (118, 128, 24, 8, 0.9, 0.9),
+    for px, pz, rx, rz, turn_, y in [(-84, 340, 22, 8, 0.5, 0.9), (104, 398, 17, 7, -0.6, 0.8), (-186, 404, 27, 10, 0.3, 1.2), (338, 322, 34, 13, -0.7, 1.6), (118, 128, 24, 8, 0.9, 0.9),
                                      (-96, -166, 28, 11, -0.4, 1.4), (62, -222, 15, 7, 0.2, 0.9), (-252, -286, 38, 15, 0.6, 1.8), (-466, 66, 30, 12, 1.2, 1.5), (-436, -256, 24, 9, -0.9, 1.0),
-                                     (456, -146, 33, 14, 1.1, 1.7), (416, 246, 21, 8, 0.4, 1.0), (66, -446, 26, 10, -0.2, 1.2), (334, -468, 22, 8, 0.5, 1.0), (-28, 232, 14, 5, 1.2, 0.7),
+                                     (456, -146, 33, 14, 1.1, 1.7), (416, 246, 21, 8, 0.4, 1.0), (66, -446, 26, 10, -0.2, 1.2), (334, -468, 22, 8, 0.5, 1.0), (-40, 224, 14, 5, 1.2, 0.7),
                                      (186, -64, 23, 8, -0.5, 1.0), (-424, 350, 25, 9, 0.8, 1.0), (502, 92, 20, 8, 1.4, 0.9), (-14, -250, 19, 6, 1.0, 0.8), (236, 420, 18, 6, 0.1, 0.7)]:
         isle(-ellipse(wx, wz, px, pz, rx, rz, turn_) + lobe * 0.7, y, rz * 0.5, 0.4)
     # the aprons of the tables: Pamukkale's white stairs
@@ -182,9 +182,9 @@ def land():
 
     # ---- strokes of the brush
     foot_of = {k: (float(v[0, 0]), float(v[0, 2])) for k, v in roads.items()}
-    stroke(L, [(4, 494), (-2, 468), (10, 430), (34, 372), (30, 300), (2, 236), (-6, 160), (4, 92), (0, 58)], 17, name="sandbar_1", seed=1)
-    stroke(L, [(-10, 448), (-52, 424), (-118, 402), (-168, 356), (-196, 314), (-214, 278)], 14, name="sandbar_2", seed=2)
-    stroke(L, [(34, 372), (84, 350), (128, 320), (160, 288)], 12, name="sandbar_3", seed=3)
+    stroke(L, [(6, 494), (12, 474), (40, 440), (66, 388), (66, 322), (38, 262), (22, 200), (24, 130), (8, 88), (0, 58)], 15, name="sandbar_1", seed=1)
+    stroke(L, [(-8, 480), (-40, 452), (-78, 424), (-118, 402), (-168, 356), (-196, 314), (-214, 278)], 14, name="sandbar_2", seed=2)
+    stroke(L, [(66, 388), (98, 352), (128, 320), (160, 288)], 12, name="sandbar_3", seed=3)
     stroke(L, [(226, 236), (262, 214), (282, 178), (272, 136), (296, 104)], 12, name="sandbar_4", seed=4, dry=0.3)
     stroke(L, [(-52, 6), (-98, -8), (-142, -40), (-190, -52), (-240, -52), (-282, -76)], 14, name="sandbar_5", seed=5)
     stroke(L, [(24, -54), (52, -96), (44, -146), (82, -196), (124, -232), (148, -272)], 14, name="sandbar_6", seed=6)
@@ -204,7 +204,7 @@ def land():
         L.pad(*p, 7.5, soft=8)
     L.pad(*GARDEN, 9, soft=8)
     L.pad(*KEEPER, 9, soft=7)
-    L.pad(0, 474, 5, soft=7, y=0.55)
+    L.pad(*ARRIVAL, 4, soft=6, y=0.5)
     W = 2.4
     way = lambda pts, name, **o: L.trail(pts, W, soft=3.4, name=name, dip=0.05, wear=0.9, **o)
     way([(-214, 278), (-222, 262), (-238, 250), HOME], "home")
@@ -243,13 +243,13 @@ def land():
     L.extra = (pool * away * level * smooth(0, 4, pads) * (L.h > 0.2)).astype(F)
 
     # ---- what stands where
-    clear = [(*HOME, 24), *[(*p, 11) for p in house.values()], (*KEEPER, 10), (*GARDEN, 8), (0, 474, 14), (*KUN, 32)]
+    clear = [(*HOME, 24), *[(*p, 11) for p in house.values()], (*KEEPER, 10), (*GARDEN, 8), (*ARRIVAL, 14), (*KUN, 32)]
     dry = smooth(0.05, 0.35, L.h) * smooth(0.6, 0.35, s) * (1 - L.extra)
     grove = np.exp(-(np.hypot(X - GARDEN[0], Z - GARDEN[1]) / 34) ** 2)
     low = L.h < 9
     pans = smooth(0.45, 0.7, 0.5 + 0.5 * fbm_a(X, Z, 0.02, 3, 61))
     crown = np.maximum(np.where(crescent > 6, 0.2, 0), np.where(np.hypot(X, Z) < 70, 0.07, 0)) * (np.hypot(X, Z) > 34)
-    L.scatter("tree", 7.0, np.clip(dry * low * (0.85 * grove + crown * pans + 0.02 * (L.h > 0.6)), 0, 1), seed=3, variants=4, sink=0.05, avoid=clear, keep_off_path=2.4,
+    L.scatter("tree", 5.6, np.clip(dry * low * (0.95 * grove + crown * pans + 0.02 * (L.h > 0.6)), 0, 1), seed=3, variants=4, sink=0.05, avoid=clear, keep_off_path=2.4,
               sizes=lambda x, z, g: g.uniform(0.62, 1.25, len(x)) * (0.75 + 0.5 * np.exp(-(np.hypot(x - GARDEN[0], z - GARDEN[1]) / 30) ** 2)))
     shore = smooth(-0.34, -0.12, L.h) * smooth(0.5, 0.15, L.h) * smooth(0.5, 0.25, s)
     beds = smooth(0.56, 0.74, 0.5 + 0.5 * fbm_a(X, Z, 0.035, 3, 88))
@@ -269,7 +269,7 @@ def land():
     to = lambda x, z, tx, tz: float(np.arctan2(-(tx - x), -(tz - z)))      # yaw that faces a place
     def name(k, x, z, look=(0, 0), **more):
         L.place(k, x, z, yaw=to(x, z, *look), **more)
-    name("arrival", 0, 474)
+    name("arrival", *ARRIVAL)
     name("home", *HOME)
     for k, p in house.items():
         name(k, *p, look=(ax, az))
@@ -281,7 +281,7 @@ def land():
     name("wick", fx * 0.98 - 1, 32, look=(0, 0))
     name("wick_top", 0, 0, look=(0, 100))
     L.place("kun_deep", *KUN, y=0)
-    for i, (x, z) in enumerate([(30, 300), (-118, 402), (128, 320), (272, 136), (-190, -52), (44, -146)]):
+    for i, (x, z) in enumerate([(66, 322), (-118, 402), (128, 320), (272, 136), (-190, -52), (44, -146)]):
         name(f"sandbar_{i + 1}", x, z)
     half = lambda k, q: roads[k][int(q * (len(roads[k]) - 1))]
     name("vista_a", -232, 122)
@@ -289,7 +289,7 @@ def land():
     name("vista_b", v[0], v[2], look=(0, 0))
     v = half("crane", 0.55)
     name("vista_c", v[0], v[2], look=(0, 100))
-    lamps = [(9, 452), (-250, 222), (184, 250), (12, 38), (-122, -454), (foot_of["whale"][0] + 7, foot_of["whale"][1] + 5), (foot_of["crane"][0] - 5, foot_of["crane"][1] + 7),
+    lamps = [(13, 466), (-250, 222), (184, 250), (12, 38), (-122, -454), (foot_of["whale"][0] + 7, foot_of["whale"][1] + 5), (foot_of["crane"][0] - 5, foot_of["crane"][1] + 7),
              (foot_of["dragon"][0] - 2, foot_of["dragon"][1] + 8), (-157, 190), (-98, -8), (82, -196), (262, 214)]
     for i, (x, z) in enumerate(lamps):
         name(f"lamp_{i + 1}", x, z)

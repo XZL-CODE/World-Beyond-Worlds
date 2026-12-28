@@ -49,8 +49,8 @@ func _ready() -> void:
 		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		leaf.add_child(v)
 		_values.append(v)
-	_note = Words.make("", 22, "soft", "faint", 330)
-	_note.position = Vector2(1290 - 10, TOP + 6)
+	_note = Words.make("", 22, "soft", "faint", 1070)
+	_note.position = Vector2(180, TOP + ROWS.size() * STEP + 2)
 	leaf.add_child(_note)
 	foot([["menu", "ui.foot.back"]])
 	add_to_group("inked")
@@ -82,7 +82,6 @@ func _show() -> void:
 	var hint := "ui.set.%s.note" % ROWS[_at][0]
 	_note.key = hint if Text.has(hint) else ""
 	_note.text = Text.t(hint) if Text.has(hint) else ""
-	_note.position.y = clampf(TOP + _at * STEP - 2, TOP, 700)
 	_marks.queue_redraw()
 
 

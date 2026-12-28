@@ -14,10 +14,9 @@ set -u
 cd "$(dirname "$0")/.."
 LOCK=${TMPDIR:-/tmp}/wbw-locks; mkdir -p "$LOCK"
 GODOT=${GODOT:-godot}
-NOTICE='NOTICE (28 Dec, 09:25): pictures taken before 09:20 were much darker than the real screen, because the last step to the
-screen was missing. The tools do it now, so what you see is what the player sees. If you brightened colours, lights, exposure
-or ambient to make up for the dark pictures, look again and take that back: pale and milky is right, washed out is not.
-If your own script saves pictures, use:  var img: Image = await preload("res://tools/snap.gd").take(get_tree())'
+NOTICE='NEWS (28 Dec, 10:45): the tools draw nothing between two pictures now, so a run takes a third of the time it did. If your
+own script switches drawing off (render_loop_enabled = false), call  preload("res://tools/snap.gd").blind(get_tree())  instead: the
+engine went on drawing whole frames behind your back. Pictures through snap.gd show what the player sees; do not brighten anything.'
 quiet() { grep -vE '^$|^Godot Engine|^Vulkan|ALSA|godot-cpu-note|audio driver|^\s+at: init_' ; }
 export VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}
 export LP_NUM_THREADS=${LP_NUM_THREADS:-3}
@@ -53,6 +52,7 @@ case $cmd in
 	pack)   "$GODOT" --headless --path . -s tools/pack_mesh.gd -- "$@" 2>&1 | quiet ;;
 	land)   "$GODOT" --headless --path . -s tools/pack_land.gd -- "$@" 2>&1 | quiet ;;
 	show)   LIMIT=${LIMIT:-150} screen res://tools/show.tscn -- "$@" ;;
+	scene)  shift_scene="$1"; shift; screen "res://$shift_scene" -- "$@" ;;
 	look)   LIMIT=${LIMIT:-400} screen res://tools/look.tscn -- "$@" ;;
 	play)   WBW_STAY=1 screen --fixed-fps 60 res://tools/play.tscn -- "$@" ;;
 	run)    screen "$@" ;;

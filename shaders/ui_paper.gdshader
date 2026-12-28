@@ -8,6 +8,7 @@ uniform vec4 u_torn = vec4(1.0);      // left, top, right, bottom: 1 torn, 0 a c
 uniform float u_margin = 26.0;        // room around the sheet for its shadow
 uniform float u_rough = 1.0;
 uniform float u_shadow = 0.34;
+uniform vec3 u_window = vec3(0.0);     // a round hole: middle and radius
 varying vec2 p;
 
 void vertex() { p = UV * u_size; }
@@ -36,12 +37,18 @@ void fragment() {
 	float face = smoothstep(-1.0, 2.0, inside(p, 2.0 + fuzz * 5.0));
 	float cloud = texture(u_noise, p / 900.0).g - 0.5;
 	vec2 f = mat2(vec2(0.86, 0.51), vec2(-0.51, 0.86)) * p;
-	float fibre = texture(u_noise, f * vec2(0.0021, 0.019)).r - 0.5 + (texture(u_noise, p / 170.0).r - 0.5) * 0.6;
-	vec3 c = u_colour.rgb * (1.0 + cloud * 0.07 + fibre * 0.035);
+	float fibre = texture(u_noise, f * vec2(0.004, 0.024)).r - 0.5 + (texture(u_noise, p / 170.0).r - 0.5) * 0.6;
+	vec3 c = u_colour.rgb * (1.0 + cloud * 0.055 + fibre * 0.022);
 	c = mix(c * vec3(1.07, 1.075, 1.09), c, face);
 	float under = smoothstep(-u_margin * 0.95, 4.0, inside(p - vec2(0.0, 5.0), 0.0));
 	float shade = under * under * u_shadow;
 	float a = body * u_colour.a;
 	float all = a + shade * (1.0 - a);
+	if (u_window.z > 0.0) {
+		float rim = length(p - u_window.xy) - u_window.z;
+		float line = (1.0 - smoothstep(0.8, 1.9, abs(rim))) * 0.9 + (1.0 - smoothstep(0.2, 1.0, abs(rim - 7.0))) * 0.55;
+		c = mix(c, vec3(0.017, 0.019, 0.024), min(line, 1.0));
+		all *= smoothstep(-1.6, -0.4, rim);
+	}
 	COLOR = vec4(mix(vec3(0.016, 0.019, 0.024), c, a / max(all, 0.001)), all * COLOR.a);
 }

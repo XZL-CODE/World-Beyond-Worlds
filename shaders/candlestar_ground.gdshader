@@ -67,12 +67,12 @@ void fragment() {
 	float flat_ = smoothstep(0.70, 0.90, n.y);
 
 	// crust
-	vec3 c = mix(vec3(0.60, 0.615, 0.64), vec3(0.72, 0.70, 0.665), smoothstep(0.3, 0.7, mid * 0.6 + big * 0.4)) * (0.88 + 0.2 * fine);
+	vec3 c = mix(vec3(0.70, 0.725, 0.76), vec3(0.80, 0.785, 0.755), smoothstep(0.3, 0.7, mid * 0.6 + big * 0.4)) * (0.88 + 0.2 * fine);
 	vec3 nn = vec3(0.0);
 	float ao = 1.0;
 	float close = smoothstep(85.0, 25.0, d) * flat_ * (1.0 - worn * 0.85);
 	if (close > 0.0) {
-		vec4 k = plates(p.xz * 0.37 + (vec2(mid, big) - 0.5) * 1.6);
+		vec4 k = plates(p.xz * 0.42 + (vec2(mid, fine) - 0.5) * vec2(0.55, 0.12));
 		float w = 0.055 + 0.05 * fine;
 		float seam = smoothstep(w, 0.0, k.x);
 		nn += vec3(k.y, 0.0, k.z) * seam * (1.0 - seam) * -2.2 * close;
@@ -81,7 +81,7 @@ void fragment() {
 	float grain = smoothstep(16.0, 3.0, d);
 	if (grain > 0.0) {
 		vec4 g = texture(g_rock, p.xz * 0.9);
-		nn += vec3(g.b - 0.5, 0.0, g.a - 0.5) * 0.7 * grain * flat_;
+		nn += vec3(g.b - 0.5, 0.0, g.a - 0.5) * 0.22 * grain * flat_;
 		float glint = step(0.985, hash12(floor(p.xz * 60.0))) * pow(sat(dot(reflect(rd, normalize(vec3(hash22(floor(p.xz * 60.0)) - 0.5, 1.0).xzy)), g_sun_dir)), 24.0);
 		c += glint * grain * 0.9;
 	}
@@ -95,16 +95,16 @@ void fragment() {
 		vec4 b = texture(g_rock, q.zy * 0.47 + 0.3) * w.x + texture(g_rock, q.xy * 0.47 + 0.3) * w.z;
 		float bed = texture(g_noise, vec2(p.y * 0.061 + big * 0.25, 0.41)).g;
 		float cav = a.g * 0.62 + b.g * 0.38;
-		vec3 s = mix(vec3(0.50, 0.53, 0.58), vec3(0.76, 0.745, 0.72), smoothstep(0.25, 0.75, cav));
-		s = mix(s, vec3(0.62, 0.50, 0.40), 0.38 * smoothstep(0.55, 0.78, bed));
-		s = mix(s, vec3(0.45, 0.52, 0.56), 0.30 * smoothstep(0.45, 0.25, bed));
+		vec3 s = mix(vec3(0.62, 0.66, 0.73), vec3(0.80, 0.79, 0.775), smoothstep(0.25, 0.75, cav));
+		s = mix(s, vec3(0.70, 0.60, 0.51), 0.34 * smoothstep(0.55, 0.78, bed));
+		s = mix(s, vec3(0.54, 0.63, 0.70), 0.30 * smoothstep(0.45, 0.25, bed));
 		vec3 side = normalize(vec3(-n.z, 0.0, n.x) + 1e-4);
 		nn += (side * ((a.b - 0.5) * 1.5 + (b.b - 0.5) * 0.9) + vec3(0.0, (a.a - 0.5) * 0.4 - (bed - 0.5) * 0.5, 0.0)) * wall;
 		c = mix(c, s, wall);
-		ao = mix(1.0, 0.42 + 0.68 * cav, wall);
+		ao = mix(1.0, 0.62 + 0.45 * cav, wall);
 	}
 	// trodden salt: smooth, a little grey and warm
-	c = mix(c, vec3(0.52, 0.485, 0.44) * (0.82 + 0.3 * fine), worn * 0.62 * smoothstep(0.6, 0.8, n.y));
+	c = mix(c, vec3(0.47, 0.43, 0.38) * (0.82 + 0.3 * fine), worn * 0.62 * smoothstep(0.6, 0.8, n.y));
 
 	// char: the wick-stone and the ash around its foot
 	float r = distance(p.xz, u_wick.xy);
@@ -144,13 +144,13 @@ void fragment() {
 	ROUGHNESS = rough;
 	SPECULAR = 0.35;
 	NORMAL = normalize((VIEW_MATRIX * vec4(s, 0.0)).xyz);
-	AO = m.a * ao;
+	AO = mix(0.45, 1.0, m.a) * ao;            // white walls throw light at each other
 	IRRADIANCE = vec4(sky_light(s), 1.0);
 	RADIANCE = vec4(sky_light(s) * PI * 0.6, 1.0);
 	EMISSION = wave_glow(p) * (0.12 + c) + em * (1.0 - hush_at(p.xz));
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = far_sun(p);
 	// light soaks into salt and comes out softly on the shaded side
-	v_trans = 0.35 * (1.0 - char_);
+	v_trans = 0.6 * (1.0 - char_);
 }
 WBW_LIGHT

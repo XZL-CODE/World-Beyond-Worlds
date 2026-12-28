@@ -22,10 +22,10 @@ void fragment() {
 	float grain = textureLod(g_noise, p.xz * 0.16 + i_ring.z, 0.0).r;
 	float strands = textureLod(g_noise, vec2(ang * 0.9 + i_ring.z, r * 0.02), 0.0).g;
 	r += (grain - 0.5) * 0.09 * i_ring.x * (0.25 + k * 0.5);
-	float wide = (0.06 + i_ring.x * 0.06) * (0.5 + strands);
+	float wide = 0.2 * sqrt(i_ring.x) * (0.5 + strands);
 	float line = bell((r - front) / (r > front ? wide * 0.45 : wide));
 	float wake = smoothstep(front * 0.25, front, r) * step(r, front) * (0.5 + 0.5 * strands);
-	float g = (line * (0.35 + 0.75 * grain) + wake * mix(0.42, 0.16, smoothstep(6.0, 30.0, i_ring.x))) * pow(max(1.0 - k, 0.0), 1.1) * smoothstep(0.0, 0.08, k);
+	float g = (line * (0.35 + 0.75 * grain) + wake * mix(0.42, 0.16, smoothstep(6.0, 30.0, i_ring.x))) * pow(max(1.0 - k, 0.0), 1.1) * smoothstep(0.0, 0.25, k);
 	g *= 1.0 - smoothstep(0.35, 0.6, abs(p.y - c.y) / (i_ring.x + 1.0));
 	vec4 air = haze_at(eye, p, 0.0);
 	vec3 col = mix(i_color.rgb, vec3(1.0, 0.92, 0.76), sat(line - 0.55));

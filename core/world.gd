@@ -77,6 +77,11 @@ func lay() -> void:
 	pass
 
 
+## Does this world begin with a picture of its own, and show its name itself?
+func opens_itself(_first: bool) -> bool:
+	return false
+
+
 ## The traveller can move. first: never been here before.
 func begin(_first: bool) -> void:
 	pass
@@ -160,6 +165,7 @@ func raise() -> void:
 	add_child(beyond)
 	way = Way.new(land, has_sea())
 	await lay()
+	_set_down_cradle()
 	life = Life.new()
 	life.world = self
 	add_child(life)
@@ -196,13 +202,14 @@ func breathe(always := false) -> void:
 func _process(delta: float) -> void:
 	if not is_raised:
 		return
-	var cam := get_viewport().get_camera_3d()
-	if cam:
-		var eye := cam.global_position
-		sky.follow(eye)
-		terrain.follow(eye)
-		grass.follow(eye)
 	post.apply(sky.now)
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return                         # nobody is looking
+	var eye := cam.global_position
+	sky.follow(eye)
+	terrain.follow(eye)
+	grass.follow(eye)
 	if player:
 		var f := player.get_global_transform_interpolated().origin
 		RenderingServer.global_shader_parameter_set("g_feet", Vector4(f.x, f.y, f.z, 0.95))
@@ -259,10 +266,94 @@ func goal_place(g: Dictionary) -> Vector3:
 	return at.call() if at is Callable else at
 
 
+## ------------------------------------------------------------------ this world from outside, and the one inside it
+
+## Its colour as somebody sees it who looks into the glass. Called on a thread, before anything is built. mask: see LandData.mask.
+func seen_from_above(p: Vector3, up: Vector3, mask: Color) -> Color:
+	var c := func(k: String) -> Color:
+		var v: Variant = palette().get(k)
+		if v == null:
+			v = ProjectSettings.get_setting("shader_globals/g_" + k).value
+		return Color(v.x, v.y, v.z) if v is Vector3 or v is Vector4 else v
+	if has_sea() and p.y < 0.0:
+		return Color(0.20, 0.42, 0.42).lerp(Color(0.030, 0.105, 0.160), clampf(-p.y / 11.0, 0.0, 1.0))
+	var rock: Color = c.call("rock_warm").lerp(c.call("rock_cool"), clampf(p.y / 90.0, 0.0, 1.0))
+	var green: Color = c.call("grass_a").lerp(c.call("grass_b"), clampf(mask.g * 1.2, 0.0, 1.0))
+	var out := green.lerp(rock, smoothstep(0.86, 0.66, up.y))
+	out = out.lerp(c.call("sand_b"), clampf(mask.b + smoothstep(1.6, 0.5, p.y) * float(has_sea()), 0.0, 1.0) * smoothstep(0.6, 0.85, up.y))
+	return out.lerp(c.call("path_b"), clampf(mask.r * 1.4, 0.0, 1.0))
+
+
+## What one recognises from far away: [[prop, place, yaw, size], ...]. A y of INF means on the ground. Called on a thread.
+func landmarks() -> Array:
+	return []
+
+
+## The world one came out of stands somewhere in this one, as a thing: {world, prop, at, yaw, size, inside = Vector3, radius}.
+## inside: the middle of the little land, from the prop's origin; radius: how wide it is; ball: of the round glass it lies in, if it does.
+## Empty where there is none.
+func cradle() -> Dictionary:
+	return {}
+
+
+var little: Tiny                      ## the world inside the thing
+
+
+func _set_down_cradle() -> void:
+	var c := cradle()
+	if c.is_empty():
+		return
+	var p := put(c.prop, c.at, c.get("yaw", 0.0), c.get("size", 1.0))
+	little = Tiny.new(c.world, c.radius, c.get("ball", 0.0))
+	little.position = c.at + Basis(Vector3.UP, c.get("yaw", 0.0)) * (c.inside as Vector3)
+	little.rotation.y = c.get("yaw", 0.0)
+	add_child(little)
+	little.make()
+	var s := Spot.new("ui.use.enter", c.get("reach", 3.2))
+	s.position = Vector3(c.at.x, land.y_at(c.at.x, c.at.z) if p == null else c.at.y, c.at.z)
+	s.on_use = func() -> void: await Main.it.descend(c.world)
+	add_child(s)
+
+
+## Coming up out of the world below: the picture begins close over the little land and draws back until the traveller stands beside it.
+func arrive() -> void:
+	var c := cradle()
+	if c.is_empty() or player == null:
+		return
+	var mid := little.global_position
+	var r: float = c.radius
+	var feet := player.global_position
+	var out := (feet - mid)
+	out.y = 0.0
+	out = out.normalized() if out.length() > 0.1 else Vector3.BACK
+	var side := out.cross(Vector3.UP)
+	player.rotation.y = toward(feet, mid)
+	player.cam.yaw = player.rotation.y
+	player.figure.gaze = mid
+	var a := Transform3D(Basis(), mid + out * r * 0.55 + Vector3.UP * r * 0.42 + side * r * 0.2).looking_at(mid - out * r * 0.35)
+	var b := Transform3D(Basis(), mid + out * r * 1.7 + Vector3.UP * r * 1.0 + side * r * 0.9).looking_at(mid)
+	var far := maxf(feet.distance_to(mid) * 0.8, r) + 3.4
+	var d := view(feet + out * far * 0.62 + side * far * 0.62 + Vector3.UP * 1.9, feet.lerp(mid, 0.55) + Vector3.UP * 0.75)
+	player.cam.shot(a, a, 0.0, 46.0)
+	await Main.seen()
+	await player.cam.shot(a, b, 7.0, 46.0)
+	await player.cam.shot(b, d, 6.0, 46.0)
+	await get_tree().create_timer(1.6).timeout
+	player.figure.gaze = Vector3.INF
+
+
+## The ring closes here, see worlds/isles/world.gd.
+func homecoming() -> void:
+	pass
+
+
 ## ------------------------------------------------------------------ hours
 
+## Later rounds begin at another hour.
 func stage() -> String:
-	var s := stages()
+	var s := stages().duplicate()
+	for i in (Game.cycle - 1) % s.size():
+		s.push_back(s.pop_front())
 	if Game.count("lamp") == 0:
 		return s[0]
 	return s[mini(1 + Game.count("beacon"), s.size() - 1)]
@@ -273,7 +364,11 @@ func to_stage(seconds := 14.0) -> void:
 	sky.sweep(hour(stage()), seconds)
 
 
-func _on_noted(kind: String, _id: String) -> void:
+func _on_noted(kind: String, what: String) -> void:
+	if kind == "lamp" and lamps.has(what):
+		Game.burns(lamps[what].global_position)
+	elif kind == "beacon" and beacons.has(what):
+		Game.burns(beacons[what].global_position)
 	if kind == "lamp" and Game.count("lamp") == 1:
 		to_stage(20.0)
 	if kind == "beacon":
@@ -457,6 +552,27 @@ func shade_in(hush_id: String) -> Vector3:
 			close = d
 			best = s.global_position
 	return best
+
+
+## A picture that travels with something: from and to are places of the eye seen from it (x right, y up, z behind), look is what it looks at.
+## Ends after that many seconds and holds the last picture: another shot, or player.cam.release(), must follow.
+func chase(on: Node3D, from: Vector3, to: Vector3, look_from: Vector3, look_to: Vector3, seconds: float, lens := 52.0) -> void:
+	var cam := player.cam
+	var pose := func(k: float) -> Transform3D:
+		var f := on.global_basis.z
+		var level := Basis(Vector3.UP, atan2(f.x, f.z))
+		var eye: Vector3 = on.global_position + level * from.lerp(to, k)
+		eye.y = maxf(eye.y, maxf(land.y_at(eye.x, eye.z), water_at(eye)) + 0.4)
+		return Transform3D(Basis(), eye).looking_at(on.global_position + level * look_from.lerp(look_to, k))
+	cam.shot(pose.call(0.0), pose.call(0.0), 0.0, lens)
+	var mine := cam._take
+	var t := 0.0
+	while t < seconds and mine == cam._take and is_instance_valid(on):
+		await get_tree().process_frame
+		if not get_tree().paused:
+			t += get_process_delta_time()
+		if mine == cam._take:
+			cam._pose = pose.call(smoothstep(0.0, 1.0, t / seconds))
 
 
 ## Is the traveller this near?

@@ -19,7 +19,7 @@ PI = np.pi
 class K:
     """colours of the isles, linear"""
     tile, tile_old, mortar, clay, thatch, straw, dry = map(hexcol, (0x7C8486, 0x6D7470, 0xCFCABC, 0x8A6F5C, 0x9A8A66, 0xB8A67A, 0x8E8468))
-    timber, weathered, pale, bamboo, plank = map(hexcol, (0x5A4A3E, 0x857B6E, 0xA79C88, 0xA99A66, 0x6B5F54))
+    timber, weathered, pale, bamboo, plank = map(hexcol, (0x6C5A4B, 0x91867A, 0xB0A592, 0xAFA06C, 0x7A6D60))
     lime, plaster, foot, coping, moss = map(hexcol, (0xE4E1D6, 0xDDD7C6, 0x8D8A80, 0xA5A298, 0x66703F))
     paper, linen, blue, sky, ochre, net = map(hexcol, (0xE9DEC2, 0xD9D3C2, 0x35506F, 0x7F98A8, 0xB79A5C, 0x5E6B62))
     copper, copper_dark, brass, bronze, iron = map(hexcol, (0x6F9A8B, 0x4C7468, 0xD0AA62, 0xB98A4E, 0x2C2F31))
@@ -504,7 +504,7 @@ def shutter(s, x, y, w, h, rng, color):
         s.add(box(w * 0.94, 0.06, 0.025).move(x, y + h * k, 0.072), "wood", tone(rng, color * 0.8, 0.1))
 
 
-def window(s, x, y, w, h, rng, style="paper", glow=0.24, color=K.timber, flap=None, light=0.0):
+def window(s, x, y, w, h, rng, style="paper", glow=0.17, color=K.timber, flap=None, light=0.0):
     """paper over thin bars, sunk in the wall. flap: 'side' for a pair of shutters, 'top' for one propped open with a stick"""
     s.add(sheet([[(x - w / 2, y, -0.07), (x + w / 2, y, -0.07)], [(x - w / 2, y + h, -0.07), (x + w / 2, y + h, -0.07)]], (0, 0, 1)), "paper", K.paper, glow=glow, phase=rng.uniform())
     for dx in (-1, 1):
@@ -552,7 +552,7 @@ def door(s, x, w, h, rng, color=K.weathered, style="planks", y=0.0, sill=True):
         for k in (-1, 1):  # two sliding screens
             xx, zz, ww = x + k * w / 4, -0.06 - 0.03 * (k > 0), w / 2 + 0.02
             s.add(sheet([[(xx - ww / 2, y + h * 0.3, zz - 0.012), (xx + ww / 2, y + h * 0.3, zz - 0.012)], [(xx - ww / 2, y + h, zz - 0.012), (xx + ww / 2, y + h, zz - 0.012)]], (0, 0, 1)),
-                  "paper", K.paper, glow=0.24, phase=rng.uniform())
+                  "paper", K.paper, glow=0.17, phase=rng.uniform())
             s.add(box(ww, h * 0.3, 0.025, grain=0).move(xx, y + h * 0.15, zz), "wood", tone(rng, K.weathered))
             for a in (-1, 1):
                 s.add(box(0.045, h, 0.035).move(xx + a * (ww / 2 - 0.022), y + h / 2, zz + 0.004), "wood", K.timber)
@@ -580,6 +580,7 @@ def plinth(h, hx, hz, top, rng, color=K.foot, out=0.10, size=0.32):
 def walls(h, hx, hz, foot, top, rng, front=(), back=(), left=(), right=(), roof=None, wainscot=0.0, plaster=K.plaster, posts=1.6, post=0.13, beams=True, wear=0.0, truss=True):
     """four walls of plaster between timbers. Openings: ('win', x, y above the floor, w, h, {how}) or ('door', x, w, h, {how}).
     roof: height of the roof at any z, so the end walls can grow up to meet it"""
+    lime = plaster if callable(plaster) else dapple(plaster, 0.06, 1.1, rng.uniform(0, 9))
     over = (lambda x: roof(-x), lambda x: roof(x)) if roof else (None, None)
     sides = ((h.sub((0, 0, hz)), hx, front, None), (h.sub((0, 0, -hz), PI), hx, back, None), (h.sub((hx, 0, 0), PI / 2), hz, right, over[0]), (h.sub((-hx, 0, 0), -PI / 2), hz, left, over[1]))
     for s, half, openings, cover in sides:
@@ -594,9 +595,9 @@ def walls(h, hx, hz, foot, top, rng, front=(), back=(), left=(), right=(), roof=
                 _, x, w, hh, how = o
                 holes.append((x - w / 2, foot, x + w / 2, foot + hh))
                 door(s, x, w, hh, rng, y=foot, **how)
-        s.add(panel((-half, half), (foot, top), holes, bare=[i for i, o in enumerate(openings) if o[-1] is None]), "plaster", dapple(plaster, 0.06, 1.1, rng.uniform(0, 9)), wear=wear)
+        s.add(panel((-half, half), (foot, top), holes, bare=[i for i, o in enumerate(openings) if o[-1] is None]), "plaster", lime, wear=wear)
         if cover:
-            s.add(gable((-half, half), top, lambda x: cover(x) - 0.11), "plaster", dapple(plaster, 0.06), wear=wear)
+            s.add(gable((-half, half), top, lambda x: cover(x) - 0.11), "plaster", lime, wear=wear)
         if beams:
             clear = lambda x: all(not (a - 0.12 < x < c + 0.12) for a, _, c, _ in holes)
             xs = [-half + 0.03, half - 0.03]
@@ -1056,7 +1057,7 @@ def lighthouse():
     return m.save(rays=32)
 
 
-def porthole(at, w, h, rng, glow=0.28, light=0.0):
+def porthole(at, w, h, rng, glow=0.2, light=0.0):
     """a small arched window in a thick wall; the origin is its sill"""
     a = [(-w / 2 - 0.1, -0.1), (w / 2 + 0.1, -0.1)] + arc(0, h - w / 2, w / 2 + 0.1, 0, PI, 12)
     i = [(-w / 2, 0), (w / 2, 0)] + arc(0, h - w / 2, w / 2, 0, PI, 12)
@@ -1234,7 +1235,7 @@ def observatory():
     for b in (0.85, -0.85, 1.75, -1.7, -2.55):
         w = h.sub((np.sin(b) * (R - 0.02), FOOT + 1.75, np.cos(b) * (R - 0.02)), b)
         w.add(lathe([(0.45, -0.12), (0.62, -0.12), (0.62, 0.12), (0.58, 0.15), (0.49, 0.15), (0.45, 0.11)], 28, 0.4).rot_x(PI / 2), "stone", K.coping)
-        w.add(lathe([(0.47, 0.05), (0, 0.05)], 28).rot_x(PI / 2), "paper", K.paper, glow=0.28, phase=rng.uniform())
+        w.add(lathe([(0.47, 0.05), (0, 0.05)], 28).rot_x(PI / 2), "paper", K.paper, glow=0.2, phase=rng.uniform())
         for k in (0, PI / 2):
             w.add(box(0.94, 0.035, 0.04).move(0, 0, 0.075).rot_z(k), "wood", K.timber)
         w.add(tube([V(np.cos(q) * 0.24, np.sin(q) * 0.24, 0.072) for q in np.linspace(0, TAU, 21)[:-1]], 0.014, 5, closed=True), "wood", K.timber)
@@ -1548,7 +1549,7 @@ def house_c():
     # the round attic window every tall house here has
     a = h.sub((0, 5.55, ux + 0.0))
     a.add(lathe([(0.19, 0.0), (0.27, 0.0), (0.27, 0.05), (0.19, 0.06)], 20, 0.4).rot_x(PI / 2), "wood", K.timber)
-    a.add(lathe([(0.2, 0.02), (0, 0.02)], 20).rot_x(PI / 2), "paper", K.paper, glow=0.24)
+    a.add(lathe([(0.2, 0.02), (0, 0.02)], 20).rot_x(PI / 2), "paper", K.paper, glow=0.17)
     # balcony
     D = 1.25
     z0 = hx
@@ -1743,7 +1744,8 @@ def white_house():
     hx, hz, F, T = 2.15, 2.1, 0.42, 2.45
     plinth(g, hx, hz, F, rng)
     roof = gable_roof(g, hx, hz, 4.35, 2.62, rng, over=0.42, hollow=0.25, lift=0.16, curl=0.2)
-    walls(g, hx, hz, F, T, rng, roof=roof, plaster=K.lime, beams=False, wear=0.12, left=[("door", -1.15, 0.85, 1.7, dict(color=K.copper_dark * 1.2)), ("win", 0.72, 0.42, 1.6, 1.6, None)],
+    lime = dapple(K.lime, 0.05, 1.1, 2.0)
+    walls(g, hx, hz, F, T, rng, roof=roof, plaster=lime, beams=False, wear=0.12, left=[("door", -1.15, 0.85, 1.7, dict(color=K.copper_dark * 1.2)), ("win", 0.72, 0.42, 1.6, 1.6, None)],
           back=[("win", -0.3, 0.9, 0.9, 0.75, dict(flap="side"))], right=[("win", 0, 0.9, 0.9, 0.75, {})])
     # the round window
     w = h.sub((0.72, F + 1.22, hx))
@@ -1751,7 +1753,7 @@ def white_house():
     c = np.stack([np.cos(q), np.sin(q), 0 * q], 1)
     square = c * 0.85 / np.abs(c).max(1, keepdims=True) - V(0, 0, 0.006)
     face = np.stack([c * 0.68 + (square - c * 0.68) * k for k in (0, 0.5, 1)])
-    w.add(sheet(face, (0, 0, 1), face[..., :2]), "plaster", K.lime, wear=0.12)
+    w.add(sheet(face, (0, 0, 1), face[..., :2] + V(0.72, F + 1.22)), "plaster", lime, wear=0.12)
     w.add(sheet(np.stack([c * 0.68, c * 0.68 - V(0, 0, 0.26)]), lambda p: -p * [1, 1, 0]), "plaster", K.lime)
     tip = lambda p: p.rot_x(PI / 2)
     w.add(tip(lathe([(0.66, -0.02), (0.68, 0.05), (0.76, 0.055), (0.79, 0.0)][::-1], 40, 0.5)), "wood", K.timber)

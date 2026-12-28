@@ -35,7 +35,8 @@ func _ready() -> void:
 func refresh() -> void:
 	words.refresh()
 	words.reset_size()
-	custom_minimum_size = words.get_combined_minimum_size() + Vector2(LEAD + 14.0, 10.0)
+	custom_minimum_size = Vector2(words.get_combined_minimum_size().x + LEAD + 14.0, maxf(words.get_combined_minimum_size().y, Ink.size(words.points) * 1.5) + 8.0)
+	words.position.y = (custom_minimum_size.y - 8.0 - words.get_combined_minimum_size().y) * 0.5
 	size = custom_minimum_size
 	queue_redraw()
 
@@ -58,7 +59,7 @@ func _draw() -> void:
 		return
 	var k := 1.0 - pow(1.0 - _stroke, 2.0)
 	var on_picture := words.tone == "paper"
-	var line := Color(Ink.PAPER if on_picture else Ink.INK, 0.75)
+	var line := Color(Ink.PAPER.lerp(Ink.INK, words.inked) if on_picture else Ink.INK, 0.75)
 	var y := size.y - 4.0
 	if on_picture:
 		Ink.line(self, Vector2(LEAD - 4, y + 1), Vector2(LEAD + (size.x - LEAD) * k, y), 5.0, Color(Ink.INK, 0.22), 0.8)

@@ -8,6 +8,7 @@ var _note: Words
 var _name: Control
 var _cam: Camera3D
 var _time := 0.0
+var _dark := 1.0                      ## 1 while the world behind is still blank paper
 
 
 func _init() -> void:
@@ -28,7 +29,6 @@ func _ready() -> void:
 	add_child(_note)
 	resized.connect(_lay)
 	_fill()
-	_eye()
 
 
 func _fill() -> void:
@@ -63,6 +63,7 @@ func refresh() -> void:
 func _draw_name() -> void:
 	var f := Ink.face("brush")
 	var s := 172
+	var light := Ink.PAPER.lerp(Ink.INK, _dark)
 	var x := size.x - 262.0
 	var y := size.y * 0.5 - 372.0
 	var word := Text.t("ui.title.brush")
@@ -71,13 +72,13 @@ func _draw_name() -> void:
 		var w := f.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x
 		var p := Vector2(x - w * 0.5, y + s * 0.86)
 		for k: Array in [[70, 0.05], [44, 0.07], [22, 0.12], [9, 0.18]]:
-			_name.draw_string_outline(f, p + Vector2(0, 2), c, HORIZONTAL_ALIGNMENT_LEFT, -1, s, k[0], Color(Ink.INK, k[1]))
+			_name.draw_string_outline(f, p + Vector2(0, 2), c, HORIZONTAL_ALIGNMENT_LEFT, -1, s, k[0], Color(Ink.INK, k[1] * (1.0 - _dark)))
 		y += 176.0
-		_name.draw_string(f, p, c, HORIZONTAL_ALIGNMENT_LEFT, -1, s, Ink.PAPER)
+		_name.draw_string(f, p, c, HORIZONTAL_ALIGNMENT_LEFT, -1, s, light)
 	var top := size.y * 0.5 - 352.0
 	var rule := x + 128.0
-	Ink.line(_name, Vector2(rule, top), Vector2(rule, top + 676), 6.0, Color(Ink.INK, 0.16))
-	Ink.line(_name, Vector2(rule, top), Vector2(rule, top + 676), 1.5, Ink.PAPER, 0.5)
+	Ink.line(_name, Vector2(rule, top), Vector2(rule, top + 676), 6.0, Color(Ink.INK, 0.16 * (1.0 - _dark)))
+	Ink.line(_name, Vector2(rule, top), Vector2(rule, top + 676), 1.5, light, 0.5)
 	# the Latin name beside the rule, turned to read downwards
 	var latin := Text.t("ui.title.latin")
 	var g := Ink.face("strong")
@@ -86,8 +87,8 @@ func _draw_name() -> void:
 	var step := (676.0 - 74.0 - _spread(g, latin, 23)) / maxf(1.0, latin.length() - 1.0)
 	for c in latin:
 		for k: Array in [[16, 0.1], [7, 0.2]]:
-			_name.draw_string_outline(g, Vector2(at, 0), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 23, k[0], Color(Ink.INK, k[1]))
-		_name.draw_string(g, Vector2(at, 0), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 23, Ink.PAPER)
+			_name.draw_string_outline(g, Vector2(at, 0), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 23, k[0], Color(Ink.INK, k[1] * (1.0 - _dark)))
+		_name.draw_string(g, Vector2(at, 0), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 23, light)
 		at += g.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x + step
 	_name.draw_set_transform(Vector2.ZERO)
 	Ink.seal(_name, Rect2(rule + 8, top + 676 - 44, 44, 44), Text.t("ui.title.seal"))
@@ -102,7 +103,7 @@ func _spread(f: Font, s: String, points: int) -> float:
 
 ## A slow look at the world when nobody else holds a camera.
 func _eye() -> void:
-	if World.current == null or not is_instance_valid(World.current) or get_viewport().get_camera_3d():
+	if World.current == null or not is_instance_valid(World.current) or World.current.land == null or get_viewport().get_camera_3d():
 		return
 	_cam = Camera3D.new()
 	_cam.far = 4000.0
@@ -125,7 +126,11 @@ func _drift(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if _cam and is_instance_valid(_cam) and is_instance_valid(World.current):
+	if _cam == null:
+		# the page is there before the world is
+		if Main.it and not Main.it.travelling:
+			_eye()
+	elif is_instance_valid(_cam) and is_instance_valid(World.current):
 		_drift(delta)
 
 

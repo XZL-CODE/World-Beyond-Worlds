@@ -1,12 +1,10 @@
 // Clear crystal with a light in it: hard facets, a soft glow from within, a bright rim. CUSTOM0 as in lib/solid.gdshaderinc:
-// wear 1 is clouded salt, glow the light inside, sway, phase.
+// wear 1 is clouded salt, glow the light inside, sway, phase. No instance uniforms: thousands of these are scattered.
 shader_type spatial;
 render_mode cull_back, world_vertex_coords;
 #include "../lib/air.gdshaderinc"
 #include "../lib/light.gdshaderinc"
 global uniform float g_lamps;
-instance uniform vec4 i_tint : source_color = vec4(1.0);
-instance uniform float i_lit = 1.0;
 varying vec3 v_pos;
 varying vec4 v_aux;
 varying flat vec3 v_seat;
@@ -32,14 +30,14 @@ void fragment() {
 	n = normalize(mix(n, soft, smoothstep(12.0, 70.0, d) * 0.7));
 	float salt = v_aux.x;
 	float own = hash12(floor(v_seat.xz * 3.1) + 0.5);
-	vec3 c = COLOR.rgb * COLOR.rgb * i_tint.rgb;
+	vec3 c = COLOR.rgb * COLOR.rgb;
 	float nv = sat(-dot(n, rd));
 	float rim = pow(1.0 - nv, 3.0);
 	// what the eye finds inside: veils and flaws that slide against the facets
 	vec3 q = p + refract(rd, n, 0.72) * 0.35;
 	float veil = texture(g_noise, q.xz * 0.9 + q.y * 0.7).r * 0.6 + texture(g_noise, q.zy * 1.9 + 0.3).g * 0.4;
 	float beat = 0.88 + 0.12 * sin(TIME * (0.35 + 0.3 * own) + own * 40.0 + p.y * 0.5);
-	float on = v_aux.y * i_lit * mix(0.40, 1.0, g_lamps) * beat;
+	float on = v_aux.y * mix(0.40, 1.0, g_lamps) * beat;
 	vec3 warm = mix(vec3(1.0, 0.80, 0.55), vec3(0.72, 0.86, 1.0), sat(own * 1.5 - 0.2));
 	vec3 inner = c * warm * on * (0.25 + 1.25 * veil * veil) * (0.35 + 0.65 * nv);
 	vec3 sky = sky_base(normalize(vec3(0.0, 0.05, 0.0) + abs(reflect(rd, n)) * sign(vec3(reflect(rd, n).x, 1.0, reflect(rd, n).z))), 0.4);

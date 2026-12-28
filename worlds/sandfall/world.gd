@@ -60,7 +60,7 @@ func hour(h: String) -> Dictionary:
 			glow = Vector3(1.20, 0.60, 0.22), haze = Vector4(0.00095, 0.0030, 9, 1.1),
 			cloud = Vector3(0.26, 1.8, 3.0), cloud_amb = Vector3(0.42, 0.42, 0.50), cirrus = 0.7,
 			amb_up = Vector3(0.52, 0.62, 0.86), amb_side = Vector3(0.62, 0.55, 0.58), amb_down = Vector3(0.42, 0.29, 0.21),
-			wind = 0.62, drift = 0.0, shade = Vector3(0.98, 0.94, 1.12)})
+			wind = 0.62, drift = 0.0, saturation = 1.04, shade = Vector3(0.98, 0.94, 1.12)})
 		"red": return Hours.make("sunset", {
 			sun = Vector2(262, 6.5), sun_col = Vector3(4.2, 1.55, 0.58),
 			zenith = Vector3(0.028, 0.055, 0.190), mid = Vector3(0.260, 0.190, 0.330), horizon = Vector3(1.050, 0.400, 0.190),

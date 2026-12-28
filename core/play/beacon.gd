@@ -5,6 +5,7 @@ extends Node3D
 signal kindled(beacon: Beacon)
 
 const WARM := Color(1.0, 0.58, 0.22)
+const STAYS := 0.5                    ## how strong the pillar of light is for ever after
 const SMOKE := Color(0.10, 0.10, 0.12)
 
 var id := ""
@@ -17,6 +18,7 @@ var prop: Prop
 
 var _smoke: MeshInstance3D
 var _pillar: MeshInstance3D
+var _star: MeshInstance3D             ## the fire as a point of light, for those far away
 var _embers: GPUParticles3D
 
 
@@ -43,6 +45,10 @@ func _ready() -> void:
 	_pillar.set_instance_shader_parameter("i_on", 0.0)
 	_pillar.visible = false
 	add_child(_pillar)
+	_star = Fx.gleam(Color(WARM, 0.8), 6.0, 0.0)
+	_star.position = hearth + Vector3.UP * 1.2
+	_star.visible = false
+	add_child(_star)
 	if lit:
 		_burn(true)
 	else:
@@ -91,6 +97,7 @@ func _burn(quiet: bool) -> void:
 	if spot == null:
 		return
 	spot.enabled = false
+	_star.visible = true
 	if prop:
 		prop.set_lit(1.0)
 	if _smoke:
@@ -101,7 +108,7 @@ func _burn(quiet: bool) -> void:
 	if quiet:
 		flame.set_amount(1.0, 0.0)
 		_pillar.visible = true
-		_pillar.set_instance_shader_parameter("i_on", 0.3)
+		_pillar.set_instance_shader_parameter("i_on", STAYS)
 		return
 	flame.set_amount(1.0, 2.4)
 	Sound.play("beacon_kindle", flame.global_position)
@@ -114,7 +121,7 @@ func _burn(quiet: bool) -> void:
 func _rise() -> void:
 	get_tree().create_timer(0.6).timeout.connect(world.wave.bind(global_position))
 	await Fx.fade(_pillar, 1.6, 1.4).finished
-	Fx.fade(_pillar, 0.3, 7.0)
+	Fx.fade(_pillar, STAYS, 7.0)
 
 
 func _tell() -> void:

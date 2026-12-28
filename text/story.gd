@@ -25,4 +25,14 @@ const LINES := {
 	"step.melt": ["对着冰，按久一点", "Hold it close to the ice"],
 	"step.gale": ["请风来托你一把", "Call the wind up under you"],
 	"step.fly": ["按住，往上飞", "Hold it to fly up"],
+
+	"end.1": ["向外，界外有界。", "Outward, there is always another world."],
+	"end.2": ["向内，界中有界。", "Inward, there is always another world."],
+	"end.3": ["有人把灯留在你会醒来的地方。", "Someone left a light where you would wake."],
+	"end.4": ["现在你知道是谁了。", "Now you know who."],
+	"credits.1": ["界外有界", "World Beyond Worlds"],
+	"credits.2": ["山、海、字、声，都是一笔一笔算出来的。", "Every hill, sea, word and sound in it was worked out by hand and by number."],
+	"credits.3": ["谢谢你走到这里。", "Thank you for coming this far."],
+	"credits.4": ["路是圆的。再走一圈，风景会换个时辰。", "The road is round. Go again, and the hour will be different."],
+	"round": ["第 {n} 轮", "Round {n}"],
 }

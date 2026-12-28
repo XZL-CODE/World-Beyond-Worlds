@@ -31,7 +31,7 @@ func _run() -> void:
 	out = a.pop_front()
 	var id: String = a.pop_front()
 	DirAccess.make_dir_recursive_absolute(out)
-	RenderingServer.render_loop_enabled = false
+	Snap.blind(get_tree())
 	Keys.bot = true
 	Game.fresh()
 	main = Main.new()
@@ -180,6 +180,6 @@ func go(to: Vector3, secs: float) -> void:
 
 func shot(shot_name: String) -> void:
 	var t := Time.get_ticks_msec()
-	var img: Image = await Snap.take(get_tree(), 5)
+	var img: Image = await Snap.take(get_tree(), 3)
 	img.save_png(out.path_join(shot_name + ".png"))
 	print("shot %s at %.1f s of play; drawing it took %.1f s, %.0f s since the start" % [shot_name, clock, (Time.get_ticks_msec() - t) / 1000.0, Time.get_ticks_msec() / 1000.0])

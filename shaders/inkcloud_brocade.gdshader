@@ -5,6 +5,7 @@ render_mode unshaded, cull_front, shadows_disabled, depth_draw_never, blend_mix;
 uniform float u_low = -40.0;
 uniform float u_high = 420.0;
 uniform float u_round = 600.0;
+uniform float u_level = 1.0;
 varying vec3 v_pos;
 
 const vec3 GOLD = vec3(0.50, 0.37, 0.17);
@@ -41,7 +42,7 @@ void fragment() {
 	c = mix(vec3(0.42, 0.39, 0.32), c, smoothstep(20.0, 21.0, rim));
 	c = mix(c, GOLD, max(edge(rim - 20.0, 1.4), edge(rim - 14.0, 0.5)));
 	c *= 0.80 + 0.4 * texture(g_noise, p * 0.004).g;
-	c *= (g_amb_side + g_sun_col * 0.12) * 0.8;
+	c *= (g_amb_side + g_sun_col * 0.12) * 0.8 * u_level;
 	float d = distance(eye, v_pos);
 	vec4 haze = haze_at(eye, v_pos, 0.0);
 	float seen = mix(0.85, 0.13, smoothstep(90.0, 620.0, d)) * smoothstep(0.0, 70.0, v_pos.y) * (1.0 - smoothstep(u_high - 3.0, u_high, v_pos.y));

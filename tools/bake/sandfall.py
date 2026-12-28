@@ -430,7 +430,7 @@ rows[:, 5:7] = 0
 L.lists["plume"] = rows
 
 # ---- by hand: arches, wind-carved stones
-L.put("arch", [(-160, 212, 0.62, 1.0, 0), (246, -368, 0.2, 0.8, 1), (300, 300, 1.2, 0.62, 1)])
+L.put("arch", [(-160, 212, 0.05, 1.15, 0), (246, -368, 0.2, 0.8, 1), (300, 300, 1.2, 0.62, 1)])
 at = P[np.searchsorted(run, length * 0.47)]
 way = P[np.searchsorted(run, length * 0.47 + 6)] - at
 L.put("bridge", [(*at, -np.arctan2(way[0], -way[1]), 1.0, 0)])

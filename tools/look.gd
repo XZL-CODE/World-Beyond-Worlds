@@ -32,7 +32,7 @@ func _point(s: String) -> Vector3:
 
 func _run(name: String) -> void:
 	var t0 := Time.get_ticks_msec()
-	RenderingServer.render_loop_enabled = false
+	Snap.blind(get_tree())
 	land = load("res://worlds/%s/land.res" % name)
 	land.unpack()
 	print("unpack ", Time.get_ticks_msec() - t0)

@@ -5,15 +5,25 @@ extends RefCounted
 static var _curve: PackedByteArray
 
 
+## Nothing is drawn from now on until a picture is taken. Switching the loop off is not enough: the engine still draws a whole
+## frame whenever something new was sent to the graphics card, and here a frame takes seconds.
+static func blind(tree: SceneTree) -> void:
+	RenderingServer.render_loop_enabled = false
+	tree.root.disable_3d = true
+
+
 ## Await it. Draws a few frames first, and leaves drawing switched on or off the way it was.
 static func take(tree: SceneTree, frames := 3) -> Image:
 	var was := RenderingServer.render_loop_enabled
+	var flat := tree.root.disable_3d
 	RenderingServer.render_loop_enabled = true
+	tree.root.disable_3d = false
 	for i in frames:
 		await tree.process_frame
 	await RenderingServer.frame_post_draw
 	var img := tree.root.get_texture().get_image()
 	RenderingServer.render_loop_enabled = was
+	tree.root.disable_3d = flat
 	img.convert(Image.FORMAT_RGBH)
 	return _to_screen(img)
 
