@@ -14,10 +14,7 @@ set -u
 cd "$(dirname "$0")/.."
 LOCK=${TMPDIR:-/tmp}/wbw-locks; mkdir -p "$LOCK"
 GODOT=${GODOT:-godot}
-NOTICE='NEWS (28 Dec, 15:05): Inkcloud: nobody sets World.paper yet (1.0 while the world is blank paper, below 0.5 once enough colour is back):
-above a half the words of the interface are written in ink, now they are pale on white. Please set it in tick() or where colour returns
-(mind the local var paper in inkcloud/world.gd). New for all: World.chosen/head_for (beacon picked on the map), World.frame() for loops,
-Ink.wash under words. Two pictures are drawn at a time, the rest wait: few runs, several moments in each; tools/dev.sh view needs no waiting.'
+NOTICE='NEWS (28 Dec, 17:30): the last round. Two pictures are drawn at a time, the rest wait: few runs, several moments in each.'
 quiet() { grep -vE '^$|^Godot Engine|^Vulkan|ALSA|godot-cpu-note|audio driver|^\s+at: init_' ; }
 export VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}
 export LP_NUM_THREADS=${LP_NUM_THREADS:-3}

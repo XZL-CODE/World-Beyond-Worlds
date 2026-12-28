@@ -23,6 +23,8 @@ var _calm := 0.0                      ## seconds since it last came nearer
 var _keys: Dictionary = {}            ## action -> seconds until it is let go
 var _rest: Dictionary = {}            ## action -> seconds before it may be pressed again
 var _path := PackedVector3Array()
+var _mark := Vector3.INF              ## where it was a moment ago
+var _beat := 0.0
 var _at := 0
 var _fresh := 0.0
 var _was := Vector3.INF
@@ -234,6 +236,13 @@ func _walk_towards(p: Player, at: Vector3, delta: float) -> void:
 	if _was.is_finite():
 		_jam = _jam + delta if p.global_position.distance_to(_was) < 0.02 else maxf(0.0, _jam - delta * 2.0)
 	_was = p.global_position
+	# up a slope and down again, up and down again: that is not getting on either
+	_beat += delta
+	if _beat > 3.0:
+		if p.global_position.distance_to(_mark) < 2.0 and way.length() > 0.3:
+			_jam = 1.0
+		_beat = 0.0
+		_mark = p.global_position
 	if _jam > 0.5:
 		press("jump", 0.25, 0.4)
 	if _jam > 1.4:
