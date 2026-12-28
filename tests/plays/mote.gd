@@ -25,7 +25,9 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		bot._near = INF
 		bot._calm = 0.0
 		bot._fresh = 0.0
-	if goal in ["mote.goal.gather", "mote.goal.bird", "mote.goal.colour", "mote.goal.shades", "mote.goal.rings"] and _stranded(bot, w, p, w.goal_end(g)):
+	if goal in ["mote.goal.gather", "mote.goal.bird", "mote.goal.colour", "mote.goal.rings"] and _stranded(bot, w, p, w.goal_end(g)):
+		return true
+	if goal == "mote.goal.shades" and _stranded(bot, w, p, w.goal_end(g), 10.0):     # they come to meet one
 		return true
 	match goal:
 		"mote.goal.top.drums":
@@ -64,12 +66,12 @@ func _run(bot: Node, p: Player, to: Vector3) -> void:
 
 
 ## On a height that no path leads down from: straight down, with a leap now and then.
-func _stranded(bot: Node, w: World, p: Player, to: Vector3) -> bool:
+func _stranded(bot: Node, w: World, p: Player, to: Vector3, short := 4.0) -> bool:
 	if bot.clock > _look_again:
 		_look_again = bot.clock + 1.0
 		var on := w.way.walk(p.global_position, to)
 		_still = _still + 1 if p.global_position.distance_to(_from) < 1.5 else 0
-		_lost = p.is_on_floor() and on.size() > 0 and _flat(on[-1], to) > 4.0 or _lost and not p.is_on_floor() or _still > 5
+		_lost = p.is_on_floor() and on.size() > 0 and _flat(on[-1], to) > short or _lost and not p.is_on_floor() or _still > 5
 		_from = p.global_position
 		if _lost:
 			_aside = _aside + 0.9 if _still else 0.0

@@ -47,20 +47,6 @@ void vertex() {
 		p.y -= h * 0.86 * max(bow, press * 0.3);
 	}
 #ifdef LEAF
-	else {
-		// a crown opens round the line from the eye to the traveller
-		vec3 to = g_feet.xyz + vec3(0.0, 1.2, 0.0) - g_eye;
-		float len = max(length(to), 0.1);
-		to /= len;
-		vec3 off = p - g_eye;
-		float along = dot(off, to);
-		off -= to * along;
-		float hole = 1.3 * smoothstep(-1.0, 0.4, along) * smoothstep(len, len - 1.5, along) * smoothstep(14.0, 11.0, len);
-		float out_ = length(off) + 1e-3;
-		p += off / out_ * (sqrt(out_ * out_ + hole * hole) - out_);
-	}
-#endif
-#ifdef LEAF
 	float a = TIME * (2.4 + 3.0 * v_aux.w) + v_aux.w * 50.0;
 	p += (gust(p, TIME) * 0.035 + vec3(sin(a), cos(a * 1.3), sin(a * 0.8 + 1.0)) * 0.03 * v_aux.x) * v_aux.z * (0.15 + g_weather.x);
 #endif

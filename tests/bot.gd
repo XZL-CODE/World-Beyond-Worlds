@@ -32,6 +32,7 @@ var _jam := 0.0
 var _side := 0.0
 var _side_for := 0.0
 var _talked := 0.0
+var _who: Player
 var _riddle: Object
 var _riddle_of := ""
 
@@ -82,6 +83,9 @@ func _physics_process(delta: float) -> void:
 	var p := main.player
 	if w == null or not is_instance_valid(w) or p == null or stuck != "":
 		return
+	if p != _who:
+		_who = p
+		p.fainted.connect(func() -> void: say("FAINTED at %.1v, %d shades within 30 m" % [p.global_position, Shade.all.filter(func(s: Shade) -> bool: return s.global_position.distance_to(p.global_position) < 30.0).size()]))
 	if Ui.speech.busy() or Ui.gift.open or Ui.slips.open or Ui.page:
 		_talked += delta
 		if _talked > 20.0 and fmod(_talked, 20.0) < delta:
@@ -142,6 +146,7 @@ func _watch(w: World, p: Player, delta: float) -> void:
 	if _calm > PATIENCE:
 		stuck = "%s: %.0f s without coming nearer than %.1f m; standing at %.1v, goal at %.1v, %s" % [goal, _calm, _near, p.global_position, goal_at, Player.STATES[p.mode]]
 		say("STUCK " + stuck)
+		say("      its way: %s, now at %d of %s, floor there %.1f, speed %.1v" % ["none" if _path.is_empty() else "%d points" % _path.size(), _at, _path.slice(maxi(_at - 1, 0), _at + 5), w.way.floor_at(p.global_position.x, p.global_position.z), p.velocity])
 
 
 ## Shades: stand and let out the light.

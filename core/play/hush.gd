@@ -177,14 +177,14 @@ func _send() -> void:
 	_map.update(_image)
 
 
-## Where a shade belongs: spread over the place, on ground it can stand on.
+## Where a shade belongs: spread over the place, on ground it can stand on and on the level of its middle, where one can get at it.
 func _home(q: Quiet, i: int, n: int) -> Vector3:
 	var best := Vector3(q.at.x, world.land.y_at(q.at.x, q.at.y), q.at.y)
 	for k in 12:
 		var a := (i + k * 0.31) / maxf(n, 1.0) * TAU + q.radius
 		var p := q.at + Vector2.from_angle(a) * q.radius * (0.55 - 0.03 * k)
 		var g := world.land.ground(p.x, p.y)
-		if g.y > 0.4 and world.land.normal_at(p.x, p.y).y > 0.82:
+		if g.y > 0.4 and absf(g.y - best.y) < 3.5 and world.land.normal_at(p.x, p.y).y > 0.82:
 			return g
 	return best
 

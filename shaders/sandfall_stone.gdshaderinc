@@ -29,5 +29,5 @@ vec3 sandstone(vec3 p, vec3 n, float d, out vec3 nn, out float cav) {
 // light thrown from wall to wall in narrow places: the deeper, the redder
 vec3 wall_light(vec3 c, float open) {
 	float shut = smoothstep(0.75, 0.15, open);
-	return c * vec3(1.5, 0.72, 0.42) * g_sun_col * sat(g_sun_dir.y * 2.0) * shut * 0.16;
+	return c * vec3(1.25, 0.80, 0.62) * g_sun_col * sat(g_sun_dir.y * 2.0) * shut * 0.16;
 }

@@ -37,6 +37,7 @@ func _sit() -> void:
 	_spot.enabled = false
 	_world.player.ride(_seat)
 	_world.player.cam.ride_distance = 8.0
+	_world.player.figure.bowl = 1.4
 	Sound.play("boat_creak", global_position, -6.0)
 	Sound.note("n_chime", 4, global_position)
 	_t = 0.0
@@ -73,6 +74,7 @@ func _process(delta: float) -> void:
 
 func _get_out(p: Player) -> void:
 	p.cam.ride_distance = 10.0
+	p.figure.bowl = 0.0
 	p.ride(null)
 	p.velocity = global_basis.x * 2.0 + Vector3.UP * 4.0
 	Sound.play("jump", p.global_position, -8.0)

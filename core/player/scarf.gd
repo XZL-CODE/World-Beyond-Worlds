@@ -76,7 +76,7 @@ static func _make_strip() -> ArrayMesh:
 
 ## Everything in the world: where it is tied, the way it leaves the knot, the wearer's right, the wind in metres per second,
 ## and the body it lies on (origin at the waist, y up the back) with a floor under it.
-func pull(anchor: Vector3, away: Vector3, right: Vector3, wind: Vector3, body: Transform3D, size: float, floor_y: float, delta: float) -> void:
+func pull(anchor: Vector3, away: Vector3, right: Vector3, wind: Vector3, body: Transform3D, size: float, floor_y: float, delta: float, bowl := 0.0) -> void:
 	var seg := length * size / (N - 1)
 	if _anchor == Vector3.INF or anchor.distance_squared_to(_anchor) > 9.0:
 		for i in N:
@@ -90,7 +90,7 @@ func pull(anchor: Vector3, away: Vector3, right: Vector3, wind: Vector3, body: T
 	for s in steps:
 		_left -= STEP
 		_time += STEP
-		_step(from.lerp(anchor, float(s + 1) / steps), away, right, wind, body, inv, seg, floor_y, size)
+		_step(from.lerp(anchor, float(s + 1) / steps), away, right, wind, body, inv, seg, floor_y, size, bowl)
 	if steps > 0:
 		_anchor = anchor
 	pts[0] = anchor
@@ -99,7 +99,7 @@ func pull(anchor: Vector3, away: Vector3, right: Vector3, wind: Vector3, body: T
 	_mat.set_shader_parameter("u_side", right)
 
 
-func _step(anchor: Vector3, away: Vector3, right: Vector3, wind: Vector3, body: Transform3D, inv: Transform3D, seg: float, floor_y: float, size: float) -> void:
+func _step(anchor: Vector3, away: Vector3, right: Vector3, wind: Vector3, body: Transform3D, inv: Transform3D, seg: float, floor_y: float, size: float, bowl: float) -> void:
 	var up := body.basis.y.normalized()
 	for i in range(1, N):
 		var p := pts[i]
@@ -138,6 +138,9 @@ func _step(anchor: Vector3, away: Vector3, right: Vector3, wind: Vector3, body: 
 			if r < thick:
 				var k := thick / maxf(r, 0.01)
 				pts[i] = body * Vector3(q.x * k, q.y, q.z * k if absf(q.z) > 0.02 else 0.05)
-		if pts[i].y < floor_y + 0.02 * size:
-			pts[i].y = floor_y + 0.02 * size
+		var low := floor_y + 0.02 * size
+		if bowl > 0.0:
+			low += bowl * pow(maxf(Vector2(pts[i].x - body.origin.x, pts[i].z - body.origin.z).length() - 0.45, 0.0), 2.0)
+		if pts[i].y < low:
+			pts[i].y = low
 			_old[i] = _old[i].lerp(pts[i], 0.5)

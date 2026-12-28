@@ -85,7 +85,7 @@ void fragment() {
 		vec2 b = vec2(UV.x * 0.8 + UV.y * 0.6, UV.y * 0.8 - UV.x * 0.6) / vec2(34.0, 13.0);
 		b.y += textureLod(g_noise, UV / 300.0, 5.0).g * 3.0;
 		vec2 id = floor(b);
-		vec2 f = (fract(b) - 0.3 - 0.4 * hash22(id)) * vec2(34.0, 13.0) / (0.6 + 2.4 * hash12(id + 5.0));
+		vec2 f = (fract(b) - 0.3 - 0.4 * hash22(id)) * vec2(34.0, 13.0) / (0.3 + 0.9 * hash12(id + 5.0));
 		float br = length(f * vec2(0.34, 1.0));
 		float seed = smoothstep(1.0, 0.86, br) * step(0.62, hash12(id));
 		float wall = seed * smoothstep(0.55, 0.95, br);

@@ -18,6 +18,7 @@ const LOOK := {
 var speed := 0.0                     ## metres per second over the ground: the gait follows it
 var climb := 0.0                     ## metres per second upward
 var grounded := true
+var bowl := 0.0                      ## how steeply the boat rises round whoever sits in it, for the scarf to lie inside
 var state := "walk"                  ## walk air glide swim dash fly ride sit sleep kneel row
 var lean := Vector2.ZERO             ## x turning, y speeding up: -1..1
 var gaze := Vector3.INF              ## a point to look at, or INF
@@ -558,13 +559,15 @@ func _ribbons(chest: Transform3D, world: Transform3D, delta: float) -> void:
 	var size: float = look.size
 	var body := world * chest
 	var right := body.basis.x.normalized()
-	var floor_y := world.origin.y if grounded else -1e6
+	# under somebody who sits there is a deck or a back, as long as it does not rear up
+	var sits := smoothstep(0.90, 0.97, world.basis.y.normalized().y) if _pose.fold > 0.5 else 0.0
+	var floor_y := world.origin.y if grounded else world.origin.y - 40.0 * (1.0 - sits)
 	var air := _air()
 	for i in 2:
 		var s := i * 2 - 1
 		var from := FigureBuild.TAILS + Vector3(0.012 + 0.030 * s, -0.012 + 0.010 * i, 0.012)
 		var away := (body.basis * Vector3(0.25 * s, -0.45, 1.0)).normalized()
-		_tails[i].pull(body * (from - FigureBuild.WAIST), away, right, air, body, size, floor_y, delta)
+		_tails[i].pull(body * (from - FigureBuild.WAIST), away, right, air, body, size, floor_y, delta, bowl)
 
 
 ## ------------------------------------------------------------------ skirt
