@@ -32,7 +32,6 @@ var _lamp_fire: Flame
 var _look_in: Spot
 var _awake := false
 var _step := 22.0                              ## seconds to the next footfall of whoever carries this world
-var _wet := 0.0                                ## seconds since the traveller swam, counted down
 
 
 ## Whoever can fly needs no road: the guide goes straight there, over whatever stands between.
@@ -566,19 +565,10 @@ func tick(delta: float) -> void:
 			stars[f].open()
 	if _stray:
 		_drift(delta)
-	_leave_water(delta)
 	if whale == null and not Ui.speech.busy():
 		_step -= delta
 		if _step < 0.0:
 			_footfall()
-
-
-## Out of deep water a jump is too low for the wings to open: with the key held it carries higher.
-func _leave_water(delta: float) -> void:
-	_wet = 0.2 if player.mode == Player.Mode.SWIM else _wet - delta
-	if _wet > 0.0 and player.mode == Player.Mode.AIR and Game.can("fly") and Keys.down("jump") and not player.held:
-		_wet = 0.0
-		player.push(Vector3.UP * maxf(0.0, 11.0 - player.velocity.y))
 
 
 ## Somebody carries this world: now and then a step can be felt.

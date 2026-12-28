@@ -463,9 +463,10 @@ func _talk_dian() -> void:
 		await Ui.talk(f, ["inkcloud.diandian.%s.%d" % [topic, n % 2 + 1]] as Array[String])
 	elif Game.count("lamp") == 0:
 		await f.say("inkcloud.diandian.dark.")
-	elif Game.has("story", "inkcloud.dian") and Game.give("brush"):
+	elif Game.has("story", "inkcloud.dian") and Game.bag.has("brush"):
 		f.figure.play("cheer")
 		await f.say("inkcloud.diandian.thanks.")
+		Game.give("brush")                   # only now: whoever closes the game in the middle still has it
 		f.thank()
 		_scamper()
 	elif Game.has("story", "inkcloud.dian"):
@@ -502,8 +503,9 @@ func _talk_shiju() -> void:
 	await _again(f)
 	if Game.has("folk", "shiju"):
 		await small_talk(f, 3)
-	elif Game.has("story", "inkcloud.shiju") and Game.give("word"):
+	elif Game.has("story", "inkcloud.shiju") and Game.bag.has("word"):
 		await f.say("inkcloud.shiju.thanks.")
+		Game.give("word")
 		f.thank()
 	elif not Game.has("story", "inkcloud.shiju"):
 		await f.say("inkcloud.shiju.hello.")
@@ -521,12 +523,13 @@ func _talk_yangui() -> void:
 		await f.say("inkcloud.yangui.last.")
 	elif Game.has("folk", "yangui"):
 		await small_talk(f, 3)
-	elif Game.give("great_brush"):
+	elif Game.bag.has("great_brush"):
 		var b := put("brush_giant", f.position + f.global_basis * PEOPLE_POOL, 0.0, 1.0, false)
 		b.rotation = Vector3(0.22, 0.4, 0.12)
 		Fx.burst("ink", b.position, {size = 1.2})
 		Sound.play("splash", b.position, -6.0, 0.8)
 		await f.say("inkcloud.yangui.thanks.")
+		Game.give("great_brush")
 		f.thank()
 	elif not Game.has("story", "inkcloud.yangui"):
 		await f.say("inkcloud.yangui.hello.")

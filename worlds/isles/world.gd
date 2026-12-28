@@ -55,11 +55,11 @@ func stages() -> Array[String]:
 ## The jetty looks north to the peak, so the sun stands behind the traveller's shoulder until noon and goes down in the west.
 func hour(h: String) -> Dictionary:
 	match h:
-		"dawn": return Hours.make("dawn", {sun = Vector2(66, 10)})
+		"dawn": return Hours.make("dawn", {sun = Vector2(66, 10), haze = Vector4(0.0018, 0.0095, 2.6, 1.2), saturation = 1.18})
 		"morning": return Hours.make("morning", {sun = Vector2(52, 30)})
 		"day": return Hours.make("day", {sun = Vector2(24, 50)})
-		"golden": return Hours.make("golden", {sun = Vector2(306, 24)})
-		"sunset": return Hours.make("sunset", {sun = Vector2(286, 5)})
+		"golden": return Hours.make("golden", {sun = Vector2(306, 24), haze = Vector4(0.0010, 0.0024, 5, 1.1)})
+		"sunset": return Hours.make("sunset", {sun = Vector2(286, 5), haze = Vector4(0.0012, 0.0032, 4, 1.2), amb_up = Vector3(0.60, 0.68, 0.98), amb_side = Vector3(0.68, 0.58, 0.64), amb_down = Vector3(0.28, 0.24, 0.27)})
 		"blue": return Hours.make("blue", {sun = Vector2(276, -7)})
 		"night": return Hours.make("night", {sun = Vector2(38, 36)})
 	return Hours.make(h)

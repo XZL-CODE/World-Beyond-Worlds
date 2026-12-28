@@ -25,7 +25,8 @@ void vertex() {
 	float y = land_y(p);
 	vec3 n = land_normal(p, 0.0);
 	vec3 q = vec3(p.x, y, p.y);
-	float wall = smoothstep(0.62, 0.36, n.y) * (1.0 - smoothstep(60.0, 105.0, distance(g_eye, q)));
+	// not right before the eye: the camera keeps clear of the ground, not of what is broken out of it
+	float wall = smoothstep(0.62, 0.36, n.y) * (1.0 - smoothstep(60.0, 105.0, distance(g_eye, q))) * smoothstep(0.5, 3.0, distance(g_eye, q));
 	if (wall > 0.0) {
 		vec2 along = vec2(dot(p, normalize(vec2(-n.z, n.x) + 1e-4)), y);
 		q += n * (textureLod(g_rock, along * vec2(0.16, 0.035), 2.0).g - 0.55) * 1.3 * wall;
@@ -145,8 +146,8 @@ void fragment() {
 	ROUGHNESS = rough;
 	SPECULAR = 0.35;
 	NORMAL = normalize((VIEW_MATRIX * vec4(s, 0.0)).xyz);
-	AO = mix(0.45, 1.0, m.a) * ao;            // white walls throw light at each other
-	IRRADIANCE = vec4(sky_light(s) * (1.0 + 0.7 * wall * (1.0 - char_)), 1.0);
+	AO = mix(0.45, 1.0, m.a) * ao;            // walls throw light at each other
+	IRRADIANCE = vec4(sky_light(s) * (1.0 + 0.7 * wall), 1.0);
 	RADIANCE = vec4(sky_light(s) * PI * 0.6, 1.0);
 	EMISSION = wave_glow(p) * (0.12 + c) + em * (1.0 - hush_at(p.xz));
 	FOG = haze_at(eye, p, 0.0);

@@ -464,10 +464,11 @@ func _talk_macaque() -> void:
 	await _again(f)
 	if Game.has("folk", "macaque"):
 		await small_talk(f, 3)
-	elif Game.give("persimmon"):
+	elif Game.bag.has("persimmon"):
 		f.figure.play("cheer")
 		Sound.play("monkey", f.global_position)
 		await f.say("clockmoon.macaque.thanks.")
+		Game.give("persimmon")               # only now: whoever closes the game in the middle still has it
 		f.thank()
 	else:
 		await f.say("clockmoon.macaque.wait." if _done("macaque") else "clockmoon.macaque.hello.")
@@ -478,8 +479,9 @@ func _talk_macaque() -> void:
 func _talk_aqiao() -> void:
 	var f: Folk = people.aqiao
 	await _again(f)
-	if Game.give("letter"):
+	if Game.bag.has("letter"):
 		await f.say("clockmoon.aqiao.thanks.")
+		Game.give("letter")
 		f.thank()
 	elif not _done("runners"):
 		await f.say("clockmoon.aqiao.stuck_wait." if _done("aqiao") else "clockmoon.aqiao.hello.")

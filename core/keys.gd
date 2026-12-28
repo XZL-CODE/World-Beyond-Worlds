@@ -149,4 +149,9 @@ func down(action: String) -> bool:
 func cap(action: String) -> String:
 	if pad:
 		return PAD_CAPS.get(action, "?")
-	return CAPS[action][0 if Text.lang == "zh" else 1] if CAPS.has(action) else action
+	var c: String = CAPS[action][0 if Text.lang == "zh" else 1] if CAPS.has(action) else action
+	if c.length() == 1 and c >= "A" and c <= "Z" and DisplayServer.get_name() != "headless":
+		# keys are known by their place; what is printed there differs from country to country
+		var printed := OS.get_keycode_string(DisplayServer.keyboard_get_label_from_physical(OS.find_keycode_from_string(c)))
+		return printed if printed.length() == 1 else c
+	return c

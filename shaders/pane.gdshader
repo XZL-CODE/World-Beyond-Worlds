@@ -50,8 +50,8 @@ void fragment() {
 	float shown = smoothstep(u_near, u_near * 0.08, d);
 	float R = length(UV);
 	float round_ = atan(UV.y, UV.x) / TAU * ROUND;
-	// long splinters running outward, bent a little, and short breaks across them
-	vec2 q = vec2(round_ + (textureLod(g_noise, UV / 90.0, 0.0).r - 0.5) * 0.9 * smoothstep(2.0, 30.0, R), log(R + 1.5) * 1.55 + (textureLod(g_noise, UV / 37.0, 0.0).g - 0.5) * 0.35);
+	// long splinters running outward, bent a little, and short breaks across them; the bends are wide ones, or glass would break like a coast
+	vec2 q = vec2(round_ + (textureLod(g_noise, UV / 90.0, 5.0).r - 0.5) * 0.9 * smoothstep(2.0, 30.0, R), log(R + 1.5) * 1.55 + (textureLod(g_noise, UV / 90.0, 5.0).g - 0.5) * 0.35);
 	vec3 pc = pieces(q);
 	float run = u_crack * u_wide;
 	float broken = smoothstep(run, run * 0.75 - 1.0, R) * step(0.001, u_crack);
@@ -83,7 +83,7 @@ void fragment() {
 		float shine = pow(sat(dot(n, h)), 90.0) * 1.6 + pow(sat(dot(n, h)), 900.0) * 9.0;
 		// seeds in the glass: rows of long bubbles that turn with the blower's hand
 		vec2 b = vec2(UV.x * 0.8 + UV.y * 0.6, UV.y * 0.8 - UV.x * 0.6) / vec2(34.0, 13.0);
-		b.y += textureLod(g_noise, UV / 300.0, 0.0).g * 3.0;
+		b.y += textureLod(g_noise, UV / 300.0, 5.0).g * 3.0;
 		vec2 id = floor(b);
 		vec2 f = (fract(b) - 0.3 - 0.4 * hash22(id)) * vec2(34.0, 13.0) / (0.6 + 2.4 * hash12(id + 5.0));
 		float br = length(f * vec2(0.34, 1.0));

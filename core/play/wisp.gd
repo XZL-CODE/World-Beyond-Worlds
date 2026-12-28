@@ -79,7 +79,7 @@ func _process(delta: float) -> void:
 		_here += 1
 	var whole := _long[_long.size() - 1]
 	var want := minf(_long[_here] + LEAD + minf(_t * 1.5, 5.0), whole)
-	_at = move_toward(_at, want, PACE * delta)
+	_at = move_toward(_at, want, maxf(PACE, p.velocity.length() * 1.3) * delta)
 	var aim := _point(_at)
 	var left := feet.distance_to(_to)
 	if _at >= whole - 0.5:

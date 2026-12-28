@@ -1,5 +1,5 @@
-// Rising air: thin curved strokes that climb and slow down, and petals carried up among them.
-// Strokes: UV = along 0..1, side -1..1. Petals: UV2.x = 1, UV = corner. COLOR = four random numbers.
+// Rising air: thin curved strokes that climb and slow down, petals carried up among them, and soft clouds of mist about the foot.
+// Strokes: UV = along 0..1, side -1..1. Petals: UV2.x = 1, UV = corner. Clouds: UV2.x = 2, UV = corner. COLOR = four random numbers.
 shader_type spatial;
 render_mode unshaded, cull_disabled, world_vertex_coords, depth_draw_never, shadows_disabled;
 #include "lib/air.gdshaderinc"
@@ -40,6 +40,18 @@ void vertex() {
 		VERTEX = a + side * UV.y * width;
 		v_show = step(0.0, s) * step(s, 1.0) * smoothstep(0.0, 0.05, s) * smoothstep(1.0, 0.45, s) * (0.45 + 0.55 * r.w);
 		v_side = UV.y;
+	} else if (v_kind > 1.5) {
+		float s = fract(r.x + g_time * i_air.w * 0.028);
+		float a = r.y * 6.2832 + g_time * 0.3 * (r.z - 0.5);
+		vec3 c = foot + vec3(cos(a) * r.z * 0.5 * i_air.x, (0.03 + 0.72 * s) * i_air.y, sin(a) * r.z * 0.5 * i_air.x);
+		vec3 see = CAMERA_POSITION_WORLD - c;
+		float d = max(length(see), 0.01);
+		vec3 x = normalize(cross(vec3(0.0, 1.0, 0.0), see) + vec3(1e-4, 0.0, 0.0));
+		vec3 y = normalize(cross(see, x));
+		float size = i_air.x * (0.70 + 0.45 * r.w) * (0.75 + 0.55 * s) * step(5.0, d);      // none in front of the eye
+		VERTEX = c + (x * UV.x + y * UV.y * 1.3) * size;
+		v_show = smoothstep(0.0, 0.14, s) * smoothstep(1.0, 0.30, s) * smoothstep(5.0, 12.0, d);
+		v_side = r.w;
 	} else {
 		float s = fract(r.x * 5.0 + g_time * pace * 0.62);
 		vec3 a = foot + path(s, vec4(r.x, r.y, r.z, r.w));
@@ -63,6 +75,12 @@ void fragment() {
 		float taper = pow(max(sin(v_uv.x * PI), 0.0), 0.8);
 		ALBEDO = vec3(1.0, 0.99, 0.96) * (light * 0.75 + g_sun_col * 0.10 + g_glow * 0.3) + 0.02;
 		ALPHA = line * taper * v_show * 0.62;
+	} else if (v_kind > 1.5) {
+		float r2 = dot(v_uv, v_uv);
+		float n = texture(g_noise, v_uv * vec2(0.17, 0.08) + vec2(v_side * 7.0, v_side * 3.0 + g_time * 0.010)).r * 0.62 + texture(g_noise, v_uv * vec2(0.45, 0.19) + vec2(v_side * 3.0, g_time * 0.026)).g * 0.38;
+		float body = smoothstep(1.0, 0.15, r2) * smoothstep(0.34, 0.74, n + 0.22 * (1.0 - r2));
+		ALBEDO = vec3(1.0, 0.99, 0.96) * (light * 0.66 + g_sun_col * 0.09 + g_glow * 0.28) + 0.01;
+		ALPHA = body * v_show * 0.36;
 	} else {
 		vec2 p = v_uv;
 		float petal = 1.0 - length(vec2(p.x * 0.95, p.y * (1.05 + 0.5 * p.x)));

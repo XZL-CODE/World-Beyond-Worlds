@@ -27,7 +27,8 @@ void vertex() {
 	float y = land_y(p);
 	vec3 n = land_normal(p, 0.0);
 	vec3 q = vec3(p.x, y, p.y);
-	float crag = u_crag * smoothstep(0.76, 0.52, n.y) * (1.0 - smoothstep(60.0, 105.0, distance(g_eye, q))) * smoothstep(-2.0, 1.0, y - g_sky.w);
+	// not right before the eye: the camera keeps clear of the ground, not of what is broken out of it
+	float crag = u_crag * smoothstep(0.76, 0.52, n.y) * (1.0 - smoothstep(60.0, 105.0, distance(g_eye, q))) * smoothstep(0.5, 3.0, distance(g_eye, q)) * smoothstep(-2.0, 1.0, y - g_sky.w);
 	if (crag > 0.0) {
 		vec3 w = pow(abs(n), vec3(4.0));
 		w /= w.x + w.y + w.z;
@@ -83,7 +84,7 @@ void fragment() {
 	vec3 bed = mix(g_bed_a, g_bed_b, smoothstep(0.35, 0.6, mid * 0.5 + big * 0.5));
 	c = mix(c, bed * (0.7 + 0.5 * fine), deep * smoothstep(0.55, 0.85, n.y) * 0.85);
 
-	vec3 s = normalize(n + nn * mix(1.0, 0.16, soft));
+	vec3 s = normalize(n + nn * mix(1.0, 0.16, soft) * (1.0 - 0.6 * beach));
 	float wet = max(g_weather.y * 0.5 * (0.6 + 0.4 * worn), smoothstep(0.42, -0.05, up + (mid - 0.5) * 0.35));
 	c *= 1.0 - 0.5 * wet;
 	float rough = mix(mix(0.9, 0.5, run), 0.3, wet * 0.85);

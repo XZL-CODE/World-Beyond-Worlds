@@ -7,6 +7,7 @@ uniform vec3 u_pts[12];               // in the world
 uniform vec3 u_side = vec3(1.0, 0.0, 0.0);
 uniform vec4 u_size = vec4(0.12, 1.0, 0.0, 0.5); // width, length, phase, how lively
 uniform vec3 u_color : source_color = vec3(0.78, 0.2, 0.12);
+uniform float u_threads = 0.0;                   // golden threads, one for each gift of a world; the last one may be half woven
 varying vec3 v_pos;
 varying vec3 v_n;
 
@@ -52,18 +53,23 @@ void fragment() {
 	float to_end = (1.0 - UV.y) * u_size.y;
 	float line = smoothstep(0.006, 0.003, abs(to_end - 0.085)) + smoothstep(0.004, 0.002, abs(to_end - 0.066));
 	c = mix(c, vec3(0.72, 0.62, 0.44), line * 0.75);
+	float row = (to_end - 0.108) / 0.027;
+	float nth = floor(row);
+	float woven = clamp(u_threads - nth, 0.0, 1.0) * step(0.0, nth);
+	float gold = smoothstep(0.0058, 0.0040, abs(fract(row) - 0.5) * 0.027) * step(UV.x + 0.5, woven);
 	if (to_end < 0.032 && fract(UV.x * 11.0) > 0.62) discard;
 	c *= 0.66 + 0.34 * texture(g_noise, uv * vec2(8.0, 3.0) + u_size.z).r;
 	c *= 0.86 + 0.28 * smoothstep(0.5, 0.1, abs(UV.x));
+	c = mix(c, vec3(0.86, 0.60, 0.20) * (0.82 + 0.18 * sin(UV.x * 150.0)), gold);
 	float hush = hush_at(p.xz) * 0.35;
 	c = mix(c, vec3(luma(c)) * vec3(0.50, 0.53, 0.60), hush);
 	ALBEDO = c;
-	ROUGHNESS = 0.9;
-	SPECULAR = 0.4;
+	ROUGHNESS = mix(0.9, 0.42, gold);
+	SPECULAR = mix(0.4, 0.8, gold);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	IRRADIANCE = vec4(sky_light(n), 1.0);
 	RADIANCE = vec4(sky_light(reflect(rd, n)) * PI * 0.4, 1.0);
-	EMISSION = fuzz(c, n, rd) + c * wave_glow(p);
+	EMISSION = fuzz(c, n, rd) + c * wave_glow(p) + vec3(0.90, 0.60, 0.22) * gold * 0.10;
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = far_sun(p);
 	v_trans = 0.7;

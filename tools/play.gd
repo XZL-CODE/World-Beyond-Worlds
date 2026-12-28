@@ -7,7 +7,7 @@ extends Node
 ##   go:x,z[,secs]  or  go:place[,secs]        walk there by itself (gives up after secs, default 20)
 ##   walk:right,forward,secs                   hands on the keys           run:right,forward,secs
 ##   tap:action   hold:action,secs   press:action   release:action
-##   wait:secs    shot:name    hour:name    learn:glide    level:5    note:lamp,first
+##   wait:secs    ready (until a journey is over)    shot:name    hour:name    learn:glide    level:5    note:lamp,first
 ##   cam:ex,ey,ez,tx,ty,tz[,fov]               a camera of its own (y as +2 means above the ground); cam:  gives it back
 ##   to:ex,ey,ez,tx,ty,tz,fov,secs             that camera sets off for there and gets there in so many seconds: for a film
 ##   film:name,secs[,fps]                      that many seconds from now on as <name>.mp4 (use a small RES; needs ffmpeg)
@@ -132,6 +132,11 @@ func order(k: String, v: String) -> void:
 		"press": Input.action_press(v)
 		"release": Input.action_release(v)
 		"wait": await step(float(v))
+		"ready":
+			await step(0.2)
+			while main.travelling or main.player == null:
+				await get_tree().process_frame
+			await step(0.5)
 		"shot": await shot(v)
 		"film": await film(v.get_slice(",", 0), float(v.get_slice(",", 1)), int(v.get_slice(",", 2)) if v.count(",") > 1 else 15)
 		"cost": print(_told(v, await cost()))

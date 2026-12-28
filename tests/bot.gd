@@ -95,7 +95,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if _danger(p):
 		return
-	if Game.waiting > 0 and p.mode == Player.Mode.WALK and p.is_on_floor():
+	if Game.waiting > 0 and p.mode == Player.Mode.WALK and p.is_on_floor() and not Ui._in_danger(p):
 		press("boon", 0.05, 0.8)
 		return
 	if _card(p):

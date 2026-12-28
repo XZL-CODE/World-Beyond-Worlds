@@ -13,6 +13,7 @@ const KEPT_OFF := 8.0                ## metres a lit lamp keeps it away
 const CIRCLE := 4.8                  ## metres at which those that wait their turn go round
 const SPEED := 3.5
 const SLEEPS := 110.0                ## metres beyond which it does nothing
+const FACE := 1.4                    ## metres up a metre along: a rock face, where they do not go
 const BOX := Vector3(2.1, 1.96, 2.1)
 
 static var all: Array[Shade] = []
@@ -108,7 +109,7 @@ func _physics_process(delta: float) -> void:
 		Does.DRIFT:
 			var d := _flat(_to - global_position)
 			if d.length() < 0.7 or _t > 9.0:
-				_to = home + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).limit_length() * roam
+				_to = _somewhere()
 				_t = 0.0
 			go = d.limit_length() * (0.8 + 0.3 * sin(_phase * 20.0 + _t)) * (2.4 if _lost() else 1.0)
 			if _calm < 0.0 and far < SEES and _wants(p, off):
@@ -158,7 +159,7 @@ func _physics_process(delta: float) -> void:
 		_back_off()
 	if does != Does.LUNGE and does != Does.FADE:
 		go += _apart_from_others() + _from_lamps()
-	velocity = velocity.lerp(go * (_quick if does != Does.LUNGE else 1.0), minf(1.0, haste * delta))
+	velocity = velocity.lerp(_round_rocks(go) * (_quick if does != Does.LUNGE else 1.0), minf(1.0, haste * delta))
 	velocity.y = 0.0
 	move_and_slide()
 	_keep_up(delta)
@@ -266,6 +267,29 @@ func _from_lamps() -> Vector3:
 		if l.lit and n < KEPT_OFF:
 			out += d / maxf(n, 0.05) * (KEPT_OFF - n) * 2.0
 	return out
+
+
+## A place to drift to, on the level of its home.
+func _somewhere() -> Vector3:
+	for i in 6:
+		var q := home + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).limit_length() * roam
+		if absf(world.land.y_at(q.x, q.z) - world.land.y_at(home.x, home.z)) < 3.0:
+			return q
+	return home
+
+
+## What would lead up a rock face leads along its foot instead.
+func _round_rocks(go: Vector3) -> Vector3:
+	var n := go.length()
+	if n < 0.05:
+		return go
+	var l := world.land
+	var at := global_position
+	var d := go / n * 1.2
+	if l.y_at(at.x + d.x, at.z + d.z) - l.y_at(at.x, at.z) < FACE * 1.2:
+		return go
+	var up := Vector3(l.y_at(at.x + 0.8, at.z) - l.y_at(at.x - 0.8, at.z), 0, l.y_at(at.x, at.z + 0.8) - l.y_at(at.x, at.z - 0.8)).normalized()
+	return go - up * maxf(go.dot(up), 0.0)
 
 
 ## Floats a little above whatever is there, land or water.

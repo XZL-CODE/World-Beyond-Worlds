@@ -142,6 +142,11 @@ func can(ability: String) -> bool:
 	return abilities.has(ability)
 
 
+## Golden threads in the traveller's scarf: one for every gift, and one for every time round.
+func threads() -> int:
+	return abilities.size() + cycle - 1
+
+
 func learn(ability: String) -> void:
 	if not can(ability):
 		abilities[ability] = true

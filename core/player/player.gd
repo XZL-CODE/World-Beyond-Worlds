@@ -94,6 +94,7 @@ func _init() -> void:
 	add_child(c)
 	figure = Figure.traveller()
 	add_child(figure)
+	figure.weave(Game.threads())
 	if figure.has_signal("stepped"):
 		figure.connect("stepped", _on_step)
 	cam = Cam.new()
@@ -599,7 +600,7 @@ func _swim(delta: float, aim: Vector3, hands: bool) -> void:
 	_face(aim, 5.0, delta)
 	if _jump_early <= FORGIVE and below < 0.4:
 		_jump_early = INF
-		velocity.y = 5.2
+		velocity.y = 11.0 if Game.can("fly") and Keys.down("jump") else 5.2      # high enough for wings to open
 		mode = Mode.AIR
 		_own_jump = false
 		Fx.burst("splash", Vector3(global_position.x, _surface, global_position.z))

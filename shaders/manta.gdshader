@@ -135,11 +135,12 @@ void fragment() {
 		vec3 grain = mix(g_sand_a, g_sand_b, 0.35 + 0.65 * fine.r);
 		float level = smoothstep(0.25, 0.85, n.y);
 		float t = TIME * 0.21;
-		float run = texture(g_noise, vec2(q.x * 0.52 + mid.r * 0.15, q.z * 0.055 - t)).r * 0.6 + texture(g_noise, vec2(q.x * 1.65, q.z * 0.12 - t * 2.3)).g * 0.4;
-		float thread = smoothstep(0.68 - 0.24 * u_sand.y, 0.80 - 0.20 * u_sand.y, run) * smoothstep(0.02, 0.25, u_sand.y);
+		float run = texture(g_noise, vec2(q.x * 0.46 + mid.r * 0.42, q.z * 0.115 - t)).r * 0.52 + texture(g_noise, vec2(q.x * 1.25 + big.r * 0.60, q.z * 0.33 - t * 2.3)).g * 0.48;
+		run += (fine.g - 0.5) * 0.10;                                        // a thread has no edge, it is made of grains
+		float thread = smoothstep(0.60 - 0.22 * u_sand.y, 0.92 - 0.22 * u_sand.y, run) * smoothstep(0.02, 0.25, u_sand.y);
 		float lie = smoothstep(0.60, 0.80, big.a * 0.0 + mid.r * 0.40 + fine.b * 0.30 + (1.0 - ao) * 0.9 + 0.16 * u_sand.x) * u_sand.x;
 		float foot = smoothstep(0.30, 0.02, v_pos.y - land_y(v_pos.xz) + (fine.g - 0.5) * 0.22) * u_pose.w;
-		float s = sat(max(max(thread * 0.80, lie * 0.55) * level, foot * 0.92));
+		float s = sat(max(max(thread * 0.72, lie * 0.55) * level, foot * 0.92));
 		c = mix(c, grain, s);
 		glow *= 1.0 - s * 0.7;
 		n = normalize(n + aft * (run - 0.5) * 0.5 * thread * level);

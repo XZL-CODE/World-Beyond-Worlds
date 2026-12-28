@@ -612,6 +612,9 @@ func gift(ability: String) -> void:
 	if not Game.can(ability):
 		Game.learn(ability)
 		await Ui.ability(ability)
+		if player and is_inside_tree():
+			player.figure.weave(Game.threads(), true)
+			Ui.toast("story.thread")
 
 
 ## A place to use once: waits until the traveller has pressed the key there and the hands are done.
@@ -664,7 +667,7 @@ func break_out(curve: Curve3D, pane: Pane, shots: Array, lines: Array[String], n
 	else:
 		await _pause(0.46)
 	await _pause(0.12)
-	var about := "story.end" if next == Game.WORLDS[0] else next + ".rise"
+	var about := "story.home" if next == Game.WORLDS[0] else next + ".rise"
 	Main.it.ascend(next, [about + ".1", about + ".2"] as Array[String])
 
 

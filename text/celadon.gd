@@ -114,6 +114,7 @@ const LINES := {
 	"su.idle.1": ["补碗用金，补天用唾沫。金太重，会掉下来。", "For bowls I use gold. For the sky, spit. Gold's too heavy, it falls down again."],
 	"su.idle.2": ["裂纹不用怕。凉得慢，纹就细，好看。", "Don't mind the cracks. If a thing cools slowly they come out fine. They're the best part."],
 	"su.idle.3": ["碗底都有个款。我一直想看看，这地方的底下写着谁的名字。", "Every bowl has a mark on its foot. I'd like to turn this place over some day and see whose name is there."],
+	"su.idle.4": ["你围巾上那道金线，也是补东西用的那种。谁给你织进去的？", "That gold thread in your scarf is the kind I mend with. Who wove it in for you?"],
 	"su.pass.1": ["素：脚步轻些，釉还没干。", "Su: Softly, please. The glaze is still wet."],
 	"su.again.1": ["这盏灯补过。……补的人手艺跟我一样。", "That lantern's been mended. … Whoever did it works the way I do."],
 

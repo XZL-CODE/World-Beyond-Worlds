@@ -264,6 +264,14 @@ static func on_paper() -> float:
 func _draw_waiting() -> void:
 	var a := smoothstep(0.4, 1.4, _blank_for)
 	Ink.lantern(_waiting, Vector2.ZERO, 20.0, 0.5 + 0.4 * sin(_blank_for * 2.0), Color(Ink.INK, a))
+	var late := smoothstep(6.0, 8.0, _blank_for)
+	if late > 0.0:
+		var f := Ink.face("text")
+		var s := Ink.size(25.0)
+		for i in 2:
+			var line := Text.t("ui.waiting.%d" % (i + 1))
+			var wide := f.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x
+			_waiting.draw_string(f, Vector2(-wide * 0.5, 96.0 + i * s * 1.6), line, HORIZONTAL_ALIGNMENT_LEFT, -1, s, Color(Ink.INK, late * 0.9))
 
 
 ## ---- hands

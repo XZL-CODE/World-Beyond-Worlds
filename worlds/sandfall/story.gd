@@ -16,6 +16,7 @@ const PEOPLE := {
 }
 const PLACES := {sundial = ["sundial"], ember = ["ember_start", "ember_2", "ember_4", "ember_5", "ember_end"], canyon = ["canyon_in", "canyon_2", "canyon_3", "canyon_4", "canyon_5", "canyon_6", "hall"]}
 const RED := Color(1.3, 0.80, 0.60)     ## makes grey stone belong to the canyon
+const PALE := Color(1.20, 1.03, 0.82)    ## and to the pale rock in the west
 const COURT := Vector3(0, 27.83, 399.4)
 const STONES: Array[String] = ["stone_a", "stone_b", "stone_c"]
 
@@ -171,11 +172,11 @@ func _ember_road() -> void:
 		_stone(-405, -233, 0.4), _stone(-414, -262, 2.6)], far, over)
 	ember.reached.connect(func(_i: int) -> void: Ui.toast("sandfall.toast.brazier"))
 	ember.arrived.connect(_on_coal)
-	_plank_road(land.lines.ember_end, place("ember_end"), -1.0)
+	_plank_road(land.lines.ember_end, place("ember_end"), -1.0, PALE)
 	beacon("ember", place("ember_end"), 0.6, over)
 	# the way down from the fire passes a cleft in the rock: fallen slabs lead out of it again
 	for q: Array in [[Vector3(-327.0, 37.0, -287.6), 0.3], [Vector3(-328.6, 38.1, -286.3), 0.9], [Vector3(-326.4, 38.3, -285.9), -0.4]]:
-		put("canyon_slab", q[0], q[1]).set_tint(Color(1.3, 1.1, 0.8))
+		put("canyon_slab", q[0], q[1]).set_tint(PALE)
 
 
 ## A slab standing on the road's windward side.
@@ -230,12 +231,12 @@ func _canyon() -> void:
 		var s := canyon.steps(i)
 		for k in s.size() - 1:
 			way.bridge(s[k], s[k + 1], 1.0)
-	_plank_road(land.lines.hall, place("hall"), 1.0)
+	_plank_road(land.lines.hall, place("hall"), 1.0, RED)
 	beacon("canyon", hall.at("beacon").origin, hall.rotation.y, bells.size() >= 5 or Game.has("beacon", "canyon"))
 
 
 ## Where a way has come away from its rock, slabs on beams let into the wall carry it on. wall: 1 when the rock is on the far side from mid, -1 when mid lies in it.
-func _plank_road(p: PackedVector3Array, mid: Vector3, wall: float) -> void:
+func _plank_road(p: PackedVector3Array, mid: Vector3, wall: float, stone: Color) -> void:
 	var c := Curve3D.new()
 	c.bake_interval = 0.5
 	for q in p:
@@ -251,7 +252,7 @@ func _plank_road(p: PackedVector3Array, mid: Vector3, wall: float) -> void:
 			var b := Basis.looking_at(ahead) * Basis(Vector3.UP, PI * 0.5)
 			var slab := put("canyon_slab", a, 0.0)
 			slab.basis = b
-			slab.set_tint(RED)
+			slab.set_tint(stone)
 			var out := Vector3(a.x - mid.x, 0, a.z - mid.z).normalized() * wall
 			var beam := MeshInstance3D.new()
 			var box := BoxMesh.new()
@@ -263,7 +264,7 @@ func _plank_road(p: PackedVector3Array, mid: Vector3, wall: float) -> void:
 			beam.look_at_from_position(a + Vector3.DOWN * 0.62 + out * 0.5, a + Vector3.DOWN * 0.62 + out * 4.0)
 			# what fell from here lies below, so that nobody looks for a way up through it
 			var fell := a - out * 2.7
-			put("sandfall_slab_%d" % (1 + int(s) % 4), at(fell.x, fell.z, 0.5), s, 2.1).set_tint(RED)
+			put("sandfall_slab_%d" % (1 + int(s) % 4), at(fell.x, fell.z, 0.5), s, 2.1).set_tint(stone)
 		if last.is_finite():
 			way.bridge(last, a, 1.6)
 		over = gap

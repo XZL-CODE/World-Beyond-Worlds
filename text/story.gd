@@ -34,6 +34,9 @@ const LINES := {
 	"tip.mote": ["做成这里的一件事，能得许多光。想走时，走进那道光柱就回去了", "Do the one thing asked of you here and you gain a lot of light. The pillar of light takes you back whenever you like"],
 	"tip.astray": ["不知道往哪走？按 {key}，会有一点光带路", "Not sure where to go? Press {key} and a wisp will show you the way"],
 
+	"thread": ["围巾上多了一道金线。", "There is one more golden thread in your scarf."],
+	"home.1": ["火苗在身后小下去，小成了一盏灯。", "Behind you the flame shrinks until it is only a lamp."],
+	"home.2": ["前头有旧木头的味道，还有海。", "Ahead there is a smell of old planks, and of the sea."],
 	"end.1": ["向外，界外有界。", "Outward, there is always another world."],
 	"end.2": ["向内，界中有界。", "Inward, there is always another world."],
 	"end.3": ["有人把灯留在你会醒来的地方。", "Someone left a light where you would wake."],

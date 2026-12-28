@@ -93,7 +93,7 @@ func _process(delta: float) -> void:
 	_burn(delta)
 	_goal_awake = maxf(0.0, _goal_awake - delta)
 	_toasts.process_mode = Node.PROCESS_MODE_PAUSABLE if is_visible_in_tree() else Node.PROCESS_MODE_DISABLED
-	_goal_text.self_modulate.a = move_toward(_goal_text.self_modulate.a, 1.0 if _goal_awake > 0.0 else 0.8, delta * 0.6)
+	_goal_text.self_modulate.a = move_toward(_goal_text.self_modulate.a, 1.0 if _goal_awake > 0.0 else _rest(0.8), delta * 0.6)
 	var far := int(marker.metres())
 	if far != _metres:
 		_metres = far
@@ -102,6 +102,11 @@ func _process(delta: float) -> void:
 			_goal_under.queue_redraw()
 	if _step and _tick > 0.0:
 		_step.get_node("tick").queue_redraw()
+
+
+## How strong words stay that nobody needs just now. Colours are blended as light: thin ink on white paper turns pale grey.
+func _rest(k: float) -> float:
+	return k if Ink.light == Ink.PAPER else 1.0
 
 
 ## ---- flame and Light, top left
@@ -159,7 +164,7 @@ func _burn(delta: float) -> void:
 			_shown_light = _filled()
 		_light.queue_redraw()
 	_awake = maxf(0.0, _awake - delta)
-	_light.modulate.a = move_toward(_light.modulate.a, 1.0 if _awake > 0.0 or _boon.visible else 0.72, delta * 1.2)
+	_light.modulate.a = move_toward(_light.modulate.a, 1.0 if _awake > 0.0 or _boon.visible else _rest(0.72), delta * 1.2)
 
 
 func _draw_flames() -> void:

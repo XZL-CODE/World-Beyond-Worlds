@@ -24,7 +24,7 @@ func _run() -> void:
 	get_tree().root.add_child(main)
 	if out != "":
 		Snap.blind(get_tree())
-	main.ascend("isles", ["story.end.1", "story.end.2"] as Array[String])
+	main.ascend("isles", ["story.home.1", "story.home.2"] as Array[String])
 	var said := ""
 	while Game.cycle < 2 or main.travelling or main.player == null or main.world.get("_home") or main.player.held:
 		await get_tree().process_frame

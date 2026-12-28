@@ -5,9 +5,11 @@ extends MeshInstance3D
 
 const N := 12
 const STEP := 1.0 / 60.0
+const GROWS := 0.05                  ## metres longer with every golden thread
 
 var length := 1.0
 var splay := 0.0                     ## how far it drifts to the wearer's right, so that two tails part
+var threads := 0.0: set = _weave     ## golden threads near the end; a part of one is a thread that is just being woven in
 var pts := PackedVector3Array()
 var _old := PackedVector3Array()
 var _phase := 0.0
@@ -15,12 +17,16 @@ var _time := 0.0
 var _left := 0.0
 var _anchor := Vector3.INF
 var _mat := ShaderMaterial.new()
+var _bare := 1.0                     ## its length without any thread
+var _wide := 0.12
 
 static var _strip: ArrayMesh
 
 
 func _init(len_ := 1.0, width := 0.12, color := 0xC8321E, phase := 0.0, splay_ := 0.0) -> void:
 	length = len_
+	_bare = len_
+	_wide = width
 	splay = splay_
 	_phase = phase
 	top_level = true
@@ -30,11 +36,18 @@ func _init(len_ := 1.0, width := 0.12, color := 0xC8321E, phase := 0.0, splay_ :
 	mesh = _strip
 	_mat.shader = load("res://shaders/figure_scarf.gdshader")
 	_mat.set_shader_parameter("u_color", Color.hex((color << 8) | 0xFF))
-	_mat.set_shader_parameter("u_size", Vector4(width, len_, phase, 0.5))
 	material_override = _mat
-	custom_aabb = AABB(Vector3.ONE * -len_ * 1.2, Vector3.ONE * len_ * 2.4)
+	_weave(0.0)
 	pts.resize(N)
 	_old.resize(N)
+
+
+func _weave(n: float) -> void:
+	threads = clampf(n, 0.0, 18.0)
+	length = _bare + GROWS * threads
+	_mat.set_shader_parameter("u_size", Vector4(_wide, length, _phase, 0.5))
+	_mat.set_shader_parameter("u_threads", threads)
+	custom_aabb = AABB(Vector3.ONE * -length * 1.2, Vector3.ONE * length * 2.4)
 
 
 static func _make_strip() -> ArrayMesh:

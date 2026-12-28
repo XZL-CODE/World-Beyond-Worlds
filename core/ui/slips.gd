@@ -34,6 +34,7 @@ func _ready() -> void:
 	_title = Words.make("ui.boon.choose", 54, "brush", "paper")
 	add_child(_title)
 	_why = Words.make("ui.boon.why", 27, "text", "paper")
+	_why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_why)
 	resized.connect(_lay)
 	Keys.device_changed.connect(_on_device)
@@ -84,8 +85,8 @@ func _lay() -> void:
 		_slips[i].position = Vector2((size.x - wide) * 0.5 + i * (BOX.x + GAP), (size.y - BOX.y) * 0.5 + 44)
 	_title.reset_size()
 	_title.position = Vector2((size.x - _title.get_combined_minimum_size().x) * 0.5, (size.y - BOX.y) * 0.5 - 68)
-	_why.fit(size.x * 0.9).reset_size()
-	_why.position = Vector2((size.x - _why.get_combined_minimum_size().x) * 0.5, (size.y + BOX.y) * 0.5 + 72)
+	_why.fit(size.x * 0.9).size.x = size.x
+	_why.position = Vector2(0.0, (size.y + BOX.y) * 0.5 + 72)
 
 
 func _slip(id: String, number: String) -> Control:

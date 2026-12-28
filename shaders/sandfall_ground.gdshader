@@ -29,7 +29,8 @@ void vertex() {
 	vec3 n = land_normal(p, 0.0);
 	vec3 q = vec3(p.x, y, p.y);
 	float sand = textureLod(g_mask, p / g_land.x + 0.5, 0.0).b;
-	float crag = u_crag * smoothstep(0.74, 0.50, n.y) * (1.0 - smoothstep(60.0, 105.0, distance(g_eye, q))) * smoothstep(0.7, 0.3, sand);
+	// not right before the eye: the camera keeps clear of the ground, not of what is broken out of it
+	float crag = u_crag * smoothstep(0.74, 0.50, n.y) * (1.0 - smoothstep(60.0, 105.0, distance(g_eye, q))) * smoothstep(0.5, 3.0, distance(g_eye, q)) * smoothstep(0.7, 0.3, sand);
 	if (crag > 0.0) {
 		vec3 w = pow(abs(n), vec3(4.0));
 		w /= w.x + w.y + w.z;

@@ -77,7 +77,10 @@ func _stranded(bot: Node, w: World, p: Player, to: Vector3) -> bool:
 	if _lost:
 		if fmod(bot.clock, 1.0) > 0.5:
 			bot.press("jump", 0.2)
-		_run(bot, p, p.global_position + ((w.place("landmark") - p.global_position) * Vector3(1, 0, 1)).normalized().rotated(Vector3.UP, _aside) * 9.0)
+		var off := w.place("landmark")
+		if _flat(off, p.global_position) < 12.0:
+			off = to
+		_run(bot, p, p.global_position + ((off - p.global_position) * Vector3(1, 0, 1)).normalized().rotated(Vector3.UP, _aside) * 9.0)
 	return _lost
 
 

@@ -424,7 +424,10 @@ func _limb(first: int, a: Vector3, b: Vector3, l1: float, l2: float, pole: Vecto
 	e = maxf(e, absf(l1 - l2) + 0.001)
 	var along := (l1 * l1 - l2 * l2 + e * e) / (2.0 * e)
 	var off := sqrt(maxf(l1 * l1 - along * along, 0.0))
-	pole = (pole - n * n.dot(pole)).normalized()
+	pole -= n * n.dot(pole)
+	if pole.length_squared() < 1e-4:
+		pole = n.cross(Vector3.RIGHT if absf(n.x) < 0.8 else Vector3.UP)       # it would bend along itself
+	pole = pole.normalized()
 	var mid := a + n * along + pole * off
 	_bones[first] = _bone(a, mid, pole * side, k)
 	_bones[first + 1] = _bone(mid, b, pole * side, k)
@@ -538,6 +541,15 @@ func _air() -> Vector3:
 		w = Vector3(0.92, 0, 0.38) * float(World.current.sky.now.wind) * 6.0
 	var at := _was_at if _was_at != Vector3.INF else Vector3.ZERO
 	return w * (0.65 + 0.35 * sin(time * 0.9 + at.x * 0.1) + 0.25 * sin(time * 2.3 + at.z * 0.2))
+
+
+## Golden threads in the scarf, one for every gift. slowly: a new one is woven in while one looks on.
+func weave(n: int, slowly := false) -> void:
+	for s in _tails:
+		if slowly:
+			create_tween().tween_property(s, "threads", float(n), 3.0).set_trans(Tween.TRANS_SINE)
+		else:
+			s.threads = n
 
 
 func _ribbons(chest: Transform3D, world: Transform3D, delta: float) -> void:

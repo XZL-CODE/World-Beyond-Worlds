@@ -5,6 +5,7 @@ extends Node3D
 const STROKES := 44
 const ALONG := 26
 const PETALS := 46
+const PUFFS := 16
 
 static var _mesh: ArrayMesh
 
@@ -82,6 +83,15 @@ static func _strokes() -> ArrayMesh:
 	var kind := PackedVector2Array()
 	var col := PackedColorArray()
 	var idx := PackedInt32Array()
+	for i in PUFFS:
+		# soft bodies of mist, drawn first: by them the place is seen from afar
+		var c := Color((i + 0.5) / PUFFS, rng.randf(), rng.randf(), rng.randf())
+		var a := uv.size()
+		for k in 4:
+			uv.append(Vector2((k & 1) * 2 - 1, (k >> 1) * 2 - 1))
+			kind.append(Vector2(2, 0))
+			col.append(c)
+		idx.append_array([a, a + 1, a + 3, a, a + 3, a + 2])
 	for i in STROKES:
 		var c := Color(rng.randf(), rng.randf(), rng.randf(), rng.randf())
 		for j in ALONG + 1:

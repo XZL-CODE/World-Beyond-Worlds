@@ -75,6 +75,9 @@ func _cross() -> void:
 	# from beside its way, over the white: on the shore a branch would hang in the picture
 	var eye := world.view(from * Vector3(-8.5, 2.8, -9.0), from * Vector3(0, 1.2, -1.0))
 	var last := world.view(from * Vector3(-8.5, 3.6, -7.0), from * Vector3(0, 0.6, -OUT))
+	var ahead := Basis(Vector3.UP, 0.34)     # the white it makes for takes the left of the picture, and the words stand there
+	eye.basis = ahead * eye.basis
+	last.basis = ahead * last.basis
 	p.cam.shot(eye, last, 7.0, 46.0)
 	Ui.quiet(true)
 	var words: Array[String] = ["inkcloud.fold.1", "inkcloud.fold.2"]

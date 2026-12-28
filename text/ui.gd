@@ -188,6 +188,8 @@ const LINES := {
 	"boon.draw.line": ["微光从更远处向你飘来", "Glimmers drift to you from further off"],
 	"boon.draw.unit": ["能引来，米", "metres away"],
 
+	"waiting.1": ["正在备好画面。", "Getting the picture ready."],
+	"waiting.2": ["第一次打开要等几分钟，以后就快了。", "The first time this takes a few minutes. After that it is quick."],
 	"ability.glide": ["纸伞", "The Umbrella"],
 	"ability.glide.sign": ["伞", "伞"],
 	"ability.glide.line": ["风托得住你，只要你肯撑开它。", "The wind will carry you, if you open up to it."],
