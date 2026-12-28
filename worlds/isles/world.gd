@@ -648,7 +648,7 @@ func _ascent() -> void:
 		[Vector3(-9, 13, 22), Vector3(-14, 20, 25), Vector3(0, -2, -8), Vector3(4, -14, -4), 11.0, 60.0],
 		[Vector3(10, 4, 27), Vector3(7, -3, 34), Vector3(0, 6, -14), Vector3(0, 14, -20), 11.5, 58.0],
 		[Vector3(6, -9, 34), Vector3(3, -14, 30), Vector3(0, 16, -14), Vector3(0, 26, -10), 9.5, 62.0],
-	], ["isles.rise.1", "isles.rise.2"] as Array[String], "celadon")
+	], ["isles.up.1", "isles.up.2"] as Array[String], "celadon")
 
 
 ## ------------------------------------------------------------------ the end, which is the beginning

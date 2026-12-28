@@ -603,7 +603,8 @@ func break_out(curve: Curve3D, pane: Pane, shots: Array, lines: Array[String], n
 	else:
 		await _pause(0.46)
 	await _pause(0.12)
-	Main.it.ascend(next, [next + ".rise.1", next + ".rise.2"] as Array[String])
+	var about := "story.end" if next == Game.WORLDS[0] else next + ".rise"
+	Main.it.ascend(next, [about + ".1", about + ".2"] as Array[String])
 
 
 ## One picture after another round the great creature.

@@ -2,12 +2,14 @@ extends Node
 ## Plays a world from its beginning with the bot and says how long each goal took. Exit code 1 when it gets stuck.
 ##   godot --headless --path . --fixed-fps 60 res://tests/story.tscn -- isles [most minutes] [again] ["do:expression" ...]
 ## again: every now and then the game is closed and opened again, as people do; everything must be as it was.
+## Never twice at the same goal: someone who always leaves in the middle of a climb never gets up.
 
 const Bot := preload("res://tests/bot.gd")
 
 var main: Main
 var bot: Bot
 var met := 0
+var left_at := {}                     ## goals at which the game was closed
 
 
 func _ready() -> void:
@@ -40,8 +42,9 @@ func _run() -> void:
 	var t0 := Time.get_ticks_msec()
 	while bot.clock < most and bot.stuck == "" and (main.travelling or is_instance_valid(main.world) and main.world.id == id):
 		await get_tree().physics_frame
-		if met >= 3 and not main.travelling and main.player and not main.player.held and not Ui.speech.busy() and Ui.page == null and Game.count("beacon") < 3:
+		if met >= 3 and not left_at.has(bot.goal) and not main.travelling and main.player and not main.player.held and not Ui.speech.busy() and Ui.page == null and Game.count("beacon") < 3:
 			met = 0
+			left_at[bot.goal] = true
 			await _again(id)
 	var over: bool = bot.stuck == "" and bot.clock < most and bot.clock > 1.0
 	print("%s: %s after %.1f minutes of play (%.0f s real). level %d, light %d, glimmers %d, lamps %d, beacons %d" % [id, "finished" if over else "NOT FINISHED at " + bot.goal,

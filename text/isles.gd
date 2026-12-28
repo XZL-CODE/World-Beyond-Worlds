@@ -128,8 +128,8 @@ const LINES := {
 
 	"whale.1": ["海湾里，有一座岛睁开了眼睛。", "Down in the bay, an island has opened its eyes."],
 	"whale.2": ["很久以前，它叫鲲。", "A long time ago its name was Kun."],
-	"rise.1": ["越往上，海越圆。", "The higher we go, the rounder the sea."],
-	"rise.2": ["天是凉的，滑的，敲着会响。", "The sky is cold, and smooth, and it rings when you knock."],
+	"up.1": ["越往上，海越圆。", "The higher we go, the rounder the sea."],
+	"up.2": ["天是凉的，滑的，敲着会响。", "The sky is cold, and smooth, and it rings when you knock."],
 
 	"home.1": ["是第一个早上。", "It is the first morning."],
 	"home.2": ["睡在那儿的人，是你。", "The one asleep over there is you."],

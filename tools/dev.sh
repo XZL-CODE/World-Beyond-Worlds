@@ -14,10 +14,9 @@ set -u
 cd "$(dirname "$0")/.."
 LOCK=${TMPDIR:-/tmp}/wbw-locks; mkdir -p "$LOCK"
 GODOT=${GODOT:-godot}
-NOTICE='NEWS (28 Dec, 10:45): the tools draw nothing between two pictures now, so a run takes a third of the time it did. If your
-own script switches drawing off (render_loop_enabled = false), call  preload("res://tools/snap.gd").blind(get_tree())  instead: the
-engine went on drawing whole frames behind your back. Pictures through snap.gd show what the player sees; do not brighten anything.
-NEW: tools/dev.sh view out.png house_a [name ...] shows baked models (build/mesh) in two seconds without waiting in this line.'
+NOTICE='NEWS (28 Dec, 12:45): stories of worlds 2 to 6 are being written in worlds/<id>/story.gd. WBW_LAND=1 opens a world without its
+story (for pictures of the land alone, and when a story does not load). python3 tools/api.py core/play/folk.gd prints the calls of a file.
+Two pictures are drawn at a time and the rest wait: ask for few, several moments in one run. tools/dev.sh view needs no waiting.'
 quiet() { grep -vE '^$|^Godot Engine|^Vulkan|ALSA|godot-cpu-note|audio driver|^\s+at: init_' ; }
 export VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}
 export LP_NUM_THREADS=${LP_NUM_THREADS:-3}

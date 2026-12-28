@@ -11,7 +11,7 @@ resources. No downloaded models, textures or sounds: everything is generated her
 | `core/player/` | traveller, camera, figure (all people) |
 | `core/play/` | things to do: lamps, beacons, vistas, folk, glimmers, hush, shades, updrafts, rings, boats … |
 | `core/ui/` | everything drawn over the world |
-| `worlds/<id>/` | `world.gd` (what happens there) and `land.res` (its ground) |
+| `worlds/<id>/` | `world.gd` (the place), `story.gd` (the people and what happens there, extends the place), `land.res` (its ground) |
 | `creatures/` | wardens and animals |
 | `props/` | packed models, `PropData` |
 | `shaders/` | `lib/` is shared; `solid/<kind>.gdshader` one per material |
@@ -20,6 +20,11 @@ resources. No downloaded models, textures or sounds: everything is generated her
 | `tools/` | `dev.sh` and the scripts it runs; `tools/bake/` the Python makers |
 
 Autoloads: `Save Text Keys Game Sound Ui`. Read the head of each file in `core/`: the comments there are the contract.
+`python3 tools/api.py [file.gd …]` prints all public calls with what they are for.
+
+`World.of(id)` opens `story.gd` when a world has one and it compiles, else `world.gd`; `WBW_LAND=1` leaves the story out. World 1 has both in
+`world.gd`. A model that does not exist yet shows as a grey box (`Prop.stand_in`), a creature as a paper bird (`Warden.of`), so that stories
+and models can be made side by side; `python3 tools/bake/promises.py [world]` says what is still missing.
 
 ## Everyday commands
 
@@ -33,6 +38,15 @@ python3 tools/bake/isles.py && tools/dev.sh land isles
 tools/dev.sh show out.png morning lighthouse        # four views of props or creatures (see tools/show.gd)
 tools/dev.sh play outdir isles "at:village" "yaw:40" "shot:a" "go:observatory" "shot:b"   # plays the game (see tools/play.gd)
 ```
+
+Tests, all without a screen (`godot --headless --path . --fixed-fps 60 <scene> -- <arguments>`), exit code 0 when all is well:
+
+| scene | what it does |
+|---|---|
+| `res://tests/story.tscn -- isles 14 [again]` | a bot that knows only what a newcomer sees plays a world to its end, in at most so many minutes of play; `again` closes and reopens the game on the way. Riddles are solved in `tests/plays/<world>.gd` |
+| `res://tests/passage.tscn -- isles` | the warden and the ride out of the world, until the next one is entered |
+| `res://tests/homecoming.tscn` | the ending |
+| `res://tests/words.tscn` | every text key exists in both languages, every letter exists in the fonts, a journey survives saving |
 
 There is no graphics card here: pictures are drawn in software. `dev.sh` lets two run at a time and the rest wait their turn.
 Default size is 960×540 (`RES=640x360` is faster). The first picture of a run takes about a minute, each further one a few seconds:
@@ -146,3 +160,7 @@ crowds. No more than 4 textures of your own in one shader. The renderer is Metal
 - creatures: `gull x3`, `whale x2`, `crane x2`, `manta x2`, `moth x2`, `dragon x2`, `peng`, `buffalo`, `camel`, `fox`, `monkey`, `songbird x4`
 - passages: `glass_ring`, `glass_break`, `paper`, `ascent_rise`, `thunder x2`
 - music: `title isles celadon sandfall clockmoon inkcloud candlestar mote ascent warden`
+
+`Sound.dip(db, seconds)` lets the music step back, `Sound.still()` stops every loop when a world is left. Made by `tools/bake/sound.py`,
+`sound_air.py`, `music.py`; `sound_look.py` draws and measures them. The great moments are timed: `ascent` opens its bright chord at 40.0 s,
+`glass_break` gives way at 0.46 s.

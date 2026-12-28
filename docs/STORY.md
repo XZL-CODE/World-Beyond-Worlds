@@ -14,13 +14,17 @@ people who make the models, the great creatures and the stories: the names and m
 4. **Folk** have small concerns of their own that lead to a corner one would have missed. Vistas, keepsakes and glimmers reward looking
    round. A few glimmers always hang where the new ability is needed.
 5. **The warden** wakes when the third beacon burns, waits at a place that is easy to reach, and carries the traveller out through the
-   sky. Then `Main.it.ascend("<next>", ["<next>.rise.1", "<next>.rise.2"])`: the poem is read on blank paper while the next world loads.
+   sky: `await break_out(curve, pane, shots, ["<world>.up.1", "<world>.up.2"], "<next>")`. The two lines `up.1`, `up.2` are read on the way;
+   then `<next>.rise.1`, `<next>.rise.2` on blank paper while the next world loads.
 
 Lamps stand at `lamp_1` … `lamp_12` of the land. Each has a name on the map: `<world>.lamp.<id>`. Hush places: 4 or 5 a world, 3 to 7 shades each; strength 1, 1, 2, 2, 3 in worlds 2 to 6. At least one
 lies across the way to every beacon, never on the way to the first person.
 
-`text/<world>.gd` belongs to the story of that world and also holds its two arrival lines `rise.1`, `rise.2`, which are read on blank
-paper while it loads.
+The story of a world is `worlds/<world>/story.gd`, which extends the place (`worlds/<world>/world.gd`). `text/<world>.gd` belongs to it and
+also holds its two arrival lines `rise.1`, `rise.2`, which are read on blank paper while it loads.
+
+The game can be closed at any moment. Whatever has been reached is kept with `Game.note("story", "<world>.<step>")` (or by the lamps, beacons,
+hush places, pickups and folk themselves) and `lay()` puts everything where it then belongs: water that ran stays, slabs that fell are back.
 
 **Animals who talk or matter** are folk with a `beast` in their look (`core/player/beast.gd`): a puppet of up to three props. The body
 `<name>` has a mark `neck` and, if it wags, a mark `tail`; `<name>_head` has its origin in the neck joint and looks to -z, with a mark
@@ -236,6 +240,6 @@ await c.carry(curve, seconds, ease_in, ease_out)     # Warden.path([...]); its o
 await c.go()                      # leaves, if it is not needed any more
 ```
 
-`Crane` `Manta` `Moth` `Dragon` `Peng`, in `creatures/<name>.gd`. `Moth` hatches from the cocoon in `come()`. `Dragon.new()` begins as a painting:
+`Warden.of("crane")` makes one by the name of its file: `crane` `manta` `moth_moon` `dragon` `peng` `whale`. The moth hatches from the cocoon in `come()`. `Dragon.new()` begins as a painting:
 `c.lie_on(transform)` puts it flat on the cliff, `c.dot(0)`, `c.dot(1)` give it its eyes, then `come()`. `Peng` has
 `static func from_whale(w: Whale) -> Peng` for the change in the air.
