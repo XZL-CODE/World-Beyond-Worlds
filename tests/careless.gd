@@ -30,6 +30,7 @@ var _tied := 0.0
 var _loose := 0.0
 var _home := ""
 var _since := 0
+var _seen := 0.0
 var _last: Array[String] = []         ## what was done last, for the case that everything stands still
 
 
@@ -99,15 +100,17 @@ func _physics_process(delta: float) -> void:
 		wrong.append("the traveller is nowhere: %v" % at)
 
 
-## A journey that never ends: in real seconds, because opening a world takes thousands of empty frames when nothing is drawn.
+## A journey that never ends, or a player who does nothing any more: in real seconds, because opening a world takes thousands of empty
+## frames when nothing is drawn.
 func _watch() -> void:
-	if main == null or not main.travelling:
+	if main == null or (not main.travelling and played > _seen):
 		_since = Time.get_ticks_msec()
+		_seen = played + 1.0
 		return
 	if Time.get_ticks_msec() - _since < 100_000:
 		return
-	print("HANGS  travelling for 100 s: world %s, page %s, paused %s, still %s, speech %s, gift %s, slips %s, veil %s, last %s" % [
-		main.world, Ui.page, get_tree().paused, Ui._stands_still(), Ui.speech.busy(), Ui.gift.open, Ui.slips.open, Ui.get("veil"), _last])
+	print("HANGS  travelling %s: world %s, player %s, page %s, paused %s, still %s, speech %s, gift %s, slips %s, last %s" % [main.travelling,
+		main.world, main.player, Ui.page, get_tree().paused, Ui._stands_still(), Ui.speech.busy(), Ui.gift.open, Ui.slips.open, _last])
 	for k: String in ear.heard:
 		print("ERROR  ", k)
 	print("%s: NOT IN ORDER after %.0f s" % [_home, played], "  ", did)
@@ -132,6 +135,10 @@ func _press(action: String, secs := 0.06) -> void:
 func _something() -> void:
 	if main.travelling or main.world == null or not is_instance_valid(main.world) or main.player == null:
 		await _wait(0.5)
+		if not main.travelling and main.player == null and Ui._stack.size() and Ui._stack[0] == "title":
+			_note("continue")            # a careless hand on "to the title" in the menu: the only way on is back in
+			Ui._on_asked("continue", "")
+			await _wait(2.0)
 		return
 	var p := main.player
 	if Ui.page or Ui.speech.busy() or Ui.gift.open or Ui.slips.open:
