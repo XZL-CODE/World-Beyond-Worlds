@@ -31,7 +31,8 @@ func _exit_tree() -> void:
 ## cell: metres across the small squares; the finest level is drawn a little further than it asks for by that much.
 ## kinds: how many variants one cell may mix; neighbours differ, and each kind costs a draw.
 ## solid: a radius for trunks (cylinder), 0 for the prop's own shapes, -1 for nothing to bump into.
-func add(land: LandData, list: String, props: Array, reach := 1200.0, solid := -1.0, shadows := true, cell := 32.0, kinds := 1) -> void:
+## caster: the level whose shape throws the shadow when a finer one is drawn; nobody counts the leaves of a shadow.
+func add(land: LandData, list: String, props: Array, reach := 1200.0, solid := -1.0, shadows := true, cell := 32.0, kinds := 1, caster := 0) -> void:
 	var a: PackedFloat32Array = land.lists.get(list, PackedFloat32Array())
 	var data: Array[PropData] = []
 	for p: String in props:
@@ -64,7 +65,10 @@ func add(land: LandData, list: String, props: Array, reach := 1200.0, solid := -
 				for level in d.levels.size():
 					var far := d.from[level + 1] + cell * 0.35 if level < last else maxf(reach, switch * 2.0)
 					var near := 0.0 if level == 0 else d.from[level] + cell * 0.35
-					parts.append(_draw(d, level, ts, near, minf(far, reach), shadows and near < 90.0))
+					parts.append(_draw(d, level, ts, near, minf(far, reach), shadows and near < 90.0 and level >= caster))
+				if shadows and caster > 0:
+					parts.append(_draw(d, caster, ts, 0.0, d.from[caster] + cell * 0.35, true))
+					RenderingServer.instance_geometry_set_cast_shadows_setting(parts[-1], RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 				if solid >= 0.0:
 					for t in ts:
 						_shape(body, d, t, solid)

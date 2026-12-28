@@ -278,6 +278,7 @@ func _process(delta: float) -> void:
 		_waiting.queue_redraw()
 	var open_world := World.current if World.current != null and is_instance_valid(World.current) else null
 	var playing := open_world != null and open_world.player != null
+	var away := Main.it != null and is_instance_valid(Main.it) and Main.it.travelling     # nothing that stops the world may open on a journey
 	if playing:
 		_opening = false
 	var blank := open_world != null and open_world.paper > 0.5
@@ -295,10 +296,10 @@ func _process(delta: float) -> void:
 	var asker := _asker()
 	if asker:
 		_hands(asker, delta)
-	elif playing and Keys.playing() and not _holding and not _leaving:
+	elif playing and not away and Keys.playing() and not _holding and not _leaving:
 		_shortcuts()
 	_hold(asker != null)
-	_offer_boon(delta, playing and asker == null and not _quiet)
+	_offer_boon(delta, playing and not away and asker == null and not _quiet)
 
 
 ## Who gets the keys now.

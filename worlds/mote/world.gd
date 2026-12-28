@@ -275,7 +275,7 @@ func _landmark() -> void:
 		return
 	var i: int = asked("mark", rng.randi())
 	var m: Array = there[i % there.size()]
-	var size: float = m[1] * (1.35 if "giant" in twists else 1.0)
+	var size: float = m[1] * (1.2 if "giant" in twists else 1.0)
 	put(m[0], place("landmark", -m[2] * size), land.places.landmark.yaw, size)
 	glimmers.trail("mark", _circle(place("landmark"), 6.6), 7, 1.0)
 
@@ -467,7 +467,9 @@ func _free_place(place_name: String) -> Vector3:
 		p.y = land.y_at(p.x, p.z)
 		ask.transform.origin = p + Vector3.UP * 1.9
 		if absf(p.y - mark.y) < 1.2 and get_world_3d().direct_space_state.intersect_shape(ask, 1).is_empty():
-			return p
+			var there := way.walk(place("arrival"), p)
+			if there.size() and there[-1].distance_to(p) < 2.0:
+				return p
 	return place(place_name)
 
 

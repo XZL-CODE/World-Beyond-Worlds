@@ -133,6 +133,8 @@ func board() -> void:
 	step.queue_free()
 	var far := p.cam.ride_distance
 	p.cam.ride_distance = 9.0
+	p.cam.pitch = -0.3
+	_solid(false)
 	_napping = false
 	_talk_on_the_way()
 	Ui.hint("celadon.use.nap")
@@ -152,8 +154,15 @@ func board() -> void:
 	step.queue_free()
 	riding = false
 	ready_to_go = true
+	_solid(true)
 	_offer()
 	landed.emit(side)
+
+
+## On the way nobody can bump into the boat or her, so that the eyes may stay behind the stern and look over the roof.
+func _solid(on: bool) -> void:
+	for b: CollisionObject3D in find_children("*", "CollisionObject3D", true, false) + who.find_children("*", "CollisionObject3D", true, false):
+		b.collision_layer = 2 if on else 0
 
 
 func _talk_on_the_way() -> void:

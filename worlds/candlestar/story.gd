@@ -858,6 +858,7 @@ func _out(peng: Peng) -> void:
 		var y := line[1].y + 40.0 * smoothstep(0.0, 0.34, k) + (MOUTH - line[1].y - 40.0) * pow(maxf(0.0, (k - 0.2) / 0.8), 1.25)
 		line.append(Vector3(sin(a) * r, y, cos(a) * r))
 	line.append(Vector3(line[-1].x * 0.6, MOUTH + 60.0, line[-1].z * 0.6))
+	candle.let_go()
 	sky.sweep(hour("morning"), 40.0)
 	Sound.ambience({wind_high = 0.8, stars = 0.3}, 6.0)
 	var curve := Warden.path(line)
@@ -866,9 +867,9 @@ func _out(peng: Peng) -> void:
 	puffs.along(curve, 60, 130.0)
 	puffs.come(16.0)
 	await break_out(curve, null, [
-		[Vector3(-14, 14, 46), Vector3(-26, 12, 36), Vector3(18, 4, -26), Vector3(20, 3, -8), 5.0, 60.0],
+		[Vector3(-14, 14, 46), Vector3(-26, 12, 36), Vector3(18, 4, -26), Vector3(24, 4, 12), 5.0, 60.0],
 		# black against the flame, then the one who rides, and the whole sea
-		[Vector3(-44, 14, 10), Vector3(-40, 6, -6), Vector3(10, 2, 0), Vector3(10, 4, 0), 7.0, 56.0],
+		[Vector3(-44, 14, 10), Vector3(-40, 6, -6), Vector3(12, 0, 8), Vector3(12, 2, 8), 7.0, 56.0],
 		[Vector3(22, 14, 26), Vector3(26, 20, 22), Vector3(-4, -4, -6), Vector3(-4, -6, -4), 7.5, 58.0],
 		[Vector3(26, 13, 24), Vector3(16, 26, 34), Vector3(0, -6, -4), Vector3(0, -16, -2), 10.0, 62.0],
 		[Vector3(6, -18, 44), Vector3(2, -28, 40), Vector3(0, 14, -10), Vector3(0, 30, -8), 12.0, 62.0],

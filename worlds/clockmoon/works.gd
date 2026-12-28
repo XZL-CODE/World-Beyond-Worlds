@@ -104,7 +104,7 @@ func setup(w: World, free: Array[bool], lever_pulled: bool) -> void:
 	_lift(2, 7.2, -4.2, false, 0.0, 8.2)
 	_lift(2, 10.8, 2.7, true, 7.8, 8.6)
 	_vent(3)
-	_way_out(3, Vector3(289.6, 64.9, -95.0))
+	_way_out(3, Vector3(289.6, 64.3, -95.0))
 	_lift(4, 4.6, 0.0, true, 0.0, 16.0)
 	_great_wheel(5)
 	for g in 3:
@@ -190,7 +190,7 @@ func _lift(i: int, far: float, aside: float, big: bool, from: float, rise: float
 	var at := _along(i, far, aside) + Vector3.UP * (from + 0.05)
 	var w := _add_wheel(i, at, big, 0.30 if big else -0.42)
 	w.rise = rise
-	if _world.land.y_at(at.x, at.z) > at.y - 2.6:
+	if i == 0:
 		_base(at + Vector3.DOWN * 0.34, w.r - 0.5)
 	_axle(at + Vector3.UP * (rise + 0.8), rise + from + 6.0)
 

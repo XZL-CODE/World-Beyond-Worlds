@@ -125,7 +125,7 @@ func _oasis() -> void:
 
 
 func _sundial() -> void:
-	var here := place("sundial")
+	var here := place("sundial") + Vector3.UP * 0.13
 	var yaw := 0.0
 	var floor_ := put("sundial_floor", here, yaw)
 	sundial = Sundial.new()
@@ -776,10 +776,10 @@ func _watch(here: Vector3) -> void:
 	var p := player.global_position
 	out = out.normalized()
 	var side := out.cross(Vector3.UP)
-	player.cam.shot(player.cam.global_transform, view(p + out * 7.0 + side * 3.0 + Vector3.UP * 3.4, here + Vector3.UP * 4.0), 2.0, 56.0)
+	player.cam.shot(player.cam.global_transform, view(p + out * 7.0 + side * 3.0 + Vector3.UP * 3.4, here + Vector3.UP * 4.0), 2.0, 44.0)
 	await _pause(2.0)
 	if is_inside_tree():
-		player.cam.shot(view(p + out * 7.0 + side * 3.0 + Vector3.UP * 3.4, here + Vector3.UP * 4.0), view(p + out * 4.6 + side * 2.6 + Vector3.UP * 2.7, here + Vector3.UP * 5.0), 14.0, 56.0)
+		player.cam.shot(view(p + out * 7.0 + side * 3.0 + Vector3.UP * 3.4, here + Vector3.UP * 4.0), view(p + out * 4.6 + side * 2.6 + Vector3.UP * 2.7, here + Vector3.UP * 5.0), 14.0, 44.0)
 
 
 ## Through the dunes round the great one, over the arch, and up along the falling sand to where it comes from.
@@ -792,11 +792,12 @@ func _ascent() -> void:
 	var round_the_dune: Array[Vector3] = [great.global_position, _swim(-60, -282), _swim(40, -236), _swim(150, -176), _swim(206, -60), _swim(208, 60), _swim(170, 168), _swim(80, 232), _swim(-30, 238),
 		at(-100, 226, 9.0), at(-160, 212, 25.0), at(-218, 188, 12.0), _swim(-262, 128), _swim(-272, 40), _swim(-226, -52), at(-170, -104, 14.0)]
 	great.carry(Warden.path(round_the_dune), 45.0, true, false)
-	chase(great, Vector3(17, 7, 22), Vector3(13, 5, 25), Vector3(0, 1, -5), Vector3(0, 2, -14), 9.0, 50.0)
+	chase(great, Vector3(6.5, 5.5, 9.5), Vector3(4.5, 4.5, 10.5), Vector3(0, 1.5, -4), Vector3(0, 2, -12), 9.0, 50.0)
 	await _pause(8.8)
-	await chase(great, Vector3(-17, 4.5, 9), Vector3(-21, 8, 18), Vector3(5, 2, -14), Vector3(24, 10, -30), 11.0, 56.0)
-	await chase(great, Vector3(9, 8, 25), Vector3(5, 11, 31), Vector3(0, 4, -20), Vector3(0, 9, -40), 12.0, 60.0)
-	await chase(great, Vector3(-19, 3, 14), Vector3(-10, 10, 28), Vector3(0, 3, -10), Vector3(6, 14, -40), 13.2, 56.0)
+	# the inner side of the turn is where its back is seen. From before its head, back at the one who sits there and the wake behind
+	await chase(great, Vector3(6, 6.5, -10), Vector3(8, 7.5, -8), Vector3(0, 1.2, -1), Vector3(0, 0, 10), 9.0, 52.0)
+	await chase(great, Vector3(8, 9, 13), Vector3(7, 13, 20), Vector3(0, 1, -9), Vector3(0, 2, -22), 13.5, 58.0)
+	await chase(great, Vector3(9, 6, 10), Vector3(8, 12, 19), Vector3(0, 1, -7), Vector3(2, 4, -26), 13.7, 56.0)
 	var up: Array[Vector3] = [round_the_dune[-1]]
 	var from := atan2(-170.0, -104.0)
 	for i in range(1, 17):
@@ -815,10 +816,10 @@ func _ascent() -> void:
 	puffs.come(8.0)
 	Sound.ambience({sandfall = 0.6, wind_high = 0.5}, 6.0)
 	await break_out(curve, pane, [
-		[Vector3(18, -2, 14), Vector3(21, -6, 21), Vector3(0, 3, -8), Vector3(0, 6, -10), 9.0, 58.0],
-		[Vector3(-10, 13, 22), Vector3(-15, 21, 25), Vector3(0, -2, -8), Vector3(4, -14, -4), 11.0, 60.0],
-		[Vector3(11, 4, 27), Vector3(8, -3, 33), Vector3(0, 6, -14), Vector3(0, 14, -20), 11.5, 58.0],
-		[Vector3(6, -9, 33), Vector3(3, -14, 30), Vector3(0, 16, -14), Vector3(0, 26, -10), 9.5, 62.0],
+		[Vector3(1, 11, 13), Vector3(-9, 9, 16), Vector3(0, 2, -8), Vector3(0, 5, -14), 9.0, 56.0],
+		[Vector3(-6, 12, 15), Vector3(-11, 21, 22), Vector3(0, -1, -6), Vector3(4, -14, -4), 11.0, 60.0],
+		[Vector3(-10, 4, 10), Vector3(-9, 2, 13), Vector3(0, 2, -3), Vector3(0, 5, -5), 9.0, 50.0],
+		[Vector3(-9, -1, 14), Vector3(-6, -7, 22), Vector3(0, 7, -8), Vector3(0, 18, -8), 12.0, 60.0],
 	], ["sandfall.up.1", "sandfall.up.2"] as Array[String], "clockmoon")
 
 

@@ -126,7 +126,7 @@ def clothe(m, T, small, count, size, shape, dark, light, seed, lv, tilt=0.5, flo
         m.add(part, "leaf", col, wear=along, glow=0.9, sway=sway, phase=r.uniform(0, 1, len(p))[which], shade=shade[which])
 
     # the coat
-    coats = [shingles(c, w * heart * (1, 1, 1.08, 1.22)[lv], (2, 1, 0, 0)[lv], r, (1, 1, 1.2, 1.2)[lv] * close) for c, w in (small if lv < 3 else T.pads)]
+    coats = [shingles(c, w * heart * (1, 1, 1.08, 1.22)[lv], (2, 1, 0, 0)[lv] + (close < 1 and lv < 2), r, (1, 1, 1.2, 1.2)[lv] * close) for c, w in (small if lv < 3 else T.pads)]
     f, p, d, along = [np.concatenate(q) for q in zip(*coats)]
     near, fold = depth(p)
     keep = near > (0.62, 0.62, 0.66, 0.36)[lv] * heart**2
@@ -288,7 +288,7 @@ def sprigs(name, seed, pads, dark, light, counts, flower=None, size=(0.09, 0.15)
         m = level(name, lv)
         if plain and lv == 2:
             T.pads = small = [(V(*c), V(*q)) for c, q in plain]
-        clothe(m, T, small, count, np.array(size) * (1.0, 1.8, 3.6)[lv], OVAL if lv < 2 else SPRIG, dark, light, seed, lv + (lv == 2), 0.5, flower, 0.16 if flower else 0.0, 0.06 if clipped else 0.16, heart=0.96 if clipped else 0.84, sway=0.35, close=0.72 if clipped else 1.0)
+        clothe(m, T, small, count, np.array(size) * (1.0, 1.8, 3.6)[lv], OVAL if lv < 2 else SPRIG, dark, light, seed, lv + (lv == 2), 0.5, flower, 0.16 if flower else 0.0, 0.06 if clipped else 0.16, heart=0.96 if clipped else 0.84, sway=0.35, close=0.85 if clipped else 1.0)
         models.append(m)
     if box:
         models[0].solid_box((0, box[1] / 2, 0), box)
@@ -298,8 +298,8 @@ def sprigs(name, seed, pads, dark, light, counts, flower=None, size=(0.09, 0.15)
 def tea(name, seed, long=4.4):
     """a length of clipped hedge along x, as round as a loaf"""
     g = np.random.default_rng(seed)
-    pads = [((x, 0.08, g.normal(0, 0.03)), (0.52, 0.80 * g.uniform(0.93, 1.06), 0.68 * g.uniform(0.95, 1.05))) for x in np.linspace(-0.5, 0.5, 9) * (long - 0.6)]
-    sprigs(name, seed, pads, 0x2F5040, 0x86A874, (1300, 220, 14), size=(0.07, 0.115), far=(0, 15, 48), clipped=True, box=(long, 0.7, 1.1),
+    pads = [((x, 0.08, g.normal(0, 0.03)), (0.90, 0.80 * g.uniform(0.93, 1.06), 0.68 * g.uniform(0.95, 1.05))) for x in np.linspace(-0.5, 0.5, 5) * (long - 1.2)]
+    sprigs(name, seed, pads, 0x2F5040, 0x86A874, (900, 220, 14), size=(0.07, 0.115), far=(0, 15, 48), clipped=True, box=(long, 0.7, 1.1),
            plain=[((x, 0.08, 0), (0.95, 0.80, 0.70)) for x in (-1.45, 0, 1.45)])
 
 

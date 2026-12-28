@@ -166,7 +166,10 @@ func _path(bot: Node, w: World, p: Player) -> bool:
 ## Off whatever hangs in the air, and down.
 func _down(bot: Node, w: World, p: Player) -> void:
 	bot._fresh = 0.0
-	_run(bot, p, p.global_position + (w.place("landmark") - p.global_position) * Vector3(1, 0, 1))
+	var to := w.place("landmark")
+	if _flat(to, p.global_position) < 12.0:
+		to = w.goal_end(w.current_goal())
+	_run(bot, p, p.global_position + (to - p.global_position) * Vector3(1, 0, 1))
 	if not p.is_on_floor() and Game.can("glide"):
 		bot.hold("jump")
 

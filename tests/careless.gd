@@ -29,6 +29,8 @@ var did := {}
 var _tied := 0.0
 var _loose := 0.0
 var _home := ""
+var _since := 0
+var _last: Array[String] = []         ## what was done last, for the case that everything stands still
 
 
 func _ready() -> void:
@@ -74,6 +76,7 @@ func _run() -> void:
 
 func _physics_process(delta: float) -> void:
 	clock += delta
+	_watch()
 	if main == null or main.travelling or main.world == null or not is_instance_valid(main.world):
 		_tied = 0.0
 		return
@@ -94,6 +97,22 @@ func _physics_process(delta: float) -> void:
 	var at := p.global_position
 	if not at.is_finite() or absf(at.x) > 900.0 or absf(at.z) > 900.0 or at.y < main.world.land.low - 60.0:
 		wrong.append("the traveller is nowhere: %v" % at)
+
+
+## A journey that never ends: in real seconds, because opening a world takes thousands of empty frames when nothing is drawn.
+func _watch() -> void:
+	if main == null or not main.travelling:
+		_since = Time.get_ticks_msec()
+		return
+	if Time.get_ticks_msec() - _since < 100_000:
+		return
+	print("HANGS  travelling for 100 s: world %s, page %s, paused %s, still %s, speech %s, gift %s, slips %s, veil %s, last %s" % [
+		main.world, Ui.page, get_tree().paused, Ui._stands_still(), Ui.speech.busy(), Ui.gift.open, Ui.slips.open, Ui.get("veil"), _last])
+	for k: String in ear.heard:
+		print("ERROR  ", k)
+	print("%s: NOT IN ORDER after %.0f s" % [_home, played], "  ", did)
+	set_physics_process(false)
+	get_tree().quit(1)
 
 
 func _wait(secs: float) -> void:
@@ -214,4 +233,7 @@ func _go_somewhere(p: Player) -> void:
 
 
 func _note(what: String) -> void:
+	_last.append("%.1f %s" % [played, what])
+	if _last.size() > 12:
+		_last.pop_front()
 	did[what] = did.get(what, 0) + 1

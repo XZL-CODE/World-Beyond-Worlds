@@ -47,7 +47,7 @@ func setup(w: World, floor_: Prop, yaw: float, already: int, solved_before: bool
 		_round = clampf(_ring.data.bounds.size.x * 0.5 + 0.12, 1.6, 6.0)
 	# seen from the side away from the great dune, so that the thread stands behind the needle
 	var back := Vector3(_mid.x, 0, _mid.z).normalized()
-	_eye = w.view(_mid + back * 17.5 + Vector3.UP * 11.0, _mid - back * 9.0 + Vector3.UP * 1.6)
+	_eye = w.view(_mid + back * 18.0 + Vector3(-back.z, 0, back.x) * 6.0 + Vector3.UP * 14.0, _mid - back * 6.0)
 	var mesh := PlaneMesh.new()
 	mesh.size = Vector2(2.9, 3.3)
 	var paint := ShaderMaterial.new()

@@ -115,7 +115,6 @@ const LINES := {
 	"liu.late.1": ["听见了吗，玻璃在响。能让它响的东西，不在里头就在外头。这回在里头。", "Hear the glass? Whatever makes it ring is either inside or out. This time it's inside."],
 	"liu.again.1": ["你这盏灯的玻璃，是我的手艺。可我还没做过灯。", "The glass in that lantern is my work. I haven't made a lantern yet."],
 
-	"map.now": ["地图边上添了一行小字：带灯的人从这里来。", "Someone has added a line at the edge of the map: the one with the lantern came in here."],
 
 	"dune.bell": ["钟声往下走，沙子跟着走了一段。", "The note goes down the hill. Some of the sand goes with it."],
 	"dune.touch.1": ["落沙从指缝里过去，不凉也不热。", "The sand goes through your fingers, neither warm nor cold."],

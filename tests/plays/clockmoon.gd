@@ -149,7 +149,7 @@ func _cross(bot: Node, w: World, p: Player, i: int) -> bool:
 	if i == 3 and flat(here - k._wheels[3][0].position).length() < 14.0 and here.y < from.y - 0.7 and here.y > from.y - 8.0 and here.x > 283.0:
 		var x: Node3D = k._wheels[3][0]
 		if flat(here - x.position).length() > 1.2 or not p.is_on_floor():
-			_hop(bot, w, p, Vector3(x.position.x, here.y, x.position.z))
+			_hop(bot, w, p, x.position + Vector3.UP * 0.4)
 		return true
 	if i == 0 or absf(here.y - k._step_y[i]) > 0.7 or here.x > b.x + 1.0:
 		return false

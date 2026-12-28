@@ -87,7 +87,7 @@ const LINES := {
 	"diandian.hello.2": ["我把笔扔到云上去了。我在练习当天气。", "I threw my brush up on that cloud. I was practising to be weather."],
 	"diandian.hello.3": ["他吹干墨的那口气，还剩一点。给你，你个子高。", "He used to blow the ink dry. There's a little of that breath left. You have it. You're tall."],
 	"diandian.wait.1": ["站到云底下，叫风。上去了再开伞。开早了……我不说，你会知道的。", "Stand under the cloud and call. Go up, then open the umbrella. The other way round is also educational."],
-	"diandian.thanks.1": ["我的笔！……我是说，山的笔。", "My brush. … The mountain's brush, I mean."],
+	"diandian.thanks.1": ["我的笔。……我是说，山的笔。", "My brush. … The mountain's brush, I mean."],
 	"diandian.thanks.2": ["他还有三处没画完：一座山，一潭水，一片云。火都没点着。", "He left three things unfinished. A mountain, some water, a cloud. None of the fires are lit."],
 	"diandian.thanks.3": ["你碰过的地方会有颜色。我先走，我去占个位子。", "Things go into colour where you've been. I'll run ahead. I want a good spot."],
 	"diandian.mountain.1": ["这里的山只画了一半。我站在这儿，算另一半。", "There's only half a mountain here. I'm standing in for the rest."],

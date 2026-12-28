@@ -185,7 +185,7 @@ func _lights() -> void:
 	vista("tea", place("vista_a"), Vector3(40, 4, 60))
 	vista("fields", place("vista_b"), Vector3(-100, 10, -180))
 	vista("falls", place("vista_c"), Vector3(-60, 10, 0))
-	vista("cloud", at(48.5, -104.5), Vector3(6, 0, 370))
+	vista("cloud", at(45.5, -98.0), Vector3(6, 0, 370))
 	vista("crane", place("crane_pine") + Vector3(-3, 0, 2.5), Vector3(-20, 4, 100))
 	vista("lake", at(-13, 1.5), Vector3(-10, 6, 200))
 
@@ -507,10 +507,22 @@ func _mend_the_sky() -> void:
 	for i in HILLS.size():
 		var h := HILLS[i]
 		Sound.note("n_bell", i - 2, Vector3.INF, -2.0 - i * 1.6)
-		Fx.ring(at(h.x, h.z), 70.0, Color(0.62, 0.92, 0.84), 2.4)
+		_shine(at(h.x, h.z))
 		await _pause(0.42)
 	wave(Vector3(HILLS[0].x, 0, HILLS[0].z), 6.0, 600.0)
 	await _pause(1.8)
+
+
+## A hill that rings: light stands up in it for a moment.
+func _shine(where: Vector3) -> void:
+	var light := Fx.column(Color(1.2, 2.1, 1.8), 14.0, 150.0)
+	light.position = where
+	light.set_instance_shader_parameter("i_on", 0.0)
+	add_child(light)
+	Fx.ring(where, 70.0, Color(0.62, 0.92, 0.84), 2.4)
+	await Fx.fade(light, 1.0, 0.35).finished
+	await Fx.fade(light, 0.0, 2.6).finished
+	light.queue_free()
 
 
 ## ------------------------------------------------------------------ what happens
@@ -780,6 +792,7 @@ func warden() -> void:
 	great = crane
 	var berth := at(BERTH.x, BERTH.z)
 	var yaw := atan2(-AHEAD.x, -AHEAD.z)
+	_moonlight(berth)
 	if not again:
 		await _pause(5.0)
 		await until(func() -> bool: return not player.held and not Ui.speech.busy() and player.mode != Player.Mode.RIDE)
@@ -812,10 +825,27 @@ func _all_bells() -> void:
 		await _pause(0.5)
 
 
+## What the clouds give back, on her feathers: without it she would only be a shape at night.
+func _moonlight(berth: Vector3) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = Color(0.86, 0.90, 1.0)
+	l.light_energy = 0.0
+	l.omni_range = 26.0
+	l.shadow_enabled = false
+	l.position = berth + AHEAD * 9.0 + Vector3(5.0, 9.0, 0)
+	add_child(l)
+	create_tween().tween_property(l, "light_energy", 2.6, 5.0)
+	await until(func() -> bool: return _riding)
+	var t := create_tween()
+	t.tween_property(l, "light_energy", 0.0, 4.0)
+	t.tween_callback(l.queue_free)
+
+
 ## The picture of her coming: from the shore, following her down, and then the whole of her beside the landing.
 func _watch_her_land(berth: Vector3) -> void:
-	var eye := berth + Vector3(9.5, 0, 33)
-	eye.y = 3.6
+	var far := berth + Vector3(7.0, 2.6, 32)
+	var close := berth + Vector3(8.5, 2.4, 19)
+	var eye := far
 	var cam := player.cam
 	var a := view(eye, berth + Vector3.UP * 38.0)
 	cam.shot(a, a, 0.0, 62.0)
@@ -827,6 +857,7 @@ func _watch_her_land(berth: Vector3) -> void:
 		var dt := get_process_delta_time()
 		t += dt
 		look = look.lerp(crane.global_position + Vector3.UP * lerpf(0.0, 2.0, smoothstep(6.0, 10.0, t)), 1.0 - exp(-dt * 2.6))
+		eye = far.lerp(close, smoothstep(5.0, 12.5, t))
 		if mine == cam._take:
 			cam._pose = view(eye, look)
 

@@ -47,6 +47,13 @@ func come(seconds: float) -> void:
 		create_tween().tween_property(self, "close", 1.0, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
+## Call this before the hour is turned: gives the sky back what the hour had, so that the turn does not start from here.
+func let_go() -> void:
+	if is_processing():
+		_world.sky.now.sun = _hour
+		_world.sky.now.flame = _look
+
+
 func _process(_delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
@@ -58,10 +65,11 @@ func _process(_delta: float) -> void:
 	var way := position - cam.global_position
 	var far := way.length()
 	var dir := Hours.sun_dir(_hour).slerp(way / far, close)
-	var near := close * maxf(smoothstep(330.0, 230.0, far), smoothstep(95.0, 125.0, cam.global_position.y))
+	var near := close * maxf(smoothstep(330.0, 230.0, far), smoothstep(55.0, 85.0, cam.global_position.y))
 	var now := sky.now
 	now.sun = Vector2(rad_to_deg(atan2(dir.x, dir.z)), maxf(rad_to_deg(asin(dir.y)), 6.0))
-	now.flame = Vector4(lerpf(_look.x, HALF / (PAINTED * far), close), _look.y * (1.0 - near), _look.z, _look.w)
+	# the painted one is gone altogether in the end: seen from above it would stand beside the other, and black
+	now.flame = Vector4(lerpf(_look.x, HALF / (PAINTED * far), close) * maxf(0.001, 1.0 - smoothstep(0.85, 1.0, near)), _look.y * (1.0 - near), _look.z, _look.w)
 	sky.apply()
 	_world.heavens.apply(now)
 	_sheet.visible = near > 0.0

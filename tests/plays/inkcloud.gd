@@ -11,10 +11,6 @@ var _next := Vector3.INF              ## the floating stone that is jumped to
 
 ## Returns true while it is busy with a riddle.
 func help(bot: Node, w: World, p: Player, goal: String) -> bool:
-	if OS.has_environment("DBG") and fmod(bot.clock, 0.5) < 0.017:
-		var ahead := ""
-		for i in range(bot._at, bot._path.size(), 24): ahead += "%.0v" % bot._path[i]
-		print("%.0f %.1v %s C%.1v S%.1v V%.1v path %d/%d goal %.0v" % [bot.clock, p.global_position, Player.STATES[p.mode], w._carry, w._stood, p.velocity, bot._at, bot._path.size(), bot.goal_at], ahead)
 	if p.global_position.distance_to(_seen) > 25.0:
 		# somewhere else at once: a fall, or the game was opened again
 		bot._path = PackedVector3Array()
