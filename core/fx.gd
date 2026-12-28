@@ -91,6 +91,9 @@ static func prepare(home: Node3D) -> void:
 static func burst(kind: String, at: Vector3, opts := {}) -> void:
 	if not KINDS.has(kind) or not _ready():
 		return
+	if not at.is_finite():
+		push_error("a burst of %s nowhere: %s" % [kind, at])
+		return
 	var k: Dictionary = KINDS[kind]
 	var pool: Array = _stage.pools[kind]
 	var i: int = _stage.next[kind]

@@ -109,7 +109,19 @@ func need(l := level) -> int:
 	return int(40 + 25 * pow(l, 1.35))
 
 
+## How many worlds lie below this one, counted through all rounds: 0 in World 1, 6 when it comes round again.
+func plane() -> int:
+	return maxi(0, WORLDS.find(world if mote.is_empty() else mote.home)) + WORLDS.size() * (cycle - 1)
+
+
+## What Light is worth here. The higher the world, the brighter: so levels come at the same pace for ever, though each asks for more.
+func worth() -> float:
+	var k := plane()
+	return snappedf(1.0 + 0.9 * k + 0.12 * k * k, 0.2)
+
+
 func gain(amount: int, at := Vector3.INF) -> void:
+	amount = roundi(amount * worth())
 	light += amount
 	light_changed.emit(amount, at)
 	while light >= need():

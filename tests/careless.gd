@@ -27,6 +27,7 @@ var clock := 0.0
 var played := 0.0                     ## seconds in a world: opening one takes thousands of empty frames when nothing is drawn
 var did := {}
 var _tied := 0.0
+var _shut_in := 0.0                   ## for how long something has been open without a break
 var _loose := 0.0
 var _home := ""
 var _since := 0
@@ -86,6 +87,10 @@ func _physics_process(delta: float) -> void:
 		return
 	played += delta
 	var busy := Ui.page != null or Ui.speech.busy() or Ui.gift.open or Ui.slips.open
+	_shut_in = _shut_in + delta if busy else 0.0
+	if _shut_in > 60.0 and wrong.is_empty():
+		wrong.append("one page for %.0f s, whatever is pressed: page %s %s, open %s, asking %s, gift %s, slips %s, last %s" % [_shut_in, Ui.page, Ui._stack,
+			Ui.speech.open, Ui.speech.asking, Ui.gift.open, Ui.slips.open, _last])
 	if get_tree().paused != Ui._stands_still():
 		_loose += delta
 		if _loose > 2.0:

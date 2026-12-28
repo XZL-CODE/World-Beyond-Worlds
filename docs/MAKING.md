@@ -47,7 +47,7 @@ Tests, all without a screen (`godot --headless --path . --fixed-fps 60 <scene> -
 
 | scene | what it does |
 |---|---|
-| `res://tests/story.tscn -- isles 14 [again]` | a bot that knows only what a newcomer sees plays a world to its end, in at most so many minutes of play; `again` closes and reopens the game on the way. Riddles are solved in `tests/plays/<world>.gd` |
+| `res://tests/story.tscn -- isles 14 [again] [round2]` | a bot that knows only what a newcomer sees plays a world to its end, in at most so many minutes of play; `round2` is the second time round the ring; `again` closes and reopens the game on the way. Riddles are solved in `tests/plays/<world>.gd` |
 | `res://tests/passage.tscn -- isles` | the warden and the ride out of the world, until the next one is entered |
 | `res://tests/homecoming.tscn` | the ending |
 | `res://tests/ring.tscn -- [first world]` | all six worlds, the ending and the start of the second round without closing the game, with the memory in use at every border; about half an hour |

@@ -435,7 +435,9 @@ func _lay_step() -> void:
 	var wide := clampf(Words.width(line.key, 28) + 4.0, 230.0 * Ink.text_size, 380.0 * Ink.text_size)
 	line.room = wide
 	line.even()
-	line.size.y = 0.0
+	wide = clampf(line.widest() + 4.0, 230.0 * Ink.text_size, wide)
+	line.custom_minimum_size.x = wide
+	line.size = Vector2(wide, 0)
 	var x := 34.0 + maxf(cap.size.x, 58.0) + 22.0
 	var tall := maxf(line.get_combined_minimum_size().y, cap.size.y)
 	cap.position = Vector2(34.0 + (maxf(cap.size.x, 58.0) - cap.size.x) * 0.5, 28 + (tall - cap.size.y) * 0.5)

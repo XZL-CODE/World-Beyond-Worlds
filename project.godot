@@ -33,6 +33,7 @@ window/dpi/allow_hidpi=true
 
 [internationalization]
 
+locale/include_text_server_data=true
 locale/translations=PackedStringArray("res://text/name.zh.res")
 
 [layer_names]

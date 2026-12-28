@@ -1,8 +1,9 @@
 extends Node
 ## Plays a world from its beginning with the bot and says how long each goal took. Exit code 1 when it gets stuck.
-##   godot --headless --path . --fixed-fps 60 res://tests/story.tscn -- isles [most minutes] [again] ["do:expression" ...]
+##   godot --headless --path . --fixed-fps 60 res://tests/story.tscn -- isles [most minutes] [again] [round2] ["do:expression" ...]
 ## again: every now and then the game is closed and opened again, as people do; everything must be as it was.
 ## Never twice at the same goal: someone who always leaves in the middle of a climb never gets up.
+## round2: the second time round the ring, with all that has been learned, and nothing done yet in this world.
 
 const Bot := preload("res://tests/bot.gd")
 
@@ -25,6 +26,12 @@ func _run() -> void:
 	seed(3)
 	Keys.bot = true
 	Game.as_if(id)
+	if a.has("round2"):
+		Game.as_if("candlestar")
+		Game.abilities.fly = true
+		Game.level = 36
+		Game.next_round()
+		Game.world = id
 	main = Main.new()
 	main.name = "Main"
 	get_tree().root.add_child(main)

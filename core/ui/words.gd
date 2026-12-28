@@ -11,7 +11,7 @@ var args: Dictionary = {}: set = _set_args
 var points := 26.0: set = _set_points
 var face := "text"
 var most := 0.0                      ## see fit()
-var room := 0.0                      ## how wide it may be at most when it wraps, see even()
+var room := 0.0                      ## how wide it may be at most when it wraps, 0 when it does not, see even()
 var tone := "ink": set = _set_tone
 
 
@@ -20,10 +20,10 @@ static func make(text_key: String, size_in_points := 26.0, lettering := "text", 
 	w.face = lettering
 	w.points = size_in_points
 	w.tone = colour
+	w.room = wide
 	w.key = text_key
 	if wide > 0.0:
 		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		w.room = wide
 		w.custom_minimum_size.x = wide
 		w.size.x = wide
 	return w
@@ -80,27 +80,66 @@ func refresh() -> void:
 		var w := s.font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, s.font_size).x
 		if w > most:
 			s.font_size = int(s.font_size * most / w)
-	if room > 0.0 and is_inside_tree() and horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT:
+	if room > 0.0:
 		even()
 
 
-## A last line of one or two letters looks lost: then the lines above it are made a little shorter.
+## Breaks a longer text where a reader would: at the end of a sentence or of a phrase if there is one near, inside a word only when there
+## is no other way, and never so that one or two letters are left over for the last line.
 func even() -> void:
 	var s := label_settings
+	var whole := Text.t(key, args) if key != "" else text
 	var p := TextParagraph.new()
 	p.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
 	p.width = room
-	p.add_string(text, s.font, s.font_size)
+	p.add_string(whole, s.font, s.font_size)
 	var lines := p.get_line_count()
-	var w := room
+	var out := whole
 	if lines > 1 and lines < 7:
-		while p.get_line_width(lines - 1) < 0.3 * room and w > 0.66 * room:
-			p.width = w - s.font_size * 0.5
+		var words := TextServerManager.get_primary_interface().string_get_word_breaks(whole, Text.lang) if Text.lang == "zh" else PackedInt32Array()
+		var best := -INF
+		var w := room
+		while w > 0.6 * room:
+			p.width = w
 			if p.get_line_count() > lines:
 				break
+			var score := -2.5 * (room - w) / room - (3.0 if p.get_line_width(lines - 1) < 0.3 * room else 0.0)
+			var cut: PackedStringArray = []
+			for i in lines:
+				var r := p.get_line_range(i)
+				cut.append(whole.substr(r.x, r.y - r.x).strip_edges())
+				if i < lines - 1:
+					var end := _pause(cut[i].right(1))
+					score += end if end > 0.0 else -0.8 if words.size() and not words.has(r.y) else 0.0
+			if score > best:
+				best = score
+				out = "\n".join(cut)
 			w -= s.font_size * 0.5
-	custom_minimum_size.x = w
-	size.x = w
+		if lines == 2:                # a sentence may also end well before the middle
+			for i in range(1, whole.length() - 1):
+				if _pause(whole[i]) > 0.0 and (whole[i + 1] == " " if Text.lang == "en" else not whole[i + 1] in "。！？；，、：—…”’」』）"):
+					var parts: Array[String] = [whole.left(i + 1), whole.substr(i + 1).strip_edges()]
+					var a := s.font.get_string_size(parts[0], HORIZONTAL_ALIGNMENT_LEFT, -1, s.font_size).x
+					var b := s.font.get_string_size(parts[1], HORIZONTAL_ALIGNMENT_LEFT, -1, s.font_size).x
+					var score := _pause(whole[i]) - 2.5 * (room - maxf(a, b)) / room - (3.0 if minf(a, b) < 0.3 * room else 0.0)
+					if maxf(a, b) <= room and score > best:
+						best = score
+						out = "\n".join(parts)
+	if text != out:
+		text = out
+
+
+## How well a line may end with this.
+static func _pause(letter: String) -> float:
+	return 1.5 if letter in "。！？；.!?;" else 1.0 if letter in "，、：,:—…" else 0.0
+
+
+## How wide its longest line is.
+func widest() -> float:
+	var w := 0.0
+	for l in text.split("\n"):
+		w = maxf(w, label_settings.font.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, label_settings.font_size).x)
+	return w
 
 
 func _set_key(k: String) -> void:

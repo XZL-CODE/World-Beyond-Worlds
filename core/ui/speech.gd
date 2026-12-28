@@ -111,6 +111,8 @@ func choose(keys: Array[String]) -> int:
 	_line.visible_characters = -1
 	await get_tree().process_frame
 	await get_tree().process_frame
+	if mine != _turn:
+		return 0
 	_lay_answers()
 	Ink.fade(_slip, true, 0.25, Vector2(20, 0))
 	var i: int = await answered

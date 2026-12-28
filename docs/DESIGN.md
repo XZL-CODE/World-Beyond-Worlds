@@ -42,7 +42,10 @@ its **warden 灵** wakes → ride it through the sky → a new world, a new abil
 | mote world | 80 × depth |
 | beacon | 100 |
 
-Next level costs `40 + 25 · level^1.35`. Nothing is locked behind a level; levels make you freer and stronger.
+That is World 1. The higher the world, the brighter: everywhere else each of these is multiplied by `1 + 0.9 k + 0.12 k²`, where `k` counts
+the worlds below this one through all rounds (1 in Celadon, 6 when the Isles come round again).
+Next level costs `40 + 25 · level^1.35`: with that, a world is good for four or five levels to those who only follow the story and for
+twice as many to those who explore, in the first round as in the tenth. Nothing is locked behind a level; levels make you freer and stronger.
 
 **Boons** (each can be taken again and again): 步 Stride (speed) · 翼 Wing (glide longer, sink slower) · 跃 Leap (jump higher) ·
 焰 Flame (one more flame) · 心 Heart (stronger, wider pulse) · 磁 Draw (glimmers come to you from further).

@@ -16,6 +16,7 @@ var _look := {}                       ## the light to give back
 var _hours: Array[String] = []        ## the hours seen here
 var _hour := -1                       ## which of them is tried, -1 for the one it is
 var _busy := false
+var _since := 0                       ## when it began to be
 var _row: HBoxContainer
 var _zoom_words: Words
 var _card: Control                    ## the small print of the last picture
@@ -122,13 +123,15 @@ func accept() -> void:
 	if _cam == null or _busy:
 		return
 	_busy = true
+	_since = Time.get_ticks_msec()
 	_row.visible = false
 	if is_instance_valid(_card):
 		_card.queue_free()
 	var img := await _print()
-	Sound.play("ui_page")
-	var kept := await _keep(img)
-	_lay_down(img, kept)
+	if img:
+		Sound.play("ui_page")
+		var kept := await _keep(img)
+		_lay_down(img, kept)
 	_row.visible = true
 	_busy = false
 
@@ -153,7 +156,8 @@ func _print() -> Image:
 	await RenderingServer.frame_post_draw
 	var img := v.get_texture().get_image()
 	v.queue_free()
-	img.convert(Image.FORMAT_RGB8)
+	if img:
+		img.convert(Image.FORMAT_RGB8)
 	return img
 
 
@@ -206,7 +210,7 @@ func _lay_down(img: Image, kept: bool) -> void:
 
 
 func back() -> void:
-	if _busy:
+	if _busy and Time.get_ticks_msec() - _since < 3000:     # a window that is not drawn takes no pictures, but it can always be left
 		return
 	_give_back()
 	if not Keys.bot:

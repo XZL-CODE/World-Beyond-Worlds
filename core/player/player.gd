@@ -479,8 +479,11 @@ func _fly(delta: float, m: Vector2, hands: bool) -> void:
 	var b := Basis(Vector3.UP, cam.yaw) * Basis(Vector3.RIGHT, cam.pitch + 0.12)
 	var dir := (b * Vector3(m.x, 0, -m.y)).limit_length(1.0) if m.length() > 0.1 else -b.z
 	var fast := FLY_SPEED * (1.6 if Keys.down("sprint") else 1.0) * Game.run_speed() / 7.5
-	velocity = velocity.move_toward(dir * fast + Vector3.UP * _lift * 0.5, 34.0 * delta)
-	_face(Vector3(dir.x, 0, dir.z), 6.0, delta)
+	if _lift > 0.0 and m.length() < 0.1:      # rising air carries wings as it does an umbrella: one need only hold on
+		velocity = velocity.move_toward(Vector3.UP * (_lift + 1.0), 34.0 * delta)
+	else:
+		velocity = velocity.move_toward(dir * fast + Vector3.UP * _lift * 0.5, 34.0 * delta)
+		_face(Vector3(dir.x, 0, dir.z), 6.0, delta)
 	_fall = -velocity.y
 	move_and_slide()
 	if is_on_floor() and dir.y < 0.1:
@@ -590,6 +593,10 @@ func _feel_water() -> void:
 
 
 func _swim(delta: float, aim: Vector3, hands: bool) -> void:
+	if _surface < -100.0:             # beyond the edge of the water
+		mode = Mode.WALK
+		_off_ground = 0.0
+		return
 	_leapt = false
 	_dashed = false
 	_off_ground = INF

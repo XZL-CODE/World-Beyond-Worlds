@@ -148,7 +148,7 @@ func order(k: String, v: String) -> void:
 		"learn": Game.learn(v)
 		"level":
 			while Game.level < int(v):
-				Game.gain(Game.need())
+				Game.gain(ceili((Game.need() - Game.light) / Game.worth()))
 		"note": Game.note(v.get_slice(",", 0), v.get_slice(",", 1))
 		"cam":
 			if v == "":

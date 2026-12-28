@@ -208,6 +208,9 @@ func go(p: Player, w: World, to: Vector3, delta: float) -> void:
 		_float_to(p, to)
 		return
 	var lift := w.way.lift_to(to) if to.y > w.way.floor_at(to.x, to.z) + Way.HIGH and _stairs(w, to) == false else []
+	if lift.size() and Game.can("fly") and (_flat(to - here).length() < 90.0 or not p.is_on_floor()):
+		_fly_to(p, to)
+		return
 	if lift.size() and Vector2(p.global_position.x - lift[0].x, p.global_position.z - lift[0].z).length() < 3.0:
 		_rise(p, lift[0])
 		return
@@ -271,6 +274,19 @@ func _rise(p: Player, foot: Vector3) -> void:
 		Keys.bot_move = Vector2(0, 0.6)
 
 
+## With wings: up from the ground, and then where one looks.
+func _fly_to(p: Player, to: Vector3) -> void:
+	if p.is_on_floor():
+		press("jump", 0.3, 0.2)
+		return
+	var d := to + Vector3.UP * 1.6 - p.global_position
+	turn(p, _flat(d), 0.15)
+	p.cam.pitch = lerpf(p.cam.pitch, atan2(d.y, _flat(d).length()), 0.15)
+	if d.length() > 1.2:
+		hold("jump")
+	Keys.bot_move = Vector2(0, clampf(d.length() / 8.0, 0.15, 1.0))
+
+
 ## Standing on something high without a stair: run off it and open the umbrella.
 func _leap_off(p: Player, to: Vector3) -> void:
 	var d := _flat(to - p.global_position)
@@ -284,6 +300,10 @@ func _leap_off(p: Player, to: Vector3) -> void:
 
 func _float_to(p: Player, to: Vector3) -> void:
 	var d := _flat(to - p.global_position)
+	if Game.can("fly"):
+		if d.length() > 1.6:
+			_fly_to(p, to)
+		return                              # over it: let go
 	turn(p, d, 0.12)
 	if d.length() > 1.8 or p.global_position.y < to.y + 1.5:
 		hold("jump")

@@ -234,13 +234,15 @@ func _paint(count: int) -> void:
 	_show()
 
 
+## All strips of one sky are painted from the moment its first one was, or they would not meet.
 func _strip_to(row: int, x0: float, x1: float) -> void:
-	var c: Vector3 = now.cloud
-	_strip_mat.set_shader_parameter("u_cloud", Vector4(c.x, c.y, c.z, _drift))
-	_strip_mat.set_shader_parameter("u_sun", now.cloud_sun)
-	_strip_mat.set_shader_parameter("u_amb", now.cloud_amb)
-	_strip_mat.set_shader_parameter("u_dir", Vector3(sun.x, maxf(sun.y, 0.03), sun.z).normalized())
-	_strip_mat.set_shader_parameter("u_cirrus", now.cirrus)
+	if x0 == 0.0:
+		var c: Vector3 = now.cloud
+		_strip_mat.set_shader_parameter("u_cloud", Vector4(c.x, c.y, c.z, _drift))
+		_strip_mat.set_shader_parameter("u_sun", now.cloud_sun)
+		_strip_mat.set_shader_parameter("u_amb", now.cloud_amb)
+		_strip_mat.set_shader_parameter("u_dir", Vector3(sun.x, maxf(sun.y, 0.03), sun.z).normalized())
+		_strip_mat.set_shader_parameter("u_cirrus", now.cirrus)
 	_strip_mat.set_shader_parameter("u_strip", Vector2(x0, x1))
 	var a := roundi(x0 * pano.x)
 	var b := roundi(x1 * pano.x)
