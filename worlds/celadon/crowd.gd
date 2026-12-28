@@ -139,7 +139,7 @@ func _dress(d: PropData, level: int) -> ArrayMesh:
 	if not _dressed.has(from):
 		var m: ArrayMesh = from.duplicate()
 		for i in m.get_surface_count():
-			var kind := d.kinds[level][i]
+			var kind := Mats.near(d.kinds[level][i], level)
 			if not _mats.has(kind):
 				_mats[kind] = ShaderMaterial.new()
 				_mats[kind].shader = load("res://shaders/celadon_crowd_%s.gdshader" % kind)

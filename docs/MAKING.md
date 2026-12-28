@@ -106,7 +106,8 @@ What is seen of a plant or rock and what throws its shadow are two meshes: shado
 next simpler level for them. A view should stay below about 4 million triangles with its shadows (`cost:` tells).
 
 Plants set out with `Scatter.add(…)` and nothing to bump into (`solid` -1) part round the traveller's legs and bow when they stand
-between the camera and the traveller. Trees do not.
+between the camera and the traveller. Trees do not: their leaves are cut open there, and close to the lens, by the material that the
+finest level wears (`leaf_near` and the like, see `shaders/lib/open.gdshaderinc` and `Mats.near()`).
 
 What is written over the picture is light with a dark edge. Where a world is blank paper it turns to ink: set `World.paper` (0 to 1;
 above a half the interface changes over).

@@ -481,7 +481,7 @@ func _talk_su() -> void:
 	var f: Folk = people.su
 	if Game.has("folk", "su"):
 		await _again(f)
-		await small_talk(f, 3)
+		await small_talk(f, 4)
 	elif Game.bag.get("shard", 0) >= 5:
 		await f.say("celadon.su.all.")
 		await _mend_the_sky()

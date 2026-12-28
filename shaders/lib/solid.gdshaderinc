@@ -14,6 +14,9 @@ instance uniform float i_low = 0.0;  // 1 for plants one walks through
 global uniform vec4 g_feet;          // where the traveller stands
 global uniform vec3 g_eye;           // where the picture is taken from
 #endif
+#ifdef OPEN
+#include "open.gdshaderinc"
+#endif
 
 varying vec3 v_pos;
 varying vec3 v_n;
@@ -65,6 +68,9 @@ float saw(float x) { return x - floor(x); }
 
 void fragment() {
 	vec3 p = v_pos;
+#ifdef OPEN
+	if (cut_open(p, v_aux.w)) discard;
+#endif
 	vec3 eye = CAMERA_POSITION_WORLD;
 	float d = distance(eye, p);
 	vec3 rd = (p - eye) / d;

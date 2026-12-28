@@ -48,6 +48,7 @@ Next level costs `40 + 25 · level^1.35`. Nothing is locked behind a level; leve
 焰 Flame (one more flame) · 心 Heart (stronger, wider pulse) · 磁 Draw (glimmers come to you from further).
 
 **Abilities**, one per world: 伞 umbrella (glide) · 跃 second leap · 疾 dash · 融 melting pulse · 风 call an updraft · 星步 fly.
+Each is woven into the end of the scarf as a golden thread, and so is each time round: what one has become can be seen from behind.
 
 **The Hush 寂** is not evil, only silence: places that have lost their colour, where ink-blot **shades 影** drift. They see you
 at 14 m, come at 3.5 m/s and lunge from 3 m; a touch costs one of your five flames. Your pulse (F or click) reaches 6 m,
