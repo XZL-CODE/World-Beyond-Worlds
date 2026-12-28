@@ -495,6 +495,7 @@ for n in ("arrival", "ferry_a", "ferry_b", "mender", "falls", "vista_a", "vista_
     (x, z), q = names[n], towards[n]
     d = np.hypot(q[0] - x, q[1] - z)
     people += [(x + (q[0] - x) / d * m, z + (q[1] - z) / d * m, w) for m, w in ((13, 8), (27, 12))]
+people += [(-5, -124, 9), (69.5, -150, 9), (75, -141, 7), (-24, -92, 10), (-3, -158, 9), (25, -178, 10)]      # the ledges of the climb, and the mist that brings one back (cloud.gd)
 dry = above * inside * (1 - grown) * smooth(8, 11, D_river)
 crag = np.maximum(ndimage.maximum_filter(ndimage.gaussian_filter((s > 1.5).astype(F), 2.0)[::4, ::4], 9).repeat(4, 0).repeat(4, 1)[:L.size, :L.size], 0)
 head = L.h - ndimage.minimum_filter(ndimage.gaussian_filter(L.h, 2)[::8, ::8], 9).repeat(8, 0).repeat(8, 1)[:L.size, :L.size]

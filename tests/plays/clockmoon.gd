@@ -22,7 +22,7 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		return _cross(bot, w, p, 3)
 	elif g.begins_with("lantern.catch"):
 		return _chase(bot, w, p)
-	elif g == "tree" and p.global_position.x > 250.0:
+	elif not g.begins_with("gears") and p.global_position.x > 250.0:
 		if p.is_on_floor() and p.global_position.y < 115.0 and Engine.get_physics_frames() % 900 < 450:
 			return false                    # held up by something: the path, for a while
 		_hop(bot, w, p, Vector3(105, 14, 20))   # off the mountain, with the umbrella
@@ -121,6 +121,8 @@ func _ride(bot: Node, w: World, p: Player, i: int) -> bool:
 			if here.y > k._step_y[6] - 0.8 and k.resting() or here.y > k._step_y[6] + 0.8 or flat(here - bottom).dot(flat(up - bottom).normalized()) > 2.6:
 				_hop(bot, w, p, up)
 			return true
+		if p.is_on_floor() and not k.resting() and here.y > k._step_y[5] + 0.7:
+			return true                     # on a board that has begun to rise
 		if flat(here - from).length() < 9.0:
 			if k.resting() or flat(here - bottom).length() < 1.4:
 				_hop(bot, w, p, bottom)
@@ -142,13 +144,14 @@ func _ride(bot: Node, w: World, p: Player, i: int) -> bool:
 			_hop(bot, w, p, wheels[on + 1].position + Vector3.UP * 0.3 if on + 1 < wheels.size() else up)
 			return true
 	if not p.is_on_floor() and here.y > k._step_y[i] + 2.0:
-		_hop(bot, w, p, wheels[_next].position + Vector3.UP * 0.3 if _next < wheels.size() else up)
+		var on_to: Vector3 = wheels[_next].position + Vector3.UP * 0.3 if _next < wheels.size() else up
+		_hop(bot, w, p, on_to if here.y > on_to.y - 3.0 else from)      # not from below, against the wheel
 		return true
 	if _cross(bot, w, p, i):
 		return true
 	if here.y < k._step_y[i] - 2.0:
 		_i = 0                              # down in the cutting
-	if absf(here.y - k._step_y[i]) < 1.2:
+	if here.y > k._step_y[i] - 1.2 and here.y < k._step_y[i] + 2.2:
 		if flat(here - from).length() < 2.0 or _i != i + 100 and flat(here - from).length() > 8.0 and here.x > from.x:
 			_i = i + 100
 		_hop(bot, w, p, k.foot(i) if _i == i + 100 else from)

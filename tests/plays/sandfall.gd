@@ -59,6 +59,8 @@ func _cross(bot: Node, w: World, p: Player) -> bool:
 		Keys.bot_move = Vector2(0, 1)
 		return p.global_position.distance_to(s[0]) > 3.0
 	bot._path.clear()                 # the way begins anew on the other bank
+	if Game.can("fly"):
+		return _over(bot, p, s)
 	var here := p.global_position
 	if p.is_on_floor():
 		var at := 0
@@ -90,6 +92,26 @@ func _cross(bot: Node, w: World, p: Player) -> bool:
 		_up = _up and d.length() > 1.4
 		if _up:
 			bot.hold("jump")
+	return true
+
+
+## In a later round: over the slabs on wings, along the bends.
+func _over(bot: Node, p: Player, s: PackedVector3Array) -> bool:
+	var here := p.global_position
+	var at := 0
+	for k in s.size():
+		if _flat(s[k] - here).length() < _flat(s[at] - here).length():
+			at = k
+	if at == s.size() - 1:
+		return false
+	var d := s[at + 1] + Vector3.UP * 2.5 - here
+	bot.turn(p, _flat(d), 0.5)
+	p.cam.pitch = clampf(atan2(d.y, _flat(d).length()), -0.6, 0.6)
+	Keys.bot_move = Vector2(0, 1)
+	if p.is_on_floor():
+		bot.press("jump", 0.6, 0.1)
+	else:
+		bot.hold("jump")
 	return true
 
 

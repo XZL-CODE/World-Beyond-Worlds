@@ -107,13 +107,14 @@ func _rest_at(far: float) -> void:
 	back.enabled = far > 10.0
 
 
-func free() -> void:
+func loose() -> void:
 	ready_to_go = true
 	spot.enabled = true
 
 
 ## The line without its bumps, seen from above.
 func _ahead(far: float) -> Vector3:
+	far = clampf(far, 0.0, _long)          # the dog runs on past the end of it
 	var a := _line.sample_baked(clampf(far - 1.5, 0.0, _long), true)
 	var b := _line.sample_baked(clampf(far + 1.5, 0.0, _long), true)
 	return Vector3(b.x - a.x, 0, b.z - a.z).normalized()

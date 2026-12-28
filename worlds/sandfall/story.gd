@@ -173,6 +173,9 @@ func _ember_road() -> void:
 	ember.arrived.connect(_on_coal)
 	_plank_road(land.lines.ember_end, place("ember_end"), -1.0)
 	beacon("ember", place("ember_end"), 0.6, over)
+	# the way down from the fire passes a cleft in the rock: fallen slabs lead out of it again
+	for q: Array in [[Vector3(-327.0, 37.0, -287.6), 0.3], [Vector3(-328.6, 38.1, -286.3), 0.9], [Vector3(-326.4, 38.3, -285.9), -0.4]]:
+		put("canyon_slab", q[0], q[1]).set_tint(Color(1.3, 1.1, 0.8))
 
 
 ## A slab standing on the road's windward side.

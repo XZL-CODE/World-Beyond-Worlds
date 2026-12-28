@@ -12,6 +12,7 @@ const Thaw := preload("res://worlds/clockmoon/thaw.gd")
 const FROM: Array[Vector2] = [Vector2(199, -87.5), Vector2(232, -83), Vector2(264.8, -100), Vector2(296.8, -95.3), Vector2(330.8, -113.5), Vector2(360, -109)]
 const TO: Array[Vector2] = [Vector2(216.8, -79), Vector2(248.4, -102), Vector2(283.3, -90.5), Vector2(314.5, -114.7), Vector2(345.3, -102.7), Vector2(378.5, -129.3)]
 const GROUP: Array[int] = [0, 1, 1, 1, 2, 2]         ## which ice holds the machine above each step
+const PATIENCE := 100.0               ## seconds after which the steam comes anyway
 const LOCK: Array[Vector2] = [Vector2(199.5, -78.5), Vector2(231.5, -75.5), Vector2(296.6, -89.8)]
 const LOCK_STEP: Array[int] = [0, 1, 3]              ## the step each ice stands on
 const BACK: Array[Vector2] = [Vector2(199, -87.5), Vector2(230.6, -77.6), Vector2(262, -104), Vector2.ZERO, Vector2(331, -121.8), Vector2(363.4, -106.4)]     ## where one gets up onto each step from its cutting
@@ -88,6 +89,7 @@ var _drive_turn := PackedFloat32Array([0, 0, 0])
 var _steam: Updraft
 var _air: Array[Updraft] = [null, null, null, null, null, null]     ## steam that helps, per step
 var _falls := PackedInt32Array([0, 0, 0, 0, 0, 0])
+var _long := PackedFloat32Array([0, 0, 0, 0, 0, 0])        ## seconds spent on a step whose machine goes
 var _stood := -1                     ## the step somebody stood on last
 var _climbing := false               ## and is on the way up from it
 var _great: Node3D
@@ -413,20 +415,24 @@ func _free(g: int) -> void:
 
 ## ------------------------------------------------------------------ falling
 
-## Counts who was on the way up from a step and stands on it again, or in the cutting through it.
-func _mind(p: Player) -> void:
-	if not p.is_on_floor():
-		return
+## Counts who was on the way up from a step and stands on it again, or in the cutting through it; and how long it takes.
+func _mind(p: Player, delta: float) -> void:
 	var y := p.global_position.y
 	var i := step_of(p.global_position)
+	if i in [0, 1, 2, 4, 5] and _on[GROUP[i]] and not p.held:
+		_long[i] += delta
+		if _long[i] > PATIENCE and not helped(i) and absf(y - _step_y[i]) < 3.0:
+			_help(i)
+	if not p.is_on_floor():
+		return
 	if i >= 0 and i == _stood and i < 6 and _on[GROUP[i]]:
-		if y > _step_y[i] + 2.0:
+		if y > _step_y[i] + 1.4:
 			_climbing = true
 		elif y < _step_y[i] - 1.5 or _climbing and y < _step_y[i] + 1.0:
 			_climbing = false
 			_stood = -1
 			_falls[i] += 1
-			if _falls[i] == 2 and i != 3:
+			if _falls[i] >= 2 and i != 3 and not helped(i):
 				_help(i)
 	elif i >= 0 and absf(y - _step_y[i]) < 1.0:
 		_climbing = false
@@ -468,7 +474,7 @@ func _physics_process(delta: float) -> void:
 	var far := p.global_position.distance_to(_along(2, 0.0))
 	if far > 420.0:
 		return
-	_mind(p)
+	_mind(p, delta)
 	for i in 6:
 		for w: Wheel in _wheels[i]:
 			w.step(delta, _on[GROUP[i]] or i == 3, p)      # the way out of a cutting is never frozen

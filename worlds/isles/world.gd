@@ -27,6 +27,8 @@ const PEOPLE := {
 	li = {robe = 0x7A5C55, under = 0xE2D8C4, hat = "bun", hair = 0x2A2320, apron = 0x4F5F62, eyes = "droop", age = 0.35},
 }
 
+const HOMES := {deng = Vector2(9.4, 152.4), zhou = Vector2(-80, 109.5), man = Vector2(37, 81), yan = Vector2(96, 3.5), heng = Vector2(150, 46.5), li = Vector2(-171.5, -28.5)}
+
 var jetty: Prop
 var tower: Prop
 var stair: PackedVector3Array         ## the middle of the lighthouse's stair, from its foot to the gallery
@@ -79,6 +81,7 @@ func lay() -> void:
 	scatter.add(land, "creeper", CREEPERS, 420.0)
 	scatter.add(land, "hydrangea", HYDRANGEAS, 160.0)
 	await breathe()
+	_mow()
 	scatter.add(land, "pampas", PAMPAS, 150.0, -1.0, false)
 	await breathe()
 	scatter.add(land, "fern", FERNS, 60.0, -1.0, false)
@@ -100,6 +103,17 @@ func lay() -> void:
 	await breathe()
 	_lights()
 	_people()
+
+
+## No tall grass before the faces of those one talks to.
+func _mow() -> void:
+	var rows: PackedFloat32Array = land.lists.pampas
+	var left := PackedFloat32Array()
+	for k in range(0, rows.size(), 8):
+		var here := Vector2(rows[k], rows[k + 2])
+		if HOMES.values().all(func(home: Vector2) -> bool: return here.distance_to(home) > 4.5):
+			left.append_array(rows.slice(k, k + 8))
+	land.lists.pampas = left
 
 
 func _harbour() -> void:
@@ -308,20 +322,24 @@ func _lights() -> void:
 
 ## ------------------------------------------------------------------ people
 
+func _home_of(who: String) -> Vector3:
+	return at(HOMES[who].x, HOMES[who].y)
+
+
 func _people() -> void:
-	var deng := folk("deng", PEOPLE.deng, at(9.4, 152.4), toward(at(9.4, 152.4), at(2, 158)))
+	var deng := folk("deng", PEOPLE.deng, _home_of("deng"), toward(_home_of("deng"), at(2, 158)))
 	deng.on_talk = _talk_deng
-	var zhou := folk("zhou", PEOPLE.zhou, at(-80, 109.5), toward(at(-80, 109.5), BERTH))
+	var zhou := folk("zhou", PEOPLE.zhou, _home_of("zhou"), toward(_home_of("zhou"), BERTH))
 	zhou.on_talk = _talk_zhou
 	zhou.does = "work"
-	var man := folk("man", PEOPLE.man, at(37, 81), toward(at(37, 81), at(100, 0)))
+	var man := folk("man", PEOPLE.man, _home_of("man"), toward(_home_of("man"), at(100, 0)))
 	man.on_talk = _talk_man
-	var yan := folk("yan", PEOPLE.yan, at(96, 3.5), toward(at(96, 3.5), place("maple")))
+	var yan := folk("yan", PEOPLE.yan, _home_of("yan"), toward(_home_of("yan"), place("maple")))
 	yan.on_talk = _talk_yan
 	yan.does = "work"
-	var heng := folk("heng", PEOPLE.heng, at(150, 46.5), toward(at(150, 46.5), at(154, 56)))
+	var heng := folk("heng", PEOPLE.heng, _home_of("heng"), toward(_home_of("heng"), at(154, 56)))
 	heng.on_talk = _talk_heng
-	var li := folk("li", PEOPLE.li, at(-171.5, -28.5), toward(at(-171.5, -28.5), at(-164, -30)))
+	var li := folk("li", PEOPLE.li, _home_of("li"), toward(_home_of("li"), at(-164, -30)))
 	li.on_talk = _talk_li
 	if Game.cycle > 1:
 		for f: Folk in people.values():

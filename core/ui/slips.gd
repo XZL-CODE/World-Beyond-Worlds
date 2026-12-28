@@ -98,7 +98,7 @@ func _slip(id: String, number: String) -> Control:
 	c.add_child(sheet)
 	var big := Words.make("ui.boon.%s.sign" % id, 190, "brush")
 	var latin := Words.make("ui.boon.%s" % id, 30, "soft")
-	var line := Words.make("ui.boon.%s.line" % id, 26, "text", "ink", BOX.x - 60)
+	var line := Words.make("ui.boon.%s.line" % id, 24, "text", "ink", BOX.x - 60)
 	for w: Words in [big, latin, line]:
 		w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		w.size.x = BOX.x - 60

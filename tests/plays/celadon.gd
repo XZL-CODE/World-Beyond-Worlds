@@ -5,6 +5,8 @@ const Cloud := preload("res://worlds/celadon/cloud.gd")
 const Wings := preload("res://tests/plays/candlestar.gd")
 
 var _wings := Wings.new()
+var _been := Vector3.INF
+var _here_since := 0.0
 var _wind := 0.0                      ## when it last tried a jump against something
 
 
@@ -27,7 +29,7 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		"celadon.goal.cloud.way":
 			return _off_the_wall(bot, w, p)
 		"celadon.goal.cloud.back":
-			return _off_the_wall(bot, w, p) or _ride_up(bot, w, p)
+			return _shove(bot, p) or _off_the_wall(bot, w, p) or _ride_up(bot, w, p)
 		"celadon.goal.temple.play":
 			return _bells(bot, w, p)
 	return false
@@ -196,6 +198,19 @@ func _off_the_wall(bot: Node, w: World, p: Player) -> bool:
 	bot.turn(p, out.rotated(Vector3.UP, [0.0, 0.9, -0.9, 1.8, -1.8][int(bot.clock / 2.5) % 5]), 0.5)
 	Keys.bot_move = Vector2(0, 1)
 	bot.press("jump", 0.3, 0.3)
+	return true
+
+
+## Eight seconds in the same place: off in any other direction, a new one every two and a half.
+func _shove(bot: Node, p: Player) -> bool:
+	if p.global_position.distance_to(_been) > 4.0:
+		_been = p.global_position
+		_here_since = bot.clock
+	if bot.clock - _here_since < 8.0:
+		return false
+	bot.turn(p, Vector3.FORWARD.rotated(Vector3.UP, int(bot.clock / 2.5) * TAU * 0.382), 0.5)
+	Keys.bot_move = Vector2(0, 1)
+	bot.press("jump", 0.25, 0.3)
 	return true
 
 

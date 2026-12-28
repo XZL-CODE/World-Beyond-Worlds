@@ -41,6 +41,7 @@ var edge := 560.0                     ## metres from the middle where the air th
 
 const ASTRAY := 100.0
 
+var _survey := -1                     ## the thread that reads the ways of this land
 var _slice := 0
 var _goal_wait := 0.0
 var _astray_from := ""                ## the goal that _nearest belongs to
@@ -202,7 +203,7 @@ func raise() -> void:
 	await get_tree().physics_frame
 	await way.probe(get_world_3d().direct_space_state, _solid, breathe)
 	_solid.clear()
-	WorkerThreadPool.add_task(way.survey, false, "survey")
+	_survey = WorkerThreadPool.add_task(way.survey, false, "survey")
 	Game.noted.connect(_on_noted)
 	is_raised = true
 	raised.emit()
@@ -223,6 +224,13 @@ func breathe(always := false) -> void:
 	if always or now - _slice > 7:
 		await get_tree().process_frame
 		_slice = Time.get_ticks_msec()
+
+
+## No thread may outlive the land it reads.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_EXIT_TREE and _survey >= 0:
+		WorkerThreadPool.wait_for_task_completion(_survey)
+		_survey = -1
 
 
 ## ------------------------------------------------------------------ every frame

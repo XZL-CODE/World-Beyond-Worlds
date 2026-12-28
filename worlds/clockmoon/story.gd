@@ -565,7 +565,7 @@ func _melted(step: String) -> void:
 		"runners":
 			await _pause(0.6)
 			if is_inside_tree():
-				sledge.free()
+				sledge.loose()
 				Sound.play("lever", sledge.top())
 		"letter":
 			await _pause(0.9)
@@ -773,13 +773,13 @@ func _beacon_goal() -> Dictionary:
 				return {text = "clockmoon.goal.lantern.hush" if near(at(-24, 194), 45.0) else "clockmoon.goal.lantern.way", at = shade_in("square")}
 			if not _done("rabbit.go"):
 				return {text = "clockmoon.goal.lantern.talk", at = people.xiaohan.global_position}
+			if _done("rabbit.3"):
+				return {text = "clockmoon.goal.lantern.kindle", at = beacons.lantern.global_position}
 			return {text = "clockmoon.goal.lantern.catch.%d" % mini(rabbit.times + 1, 3), at = func() -> Vector3: return rabbit.global_position + Vector3.UP * 0.4}
 		"lake":
 			if chimes.free == 0 and not _done("chime_early") and not _done("rope"):
-				if not near(place("lake_mid"), 105.0):
-					return {text = "clockmoon.goal.lake.way", at = place("chime_4")}
-				var i := _nearest_chime()
-				return {text = "clockmoon.goal.lake.first", at = chimes.ice[i].global_position + Vector3.UP}
+				var first: Vector3 = chimes.ice[_nearest_chime()].global_position + Vector3.UP
+				return {text = "clockmoon.goal.lake.first" if near(place("lake_mid"), 105.0) else "clockmoon.goal.lake.way", at = first}
 			if not _done("rope"):
 				return {text = "clockmoon.goal.lake.rope", at = _tower.global_position + Vector3.UP * 1.0}
 			return {text = "clockmoon.goal.lake.order", at = place("lake_mid") + Vector3.UP * 3.0 if chimes.early < 2 else chimes.ice[chimes.next()].global_position + Vector3.UP, to = chimes.ice[chimes.next()].global_position}
@@ -817,7 +817,8 @@ func _works_goal() -> Dictionary:
 	if step >= 6:
 		return {text = "clockmoon.goal.gears.kindle", at = beacons.gears.global_position} if works.pulled else {text = "clockmoon.goal.gears.lever", at = _lever_at()}
 	step = maxi(step, 0)
-	return {text = "clockmoon.goal.gears.ride.%d" % (4 if works.helped(step) else step + 1), at = works.foot(step) + Vector3.UP * 0.5}
+	var up := player.global_position.y > works.step_at(step).y + 3.0      # on its way: the mark goes ahead
+	return {text = "clockmoon.goal.gears.ride.%d" % (4 if works.helped(step) else step + 1), at = works.foot(step) + Vector3.UP * 0.5 if not up else works.landing(step) + Vector3.UP * 1.5}
 
 
 func tick(delta: float) -> void:

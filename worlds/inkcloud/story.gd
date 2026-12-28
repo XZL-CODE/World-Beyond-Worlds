@@ -658,7 +658,7 @@ func _beacon_goal() -> Dictionary:
 				g.merge({have = func() -> int: return poem.gap, most = 3})
 				return g
 		"cloud":
-			if beacons.cloud.ready_to_kindle and player.global_position.y > climb.top_of(CLOUDS.size() - 1).y + 1.5:
+			if beacons.cloud.ready_to_kindle and minf(player.global_position.y, land.y_at(player.global_position.x, player.global_position.z)) > 183.0:
 				g = {text = "inkcloud.goal.cloud.kindle", at = beacons.cloud.global_position}
 			elif not near(CLOUD_FOOT, 34.0) and climb.under(player.global_position) < 0 and player.global_position.y < CLOUDS[0].y:
 				g = {text = "inkcloud.goal.cloud.way", at = CLOUD_FOOT}
@@ -690,7 +690,7 @@ func _last_goal() -> Dictionary:
 		return {text = "inkcloud.goal.gate", at = ramp.point(3.0) + Vector3.UP}
 	var eye := 0 if not _dotted[0] else 1
 	if here.y > ledge.y - 2.0 and near(ledge, 7.0):
-		return {text = "inkcloud.goal.eye.%d" % eye, at = ledge + (dragon.eye_at(eye) - ledge) * 0.35, to = ledge}
+		return {text = "inkcloud.goal.eye.%d" % eye, at = dragon.eye_at(eye), to = ledge}
 	return {text = "inkcloud.goal.face", at = ledge + Vector3.UP, to = ledge}
 
 
@@ -741,6 +741,13 @@ func _watch(delta: float) -> void:
 		player.held = true
 		_solid_to = player.collision_mask
 		player.collision_mask = 0
+
+
+## When the fire on the peak burns there is nothing left to do up there: whoever falls from it is set down at its foot.
+func _landing(from: Vector3) -> Vector3:
+	if _stood.y > 150.0 and Game.has("beacon", "cloud"):
+		return CLOUD_FOOT
+	return super(from)
 
 
 ## A short picture of what has changed, with a line.
@@ -928,7 +935,7 @@ func warden() -> void:
 ## The hand with the vermilion, close to the huge face.
 func _dot(eye: int) -> void:
 	await until(func() -> bool: return not player.held)
-	var here := ledge + (dragon.eye_at(eye) - ledge) * Vector3(0.45, 0.0, 0.45)
+	var here := ledge + (dragon.eye_at(eye) - ledge) * Vector3(0.22, 0.0, 0.22)     # still on the stone
 	await use_once("inkcloud.use.dot", here, "point", 3.4)
 	player.hold(true)
 	Ui.quiet(true)

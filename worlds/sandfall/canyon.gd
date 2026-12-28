@@ -44,6 +44,7 @@ var _tried := false                   ## a slab has been stepped on since the la
 var _falls: Array[int] = [0, 0, 0, 0, 0]
 var _raft: Node3D
 var _here := -1                       ## the stream one is at
+var _firm := false                    ## one stands on a slab that has not sunk yet, even where the sand laps over its edge
 var _puff := 0.0
 
 
@@ -270,12 +271,13 @@ func _physics_process(dt: float) -> void:
 		return
 	var at := p.global_position
 	_here = stream_at(at)
+	_firm = false
 	for i in 5:
 		_move_slabs(i, dt, at, i == _here and p.is_on_floor())
 	for i in range(1, 6):
 		if at.distance_to(_banks[i]) < 7.0 and _swing[i - 1] < 0.15 and p.velocity.length() > 1.0:
 			_ring(i)
-	if _here >= 0 and p.mode != Player.Mode.RIDE and not p.held:
+	if _here >= 0 and not _firm and p.mode != Player.Mode.RIDE and not p.held:
 		var s := _line.get_closest_offset(Vector3(at.x, 20, at.z))
 		if _depth(_here, s) > KNEE and at.y < _line.sample_baked(s).y + _depth(_here, s) + 0.02 and at.y > _line.sample_baked(s).y - 3.0:
 			_sweep(p, _here, s)
@@ -295,15 +297,15 @@ func _ring(i: int) -> void:
 
 func _move_slabs(i: int, dt: float, at: Vector3, stands: bool) -> void:
 	for b: Slab in _slabs[i]:
+		var on := b.state < 2 and stands and _bears(b, at)
+		_firm = _firm or on
 		if b.state == 0:
-			if stands and absf(at.y - b.home.y) < 0.35:
-				var q := (at - b.home).rotated(Vector3.UP, -b.yaw)
-				if absf(q.x) < SLAB.x * 0.5 + 0.3 and absf(q.z) < SLAB.z * 0.5 + 0.3:
-					b.state = 1
-					b.t = 0.0
-					_tried = true
-					Sound.play("stone_turn", b.home, -8.0, 1.25)
-					Fx.burst("dust", b.home, {size = 0.7, color = Color(0.72, 0.50, 0.36, 0.7)})
+			if on:
+				b.state = 1
+				b.t = 0.0
+				_tried = true
+				Sound.play("stone_turn", b.home, -8.0, 1.25)
+				Fx.burst("dust", b.home, {size = 0.7, color = Color(0.72, 0.50, 0.36, 0.7)})
 			continue
 		b.t += dt
 		match b.state:
@@ -329,6 +331,12 @@ func _move_slabs(i: int, dt: float, at: Vector3, stands: bool) -> void:
 					b.state = 0
 					b.y = 0.0
 		b.body.position.y = b.home.y + b.y
+
+
+## Do these feet stand on it?
+func _bears(b: Slab, at: Vector3) -> bool:
+	var q := (at - b.home).rotated(Vector3.UP, -b.yaw)
+	return absf(at.y - b.home.y) < 0.35 and absf(q.x) < SLAB.x * 0.5 + 0.3 and absf(q.z) < SLAB.z * 0.5 + 0.3
 
 
 ## Up to the waist in it, turning slowly, back to the bank below.

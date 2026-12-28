@@ -72,8 +72,9 @@ func _cross() -> void:
 	Sound.play("boat_creak", _boat.position)
 	Sound.loop("boat_water", 0.6, _boat)
 	var from: Transform3D = berths[lies][0]
-	var eye := world.view(from * Vector3(-5.5, 3.2, 8.5), from * Vector3(0, 1.2, -6.0))
-	var last := world.view(from * Vector3(-3.6, 4.4, 5.0), from * Vector3(0, 0.6, -OUT))
+	# from beside its way, over the white: on the shore a branch would hang in the picture
+	var eye := world.view(from * Vector3(-8.5, 2.8, -9.0), from * Vector3(0, 1.2, -1.0))
+	var last := world.view(from * Vector3(-8.5, 3.6, -7.0), from * Vector3(0, 0.6, -OUT))
 	p.cam.shot(eye, last, 7.0, 46.0)
 	Ui.quiet(true)
 	var words: Array[String] = ["inkcloud.fold.1", "inkcloud.fold.2"]
@@ -89,7 +90,7 @@ func _cross() -> void:
 	_place()
 	from = berths[lies][0]
 	p.global_position = _seat.global_position
-	p.cam.shot(world.view(from * Vector3(-4.0, 3.4, 4.0), from * Vector3(0, 1.0, -8.0)), world.view(from * Vector3(-5.0, 2.8, 9.0), from * Vector3(0, 0.8, -1.0)), 6.0, 46.0)
+	p.cam.shot(world.view(from * Vector3(-8.5, 3.6, -10.0), from * Vector3(0, 0.8, -13.0)), world.view(from * Vector3(-8.5, 2.8, -6.0), from * Vector3(0, 1.2, 0)), 6.0, 46.0)
 	Sound.play("paper", Vector3.INF, -4.0, 0.8)
 	var back := create_tween()
 	back.tween_property(self, "_slip", 0.0, 5.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)

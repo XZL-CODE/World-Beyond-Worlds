@@ -3,7 +3,9 @@ shader_type spatial;
 render_mode cull_disabled, world_vertex_coords;
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
+#include "lib/rock.gdshaderinc"
 #include "lib/land.gdshaderinc"
+#include "sandfall_stone.gdshaderinc"
 varying vec3 v_pos;
 varying vec3 v_along;
 
@@ -48,7 +50,7 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.0;
 	IRRADIANCE = vec4(sky_light(n), 1.0);
 	RADIANCE = vec4(sky_light(n) * PI * 0.4, 1.0);
-	EMISSION = c * wave_glow(v_pos);
+	EMISSION = c * wave_glow(v_pos) + wall_light(c, land_mask(v_pos.xz).a);
 	FOG = haze_at(CAMERA_POSITION_WORLD, v_pos, 0.0);
 	v_sun = far_sun(v_pos);
 	v_trans = 0.0;

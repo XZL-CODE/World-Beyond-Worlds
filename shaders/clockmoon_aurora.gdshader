@@ -6,6 +6,7 @@ uniform float u_strength = 0.0;
 varying vec3 v_dir;
 
 void vertex() {
+	VERTEX *= 0.6;      // nearer than the shapes beyond the glass, which would cut it off with a straight edge
 	v_dir = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - CAMERA_POSITION_WORLD;
 }
 

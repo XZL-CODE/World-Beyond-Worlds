@@ -15,6 +15,7 @@ var _sheet: CanvasLayer               ## blank paper, for while there is no worl
 var _veil: Tween                      ## the picture developing on the paper
 var _look := 0                        ## counts pictures, so that only the newest one takes the paper away
 var _settling := false
+var _job := -1                        ## a world being read on a thread
 
 
 func _ready() -> void:
@@ -34,6 +35,8 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and player:
 		Game.store()
+	elif what == NOTIFICATION_EXIT_TREE and _job >= 0:
+		WorkerThreadPool.wait_for_task_completion(_job)     # the game is closed: no thread may outlive what it works on
 
 
 ## A living picture of the world the traveller is in, with the title over it. A journey that has begun is ended first.
@@ -80,10 +83,11 @@ func open(id: String, play := true) -> void:
 		Ui.hud.forget()
 	Game.world = id
 	var w := World.of(id)
-	var job := WorkerThreadPool.add_task(w.prepare)
-	while not WorkerThreadPool.is_task_completed(job):
+	_job = WorkerThreadPool.add_task(w.prepare)
+	while not WorkerThreadPool.is_task_completed(_job):
 		await get_tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(job)
+	WorkerThreadPool.wait_for_task_completion(_job)
+	_job = -1
 	world = w
 	add_child(w)
 	await w.raise()
