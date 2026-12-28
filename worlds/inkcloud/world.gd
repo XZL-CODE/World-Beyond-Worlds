@@ -17,6 +17,7 @@ const BOULDERS: Array[String] = ["inkcloud_boulder_0", "inkcloud_boulder_1", "in
 var sheet: InkSheet
 var colours: InkColours
 var _stood := Vector3.ZERO           ## where the traveller last had ground under the feet
+var _solid_to := 0                    ## what stops the traveller; nothing does while the cloud carries
 var _carry := Vector3.INF            ## where the cloud is taking the traveller, INF when it is not
 var _carried := 0.0
 
@@ -54,7 +55,7 @@ func hour(h: String) -> Dictionary:
 			shade = Vector3(0.96, 0.99, 1.04), tint = Vector3(1.02, 1.0, 0.97), saturation = 0.9, ink = 0.85, mineral = 0.0, gold = 0.0, level = 0.62})
 		"inkrain": return Hours.make("day", {
 			sun = Vector2(158, 34), sun_col = Vector3(1.2, 1.248, 1.312), zenith = Vector3(0.20, 0.21, 0.225), mid = Vector3(0.34, 0.35, 0.355), horizon = Vector3(0.56, 0.56, 0.545), glow = Vector3.ZERO,
-			haze = Vector4(0.0024, 0.012, 22, 1.4), cloud = Vector3(0.66, 1.1, 3.0), cloud_sun = Vector3(0.55, 0.56, 0.58), cloud_amb = Vector3(0.20, 0.21, 0.23), cirrus = 0.5,
+			haze = Vector4(0.0024, 0.012, 22, 1.4), cloud = Vector3(0.66, 1.1, 3.0), cloud_sun = Vector3(0.30, 0.31, 0.33), cloud_amb = Vector3(0.24, 0.25, 0.27), cirrus = 0.5,
 			amb_up = Vector3(0.96, 1.008, 1.072), amb_side = Vector3(0.736, 0.768, 0.816), amb_down = Vector3(0.256, 0.272, 0.288), wind = 0.6, exposure = 1.0, wet = 1.0, fall = Vector2(1, 0), drift = 0.0, lamps = 0.6,
 			shade = Vector3(0.94, 0.99, 1.07), tint = Vector3(0.99, 1.0, 1.0), saturation = 0.8, bloom = 0.06, ink = 0.9, mineral = 0.0, gold = 0.0, level = 0.62})
 		"goldleaf": return Hours.make("golden", {
@@ -172,32 +173,47 @@ func _on_cleared(place_id: String) -> void:
 func _watch(delta: float) -> void:
 	var p := player.global_position
 	if _carry == Vector3.INF:
-		if player.is_on_floor():
+		if player.is_on_floor() and _is_firm(p):
 			_stood = p
 		elif p.y < 1.0:
 			_carry = _landing(p)
 			_carried = 0.0
 			player.held = true
+			_solid_to = player.collision_mask
+			player.collision_mask = 0
 		return
 	_carried += delta
 	var way := _carry - p
 	var flat := Vector3(way.x, 0, way.z)
-	if (flat.length() < 1.2 and way.y > -4.0) or _carried > 25.0:
+	if (flat.length() < 1.2 and way.y > -2.0) or _carried > 25.0:
 		if _carried > 25.0:
 			player.warp(_carry + Vector3.UP * 0.5, player.rotation.y)
 		player.velocity = Vector3.ZERO
+		player.collision_mask = _solid_to
 		player.held = false
 		_carry = Vector3.INF
 		return
 	# up first, then over the edge, down softly
 	var clear := smoothstep(-8.0, 2.5, p.y - _carry.y)
-	var want := flat.limit_length(1.0) * lerpf(3.0, 13.0, clear) + Vector3.UP * clampf((_carry.y + 5.0 - p.y) * 1.2, -3.0, 16.0)
+	var over := p + flat.limit_length(24.0)
+	var high := maxf(_carry.y, land.y_at(over.x, over.z)) + 5.0 if flat.length() > 1.5 else _carry.y + 0.5
+	var want := flat.limit_length(1.0) * lerpf(3.0, clampf(flat.length() / 6.0, 13.0, 36.0), clear) \
+			+ Vector3.UP * clampf((high - p.y) * 1.2, -8.0, 18.0)
 	if flat.length() < 40.0 and clear < 0.5:
 		want -= flat.limit_length(1.0) * lerpf(3.0, 0.0, clear)
 	var weight := Player.FALL if player.velocity.y < 0.0 else Player.RISE if player.velocity.y > 0.0 else 0.0
 	player.velocity = player.velocity.lerp(want, minf(1.0, delta * 3.5))
 	player.velocity.y += weight * delta
 	sheet.puff(p)
+
+
+## Land that reaches a few steps in every direction, not an edge.
+func _is_firm(p: Vector3) -> bool:
+	for i in 4:
+		var q := p + Vector3.BACK.rotated(Vector3.UP, i * TAU / 4.0) * 3.0
+		if absf(land.y_at(q.x, q.z) - p.y) > 2.0:
+			return false
+	return true
 
 
 ## The nearest shore that is no higher than where the traveller came from. From the empty paper the cloud leads home.
@@ -211,7 +227,7 @@ func _landing(from: Vector3) -> Vector3:
 			continue
 		for q: Vector3 in land.lines[k]:
 			var d := Vector2(from.x - q.x, from.z - q.z).length()
-			if q.y < _stood.y + 2.0 and d < near:
+			if q.y < _stood.y + 2.0 and d < near and _is_firm(q):
 				near = d
 				best = q
 	return best

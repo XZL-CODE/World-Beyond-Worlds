@@ -27,7 +27,8 @@ var waiting := 0                     ## levels whose boon has not been chosen ye
 var bag: Dictionary = {}             ## things carried for people: id -> count
 var books: Dictionary = {}           ## world -> kind -> id -> true
 var lamp := ""                       ## the last lamp rested at in this world
-var depth := 0                       ## deepest mote world reached
+var depth := 0                       ## deepest mote world finished
+var mote: Dictionary = {}            ## while inside a keepsake: {seed, kind, depth, keep, home, lamp, at}, see enter_mote
 var seconds := 0.0
 var steps: Dictionary = {}           ## onboarding cards already done
 var lights: Dictionary = {}          ## world -> [[x, y, z], ...]: what burns there, to be seen from the world above
@@ -51,10 +52,30 @@ func fresh() -> void:
 	books = {}
 	lamp = ""
 	depth = 0
+	mote = {}
 	seconds = 0.0
 	steps = {}
 	lights = {}
 	trace = []
+
+
+## For tests and pictures: a new journey as it is when somebody arrives in this world, with what the worlds before it gave.
+func as_if(w: String) -> void:
+	fresh()
+	var n := WORLDS.find(w)
+	for i in n:
+		world = WORLDS[i]
+		abilities[ABILITIES[i]] = true
+		for b: String in ["one", "two", "three"]:
+			book("beacon")[b] = true
+		book("warden")["rode"] = true
+	world = w
+	if n > 0:
+		steps.all = true
+	level = 1 + 6 * n
+	for i in level - 1:
+		boons[BOONS[i % BOONS.size()]] = boon(BOONS[i % BOONS.size()]) + 1
+	flame = most_flame()
 
 
 ## The ring has closed: the first morning again. What one has become stays; what there was to do is there again, a little stronger.
@@ -194,6 +215,49 @@ func burns(at: Vector3) -> void:
 		l.append(p)
 
 
+## ---- mote worlds, the small worlds inside keepsakes. While one is open, world is "mote" and its book is a blank one.
+
+## Into the keepsake `keep` of this world, a `kind` (the name of its prop), standing at `at` [x, y, z, yaw].
+func enter_mote(keep: String, kind: String, at: Array) -> void:
+	mote = {seed = hash("%s %s %d" % [world, keep, cycle]), kind = kind, depth = 1, keep = keep, home = world, lamp = lamp, at = at}
+	_open_mote()
+
+
+## From one mote into the keepsake inside it, a `kind`.
+func deeper(kind: String) -> void:
+	mote.depth += 1
+	mote.seed = hash([mote.seed, mote.depth])
+	mote.kind = kind
+	_open_mote()
+
+
+func _open_mote() -> void:
+	world = "mote"
+	lamp = ""
+	books.erase("mote")
+
+
+## The task of this mote is done: Light by its depth, once for each depth of a keepsake.
+func finish_mote(at := Vector3.INF) -> void:
+	depth = maxi(depth, mote.depth)
+	var b := book("keep", mote.home)
+	var id: String = mote.keep if mote.depth == 1 else "%s~%d" % [mote.keep, mote.depth]
+	if not b.has(id):
+		b[id] = true
+		gain(LIGHT.mote * int(mote.depth), at)
+		noted.emit("keep", id)
+
+
+## Back to the world the keepsake stands in. Returns where one stood.
+func leave_mote() -> Array:
+	var at: Array = mote.at
+	world = mote.home
+	lamp = mote.lamp
+	mote = {}
+	books.erase("mote")
+	return at
+
+
 ## ---- the journey on disk
 
 const KEPT: Array[String] = ["world", "cycle", "level", "light", "boons", "abilities", "flame", "waiting", "bag", "books", "lamp", "depth", "seconds", "steps", "lights", "trace"]
@@ -203,6 +267,11 @@ func store() -> void:
 	var d := {}
 	for k in KEPT:
 		d[k] = get(k)
+	if not mote.is_empty():
+		d.world = mote.home
+		d.lamp = mote.lamp
+		d.books = books.duplicate()
+		d.books.erase("mote")
 	Save.write_journey(d)
 
 

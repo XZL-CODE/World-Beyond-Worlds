@@ -72,11 +72,11 @@ void fragment() {
 	float ao = 1.0;
 	float close = smoothstep(85.0, 25.0, d) * flat_ * (1.0 - worn * 0.85);
 	if (close > 0.0) {
-		vec4 k = plates(p.xz * 0.42 + (vec2(mid, fine) - 0.5) * vec2(0.55, 0.12));
-		float w = 0.055 + 0.05 * fine;
+		vec4 k = plates(p.xz * 0.62 + (vec2(mid, big) - 0.5) * 0.7);
+		float w = 0.032 + 0.035 * fine;
 		float seam = smoothstep(w, 0.0, k.x);
-		nn += vec3(k.y, 0.0, k.z) * seam * (1.0 - seam) * -2.2 * close;
-		c *= mix(1.0, (0.90 + 0.14 * k.w) * (1.0 + 0.14 * seam) * (1.0 - 0.13 * smoothstep(w * 3.0, w, k.x) * (1.0 - seam)), close);
+		nn += vec3(k.y, 0.0, k.z) * seam * (1.0 - seam) * -1.5 * close;
+		c *= mix(1.0, (0.90 + 0.14 * k.w) * (1.0 + 0.10 * seam) * (1.0 - 0.09 * smoothstep(w * 3.0, w, k.x) * (1.0 - seam)), close);
 	}
 	float grain = smoothstep(16.0, 3.0, d);
 	if (grain > 0.0) {
@@ -90,16 +90,16 @@ void fragment() {
 	float wall = 1.0 - flat_;
 	if (wall > 0.0) {
 		vec3 w = tri_w(vec3(n.x, 0.001, n.z));
-		vec3 q = p * vec3(1.0, 0.22, 1.0);
+		vec3 q = p * vec3(1.0, 0.34, 1.0);
 		vec4 a = texture(g_rock, q.zy * 0.13) * w.x + texture(g_rock, q.xy * 0.13) * w.z;
 		vec4 b = texture(g_rock, q.zy * 0.47 + 0.3) * w.x + texture(g_rock, q.xy * 0.47 + 0.3) * w.z;
 		float bed = texture(g_noise, vec2(p.y * 0.061 + big * 0.25, 0.41)).g;
 		float cav = a.g * 0.62 + b.g * 0.38;
 		vec3 s = mix(vec3(0.62, 0.66, 0.73), vec3(0.80, 0.79, 0.775), smoothstep(0.25, 0.75, cav));
-		s = mix(s, vec3(0.70, 0.60, 0.51), 0.34 * smoothstep(0.55, 0.78, bed));
+		s = mix(s, vec3(0.70, 0.60, 0.51), 0.16 * smoothstep(0.55, 0.78, bed));
 		s = mix(s, vec3(0.54, 0.63, 0.70), 0.30 * smoothstep(0.45, 0.25, bed));
 		vec3 side = normalize(vec3(-n.z, 0.0, n.x) + 1e-4);
-		nn += (side * ((a.b - 0.5) * 1.5 + (b.b - 0.5) * 0.9) + vec3(0.0, (a.a - 0.5) * 0.4 - (bed - 0.5) * 0.5, 0.0)) * wall;
+		nn += (side * ((a.b - 0.5) * 0.9 + (b.b - 0.5) * 0.5) + vec3(0.0, (a.a - 0.5) * 0.4 - (bed - 0.5) * 0.5, 0.0)) * wall;
 		c = mix(c, s, wall);
 		ao = mix(1.0, 0.62 + 0.45 * cav, wall);
 	}
@@ -114,7 +114,7 @@ void fragment() {
 		float turn = atan(p.z - u_wick.y, p.x - u_wick.x);
 		vec2 q = vec2(turn * 3.0 + p.y * 0.045, p.y * 0.05);           // fibres twist as they climb
 		float th = texture(g_noise, q * vec2(1.6, 0.35)).r * 0.6 + texture(g_noise, q * vec2(5.1, 0.9)).g * 0.4;
-		vec3 soot = mix(vec3(0.012, 0.012, 0.015), vec3(0.075, 0.070, 0.072), smoothstep(0.35, 0.72, th));
+		vec3 soot = mix(vec3(0.020, 0.020, 0.025), vec3(0.150, 0.142, 0.148), smoothstep(0.35, 0.72, th));
 		soot = mix(soot, vec3(0.20, 0.19, 0.185), flat_ * (0.25 + 0.5 * worn));
 		c = mix(c, soot, char_);
 		nn += normalize(vec3(-n.z, 0.0, n.x) + 1e-4) * (th - 0.5) * 1.8 * char_ * wall;
@@ -123,7 +123,8 @@ void fragment() {
 
 	vec3 s = normalize(n + nn);
 	float wet = smoothstep(0.10, -0.03, up + (fine - 0.5) * 0.08);
-	c *= 1.0 - 0.22 * wet;
+	// what lies under water is seen through a sheet of night: darker and bluer than the dry salt
+	c *= mix(vec3(1.0), vec3(0.40, 0.52, 0.60), smoothstep(0.04, -0.16, up)) * (1.0 - 0.12 * wet);
 	float rough = mix(0.82, 0.35, wet);
 	// pools held by the steps
 	float pool = smoothstep(0.42, 0.62, m.b + (mid - 0.5) * 0.25) * flat_;
@@ -145,7 +146,7 @@ void fragment() {
 	SPECULAR = 0.35;
 	NORMAL = normalize((VIEW_MATRIX * vec4(s, 0.0)).xyz);
 	AO = mix(0.45, 1.0, m.a) * ao;            // white walls throw light at each other
-	IRRADIANCE = vec4(sky_light(s), 1.0);
+	IRRADIANCE = vec4(sky_light(s) * (1.0 + 0.7 * wall * (1.0 - char_)), 1.0);
 	RADIANCE = vec4(sky_light(s) * PI * 0.6, 1.0);
 	EMISSION = wave_glow(p) * (0.12 + c) + em * (1.0 - hush_at(p.xz));
 	FOG = haze_at(eye, p, 0.0);

@@ -9,12 +9,15 @@ static var it: Main
 var world: World
 var player: Player
 var travelling := false
+var quality: Quality
 
 var _sheet: CanvasLayer               ## blank paper, for while there is no world to look at
 
 
 func _ready() -> void:
 	it = self
+	quality = Quality.new()
+	add_child(quality)
 	_sheet = _blank()
 	Ui.title_chosen.connect(_on_title)
 	Ui.journey_chosen.connect(func(w: String) -> void: travel(w))
@@ -62,9 +65,7 @@ func open(id: String, play := true) -> void:
 		player = null
 		await get_tree().process_frame
 	Game.world = id
-	var path := "res://worlds/%s/world.gd" % id
-	var w: World = (load(path) if ResourceLoader.exists(path) else World).new()
-	w.id = id
+	var w := World.of(id)
 	var job := WorkerThreadPool.add_task(w.prepare)
 	while not WorkerThreadPool.is_task_completed(job):
 		await get_tree().process_frame
@@ -100,6 +101,8 @@ func enter() -> void:
 func travel(id: String) -> void:
 	if travelling:
 		return
+	if not Game.mote.is_empty():
+		Game.leave_mote()
 	Game.store()
 	await cover(0.8)
 	Game.lamp = ""
@@ -122,6 +125,43 @@ func descend(id: String) -> void:
 		create_tween().tween_property(world.post, "passing", 1.0, 1.8).set_ease(Tween.EASE_IN)
 		await get_tree().create_timer(1.2).timeout
 	await travel(id)
+
+
+## Into the small world inside a keepsake. The picture must already have sunk into it, see Keepsake.
+func enter_mote(k: Keepsake) -> void:
+	if travelling:
+		return
+	var p := player.global_position
+	Game.store()
+	Game.enter_mote(k.id, k.prop, [p.x, p.y, p.z, player.rotation.y])
+	await cover(0.3)
+	await open("mote")
+	await uncover(1.6)
+
+
+## One mote deeper: into the keepsake that stands in this one.
+func deeper(kind: String) -> void:
+	if travelling:
+		return
+	Game.deeper(kind)
+	await cover(0.3)
+	await open("mote")
+	await uncover(1.6)
+
+
+## Out of the motes, all the way, to where the keepsake stands.
+func leave_mote() -> void:
+	if travelling or Game.mote.is_empty():
+		return
+	player.hold(true)
+	Ui.quiet(true)
+	Sound.play("keepsake_out")
+	await cover(0.7)
+	var at := Game.leave_mote()
+	await open(Game.world)
+	player.warp(Vector3(at[0], at[1], at[2]), at[3])
+	Game.store()
+	await uncover(1.6)
 
 
 ## Out of this world and into the one that holds it. The picture must already be on its way to white. lines: a poem to read on the paper.
@@ -199,6 +239,7 @@ static func seen() -> void:
 
 
 ## The first pictures of a world take long, because the machine has never drawn these things before: let them pass unseen.
+## Then finds out how large this machine can draw it.
 func settled(longest := 12.0) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
@@ -210,6 +251,7 @@ func settled(longest := 12.0) -> void:
 		var now := Time.get_ticks_msec()
 		calm = calm + 1 if now - last < 60 else 0
 		last = now
+	await quality.fit()
 
 
 func _blank() -> CanvasLayer:

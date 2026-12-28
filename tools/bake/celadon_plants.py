@@ -76,7 +76,7 @@ def crowned(name, seed, trunk, pads, dark, light, counts=(2400, 620, 150, 40), l
         if lv < 3:
             T.wood(m, bark, thinnest=(0, 0.02, 0.05)[lv], sides=(0.8, 0.5, 0.36)[lv], skip=(1, 2, 4)[lv], height=high)
         few = count // 5                       # most leaves clothe the cushions, the rest sit along the twigs
-        at = np.concatenate([over_pads(T.pads, count - few, r, seed=seed)[0], T.P[r.choice(twigs, few)] + r.normal(0, 1, (few, 3)) * [0.2, 0.14, 0.2]])
+        at = np.concatenate([over_pads(T.pads, count - few, r, low=-0.75, seed=seed)[0], T.P[r.choice(twigs, few)] + r.normal(0, 1, (few, 3)) * [0.2, 0.14, 0.2]])
         _, q, out = T.pad_of(at)
         size = r.uniform(*leaf, count) * (1.0, 1.9, 3.5, 6.0)[lv]
         part, along, which = leaves(at, size, norm(out * 0.7 + [0, 0.8, 0]), OVAL if lv < 2 else SPRIG, seed + 1, tilt)
@@ -85,9 +85,9 @@ def crowned(name, seed, trunk, pads, dark, light, counts=(2400, 620, 150, 40), l
         if flower is not None:
             bloom = (r.uniform(0, 1, count) < share)[which]
             col = np.where(bloom[:, None], hexcol(flower) * (0.75 + 0.3 * along[:, None]), col)
-        shade = np.clip(0.55 + 0.42 * q[:, 1] + 0.16 * np.hypot(q[:, 0], q[:, 2]), 0.25, 1)[which]
+        shade = np.clip(0.70 + 0.30 * q[:, 1] + 0.16 * np.hypot(q[:, 0], q[:, 2]), 0.25, 1)[which]
         m.add(part, "leaf", col, wear=along, glow=0.65, sway=0.8, phase=r.uniform(0, 1, count)[which], shade=shade)
-        cores(m, T, a * 0.95, size=(0.62, 0.66, 0.80, 0.92)[lv], shade=0.55, level=(2, 1, 1, 0)[lv], seed=seed)
+        cores(m, T, a * 0.55 + b * 0.45, size=(0.50, 0.58, 0.76, 0.92)[lv], flat=0.9, shade=0.72, level=(2, 1, 1, 0)[lv], seed=seed)
         for ps in m.bins.values():
             for p, *_ in ps:
                 p.pos *= scale
@@ -102,10 +102,10 @@ def cloud_tree(name, seed, h, dark, light):
     trunk = [(0, -0.6, 0), (0.02, h * 0.12, 0), (bend[0] * 0.3, h * 0.28, bend[1] * 0.3), (bend[0], h * 0.46, bend[1])]
     pads = [((bend[0], h * 0.78, bend[1]), (h * 0.27, h * 0.21, h * 0.27))]
     for i in range(g.integers(3, 5)):
-        a, d = i * 2.2 + g.uniform(-0.5, 0.5), h * g.uniform(0.22, 0.34)
-        s = h * g.uniform(0.17, 0.24)
-        pads.append(((bend[0] + np.cos(a) * d, h * g.uniform(0.42, 0.66), bend[1] + np.sin(a) * d), (s, s * 0.74, s)))
-    crowned(name, seed, trunk, pads, dark, light, counts=(1900, 520, 130, 30), leaf=(0.17, 0.27), food=9)
+        a, d = i * 2.2 + g.uniform(-0.5, 0.5), h * g.uniform(0.18, 0.27)
+        s = h * g.uniform(0.20, 0.27)
+        pads.append(((bend[0] + np.cos(a) * d, h * g.uniform(0.46, 0.66), bend[1] + np.sin(a) * d), (s, s * 0.74, s)))
+    crowned(name, seed, trunk, pads, dark, light, counts=(3400, 900, 170, 34), leaf=(0.18, 0.28), food=9)
 
 
 def willow(name, seed, h=7.5):

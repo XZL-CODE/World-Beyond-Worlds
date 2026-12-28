@@ -22,7 +22,7 @@ class K:
     timber, weathered, pale, bamboo, plank = map(hexcol, (0x6C5A4B, 0x91867A, 0xB0A592, 0xAFA06C, 0x7A6D60))
     lime, plaster, foot, coping, moss = map(hexcol, (0xE4E1D6, 0xDDD7C6, 0x8D8A80, 0xA5A298, 0x66703F))
     paper, linen, blue, sky, ochre, net = map(hexcol, (0xE9DEC2, 0xD9D3C2, 0x35506F, 0x7F98A8, 0xB79A5C, 0x5E6B62))
-    copper, copper_dark, brass, bronze, iron = map(hexcol, (0x6F9A8B, 0x4C7468, 0xD0AA62, 0xB98A4E, 0x2C2F31))
+    copper, copper_dark, brass, bronze, iron = map(hexcol, (0x84998F, 0x60756D, 0xD0AA62, 0xB98A4E, 0x2C2F31))
     dark = V(0.012, 0.012, 0.014)
 
 

@@ -964,7 +964,7 @@ def net_strands(n=8, rows=(66, 34, 2, -30, -62), out=1.0):
             a0 = i / n * TAU
             P = []
             for k, la in enumerate(lat):
-                a = a0 + s * (k - 0.5) * np.pi / n if 0 < k < len(lat) - 1 else a0 + s * (0.5 if k == 0 else len(lat) - 2.5) * np.pi / n
+                a = a0 + s * min(max(k, 1), len(lat) - 2) * np.pi / n
                 P.append((np.cos(np.radians(la)) * np.cos(a), np.sin(np.radians(la)), np.cos(np.radians(la)) * np.sin(a)))
                 if s > 0 and 0 < k < len(lat) - 1:
                     knots.append(P[-1])
@@ -994,10 +994,10 @@ def net(m, r, fine, low_fine=None, color=C.tarred, loop=0.22):
         side = norm(np.cross(n, (0, 1, 0)))
         up = np.cross(side, n)
         c = k * (R + r * 0.2)
-        a = np.linspace(0, TAU * 1.6, 25)
-        q = c + side * (np.cos(a) * r * 1.5)[:, None] + up * (np.sin(a) * r * 1.35)[:, None] + n * (r * (0.75 + 0.5 * np.sin(a * 0.9 + i)))[:, None]
-        m.add(tube(q, r * 0.92, 8), "rope", np.asarray(color) * 0.9)
-        m.add(sphere(r * 1.45, 14, 9).at(c), "rope", np.asarray(color) * 0.8)
+        for d, lift in ((side + up, 1.25), (side - up, 0.95), (up, 1.1)):   # turns drawn tight over the crossing
+            a = np.linspace(-0.25, np.pi + 0.25, 11)[:, None]
+            m.add(tube(c + norm(d) * np.cos(a) * r * 1.75 + n * np.sin(a) * r * lift, r * 0.80, 7), "rope", np.asarray(color) * 0.9)
+        m.add(sphere(r * 1.5, 12, 8).at(c), "rope", np.asarray(color) * 0.8)
     a = np.arange(60) / 60 * TAU
     for y, q, k in ((0.988, 0.157, 1.35), (-0.988, 0.157, 1.2)):
         m.add(laid_rope(np.stack([np.cos(a) * q, 0 * a + y * R, np.sin(a) * q], 1), r * k, closed=True), "rope", color)

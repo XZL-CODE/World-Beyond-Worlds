@@ -260,6 +260,7 @@ yv = L.pad(*village, 21, soft=16, y=3.2)
 for x, z in ((-206, 158), (-236, 92), (-262, 146)):
     L.pad(x, z, 7, soft=8, y=3.4)
 L.pad(*arrival, 9, soft=16, y=1.5)
+L.pad(95, 318.7, 7, soft=9, y=1.1)            # an open landing between the ferry post and the water
 L.pad(*ferry_a, 5, soft=9, y=1.7)
 L.pad(*ferry_b, 5, soft=9, y=1.7)
 L.pad(*mender, 11, soft=11, y=2.6)
@@ -268,6 +269,7 @@ L.pad(*temple, 13, soft=12)
 L.pad(*tea, 9, soft=12)
 L.pad(*cloud_foot, 8, soft=9)
 L.pad(*CLOUD, 10, soft=2.5, y=150.0)
+L.pad(-122, -318, 6, soft=10, y=9.3)         # nothing hides the foot of the fall
 L.pad(*falls, 5, soft=8, y=10.0)
 L.pad(*crane, 7.5, soft=3.5, y=48.0)
 vista_a, vista_b, vista_c = (352, 280), (-388, -206), (-177, -349)

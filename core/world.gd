@@ -4,14 +4,14 @@ extends Node3D
 ##   palette() hour() stages() props() arrival()   how it looks and where one arrives
 ##   lay()                                          puts everything in place, with the helpers below
 ##   begin() goals() warden()                       what happens
-## Main makes it, calls prepare() on a thread, adds it to the tree and awaits raise().
+## In worlds 2 to 6 world.gd is the place, and worlds/<id>/story.gd extends it with the people and what happens there.
+## Main asks World.of(id) for it, calls prepare() on a thread, adds it to the tree and awaits raise().
 
 signal raised
 
 static var current: World
 static var evening := 0.0             ## how far the lamps are lit, 0..1
 
-const EDGE := 560.0                   ## where the air thickens before the glass
 
 var id := ""
 var land: LandData
@@ -26,6 +26,7 @@ var glimmers: Glimmers
 var life: Life
 var beyond: Beyond
 var player: Player
+var great: Warden                     ## the great creature, once it has woken
 var way: Way
 var _solid: Array[Prop] = []          ## props the way has to go round
 var ground_mat: ShaderMaterial
@@ -34,10 +35,28 @@ var beacons: Dictionary = {}          ## id -> Beacon
 var people: Dictionary = {}           ## id -> Folk
 var vistas: Dictionary = {}           ## id -> Vista
 var is_raised := false
+var edge := 560.0                     ## metres from the middle where the air thickens before the glass
 
 var _slice := 0
 var _goal_wait := 0.0
 var _keep: Array[Resource] = []
+
+
+## The world with this name, with its story if it has one. WBW_LAND=1 leaves the story out.
+static func of(which: String) -> World:
+	var w: World = null
+	for part: String in ["story", "world"]:
+		var path := "res://worlds/%s/%s.gd" % [which, part]
+		if ResourceLoader.exists(path) and not (part == "story" and OS.has_environment("WBW_LAND")):
+			var script: GDScript = load(path)
+			if script and script.can_instantiate():
+				w = script.new()
+				break
+			push_error("does not load: " + path)
+	if w == null:
+		w = World.new()
+	w.id = which
+	return w
 
 
 ## ------------------------------------------------------------------ what a world says about itself
@@ -227,9 +246,9 @@ func _physics_process(_delta: float) -> void:
 		return
 	var p := player.global_position
 	var r := Vector2(p.x, p.z).length()
-	if r > EDGE:
+	if r > edge:
 		# the glass is near: the air itself leans back
-		player.push(-Vector3(p.x, 0, p.z) / r * minf((r - EDGE) * 0.03, 1.2))
+		player.push(-Vector3(p.x, 0, p.z) / r * minf((r - edge) * 0.03, 1.2))
 	if p.y < land.low - 20.0 or (not has_sea() and p.y < land.y_at(p.x, p.z) - 4.0):
 		player.warp(land.ground(p.x, p.z) + Vector3.UP * 0.5, player.rotation.y)
 
@@ -310,7 +329,7 @@ func _set_down_cradle() -> void:
 	add_child(little)
 	little.make()
 	var s := Spot.new("ui.use.enter", c.get("reach", 3.2))
-	s.position = Vector3(c.at.x, land.y_at(c.at.x, c.at.z) if p == null else c.at.y, c.at.z)
+	s.position = c.at
 	s.on_use = func() -> void: await Main.it.descend(c.world)
 	add_child(s)
 
@@ -395,12 +414,9 @@ func place(place_name: String, up := 0.0) -> Vector3:
 	return land.places[place_name].p + Vector3.UP * up
 
 
-## Stands a prop. Quietly makes a grey box if the model does not exist yet.
+## Stands a prop. A grey box if the model does not exist yet: all its marks are where it stands.
 func put(prop: String, where: Vector3, yaw := 0.0, size := 1.0, solid := true) -> Prop:
-	if not PropData.exists(prop):
-		push_warning("no prop " + prop)
-		return null
-	var p := Prop.make(prop, solid)
+	var p := Prop.make(prop, solid) if PropData.exists(prop) else Prop.stand_in(prop)
 	p.position = where
 	p.rotation.y = yaw
 	if size != 1.0:
@@ -520,6 +536,81 @@ func glimmers_round(glimmer_id: String, centre: Vector3, radius: float, n: int, 
 
 
 ## ------------------------------------------------------------------ telling the story
+
+func _pause(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+## Small talk when all is done: "<world>.<folk>.idle.1" to that many, one line a time, in turn.
+func small_talk(f: Folk, lines: int) -> void:
+	var n: int = f.get_meta("said", 0)
+	f.set_meta("said", n + 1)
+	await Ui.talk(f, ["%s.%s.idle.%d" % [id, f.id, n % lines + 1]] as Array[String])
+
+
+## Teaches a new ability, with its picture on the screen.
+func gift(ability: String) -> void:
+	if not Game.can(ability):
+		Game.learn(ability)
+		await Ui.ability(ability)
+
+
+## A place to use once: waits until the traveller has pressed the key there and the hands are done.
+func use_once(label: String, where: Vector3, gesture := "pick", reach := 2.4) -> void:
+	var s := Spot.new(label, reach)
+	s.position = where
+	add_child(s)
+	var done := [false]
+	s.on_use = func() -> void:
+		s.enabled = false
+		player.figure.play(gesture)
+		await _pause(0.35)
+		done[0] = true
+	await until(func() -> bool: return done[0])
+	s.queue_free()
+
+
+## The nearest beacon that does not burn yet, "" when all do.
+func nearest_beacon() -> String:
+	var best := ""
+	var far := INF
+	for k: String in beacons:
+		if not Game.has("beacon", k):
+			var d: float = player.global_position.distance_to(beacons[k].global_position)
+			if d < far:
+				far = d
+				best = k
+	return best
+
+
+## The end of every ride: up this curve and out through the skin of the world, just as the music breaks open in its fortieth second.
+## shots: [[from, to, look_from, look_to, seconds, lens], ...] as chase() takes them; together 40 seconds or a little more.
+## pane: the skin that breaks, in the tree already, or null where there is only light. lines: the poem on the way up.
+func break_out(curve: Curve3D, pane: Pane, shots: Array, lines: Array[String], next: String) -> void:
+	Ui.goal("")
+	Ui.quiet(true)
+	Sound.music("ascent", 0.6)
+	great.carry(curve, 40.6, false, false)
+	Ui.poem(lines, 4.5)
+	_film(shots)
+	await _pause(31.5)
+	if pane:
+		Sound.play("glass_ring" if pane.mat.get_shader_parameter("u_paper") < 0.5 else "paper")
+	await _pause(8.04)
+	if pane:
+		await pane.shatter(0.46)
+		player.cam.shake(0.8, 1.2)
+	else:
+		await _pause(0.46)
+	await _pause(0.12)
+	Main.it.ascend(next, [next + ".rise.1", next + ".rise.2"] as Array[String])
+
+
+## One picture after another round the great creature.
+func _film(shots: Array) -> void:
+	for s: Array in shots:
+		await chase(great, s[0], s[1], s[2], s[3], s[4], s[5])
+
 
 ## Waits until this is true.
 func until(true_now: Callable) -> void:

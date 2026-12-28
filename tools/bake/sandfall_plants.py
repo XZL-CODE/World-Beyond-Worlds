@@ -99,7 +99,7 @@ def poplar(name, seed, h, spread, gold):
         a = i * 2.39996 + rng.uniform(-0.4, 0.4)
         out = spread * np.sin(np.pi * (0.16 + 0.80 * q)) * rng.uniform(0.45, 0.8)
         s = h * 0.175 * (1.15 - 0.4 * q) * rng.uniform(0.85, 1.2)
-        pads.append((V(np.cos(a) * out, h * (0.40 + 0.56 * q), np.sin(a) * out), (s * 1.2, s * 0.8, s * 1.2)))
+        pads.append((V(np.cos(a) * out, h * (0.40 + 0.56 * q), np.sin(a) * out), (s * 1.15, s * 1.0, s * 1.15)))
     T = Tree(trunk, pads, food=26, first=4, step=0.22, kill=0.4, tip=0.0068, pipe=2.05, seed=seed)
     cols = np.array([hexcol(c) for c in gold])
     twigs = np.where((T.r < 0.022) & (T.P[:, 1] > h * 0.25))[0]
@@ -110,13 +110,17 @@ def poplar(name, seed, h, spread, gold):
         g = np.random.default_rng(seed)
         k = g.choice(twigs, count)
         at = T.P[k] + g.normal(0, 1, (count, 3)) * [0.24, 0.19, 0.24]
+        # half of them hang on the outside of the crown, where the light is
+        pick = g.integers(0, len(T.pads), count)
+        shell = np.array([c for c, _ in T.pads])[pick] + np.array([r for _, r in T.pads])[pick] * norm(g.normal(size=(count, 3))) * g.uniform(0.75, 1.08, (count, 1))
+        at = np.where(g.uniform(0, 1, (count, 1)) < 0.6, shell, at)
         _, q, out = T.pad_of(at)
         part, along, which = leaves(at, g.uniform(0.13, 0.20, count) * fat, norm(out * 0.7 + [0, 0.7, 0]), OVAL, seed + 1, 0.7)
         part.nrm = norm(part.nrm * 0.4 + out[which] * 0.65 + [0, 0.2, 0])
         lump = np.array([fbm(p[0] * 0.55, p[1] * 0.7 + p[2] * 0.55, 2, seed) for p in at])
         u = np.clip(0.5 + 0.55 * lump + g.normal(0, 0.16, count), 0, 1)
         c = np.where(u[:, None] < 0.5, cols[0] + (cols[1] - cols[0]) * u[:, None] * 2, cols[1] + (cols[2] - cols[1]) * (u[:, None] * 2 - 1))
-        cores(m, T, cols[0] * 0.55, size=0.62, level=(2, 1, 1)[lv], seed=seed)
+        cores(m, T, cols[0] * 0.8, size=0.6, level=(2, 1, 1)[lv], seed=seed)
         shade = np.clip(0.60 + 0.38 * q[:, 1] + 0.16 * np.hypot(q[:, 0], q[:, 2]), 0.3, 1)[which]
         m.add(part, "leaf", c[which], wear=along, glow=0.8, sway=1.0, phase=g.uniform(0, 1, count)[which], shade=shade)
         models.append(m)

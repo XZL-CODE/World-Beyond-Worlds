@@ -2,10 +2,7 @@ class_name Prefs
 extends RefCounted
 ## Puts the preferences into effect.
 
-const FULL := 1800.0 * 1169.0          ## pixels the world is drawn with on "medium"
-
-
-static func use(root: Window) -> void:
+static func use(_root: Window) -> void:
 	var p: Dictionary = Save.prefs
 	if p.lang != "":
 		Text.set_lang(p.lang)
@@ -16,13 +13,8 @@ static func use(root: Window) -> void:
 	Keys.sensitivity = p.sensitivity
 	Keys.invert = p.invert
 	Engine.max_fps = p.fps
-	quality(root)
-
-
-## The world is drawn smaller than the screen when the screen has very many pixels; the interface never is.
-static func quality(root: Window) -> void:
-	var pixels := FULL * float({low = 0.55, medium = 1.0, high = 1.9}.get(Save.prefs.quality, 1.0))
-	root.scaling_3d_scale = clampf(sqrt(pixels / maxf(1.0, root.size.x * root.size.y)), 0.4, 1.0)
+	if Main.it and Main.it.quality:
+		Main.it.quality.prefer()
 
 
 static func fullscreen(root: Window) -> void:

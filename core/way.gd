@@ -5,13 +5,13 @@ extends RefCounted
 ##   world.way.find(from, to)        points about two metres apart; empty while the map is still being made
 ## A goal high above the ground is reached by a stair (climb) or by rising air (lift), if the world has told of one near it.
 
-const CELL := 2.0
 const DEEP := -1.0                    ## ground below this has to be swum over
 const STEEP := 1.02                   ## metres up a metre along that nobody can walk
-const ROUND := 620.0
 const HIGH := 5.0                     ## metres above the ground from which a goal needs a stair or rising air
 
 var ready := false
+var cell := 2.0                       ## metres across a square of the map
+var reach := 620.0                    ## metres from the middle to its rim
 
 var _land: LandData
 var _sea := true
@@ -28,6 +28,9 @@ var _lifts: Array = []                ## [foot, height]
 func _init(land: LandData, sea := true) -> void:
 	_land = land
 	_sea = sea
+	if land.span < 1000.0:
+		cell = 1.0
+		reach = land.span * 0.5 - 4.0
 
 
 ## Something one can walk along above the land or the water: a bridge, a jetty.
@@ -55,14 +58,14 @@ func probe(space: PhysicsDirectSpaceState3D, props: Array[Prop], breathe: Callab
 	ask.collision_mask = 2
 	for p in props:
 		var box := (p.global_transform * p.data.bounds).grow(1.0)
-		var a := Vector2i(floori((box.position.x + ROUND) / CELL) - 1, floori((box.position.z + ROUND) / CELL) - 1)
-		var b := Vector2i(floori((box.end.x + ROUND) / CELL) + 1, floori((box.end.z + ROUND) / CELL) + 1)
+		var a := Vector2i(floori((box.position.x + reach) / cell) - 1, floori((box.position.z + reach) / cell) - 1)
+		var b := Vector2i(floori((box.end.x + reach) / cell) + 1, floori((box.end.z + reach) / cell) + 1)
 		var free := {}                    # cells with room to stand -> the point tried
 		var edge: Array[Vector2i] = []
 		for j in range(a.y, b.y + 1):
 			for i in range(a.x, b.x + 1):
-				var x := (i + 0.5) * CELL - ROUND
-				var z := (j + 0.5) * CELL - ROUND
+				var x := (i + 0.5) * cell - reach
+				var z := (j + 0.5) * cell - reach
 				var at := Vector3(x, maxf(_land.y_at(x, z), 0.0 if _sea else -INF) + 1.1, z)
 				var rim := i == a.x or j == a.y or i == b.x or j == b.y
 				ask.transform.origin = at
@@ -92,7 +95,7 @@ func probe(space: PhysicsDirectSpaceState3D, props: Array[Prop], breathe: Callab
 ## Reads the whole land. Takes a second or two, so do it on a thread.
 func survey() -> void:
 	var began := Time.get_ticks_msec()
-	_n = int(ceilf(ROUND * 2.0 / CELL))
+	_n = int(ceilf(reach * 2.0 / cell))
 	for g: AStarGrid2D in [_grid, _water] if _sea else [_grid]:
 		g.region = Rect2i(0, 0, _n, _n)
 		g.cell_size = Vector2.ONE
@@ -104,14 +107,14 @@ func survey() -> void:
 	h.resize(_n * _n)
 	for j in _n:
 		for i in _n:
-			h[j * _n + i] = _land.y_at((i + 0.5) * CELL - ROUND, (j + 0.5) * CELL - ROUND)
+			h[j * _n + i] = _land.y_at((i + 0.5) * cell - reach, (j + 0.5) * cell - reach)
 	var m := _land.mask.get_width()
 	for j in _n:
 		for i in _n:
 			var c := Vector2i(i, j)
-			var x := (i + 0.5) * CELL - ROUND
-			var z := (j + 0.5) * CELL - ROUND
-			if i == 0 or j == 0 or i == _n - 1 or j == _n - 1 or x * x + z * z > ROUND * ROUND:
+			var x := (i + 0.5) * cell - reach
+			var z := (j + 0.5) * cell - reach
+			if i == 0 or j == 0 or i == _n - 1 or j == _n - 1 or x * x + z * z > reach * reach:
 				_grid.set_point_solid(c)
 				if _sea:
 					_water.set_point_solid(c)
@@ -125,7 +128,7 @@ func survey() -> void:
 					_water.set_point_solid(c)
 				else:
 					_water.set_point_weight_scale(c, 1.0 + 3.0 * smoothstep(-3.0, -0.4, top))
-			var up := maxf(maxf(absf(h[k + 1] - y), absf(h[k - 1] - y)), maxf(absf(h[k + _n] - y), absf(h[k - _n] - y))) / CELL
+			var up := maxf(maxf(absf(h[k + 1] - y), absf(h[k - 1] - y)), maxf(absf(h[k + _n] - y), absf(h[k - _n] - y))) / cell
 			var worn := _land.mask.get_pixel(int((x / _land.span + 0.5) * m), int((z / _land.span + 0.5) * m)).r
 			if _sea and y < DEEP:
 				_grid.set_point_weight_scale(c, 4.0)
@@ -246,11 +249,11 @@ func floor_at(x: float, z: float) -> float:
 
 
 func _cell(p: Vector3) -> Vector2i:
-	return Vector2i(clampi(int((p.x + ROUND) / CELL), 0, _n - 1), clampi(int((p.z + ROUND) / CELL), 0, _n - 1))
+	return Vector2i(clampi(int((p.x + reach) / cell), 0, _n - 1), clampi(int((p.z + reach) / cell), 0, _n - 1))
 
 
 func _middle(c: Vector2i) -> Vector2:
-	return (Vector2(c) + Vector2(0.5, 0.5)) * CELL - Vector2(ROUND, ROUND)
+	return (Vector2(c) + Vector2(0.5, 0.5)) * cell - Vector2(reach, reach)
 
 
 ## The nearest cell one can stand in.
@@ -274,7 +277,7 @@ func _near(c: Vector2i, grid := _grid) -> Vector2i:
 
 
 func _mark_deck(a: Vector3, b: Vector3, half: float) -> void:
-	var n := int(a.distance_to(b) / (CELL * 0.4)) + 1
+	var n := int(a.distance_to(b) / (cell * 0.4)) + 1
 	for i in n + 1:
 		var p := a.lerp(b, float(i) / n)
 		for s: float in [-half, 0.0, half]:

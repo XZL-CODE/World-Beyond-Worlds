@@ -62,6 +62,26 @@ static func make(prop: String, solid := true, shadows := true) -> Prop:
 	return p
 
 
+## A grey box for a model that is still being made; every mark is where it stands.
+static func stand_in(prop: String) -> Prop:
+	var p := Prop.new()
+	p.name = prop
+	p.data = PropData.new()
+	p.data.bounds = AABB(Vector3(-0.5, 0, -0.5), Vector3.ONE)
+	var box := BoxMesh.new()
+	box.size = Vector3.ONE
+	var m := MeshInstance3D.new()
+	m.mesh = box
+	m.position.y = 0.5
+	p.add_child(m)
+	p.meshes.append(m)
+	missing[prop] = missing.get(prop, 0) + 1
+	return p
+
+
+static var missing: Dictionary = {}          ## names of models that did not exist when they were wanted
+
+
 ## Where a mark of the model is in the world.
 func at(mark: String) -> Transform3D:
 	return global_transform * data.marks.get(mark, Transform3D())

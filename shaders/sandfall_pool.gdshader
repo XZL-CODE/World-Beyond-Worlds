@@ -5,8 +5,8 @@ render_mode cull_disabled, world_vertex_coords, depth_draw_always;
 #include "lib/light.gdshaderinc"
 #include "lib/land.gdshaderinc"
 #include "lib/water.gdshaderinc"
-uniform vec3 u_jade = vec3(0.010, 0.070, 0.060);
-uniform vec3 u_clear = vec3(1.5, 0.52, 0.62);      // absorbed per metre
+uniform vec3 u_jade = vec3(0.012, 0.050, 0.044);
+uniform vec3 u_clear = vec3(1.2, 0.55, 0.60);      // absorbed per metre
 varying vec3 v_pos;
 
 void vertex() {

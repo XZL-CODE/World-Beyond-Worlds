@@ -15,6 +15,10 @@ float dabbed(vec2 q) {
 	float b = texture(g_noise, q * vec2(0.42, 0.19) + a).r;
 	return a * 0.5 + b * 0.5;
 }
+// Paper that has not been coloured is lit up again: hushed() darkens, and an ink picture is mostly white.
+vec3 on_paper(vec3 c, vec2 p) {
+	return hushed(c, p) * mix(1.0, 2.1, hush_at(p));
+}
 float strokes(vec3 p, vec3 w, float k) {
 	float s = 0.0;
 	if (w.x > 0.02) s += w.x * dragged(p.zy * k);
@@ -41,5 +45,5 @@ vec3 ink_rock(vec3 p, vec3 n, float d, float open, out vec3 nn, out float cavity
 	vec3 c = mix(g_rock_seam, g_rock_warm, smoothstep(4.0, 58.0, up + (a.r - 0.5) * 40.0));
 	c = mix(c, g_rock_cool, smoothstep(70.0, 140.0, up + (m.r - 0.5) * 70.0));
 	c *= mix(1.12, 0.62, wash);
-	return mix(c, c * 0.10 + 0.006, ink * (0.90 - 0.35 * foot)) * g_rock_mix.w;
+	return mix(c, c * 0.10 + 0.006, ink * (0.90 - 0.35 * foot) * mix(1.0, 0.45, smoothstep(70.0, 320.0, d))) * g_rock_mix.w;
 }

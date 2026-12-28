@@ -216,8 +216,8 @@ func _sail(delta: float) -> void:
 	var bow := Vector2(-sin(_yaw), -cos(_yaw))
 	_going = _going.lerp(bow * speed, minf(1.0, delta * 2.2))
 	var r := _place.length()
-	if r > World.EDGE - 14.0:
-		_going -= _place / r * (r - World.EDGE + 14.0) * delta * 3.0
+	if r > world.edge - 14.0:
+		_going -= _place / r * (r - world.edge + 14.0) * delta * 3.0
 	if _going.length_squared() < 0.0004 and not manned:
 		return
 	var out := _push_off(_place + _going * delta)

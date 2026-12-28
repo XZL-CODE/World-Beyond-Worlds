@@ -38,7 +38,7 @@ void fragment() {
 	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, textureLod(u_depth, SCREEN_UV, 0.0).r, 1.0);
 	float gap = VERTEX.z - v.z / v.w;
 	float near = smoothstep(1.5, 7.0, -VERTEX.z);
-	ALPHA = body * smoothstep(0.0, 0.10, age) * pow(1.0 - age, 1.5) * 0.52 * smoothstep(0.0, 1.8, gap) * near;
+	ALPHA = body * smoothstep(0.0, 0.10, age) * pow(1.0 - age, 1.5) * 0.75 * smoothstep(0.0, 1.8, gap) * near;
 	vec3 rd = normalize(v_pos - CAMERA_POSITION_WORLD);
 	vec3 x = normalize(vec3(-rd.z, 0.0, rd.x) + 1e-5);
 	vec3 nrm = normalize(-rd * 0.7 - x * q.x + vec3(0.0, 1.0, 0.0) * q.y * 0.9);

@@ -16,7 +16,8 @@ LOCK=${TMPDIR:-/tmp}/wbw-locks; mkdir -p "$LOCK"
 GODOT=${GODOT:-godot}
 NOTICE='NEWS (28 Dec, 10:45): the tools draw nothing between two pictures now, so a run takes a third of the time it did. If your
 own script switches drawing off (render_loop_enabled = false), call  preload("res://tools/snap.gd").blind(get_tree())  instead: the
-engine went on drawing whole frames behind your back. Pictures through snap.gd show what the player sees; do not brighten anything.'
+engine went on drawing whole frames behind your back. Pictures through snap.gd show what the player sees; do not brighten anything.
+NEW: tools/dev.sh view out.png house_a [name ...] shows baked models (build/mesh) in two seconds without waiting in this line.'
 quiet() { grep -vE '^$|^Godot Engine|^Vulkan|ALSA|godot-cpu-note|audio driver|^\s+at: init_' ; }
 export VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}
 export LP_NUM_THREADS=${LP_NUM_THREADS:-3}
@@ -51,6 +52,7 @@ case $cmd in
 	check)  WBW_STAY=1 "$GODOT" --headless --path . res://tools/check.tscn 2>&1 | quiet ;;
 	pack)   "$GODOT" --headless --path . -s tools/pack_mesh.gd -- "$@" 2>&1 | quiet ;;
 	land)   "$GODOT" --headless --path . -s tools/pack_land.gd -- "$@" 2>&1 | quiet ;;
+	view)   python3 tools/bake/view.py "$@" ;;
 	show)   LIMIT=${LIMIT:-150} screen res://tools/show.tscn -- "$@" ;;
 	scene)  shift_scene="$1"; shift; screen "res://$shift_scene" -- "$@" ;;
 	look)   LIMIT=${LIMIT:-400} screen res://tools/look.tscn -- "$@" ;;

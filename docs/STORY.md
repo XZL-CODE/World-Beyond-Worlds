@@ -16,9 +16,16 @@ people who make the models, the great creatures and the stories: the names and m
 5. **The warden** wakes when the third beacon burns, waits at a place that is easy to reach, and carries the traveller out through the
    sky. Then `Main.it.ascend("<next>", ["<next>.rise.1", "<next>.rise.2"])`: the poem is read on blank paper while the next world loads.
 
-Lamps stand at `lamp_1` … `lamp_12` of the land. The first is `Game.stage`'s first lamp. Give each a name `story.lamp.<world>.<id>`
-if the map asks for one. Hush places: 4 or 5 a world, 3 to 7 shades each; strength 1, 1, 2, 2, 3 in worlds 2 to 6. At least one
+Lamps stand at `lamp_1` … `lamp_12` of the land. Each has a name on the map: `<world>.lamp.<id>`. Hush places: 4 or 5 a world, 3 to 7 shades each; strength 1, 1, 2, 2, 3 in worlds 2 to 6. At least one
 lies across the way to every beacon, never on the way to the first person.
+
+`text/<world>.gd` belongs to the story of that world and also holds its two arrival lines `rise.1`, `rise.2`, which are read on blank
+paper while it loads.
+
+**Animals who talk or matter** are folk with a `beast` in their look (`core/player/beast.gd`): a puppet of up to three props. The body
+`<name>` has a mark `neck` and, if it wags, a mark `tail`; `<name>_head` has its origin in the neck joint and looks to -z, with a mark
+`eyes` between the eyes; `<name>_tail` has its origin at the root and points to +z. Another pose is another body (`buffalo_up`) that uses
+the same head (`buffalo_head`). It breathes, looks at whoever comes, nods as it talks. All animals below are made this way.
 
 The words: spare, warm, a little dry; two or three short lines a turn; no lectures, no prophecy, no exclamation marks. Chinese and
 English are both originals. The strange size of things slips in sideways. A few lines are given below to set each voice; write the rest.
@@ -63,10 +70,10 @@ across as its own prop `mill_wheel`, axis x, mark `axle` on the mill; marks `doo
 own prop `sluice_gate`, hand wheel `sluice_wheel`; marks `gate`, `wheel`), `flume` (wooden water channel, 6 m pieces), `temple` (bell hall
 of dark bamboo on a stone base, open sides, sweeping roof; marks `bell_1` … `bell_5`, `beacon`, `loft`, `seat`), `bronze_bell` (1.2 m, hangs
 from its origin), `moon_gate`, `tea_pavilion` (marks `table`, `seat`), `mender_house` (open workshop, shelves of blue and white; marks
-`bench`, `shelf`, `door`), `buffalo` (lying; and `buffalo_up` standing), `lotus` (one flower to carry), `glaze_shard` (a palm-sized
+`bench`, `shelf`, `door`), `buffalo` (lying; and `buffalo_up` standing; `buffalo_head`, `buffalo_tail`), `lotus` (one flower to carry), `glaze_shard` (a palm-sized
 sherd of crackled glaze), `cloud_pad` (a round pad of cloud and pine, 3 m), `cloud_terrace` (a stone platform with a rail and a
-one-legged table; marks `beacon`, `seat`), `scarecrow`, `fish_trap`, `tray_rim` (a great curve of glaze for the edge, if the land lacks one).
-Beyond the rim, very large and faint: `ruin_column`, `palm_giant`, `ruin_arch`.
+one-legged table; marks `beacon`, `seat`), `scarecrow`, `fish_trap`.
+Beyond the rim the land has its own `celadon_colonnade`, `celadon_gateway`.
 
 ---
 
@@ -103,7 +110,7 @@ into the neck of the glass: narrower, brighter, and through (`Pane`, glass, brea
 
 **Models** (`sandfall_props.py`): `tray` (marks `land`), `stone_table`, `ruin_court` (the walled courtyard of the arrival; mark `table`),
 `ruin_column` (plus `ruin_column_broken`, `ruin_column_fallen` 12 m long), `ruin_arch`, `ruin_hall` (marks `beacon`, `altar`), `stone_head`
-(7 m, half buried, calm face), `tent_a`, `tent_b` (dark cloth, carpets; marks `door`, `seat`), `camel` (standing), `camel_lying`,
+(7 m, half buried, calm face), `tent_a`, `tent_b` (dark cloth, carpets; marks `door`, `seat`), `camel` (standing), `camel_lying`, `camel_head`, `camel_tail`,
 `camel_bell`, `sundial_floor` (court 18 m across with twelve signs; marks `gnomon`, `sign_1` … `sign_12`, `plinth`, `beacon`),
 `sundial_gnomon` (9 m needle), `sundial_ring` (bronze ring with grips), `shelter` (a leaning wall and a brazier; marks `brazier`, `lee`),
 `coal` (glowing, in a clay cup), `canyon_slab` (3.2 × 2.4 m, flat top at y 0), `glass_kiln` (domed kiln with a glow; marks `door`, `shelf`),
@@ -146,8 +153,8 @@ clock face until the hands are as large as bridges, past it, and the glass of th
 `snow_house_c` (steep roofs one can run along, deep snow, lit paper windows; marks `door`, `ridge_a`, `ridge_b`), `bell_tower`
 (marks `bell`, `rope`, `top`), `chime` (bronze bar chime on a frame, 1.6 m), `chime_ice` (the ice round it), `gear_big` (9 m across, axis y,
 teeth, flat enough to stand on), `gear_mid` (6 m), `gear_wall` (standing, axis z), `gear_axle`, `works_top` (platform with a lever; marks
-`beacon`, `lever`), `sledge` (marks `seat`), `dog` (sitting; and `dog_run`), `snow_child_base` is not needed (children are Figures),
-`rabbit_lantern`, `macaque` (in the pose of sitting in water), `fox` (sitting upright, scarf), `fox_shop` (hollow tree with a door, marks `door`,
+`beacon`, `lever`), `sledge` (marks `seat`), `dog` (sitting; and `dog_run`; `dog_head`, `dog_tail`), `snow_child_base` is not needed (children are Figures),
+`rabbit_lantern`, `macaque` (in the pose of sitting in water; `macaque_head` with the towel), `fox` (sitting upright, scarf; `fox_head`, `fox_tail`), `fox_shop` (hollow tree with a door, marks `door`,
 `sign`), `persimmon`, `spring_bath` (stone rim, bamboo spout; mark `seat`), `cocoon` (3 m, hangs from its origin), `letter_ice`, `snowman`,
 `stone_lantern_snow`, `rope_line` (paper lanterns on a line, 12 m), `snow_shaker` (a tiny globe). Beyond the glass: `desk_giant` (edge of a
 desk with a brush rest and an ink stone), `scroll_giant` (a hanging scroll, blank from here).
@@ -182,7 +189,7 @@ leaving wet ink in the air, up to the seal that is the sun, and through the pape
 
 **Models** (`inkcloud_props.py`): `snow_globe` (marks `land`), `scholar_rock` (mark `top`), `studio` (open pavilion with a desk, brushes as tall as
 people; marks `desk`, `door`, `seat`), `brush_giant`, `brush_rest`, `ink_stone`, `ink_gate` (marks `middle`), `ink_pavilion` (marks `middle`, `seat`),
-`poem_rock` (a flat face 6 × 3 m; marks `gap_1`, `gap_2`, `gap_3`), `blot` (Diandian), `tortoise` (marks `pool`, `head`), `ink_boat`, `fishing_rod`,
+`poem_rock` (a flat face 6 × 3 m; marks `gap_1`, `gap_2`, `gap_3`), `blot` (Diandian: round, two legs; `blot_head`), `tortoise` (mark `pool`; `tortoise_head`, `tortoise_tail`), `ink_boat`, `fishing_rod`,
 `ink_house` (marks `door`), `cinnabar` (a small lacquer box, vermilion), `ink_box`, `seal_stone` (2 m, carved), `paper_lantern_ink`,
 `rock_step` (a floating flat stone 2.4 m), `small_cloud` (a cloud one can stand on, 3 m). Beyond the paper: `lantern_glow` is made by the sky.
 

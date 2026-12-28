@@ -64,7 +64,7 @@ def tree(name, seed, tall=6.0, lean=0.2, spread=1.0, tips=(ICE, AQUA)):
     T = Tree(trunk, pads, food=13, first=5, step=0.24, kill=0.40, tip=0.011, pipe=2.25, seed=seed, max_nodes=2600)
     twigs = np.where(T.r < 0.03)[0]
     models = []
-    for lv, (count, fat, sides) in enumerate([(760, 1.0, 5), (280, 1.6, 4), (90, 2.8, 3)]):
+    for lv, (count, fat, sides) in enumerate([(1500, 1.0, 3), (520, 1.5, 3), (130, 2.6, 3)]):
         m = Model(level_name(name, lv))
         T.wood(m, ICE, thinnest=(0, 0.016, 0.04)[lv], sides=(0.55, 0.4, 0.3)[lv], skip=(2, 3, 4)[lv], rough=0.3, flare=1.1, height=tall)
         # the trunk holds its light low down, near the root, and thins to nothing before the twigs
@@ -77,8 +77,8 @@ def tree(name, seed, tall=6.0, lean=0.2, spread=1.0, tips=(ICE, AQUA)):
         _, q, out = T.pad_of(at)
         way = norm(out * 0.9 + [0, 0.15, 0] + g.normal(0, 0.42, (count, 3)))
         big = g.uniform(0, 1, count) ** 2
-        long = (0.20 + 0.42 * big) * fat * tall / 6
-        part, along, which = shards(at, way, long, long * g.uniform(0.11, 0.19, count), seed + 7, sides)
+        long = (0.13 + 0.42 * big) * fat * tall / 6
+        part, along, which = shards(at, way, long, long * g.uniform(0.045, 0.085, count) * (1, 1.25, 1.7)[lv], seed + 7, sides)
         mix = np.clip(g.uniform(0, 1, count) * 0.7 + 0.3 * (q[:, 1] * 0.5 + 0.5), 0, 1)[which][:, None]
         col = tips[0] + (tips[1] - tips[0]) * mix
         m.add(part, "crystal", col, glow=0.30 + 0.62 * along, sway=np.clip(part.pos[:, 1] / tall, 0, 1) * 0.45, phase=g.uniform(0, 1, count)[which],
@@ -100,11 +100,11 @@ def reed(name, seed, stems=15):
         for i in range(0, stems, (1, 1, 3)[lv]):
             t = np.linspace(0, 1, (6, 4, 3)[lv])
             P = np.column_stack([base[i, 0] + lean[i, 0] * tall[i] * t ** 2, -0.35 + (tall[i] + 0.35) * t, base[i, 1] + lean[i, 1] * tall[i] * t ** 2])
-            p = tube(P, lambda u: (0.0085 - 0.005 * u) * (1, 1.5, 3.4)[lv], 3, caps=False)
+            p = tube(P, lambda u: (0.0085 - 0.005 * u) * (1, 1.4, 2.2)[lv], 3, caps=False)
             h = np.clip(p.pos[:, 1] / 1.5, 0, 1)
             m.add(p, "crystal", hexcol(0x6E9A96) * 0.55, wear=0.55, glow=0.05 + 0.25 * h ** 3, sway=h, phase=i / stems)
             head = icosphere(1 if lv == 0 else 0)
-            r = rng.uniform(0.020, 0.034) * (1, 1.35, 2.6)[lv]
+            r = rng.uniform(0.020, 0.034) * (1, 1.25, 1.7)[lv]
             head.pos = head.pos * [r, r * 1.7, r] + P[-1] + [0, r * 1.2, 0]
             m.add(head, "crystal", HONEY if i % 4 else ICE, wear=1.0, glow=1.0, sway=min(tall[i] / 1.5, 1), phase=i / stems)
         models.append(m)
@@ -215,14 +215,14 @@ def wick(name="candlestar_wick"):
     """burnt fibres that curl up from the rim of the wick-stone; the south side is left open. Origin: middle of the flat top"""
     rng = np.random.default_rng(12)
     models = []
-    horns = [(200, 17.0, 1.05), (236, 9.5, 0.75), (262, 13.0, 0.9), (292, 7.5, 0.7), (326, 11.0, 0.85), (164, 6.5, 0.65), (12, 5.0, 0.6)]      # degrees round (270 is north), height, thickness
+    horns = [(204, 18.0, 1.75), (240, 9.5, 1.15), (268, 14.0, 1.5), (304, 7.0, 1.0), (338, 11.5, 1.35), (166, 6.0, 1.0)]      # degrees round (270 is north), height, thickness
     wob = rng.uniform(0, 6.28, len(horns))
     for lv in range(3):
         m = Model(level_name(name, lv))
         for i, (deg, tall, thick) in enumerate(horns):
             a = np.radians(deg)
             u = np.linspace(0, 1, (26, 14, 7)[lv])
-            out = 8.6 + 0.9 * np.sin(u * 2.2) - 4.2 * u ** 3 * tall / 13
+            out = 9.0 + 0.9 * np.sin(u * 2.2) - 4.2 * u ** 3 * tall / 13
             turn = a + 0.34 * u ** 1.5 + 0.05 * np.sin(u * 7 + wob[i])
             P = np.column_stack([np.cos(turn) * out, -9 + (tall + 9) * (u - 0.10 * u ** 4), np.sin(turn) * out])
             for s in range(3):                                       # three threads twisted into each

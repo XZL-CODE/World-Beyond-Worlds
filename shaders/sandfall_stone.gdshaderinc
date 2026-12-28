@@ -7,6 +7,8 @@ const vec3 STONE_CREAM = vec3(0.680, 0.500, 0.330);
 
 vec3 sandstone(vec3 p, vec3 n, float d, out vec3 nn, out float cav) {
 	vec3 c = rock_surf(p, n, d, nn, cav);
+	nn *= 0.65;                    // sandstone breaks softer than World 1's granite
+	cav = mix(0.62, cav, 0.7);
 	float tone = luma(c) / luma(mix(g_rock_cool, g_rock_warm, 0.6));
 	float dip = p.y + p.x * 0.012 + 3.4 * texture(g_noise, p.xz * 0.0041).r + 0.55 * texture(g_noise, p.xz * 0.047 + p.y * 0.01).g;
 	float thick = texture(g_noise, vec2(dip * 0.0123, 0.37)).g;
@@ -21,7 +23,7 @@ vec3 sandstone(vec3 p, vec3 n, float d, out vec3 nn, out float cav) {
 	float run = texture(g_noise, vec2(p.x + p.z, p.x - p.z) * 0.052 + p.y * 0.002).r * 0.6 + texture(g_noise, vec2(p.x + p.z, p.x - p.z) * 0.19).g * 0.4;
 	s = mix(s, s * vec3(0.40, 0.36, 0.46), wall * smoothstep(0.52, 0.72, run) * 0.75);
 	nn.y -= clamp((texture(g_noise, vec2(dip * 0.29 + 0.03, 0.13)).r - fine) * 3.0, -0.4, 0.4) * wall;
-	return s * mix(1.0, tone, 0.72);
+	return s * mix(1.0, tone, 0.50);
 }
 
 // light thrown from wall to wall in narrow places: the deeper, the redder

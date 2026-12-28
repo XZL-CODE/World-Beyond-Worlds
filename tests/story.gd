@@ -1,11 +1,17 @@
 extends Node
 ## Plays a world from its beginning with the bot and says how long each goal took. Exit code 1 when it gets stuck.
-##   godot --headless --path . --fixed-fps 60 res://tests/story.tscn -- isles [most minutes] [opening] ["do:expression" ...]
+##   godot --headless --path . --fixed-fps 60 res://tests/story.tscn -- isles [most minutes] [again] ["do:expression" ...]
+## again: every now and then the game is closed and opened again, as people do; everything must be as it was.
 
 const Bot := preload("res://tests/bot.gd")
 
+var main: Main
+var bot: Bot
+var met := 0
+
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_run.call_deferred()
 
 
@@ -16,8 +22,8 @@ func _run() -> void:
 	OS.set_environment("WBW_STAY", "1")
 	seed(3)
 	Keys.bot = true
-	Game.fresh()
-	var main := Main.new()
+	Game.as_if(id)
+	main = Main.new()
 	main.name = "Main"
 	get_tree().root.add_child(main)
 	await main.open(id)
@@ -26,13 +32,40 @@ func _run() -> void:
 			var e := Expression.new()
 			if e.parse(o.substr(3), ["world", "player", "game"]) == OK:
 				e.execute([main.world, main.player, Game], main.world)
-	var bot := Bot.new()
+	bot = Bot.new()
 	bot.main = main
 	add_child(bot)
+	if a.has("again"):
+		bot.goal_met.connect(func(_text: String, _secs: float) -> void: met += 1)
 	var t0 := Time.get_ticks_msec()
-	while bot.clock < most and bot.stuck == "" and is_instance_valid(main.world) and main.world.id == id:
+	while bot.clock < most and bot.stuck == "" and (main.travelling or is_instance_valid(main.world) and main.world.id == id):
 		await get_tree().physics_frame
+		if met >= 3 and not main.travelling and main.player and not main.player.held and not Ui.speech.busy() and Ui.page == null and Game.count("beacon") < 3:
+			met = 0
+			await _again(id)
 	var over: bool = bot.stuck == "" and bot.clock < most and bot.clock > 1.0
 	print("%s: %s after %.1f minutes of play (%.0f s real). level %d, light %d, glimmers %d, lamps %d, beacons %d" % [id, "finished" if over else "NOT FINISHED at " + bot.goal,
 		bot.clock / 60.0, (Time.get_ticks_msec() - t0) / 1000.0, Game.level, Game.light, Game.count("glimmer"), Game.count("lamp"), Game.count("beacon")])
+	if Prop.missing:
+		print("models that do not exist yet: ", ", ".join(Prop.missing.keys()))
 	get_tree().quit(0 if over else 1)
+
+
+## Out and in again, with nothing but what the journey remembers.
+func _again(id: String) -> void:
+	bot.say("--- the game is closed and opened again")
+	bot.set_physics_process(false)
+	for k: String in bot._keys.keys():
+		Input.action_release(k)
+	bot._keys.clear()
+	bot._riddle_of = ""
+	var kept := {}
+	for k in Game.KEPT:
+		kept[k] = Game.get(k)
+	kept = JSON.parse_string(JSON.stringify(kept))
+	Game.fresh()
+	for k in Game.KEPT:
+		Game.set(k, int(kept[k]) if Game.get(k) is int else kept[k])
+	await main.open(id)
+	await get_tree().create_timer(0.5).timeout
+	bot.set_physics_process(true)

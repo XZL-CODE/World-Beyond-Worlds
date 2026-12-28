@@ -27,6 +27,7 @@ Autoloads: `Save Text Keys Game Sound Ui`. Read the head of each file in `core/`
 tools/dev.sh import                                 # after adding a class_name script, texture or sound
 tools/dev.sh check                                  # every script loads
 python3 tools/bake/rocks.py                         # models  -> build/mesh/<name>.mesh
+tools/dev.sh view out.png lighthouse --marks        # a look at build/mesh in two seconds, without the engine and without a queue
 tools/dev.sh pack lighthouse mirror                 #         -> props/<name>.res
 python3 tools/bake/isles.py && tools/dev.sh land isles
 tools/dev.sh show out.png morning lighthouse        # four views of props or creatures (see tools/show.gd)
@@ -34,8 +35,10 @@ tools/dev.sh play outdir isles "at:village" "yaw:40" "shot:a" "go:observatory" "
 ```
 
 There is no graphics card here: pictures are drawn in software. `dev.sh` lets two run at a time and the rest wait their turn.
-Default size is 960×540 (`RES=640x360` is faster). A picture takes 5 to 20 s. Always look at your pictures with the Read tool and
-judge them like an art director. Write pictures and scratch files to `$OUT`, never into the repository.
+Default size is 960×540 (`RES=640x360` is faster). The first picture of a run takes about a minute, each further one a few seconds:
+ask for several at once. Work out shapes, proportions and colours with `view`, which has no queue, and come to `show` and `play` to
+finish. Always look at your pictures with the Read tool and judge them like an art director. Write pictures and scratch files to
+`$OUT`, never into the repository.
 
 ## Working side by side
 
@@ -100,6 +103,19 @@ stairs get a ramp.
 About 2.5 M triangles and 1 500 draw calls in view, under 40 lights near the camera (none with shadows but the sun), under 4 000
 particles, under 3 ms of script a frame. No per-frame allocation in loops over many things; use MultiMesh or RenderingServer for
 crowds. No more than 4 textures of your own in one shader. The renderer is Metal: no `#extension`, no arrays of samplers.
+
+## Worlds inside things, and the ways between them
+
+| class | what it does |
+|---|---|
+| `World.cradle()` | returns `{world, prop, at, yaw, size, inside, radius, ball, reach}`: which finished world hangs or stands here, in which thing. The world base puts both down, opens with a slow pull-back from it (`arrive()`) and lets one step back into it |
+| `World.landmarks()` | the few props that make this world known when it is seen from outside, `[[prop, Transform3D], …]` |
+| `Tiny` | a whole world made small: its land, landmarks, and a spark for every lamp and beacon that burns |
+| `Pane` | the skin of a world (glass or paper): cracks and gives way with `await shatter()` |
+| `Puffs` | clouds to fly through, along a curve |
+| `World.chase()` | a camera travelling with a warden; `World.view(eye, target)` makes a camera's place |
+| `Trace` | records the traveller's first minute, and plays it back at the very end |
+| `Beast` | an animal as a person: `folk("laotuo", {beast = "camel_lying", size = 1.4}, at, yaw)`, a puppet of `<name>`, `<name>_head`, `<name>_tail` |
 
 ## Models and marks others rely on
 

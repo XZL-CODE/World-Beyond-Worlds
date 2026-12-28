@@ -58,7 +58,7 @@ void fragment() {
 	float wet = g_weather.y * 0.5 * (0.6 + 0.4 * worn);
 	c *= 1.0 - 0.4 * wet;
 	vec3 s = normalize(n + nn * mix(1.0, 0.25, max(moss, worn)));
-	ALBEDO = hushed(c, p.xz);
+	ALBEDO = on_paper(c, p.xz);
 	ROUGHNESS = mix(0.95, 0.35, wet);
 	SPECULAR = 0.3;
 	NORMAL = normalize((VIEW_MATRIX * vec4(s, 0.0)).xyz);

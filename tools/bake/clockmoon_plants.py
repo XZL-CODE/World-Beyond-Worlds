@@ -373,6 +373,12 @@ def icefall():
             r = g.uniform(0.24, 0.78) * (0.6 + 0.4 * (1 - abs(u)))
             p = spike(u * 5.2, g.uniform(-0.6, 0.9) + deep, ledge, min(l, ledge + 0.3), r, i * 2.3, (10, 7, 4)[lv], (16, 8, 4)[lv])
             m.add(p, "clockmoon_ice", lambda q: ICE_DEEP * 0.8 + (ICE - ICE_DEEP * 0.8) * np.clip(0.5 + 0.5 * np.sin(q[:, 1:2] * 0.9 + q[:, :1]), 0, 1))
+        for i in range(16):
+            # pillars that have reached the ground, wide at the foot, lower towards the sides
+            u = -1 + (i + 0.5) / 8 + g.uniform(-0.05, 0.05)
+            top = 15.3 - 5.5 * abs(u) ** 3 * g.uniform(0.6, 1.2)
+            foot = spike(u * 5.0, g.uniform(-0.2, 0.7), 0.0, -top, g.uniform(0.8, 1.15), i * 1.7 + 40, (12, 8, 5)[lv], (16, 8, 4)[lv])
+            m.add(foot, "clockmoon_ice", lambda q: ICE_DEEP * 0.8 + (ICE - ICE_DEEP * 0.8) * np.clip(0.6 + 0.4 * np.sin(q[:, 1:2] * 0.7 + q[:, :1]), 0, 1))
         for i in range(12):
             b = icosphere((3, 2, 1)[lv])
             s = g.uniform(0.9, 1.9)

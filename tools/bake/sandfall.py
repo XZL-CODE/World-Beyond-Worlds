@@ -147,7 +147,7 @@ run = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(P, axis=0).T))])
 length = run[-1]
 D, T = _polyline(X, Z, P, 60)
 wave = 1.7 * np.sin(T * 0.085 + 2.6 * fbm_a(X, Z, 0.03, 2, 31)) + 3.4 * fbm_a(X, Z, 0.05, 3, 32)
-half = 3.1 + 0.9 * np.sin(T * 0.043 + 1.0) + 5.5 * smooth(34, 0, T) + 1.2 * smooth(length - 50, length, T)
+half = 3.7 + 0.9 * np.sin(T * 0.043 + 1.0) + 5.5 * smooth(34, 0, T) + 1.2 * smooth(length - 50, length, T)
 floor_y = np.interp(T, [0, 40, length * 0.55, length], [13.2, 15.5, 21.5, 28.0])
 SLOT = np.array([(0, 0), (0.5, 0.35), (1.3, 3.0), (2.0, 9.5), (3.4, 11.0), (4.2, 18), (5.0, 24.5), (7.0, 26.2), (8.0, 33), (9.2, 38), (12, 40), (13.4, 48), (16, 60)])
 off = np.maximum(D - half - wave * np.clip(1 - 0.02 * (L.h - floor_y), 0.55, 1) - 0.35 * flute, 0)
@@ -207,23 +207,19 @@ def _barchans(X, Z, h, rows, repose):
     return h
 
 
-@njit(parallel=True, fastmath=True)
-def _settle(h, bed, cell, repose, rounds):
-    """sand steeper than it can lie slides down; rock stays"""
+@njit(fastmath=True)
+def _settle(h, bed, cell, repose):
+    """sand steeper than it can lie slides away until no slope is steeper than this; rock stays"""
     n, m = h.shape
-    for _ in range(rounds):
-        old = h.copy()
-        for j in prange(1, n - 1):
-            for i in range(1, m - 1):
-                give = 0.0
-                for q in range(4):
-                    b, a = j + (q == 0) - (q == 1), i + (q == 2) - (q == 3)
-                    diff = old[j, i] - old[b, a]
-                    if diff > repose * cell:
-                        give -= min((diff - repose * cell) * 0.22, max(old[j, i] - bed[j, i], 0.0) * 0.25)
-                    elif diff < -repose * cell:
-                        give += min((-diff - repose * cell) * 0.22, max(old[b, a] - bed[b, a], 0.0) * 0.25)
-                h[j, i] = old[j, i] + give
+    a, b = repose * cell, repose * cell * 1.41421
+    for _ in range(2):
+        for turn in range(4):
+            sj, si = 1 if turn < 2 else -1, 1 if turn % 2 == 0 else -1
+            for j in range(1, n - 1) if sj > 0 else range(n - 2, 0, -1):
+                for i in range(1, m - 1) if si > 0 else range(m - 2, 0, -1):
+                    top = min(h[j - sj, i] + a, h[j, i - si] + a, h[j - sj, i - si] + b, h[j - sj, i + si] + b)
+                    if h[j, i] > top:
+                        h[j, i] = max(top, bed[j, i])
     return h
 
 
@@ -327,12 +323,11 @@ sand -= 30 * carved
 hollow = np.exp(-((np.maximum(np.hypot((X + 124) / 1.15, Z + 300) - 14, 0) / 34) ** 2))
 sand = lerp(sand, base + 3 - 10 * hollow, smooth(0.02, 0.5, hollow))                   # the bowl where the manta sleeps
 h = np.maximum(rock, sand).astype(F)
-h = _settle(h, np.minimum(rock, h), L.cell, REPOSE, 46)
+L.h = _settle(h, np.minimum(rock, h), L.cell, REPOSE)
 L.log("settled")
-L.h = h.astype(F)
 
 # ---- the dry river, and the pool it still feeds from below
-L.river(RIVER, width=11, depth=1.1, bank=9, fall=([0, 80, 420, 700], [13.0, 10.6, 5.6, 4.0]))
+L.river(RIVER, width=11, depth=1.1, bank=12, fall=([0, 80, 420, 700], [13.0, 10.6, 5.6, 4.0]))
 outer, inner = circle(X, Z, POOL[0], POOL[1], 38), circle(X, Z, POOL[0] + 3, POOL[1] - 19, 31)
 crescent = smax(outer, -inner, 5) + 0.9 * fbm_a(X, Z, 0.07, 2, 51)
 shore = np.exp(-((np.maximum(np.hypot(X - POOL[0], Z - POOL[1] + 6) - 38, 0) / 15) ** 2))
@@ -357,7 +352,7 @@ for k, (x, z) in EMBER.items():
     L.pad(x, z, 5.5 if k != "ember_start" else 7, soft=9)
 ye = L.pad(-352, -292, 9, soft=5, y=42.0)
 yc = L.pad(334, -330, 7, soft=6, y=59.0)
-L.pad(300, -104, 5, soft=6)
+L.pad(285, -104, 17, soft=5, rz=7, y=57.0)
 yv = L.pad(116, -338, 3.5, soft=5)
 
 W = 2.6
@@ -371,7 +366,7 @@ L.trail([(238, 262), (240, 218), (228, 180), (214, 152)], W, name="glassblower",
 L.trail([(214, 152), (240, 134), *canyon[:-1], (HALL[0] + 4, HALL[1] + 9)], 2.0, soft=1.0, wear=0.5, name="canyon", grade=0.35)
 a = np.linspace(1.1, -2.5, 10)
 L.trail([(HALL[0] + np.cos(t) * 19, HALL[1] + np.sin(t) * 19) for t in a] + [(334, -330)], 3.6, soft=1.6, wear=0.6, name="hall", grade=0.46, ends=(28.0, yc))
-L.trail([(334, -330), (316, -300), (314, -250), (306, -190), (300, -140), (300, -104)], 2.4, name="rim", grade=0.4)
+L.trail([(334, -330), (316, -300), (314, -250), (306, -190), (302, -140), (294, -106)], 2.4, name="rim", grade=0.4)
 L.trail([(334, -330), (300, -352), (262, -372), (216, -376), (176, -356), (140, -340), (116, -338)], 2.4, soft=6, name="north", grade=0.46)
 L.trail([(116, -338), (66, -318), (10, -300), (-50, -282), (-100, -292), (-124, -300)], 2.2, name="basin", grade=0.45, wear=0.6)
 L.trail([(-124, -300), (-190, -270), (-252, -262), (-310, -236), (-392, -214)], 2.2, name="west", grade=0.45, wear=0.6)
@@ -379,7 +374,9 @@ L.trail([(-296, 172), (-250, 160), (-214, 118), (-210, 74), (-232, 34)], W, name
 L.trail([*EMBER.values()], 2.2, soft=4, name="ember", grade=0.45, wear=0.7)
 L.trail([(-392, -214), (-408, -250), (-412, -290), (-392, -322), (-352, -332), (-314, -312), (-312, -280), (-334, -276), (-352, -290)], 2.6, soft=3.5, name="ember_end", grade=0.42, ends=(None, ye))
 L.trail([(214, 152), (164, 150), (128, 178), (60, 204), (0, 214)], 2.2, name="ring_east", grade=0.42, wear=0.7)
-L.trail([(-296, 172), (-236, 214), (-150, 208), (-66, 214), (0, 214)], 2.2, name="ring_west", grade=0.42, wear=0.7)
+L.trail([(-296, 172), (-240, 208), (-204, 230), (-160, 238), (-112, 228), (-60, 216), (0, 214)], 2.2, name="ring_west", grade=0.42, wear=0.7)
+
+L.h = _settle(L.h, np.minimum(rock, L.h), L.cell, REPOSE * 1.06)
 
 # ---- what covers the ground
 s = L.slope()
@@ -441,7 +438,7 @@ L.put("hoodoo", [(-232, 352, 0.3, 1.0, 0), (-246, 366, 2.0, 0.8, 1), (-222, 374,
 along = lambda k: P[np.searchsorted(run, length * k)]
 for k, (x, z) in {"arrival": (0, 395), "oasis": (POOL[0] + 4, POOL[1] - 18), "sundial": sundial, **EMBER, "ember_end": (-352, -292), "canyon_in": (258, 122),
                   "canyon_end": (334, -330), "heads": (-150, 372), "head_1": (-162, 372), "head_2": (-150, 373), "head_3": (-138, 372), "glassblower": (214, 150), "well": (92, 268),
-                  "dune_foot": (0, 214), "dune_top": (0, 0), "manta_basin": (-124, -300), "vista_a": (-196, 262), "vista_b": (300, -104), "vista_c": (116, -338),
+                  "dune_foot": (0, 214), "dune_top": (0, 0), "manta_basin": (-124, -300), "vista_a": (-196, 262), "vista_b": (274, -104), "vista_c": (116, -338),
                   "arch": (-160, 212), "hall": HALL, "lamp_1": (8, 392), "lamp_2": (POOL[0] - 8, POOL[1] - 24), "lamp_3": (86, 276), "lamp_4": (222, 246), "lamp_5": (-134, 362),
                   "lamp_6": (222, 142), "lamp_7": (-6, 220), "lamp_8": (-226, 40), "lamp_9": (-344, -284), "lamp_10": tuple(along(0.5)), "lamp_11": (328, -324), "lamp_12": (-108, -286)}.items():
     L.place(k, x, z)

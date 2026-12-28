@@ -13,6 +13,20 @@ var bank := 0.0                      ## leaning into turns, radians
 var effort := 0.0                    ## 0 gliding .. 1 working hard: wing beats, tail strokes
 
 
+## The creature of that name, Warden.of("crane"); a paper bird that can do as much while it does not exist yet.
+static func of(creature: String) -> Warden:
+	var path := "res://creatures/%s.gd" % creature
+	if ResourceLoader.exists(path):
+		var script: GDScript = load(path)
+		if script and script.can_instantiate():
+			var w: Warden = script.new()
+			if w.has_method("come") and w.has_method("carry"):
+				return w
+			w.free()
+	push_warning("no creature " + creature)
+	return load("res://creatures/stand_in.gd").new()
+
+
 func _init() -> void:
 	seat = Node3D.new()
 	seat.name = "Seat"

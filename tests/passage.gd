@@ -19,7 +19,7 @@ func _run() -> void:
 	var out: String = a.pop_front() if a.size() else ""
 	OS.set_environment("WBW_STAY", "1")
 	Keys.bot = true
-	Game.fresh()
+	Game.as_if(id)
 	var main := Main.new()
 	main.name = "Main"
 	get_tree().root.add_child(main)
@@ -28,11 +28,12 @@ func _run() -> void:
 	await main.open(id)
 	var w := main.world
 	Game.steps.all = true
-	Game.learn("glide")
+	Game.learn(Game.ABILITIES[Game.WORLDS.find(id)])
 	for l: String in w.lamps:
 		w.lamps[l].kindle(true)
 		Game.note("lamp", l, Vector3.INF, 0)
 	Game.note("story", "whale", Vector3.INF, 0)
+	Game.note("story", "warden", Vector3.INF, 0)
 	Game.waiting = 0
 	for b: String in w.beacons:
 		w.beacons[b].kindle(true)
@@ -45,7 +46,7 @@ func _run() -> void:
 		await get_tree().process_frame
 		clock += get_process_delta_time()
 		if main.world == w and is_instance_valid(w) and riding < 0.0:
-			var whale: Node3D = w.get("whale")
+			var whale := w.great
 			if whale and whale.get("lying"):
 				if told == "":
 					told = "lies there"
@@ -65,7 +66,7 @@ func _run() -> void:
 		if since > 5.0 and riding >= 0.0 and out == "":
 			since = 0.0
 			if is_instance_valid(main.world) and main.world == w:
-				print("%.0f s after climbing on: whale at %s" % [clock - riding, (w.get("whale").global_position as Vector3).round()])
+				print("%.0f s after climbing on: at %s" % [clock - riding, w.great.global_position.round()])
 		if clock > 400.0:
 			print("NOT ARRIVED after 400 s, still in ", main.world.id if main.world else "nothing")
 			get_tree().quit(1)

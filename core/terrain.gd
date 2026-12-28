@@ -5,7 +5,7 @@ extends Node3D
 ## them to the heightfield and eases a chunk into its next level before the switch, so nothing pops.
 
 const CELLS: Array[int] = [128, 64, 32, 16, 8]
-const CHUNKS := 32
+const SAMPLES := 64        ## of the heightfield along one side of a chunk
 const REACH := 56.0        ## metres at which the finest level hands over; doubles per level
 
 var land: LandData
@@ -48,13 +48,14 @@ func _clear() -> void:
 
 
 func _build() -> void:
-	var side := land.span / CHUNKS
-	var n := (land.size - 1) / CHUNKS
+	var chunks := (land.size - 1) / SAMPLES
+	var side := land.span / chunks
+	var n := SAMPLES
 	var world := get_world_3d().scenario
-	_centres.resize(CHUNKS * CHUNKS)
-	_levels.resize(CHUNKS * CHUNKS)
-	for j in CHUNKS:
-		for i in CHUNKS:
+	_centres.resize(chunks * chunks)
+	_levels.resize(chunks * chunks)
+	for j in chunks:
+		for i in chunks:
 			var lo := INF
 			var hi := -INF
 			for v in range(0, n + 1, 4):
@@ -69,8 +70,8 @@ func _build() -> void:
 			RenderingServer.instance_set_custom_aabb(r, AABB(Vector3(-0.03, lo - 4.0, -0.03), Vector3(1.06, hi - lo + 8.0, 1.06)))
 			RenderingServer.instance_geometry_set_material_override(r, material.get_rid())
 			_rids.append(r)
-			_centres[j * CHUNKS + i] = Vector2(at.x + side * 0.5, at.z + side * 0.5)
-			_levels[j * CHUNKS + i] = CELLS.size() - 1
+			_centres[j * chunks + i] = Vector2(at.x + side * 0.5, at.z + side * 0.5)
+			_levels[j * chunks + i] = CELLS.size() - 1
 	_eye = Vector2(INF, INF)
 
 

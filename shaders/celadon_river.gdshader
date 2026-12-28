@@ -56,10 +56,10 @@ void fragment() {
 	vec3 col = mix(body, sky, F);
 
 	// white water: threads down the falls, streaks after them, a rim against every stone
-	vec2 q = UV + vec2((texture(g_noise, vec2(UV.x * 0.05, UV.y * 0.045 - TIME * 0.16)).r - 0.5) * 3.2, 0.0);
-	float threads = texture(g_noise, vec2(q.x * 0.085, q.y * 0.022 - TIME * 0.26)).r * 0.55 + texture(g_noise, vec2(q.x * 0.24 + 0.3, q.y * 0.060 - TIME * 0.55)).g * 0.45;
-	float drops = texture(g_noise, vec2(q.x * 0.62, q.y * 0.21 - TIME * 1.2)).b;
-	float white = smoothstep(0.26, 0.74, threads + (drops - 0.5) * 0.5 - 0.10 * COLOR.g * COLOR.g);
+	vec2 q = UV + vec2((texture(g_noise, vec2(UV.x * 0.05, UV.y * 0.045 - TIME * 0.16)).r - 0.5) * 1.1, 0.0);
+	float threads = texture(g_noise, vec2(q.x * 0.17, q.y * 0.011 - TIME * 0.20)).r * 0.55 + texture(g_noise, vec2(q.x * 0.52 + 0.3, q.y * 0.030 - TIME * 0.42)).g * 0.45;
+	float drops = texture(g_noise, vec2(q.x * 0.80, q.y * 0.13 - TIME * 1.1)).b;
+	float white = smoothstep(0.20, 0.70, threads + (drops - 0.5) * 0.4 - 0.10 * COLOR.g * COLOR.g);
 	float lace = smoothstep(0.52, 0.80, texture(g_noise, vec2(UV.x * 0.30, UV.y * 0.085 - TIME * u_speed * 0.085)).b * 0.7 + texture(g_noise, vec2(UV.x * 0.11, UV.y * 0.03 - TIME * u_speed * 0.03)).g * 0.45);
 	float edge = smoothstep(0.30, 0.0, thick) * smoothstep(80.0, 20.0, d);
 	float foam = mix(lace * (0.10 + 0.9 * quick) + edge * 0.45 * (0.3 + lace), white, fall);

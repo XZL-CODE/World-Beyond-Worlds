@@ -164,7 +164,9 @@ L.pad(*PASS, 11, soft=16, y=116.0)
 L.pad(*SLEDGE, 8, soft=12)
 L.pad(*FALL, 8, soft=12, y=74.0)
 # behind that shelf a waterfall came over a cliff, and froze
-cliff = smooth(-329.5, -333.5, Z + 0.012 * (X - 26) ** 2 + 1.5 * fbm_a(X, Z, 0.12, 3, 66))
+aside = smooth(6, 11, np.abs(X - 26))
+face = Z + 0.012 * (X - 26) ** 2 + 1.5 * fbm_a(X, Z, 0.12, 3, 66) + aside * 2.4 * blocks_a(X, Z, 0.16, 69)
+cliff = 0.38 * smooth(-329.5, -331.5, face) + 0.34 * smooth(-331.0, -333.0, face + 2.6 * aside) + 0.28 * smooth(-331.5, -333.5, face + 5.4 * aside)   # ledges beside it
 L.h = np.maximum(L.h, lerp(L.h, 88.5 + 0.35 * np.maximum(-334 - Z, 0), cliff * smooth(46, 22, np.abs(X - 26)) * smooth(-380, -350, Z))).astype(F)
 L.put("icefall", [(26, -328.6, 0.0, 1.0, 0)])
 L.lists["icefall"][:, 1] = 73.8
@@ -193,7 +195,7 @@ L.trail([(4, 142), (22, 124), (20, 106), (8, 88), (6, 66)], W, ends=(None, 0.0),
 L.trail([(22, 106), (56, 96), (84, 92), (104, 84), (111, 78)], 2.2, name="moth", grade=0.45)
 L.trail([(50, 194), (88, 182), (124, 164), (156, 144), (176, 138), (190, 126)], W, name="springs", grade=0.4)
 L.trail([(190, 126), (222, 134), (238, 112), (240, 84), (222, 52), (196, 16), (172, -20), (160, -56)], W, name="gears_foot", grade=0.42)
-L.trail([(84, 92), (112, 48), (128, 6), (140, -34), (156, -62)], 2.2, name="east shore")
+L.trail([(84, 92), (80, 66), (100, 34), (122, 2), (138, -34), (156, -62)], 2.2, name="east shore")
 stair = [(158, -66)]
 for (ax, az, _), (bx, bz, _) in zip(GEARS[:-1], GEARS[1:]):
     side = 15 if az < bz else -15
@@ -224,7 +226,8 @@ line = np.interp(T, S, fall)
 bank = 0.030 * np.clip(D, 0, 9) ** 2
 onland = smooth(-6, 6, shore)
 wide = 15 + 1.7 * np.abs(L.h - line)            # deep cuts get wide, easy sides
-L.h = lerp(L.h, line + bank, (1 - smooth(5.5, np.clip(wide, 15, 72), D)) * onland).astype(F)
+cut = (line + bank - L.h) * (1 - smooth(5.5, np.clip(wide, 15, 72), D)) * onland
+L.h = (L.h + lerp(cut, ndimage.gaussian_filter(cut, 7), smooth(6, 16, D))).astype(F)
 L.lines["sledge"] = [[float(p[0]), max(0.0, float(L.at(*p))), float(p[1])] for p in P[::2]]
 L.path = np.maximum(L.path, 0.34 * smooth(4.2, 2.6, D)).astype(F)
 L.h = np.where(shore < 0, -0.02, L.h).astype(F)
@@ -243,6 +246,9 @@ L.extra = np.clip(smooth(7.5, 1.0, pools + 5 * fbm_a(X, Z, 0.09, 3, 63)), 0, 1).
 keep = [(*terrace, 19), (*clock, 15), (*moth, 30), (*fox, 10), (-128, -76, 13), (*PASS, 13), (*SLEDGE, 12), (*FALL, 14), (26, -336, 13), (340, 190, 10)]
 keep += [(x + k, z, 17) for x, z, w in [(*v3, 50), (*v2, 58), (*v1, 50)] for k in range(-w, w + 1, 12)]
 keep += [(x, z, rad + 3) for x, z, rad in GEARS] + [(x, z, rad + 2.5) for x, z, rad, _ in POOLS]
+for x, z in (PASS, SLEDGE, (386, -128), (290, -92)):      # no tree stands in the view
+    away = np.array([-x, -40.0 - z]) / np.hypot(x, z + 40)
+    keep += [(x + away[0] * q, z + away[1] * q, 9 + 0.1 * q) for q in range(12, 90, 9)]
 clear = (shore > 5) & (np.hypot(X, Z) < 600) & (D > 8.5)
 # the first view stays open between the terrace and the peak
 view = smooth(8, 26, np.abs(X - np.interp(Z, [70, 372], [-10, 26])) - np.interp(Z, [70, 360], [40, 10])) * (Z > 70) + (Z <= 70)

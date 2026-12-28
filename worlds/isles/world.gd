@@ -330,21 +330,20 @@ func _talk_deng() -> void:
 		Game.note("story", "deng", Vector3.INF, 0)
 		await f.say("isles.deng.gift.")
 		f.figure.play("point")
-		Game.learn("glide")
-		await Ui.ability("glide")
+		await gift("glide")
 		await f.say("isles.deng.after.")
 		f.thank()
 	elif Game.count("beacon") >= 3:
 		await f.say("isles.deng.bay.")
 	else:
-		await _idle(f, 3)
+		await small_talk(f, 3)
 	_marks()
 
 
 func _talk_zhou() -> void:
 	var f: Folk = people.zhou
 	if Game.has("folk", "zhou"):
-		await _idle(f, 3)
+		await small_talk(f, 3)
 	elif Game.give("oar"):
 		await f.say("isles.zhou.gift.")
 		f.thank()
@@ -368,7 +367,7 @@ func _float_boat() -> void:
 func _talk_man() -> void:
 	var f: Folk = people.man
 	if Game.has("folk", "man"):
-		await _idle(f, 2)
+		await small_talk(f, 2)
 	elif Game.give("kite"):
 		f.figure.play("cheer")
 		await f.say("isles.man.thanks.")
@@ -382,7 +381,7 @@ func _talk_man() -> void:
 func _talk_yan() -> void:
 	var f: Folk = people.yan
 	if Game.has("folk", "yan"):
-		await _idle(f, 2)
+		await small_talk(f, 2)
 	elif Game.count("vista") >= 3:
 		await f.say("isles.yan.thanks.")
 		f.thank()
@@ -396,7 +395,7 @@ func _talk_yan() -> void:
 func _talk_heng() -> void:
 	var f: Folk = people.heng
 	if Game.has("folk", "heng"):
-		await _idle(f, 2)
+		await small_talk(f, 2)
 	elif not mirrors.done:
 		await f.say("isles.heng.wait." if Game.has("story", "heng") else "isles.heng.hello.")
 		Game.note("story", "heng", Vector3.INF, 0)
@@ -414,7 +413,7 @@ func _talk_heng() -> void:
 func _talk_li() -> void:
 	var f: Folk = people.li
 	if Game.has("folk", "li"):
-		await _idle(f, 2)
+		await small_talk(f, 2)
 	elif Game.count("keep") > 0:
 		await f.say("isles.li.thanks.")
 		f.thank()
@@ -422,13 +421,6 @@ func _talk_li() -> void:
 		await f.say("isles.li.wait." if Game.has("story", "li") else "isles.li.hello.")
 		Game.note("story", "li", Vector3.INF, 0)
 	_marks()
-
-
-## Small talk, one line a time, in turn.
-func _idle(f: Folk, lines: int) -> void:
-	var n: int = f.get_meta("said", 0)
-	f.set_meta("said", n + 1)
-	await Ui.talk(f, ["isles.%s.idle.%d" % [f.id, n % lines + 1]] as Array[String])
 
 
 ## ------------------------------------------------------------------ what happens
@@ -474,10 +466,6 @@ func _wake() -> void:
 	Ui.quiet(false)
 	player.hold(false)
 	Ui.place("story.isles")
-
-
-func _pause(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
 
 
 func _leave_lantern() -> void:
@@ -538,7 +526,7 @@ func goals() -> Array[Dictionary]:
 		{text = "isles.goal.well", at = shade_in("well"), done = func() -> bool: return Game.has("hush", "well")},
 		{text = "isles.goal.deng2", at = people.deng.global_position, done = func() -> bool: return Game.can("glide")},
 	]
-	var b := _next_beacon()
+	var b := _beacon_goal()
 	if not b.is_empty():
 		b.merge({done = func() -> bool: return false, have = Game.count.bind("beacon"), most = 3})
 		out.append(b)
@@ -548,16 +536,10 @@ func goals() -> Array[Dictionary]:
 	return out
 
 
-## The nearest beacon that does not burn yet, and what there is to do for it now.
-func _next_beacon() -> Dictionary:
-	var best := ""
-	var far := INF
-	for k: String in beacons:
-		if not Game.has("beacon", k):
-			var d: float = player.global_position.distance_to(beacons[k].global_position)
-			if d < far:
-				far = d
-				best = k
+## What there is to do now for the nearest beacon that does not burn yet.
+func _beacon_goal() -> Dictionary:
+	var best := nearest_beacon()
+	var far: float = player.global_position.distance_to(beacons[best].global_position) if best != "" else INF
 	match best:
 		"light":
 			if not Game.has("hush", "light"):
@@ -569,9 +551,9 @@ func _next_beacon() -> Dictionary:
 			return {text = "isles.goal.obs.mirrors" if far < 45.0 else "isles.goal.obs.way", at = terrace.at("mirror_a").origin + Vector3.UP}
 		"arch":
 			var crown: Vector3 = beacons.arch.global_position
-			if beacons.arch.ready_to_kindle:
-				return {text = "isles.goal.arch.kindle", at = crown}
 			if near(at(-320, 224), 80.0):
+				if beacons.arch.ready_to_kindle and player.global_position.y > 28.0:
+					return {text = "isles.goal.arch.kindle", at = crown}
 				return {text = "isles.goal.arch.wind", at = at(-320, 224, 1.0) if player.global_position.y < 20.0 else crown, to = crown}
 			if Game.has("folk", "zhou"):
 				return {text = "isles.goal.arch.boat", at = crown if boat.manned else boat.global_position}
@@ -614,6 +596,7 @@ func warden() -> void:
 	whale = Whale.new()
 	whale.world = self
 	add_child(whale)
+	great = whale
 	if not again:
 		await _pause(6.0)
 		await until(func() -> bool: return not player.held and not Ui.speech.busy())
@@ -659,20 +642,13 @@ func _ascent() -> void:
 	add_child(puffs)
 	puffs.along(curve, 90, 130.0)
 	puffs.come(8.0)
-	Sound.music("ascent", 0.6)
 	Sound.ambience({wind = 0.7, wind_high = 0.5}, 6.0)
-	whale.carry(curve, 40.6, false, false)
-	Ui.poem(["isles.rise.1", "isles.rise.2"] as Array[String], 4.5)
-	await chase(whale, Vector3(17, -3, 13), Vector3(20, -7, 20), Vector3(0, 4, -8), Vector3(0, 6, -10), 9.0, 58.0)
-	await chase(whale, Vector3(-9, 13, 22), Vector3(-14, 20, 25), Vector3(0, -2, -8), Vector3(4, -14, -4), 11.0, 60.0)
-	await chase(whale, Vector3(10, 4, 27), Vector3(7, -3, 34), Vector3(0, 6, -14), Vector3(0, 14, -20), 11.5, 58.0)
-	Sound.play("glass_ring")
-	chase(whale, Vector3(6, -9, 34), Vector3(3, -14, 30), Vector3(0, 16, -14), Vector3(0, 26, -10), 9.5, 62.0)
-	await _pause(8.04)
-	await pane.shatter(0.46)
-	player.cam.shake(0.8, 1.2)
-	await _pause(0.12)
-	Main.it.ascend("celadon", ["celadon.rise.1", "celadon.rise.2"] as Array[String])
+	await break_out(curve, pane, [
+		[Vector3(17, -3, 13), Vector3(20, -7, 20), Vector3(0, 4, -8), Vector3(0, 6, -10), 9.0, 58.0],
+		[Vector3(-9, 13, 22), Vector3(-14, 20, 25), Vector3(0, -2, -8), Vector3(4, -14, -4), 11.0, 60.0],
+		[Vector3(10, 4, 27), Vector3(7, -3, 34), Vector3(0, 6, -14), Vector3(0, 14, -20), 11.5, 58.0],
+		[Vector3(6, -9, 34), Vector3(3, -14, 30), Vector3(0, 16, -14), Vector3(0, 26, -10), 9.5, 62.0],
+	], ["isles.rise.1", "isles.rise.2"] as Array[String], "celadon")
 
 
 ## ------------------------------------------------------------------ the end, which is the beginning
@@ -714,12 +690,12 @@ func homecoming() -> void:
 	player.hold(false)
 	var never := func() -> bool: return false
 	_told = {text = "isles.home.goal.take", at = planks, done = never}
-	await _use("ui.use.take", planks, "pick")
+	await use_once("ui.use.take", planks)
 	Sound.play("pickup", planks)
 	lamp_there.queue_free()
 	inside.queue_free()
 	_told = {text = "isles.home.goal.put", at = bench, done = never}
-	await _use("ui.use.put", bench - Vector3.UP * 0.4, "pick")
+	await use_once("ui.use.put", bench - Vector3.UP * 0.4)
 	var given := put("hand_lantern", bench, 0.3, 1.0, false)
 	Sound.play("lamp_kindle", bench)
 	Fx.burst("light", bench, {size = 0.9})
@@ -757,21 +733,6 @@ func homecoming() -> void:
 	Ui.place("story.isles")
 	Ui.toast("story.round", {n = Game.cycle})
 	Game.store()
-
-
-## A place to use once, then gone.
-func _use(label: String, where: Vector3, gesture: String) -> void:
-	var s := Spot.new(label, 2.4)
-	s.position = where
-	add_child(s)
-	var done := [false]
-	s.on_use = func() -> void:
-		s.enabled = false
-		player.figure.play(gesture)
-		await _pause(0.35)
-		done[0] = true
-	await until(func() -> bool: return done[0])
-	s.queue_free()
 
 
 ## What the traveller did in the very first minute; where nobody remembers, what most people do.

@@ -39,9 +39,9 @@ void fragment() {
 	float beat = 0.88 + 0.12 * sin(TIME * (0.35 + 0.3 * own) + own * 40.0 + p.y * 0.5);
 	float on = v_aux.y * mix(0.40, 1.0, g_lamps) * beat;
 	vec3 warm = mix(vec3(1.0, 0.80, 0.55), vec3(0.72, 0.86, 1.0), sat(own * 1.5 - 0.2));
-	vec3 inner = c * warm * on * (0.25 + 1.25 * veil * veil) * (0.35 + 0.65 * nv);
+	vec3 inner = c * warm * on * (0.30 + 1.5 * veil * veil) * (0.35 + 0.65 * nv);
 	vec3 sky = sky_base(normalize(vec3(0.0, 0.05, 0.0) + abs(reflect(rd, n)) * sign(vec3(reflect(rd, n).x, 1.0, reflect(rd, n).z))), 0.4);
-	vec3 body = c * mix(0.30 + 0.35 * veil, 0.9 + 0.2 * veil, salt);
+	vec3 body = c * mix(0.08 + 0.22 * veil, 0.9 + 0.2 * veil, salt);
 	float hush = hush_at(p.xz);
 	ALBEDO = mix(body, vec3(luma(body)) * vec3(0.50, 0.53, 0.60), hush * 0.96);
 	ROUGHNESS = mix(0.16, 0.6, salt);

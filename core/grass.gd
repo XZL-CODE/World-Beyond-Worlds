@@ -51,12 +51,18 @@ func setup(data: LandData, look := {}) -> void:
 	m.clear_mipmaps()
 	while m.get_width() > 128:
 		m.shrink_x2()
-	_cells = m.get_width()
+	_cells = ceili(land.span / SIDE)
 	_grows = PackedByteArray()
 	_grows.resize(_cells * _cells)
+	var wide := m.get_width()
+	var per := wide * SIDE / land.span
 	for j in _cells:
 		for i in _cells:
-			_grows[j * _cells + i] = 1 if m.get_pixel(i, j).g > 0.015 else 0
+			var lush := 0.0
+			for v in range(int(j * per), mini(ceili((j + 1) * per), wide)):
+				for u in range(int(i * per), mini(ceili((i + 1) * per), wide)):
+					lush = maxf(lush, m.get_pixel(u, v).g)
+			_grows[j * _cells + i] = 1 if lush > 0.015 else 0
 
 
 func _exit_tree() -> void:

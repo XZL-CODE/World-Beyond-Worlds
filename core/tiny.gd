@@ -73,13 +73,11 @@ func spot(p: Vector3) -> Vector3:
 
 
 func _read() -> void:
-	var path := "res://worlds/%s/world.gd" % id
 	var file := "res://worlds/%s/land.res" % id
-	if not ResourceLoader.exists(path) or not ResourceLoader.exists(file):
+	if not ResourceLoader.exists(file):
 		return
 	var land: LandData = load(file)
-	var w: World = load(path).new()
-	w.id = id
+	var w := World.of(id)
 	w.land = land
 	var sea := w.has_sea()
 	var k := radius / REACH

@@ -29,7 +29,7 @@ vec3 star_layer(vec2 uv, float cells, float power, float size, float seed) {
 	return tint * b * tw * (smoothstep(w, w * 0.25, l) + 0.10 * smoothstep(w * 3.6, 0.0, l));
 }
 
-vec3 night(vec3 d, float open) {
+vec3 night(vec3 d, float open, float crowded) {
 	vec3 k = abs(d);
 	vec2 uv = k.x > k.y && k.x > k.z ? d.yz / k.x : (k.y > k.z ? d.xz / k.y : d.xy / k.z);
 	uv += dot(sign(d) * step(max(k.yzx, k.zxy), k), vec3(17.0, 31.0, 53.0));
@@ -61,27 +61,26 @@ vec3 night(vec3 d, float open) {
 	float rim = smoothstep(0.53, 0.57, ink) * smoothstep(0.62, 0.57, ink);
 	// stars, thick in the river; gold dust where the ink has dried
 	vec3 s = star_layer(uv, 21.0, 18.0, 0.052, 0.0) * 4.6;
-	s += star_layer(uv, 47.0, 13.0, 0.075, 71.0) * 2.0;
-	s += star_layer(uv, 104.0, 9.0 - 6.0 * bank * wash, 0.115, 142.0) * (0.55 + 0.9 * bank * wash);
+	float crowd = 0.25 + 1.1 * smoothstep(0.34, 0.66, flow);
+	s += star_layer(uv, 47.0, 13.0, 0.075, 71.0) * 2.0 * crowd;
+	s += star_layer(uv, 104.0, 9.0 - 6.0 * bank * wash, 0.115, 142.0) * (0.55 * crowd + 0.9 * bank * wash);
 	vec2 g = uv * 150.0;
 	float gold = step(0.90 - 0.14 * core, hash12(floor(g) + 9.1)) * smoothstep(0.34, 0.05, length(fract(g) - 0.5));
 	s += vec3(1.0, 0.68, 0.30) * gold * (rim * 0.55 + bank * wash * 0.42) * u_heaven.w * (0.6 + 0.4 * sin(TIME * 0.7 + hash12(floor(g)) * 40.0));
-	return c * open + s * g_sky.x * open * (1.0 - 0.6 * lane);
+	return c * open + s * crowded * g_sky.x * open * (1.0 - 0.6 * lane);
 }
 
-vec3 constellations(vec3 d) {
-	vec2 uv = disc(d);
-	vec4 s = textureLod(u_stars, uv, 0.0);
+vec3 constellations(vec2 uv, vec4 s) {
 	vec4 k = textureLod(u_ink, uv, 0.0);
 	vec2 sign_ = u_signs[clamp(int(k.r * 8.0 + 0.5), 0, 7)].xy;
 	float l = length((s.rg - 0.5) * 4.0);
-	float hair = smoothstep(0.085, 0.02, l) * step(s.b, 0.12);
+	float hair = smoothstep(0.10, 0.025, l) * step(s.b, 0.12);
 	hair *= 0.55 + 0.6 * texture(g_noise, uv * 9.0).r;
 	float drawn = smoothstep(sign_.y + 0.004, sign_.y - 0.004, k.g) * step(0.001, sign_.y);
 	float far = s.a * 4.0;
 	float dot_ = smoothstep(0.26, 0.12, far) * 3.0 + exp(-far * 3.6) * 0.42;
 	float beat = 0.9 + 0.1 * sin(TIME * 0.8 + k.g * 30.0);
-	return (vec3(0.95, 0.80, 0.52) * (hair * 0.62 + exp(-s.b * 11.0) * 0.045) * drawn + vec3(1.0, 0.90, 0.70) * dot_ * beat) * sign_.x;
+	return (vec3(0.95, 0.80, 0.52) * (hair * 1.0 + exp(-s.b * 11.0) * 0.045) * drawn + vec3(1.0, 0.90, 0.70) * dot_ * beat) * sign_.x;
 }
 
 // the great candle flame. rgb and how much it covers
@@ -160,8 +159,11 @@ vec3 heaven(vec3 ro, vec3 rd) {
 	vec3 d = rd;
 	vec3 c = sky_base(d, 0.15);
 	float open = smoothstep(0.0, 0.16, d.y);
-	c += night(d, open);
-	c += constellations(d) * smoothstep(0.02, 0.12, d.y) * min(1.0, g_sky.x * 1.6);
+	vec2 uv = disc(d);
+	vec4 near = textureLod(u_stars, uv, 0.0);
+	// lesser stars step back from the constellations
+	c += night(d, open, 1.0 - 0.75 * smoothstep(0.55, 0.12, min(near.b, near.a)));
+	c += constellations(uv, near) * smoothstep(0.02, 0.12, d.y) * min(1.0, g_sky.x * 1.6);
 	c = lantern(c, ro, d);
 	vec4 f = flame(d);
 	return c * (1.0 - f.a) + f.rgb;

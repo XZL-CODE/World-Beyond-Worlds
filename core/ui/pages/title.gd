@@ -108,6 +108,7 @@ func _eye() -> void:
 	_cam = Camera3D.new()
 	_cam.far = 4000.0
 	_cam.fov = 46.0
+	_cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	World.current.add_child(_cam)
 	_cam.make_current()
 	_drift(0.0)

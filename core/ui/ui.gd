@@ -55,7 +55,6 @@ func _ready() -> void:
 	hud.visible = false
 	hud.steps_skipped.connect(func() -> void: steps_skipped.emit())
 	Text.changed.connect(_on_words)
-	get_tree().root.size_changed.connect(func() -> void: Prefs.quality(get_tree().root))
 
 
 func _add_boon_key() -> void:
@@ -329,6 +328,12 @@ func _hold(on: bool) -> void:
 		Keys.hold_pointer(self, true)
 	elif not on and _holding and not _letting:
 		_let_go()
+
+
+## Someone looks at another window: the journey waits.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and hud and hud.visible and not Keys.bot and Keys.playing():
+		open("menu")
 
 
 ## Gives the hands back only when the key that ended a talk or a page is up again, so it does nothing else.

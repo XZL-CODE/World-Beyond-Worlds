@@ -35,7 +35,7 @@ void vertex() {
 		w /= w.x + w.y + w.z;
 		float c = textureLod(g_rock, q.zy * 0.09, 2.0).g * w.x + textureLod(g_rock, q.xz * 0.09, 2.0).g * w.y + textureLod(g_rock, q.xy * 0.09, 2.0).g * w.z;
 		float ledge = textureLod(g_noise, vec2(q.y * 0.047, 0.71), 0.0).r;
-		q += n * ((c - 0.62) * 1.3 + (ledge - 0.5) * 1.5) * crag;
+		q += n * ((c - 0.62) * 1.3 + (ledge - 0.5) * 1.5 - 0.5) * crag;
 	}
 	v_pos = q;
 	VERTEX = q + vec3(0.0, skirt, 0.0);
@@ -63,7 +63,7 @@ void fragment() {
 	float peb = texture(g_noise, p.xz * 0.93).b;
 
 	// stone, bare only where nothing covers it
-	float sandy = smoothstep(0.28, 0.62, m.b + (mid - 0.5) * 0.35 + (fine - 0.5) * 0.18) * smoothstep(0.62, 0.74, n.y);
+	float sandy = smoothstep(0.28, 0.62, m.b + (mid - 0.5) * 0.35 + (fine - 0.5) * 0.18) * smoothstep(0.55, 0.70, n.y);
 	vec3 nn = vec3(0.0);
 	float cav = 0.6;
 	vec3 stone = vec3(0.0);
@@ -102,7 +102,7 @@ void fragment() {
 		float a = atan(p.z, p.x) * 9.0 / PI;
 		float k = u_flow * smoothstep(150.0, 18.0, r) * smoothstep(0.05, 0.12, steep);
 		float run = texture(g_noise, vec2(a, r * 0.016 - TIME * 0.11)).r * 0.6 + texture(g_noise, vec2(a * 3.0, r * 0.043 - TIME * 0.33)).g * 0.4;
-		float sheet = smoothstep(0.52, 0.72, run) * k;
+		float sheet = smoothstep(0.52, 0.72, run) * k * mix(0.45, 1.0, smoothstep(260.0, 60.0, d));
 		sand *= 1.0 + 0.30 * sheet;
 		push = mix(push, down * (run - 0.5) * 0.9, sheet);
 	}

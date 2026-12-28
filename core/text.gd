@@ -4,7 +4,7 @@ extends Node
 
 signal changed                       ## the language was switched: refresh what is on screen
 
-const TABLES: Array[String] = ["ui", "story", "isles", "celadon", "sandfall", "clockmoon", "inkcloud", "candlestar", "motes"]
+const TABLES: Array[String] = ["ui", "story", "isles", "celadon", "sandfall", "clockmoon", "inkcloud", "candlestar", "mote"]
 
 var lang := "zh"
 var _all: Dictionary = {}

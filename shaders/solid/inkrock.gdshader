@@ -20,7 +20,7 @@ void fragment() {
 	float cav;
 	vec3 c = COLOR.rgb * COLOR.rgb * ink_rock(v_pos, n, distance(eye, v_pos), COLOR.a, nn, cav);
 	vec3 s = normalize(n + nn);
-	ALBEDO = hushed(c, v_pos.xz);
+	ALBEDO = on_paper(c, v_pos.xz);
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.3;
 	NORMAL = normalize((VIEW_MATRIX * vec4(s, 0.0)).xyz);

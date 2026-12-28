@@ -11,6 +11,7 @@ extends Node
 ##   cam:ex,ey,ez,tx,ty,tz[,fov]               a camera of its own (y as +2 means above the ground); cam:  gives it back
 ##   do:expression    say:expression           run or print a GDScript expression; world, player, game, ui, main, tree are known
 ##   title                                     open the title instead of a world (first order only)
+## The traveller has what the worlds before this one give: abilities, about six levels each.
 ## Between pictures nothing is drawn, so time passes quickly.
 
 const Snap := preload("res://tools/snap.gd")
@@ -33,7 +34,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	Snap.blind(get_tree())
 	Keys.bot = true
-	Game.fresh()
+	Game.as_if(id if id in Game.WORLDS else "isles")
 	main = Main.new()
 	main.name = "Main"
 	OS.set_environment("WBW_STAY", "1")

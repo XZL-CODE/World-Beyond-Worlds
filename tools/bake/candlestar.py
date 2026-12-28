@@ -17,7 +17,7 @@ TAU = 2 * np.pi
 WORLD = os.path.join(HERE, "..", "..", "worlds", "candlestar")
 OUT = "/tmp/claude-0/s/670770906000/scratchpad/out/candlestar"
 
-ARRIVAL = (0, 478)
+ARRIVAL = (0, 472)
 HOME = (-262, 236)
 GARDEN = (196, 262)
 KEEPER = (-118, -462)
@@ -182,8 +182,8 @@ def land():
 
     # ---- strokes of the brush
     foot_of = {k: (float(v[0, 0]), float(v[0, 2])) for k, v in roads.items()}
-    stroke(L, [(6, 494), (12, 474), (40, 440), (66, 388), (66, 322), (38, 262), (22, 200), (24, 130), (8, 88), (0, 58)], 15, name="sandbar_1", seed=1)
-    stroke(L, [(-8, 480), (-40, 452), (-78, 424), (-118, 402), (-168, 356), (-196, 314), (-214, 278)], 14, name="sandbar_2", seed=2)
+    stroke(L, [(-4, 484), (20, 482), (50, 452), (68, 394), (66, 322), (38, 262), (22, 200), (24, 130), (8, 88), (0, 58)], 15, name="sandbar_1", seed=1)
+    stroke(L, [(4, 486), (-26, 480), (-62, 450), (-92, 422), (-118, 402), (-168, 356), (-196, 314), (-214, 278)], 14, name="sandbar_2", seed=2)
     stroke(L, [(66, 388), (98, 352), (128, 320), (160, 288)], 12, name="sandbar_3", seed=3)
     stroke(L, [(226, 236), (262, 214), (282, 178), (272, 136), (296, 104)], 12, name="sandbar_4", seed=4, dry=0.3)
     stroke(L, [(-52, 6), (-98, -8), (-142, -40), (-190, -52), (-240, -52), (-282, -76)], 14, name="sandbar_5", seed=5)
@@ -204,7 +204,7 @@ def land():
         L.pad(*p, 7.5, soft=8)
     L.pad(*GARDEN, 9, soft=8)
     L.pad(*KEEPER, 9, soft=7)
-    L.pad(*ARRIVAL, 4, soft=6, y=0.5)
+    L.pad(0, 477, 5, soft=6, y=0.42)
     W = 2.4
     way = lambda pts, name, **o: L.trail(pts, W, soft=3.4, name=name, dip=0.05, wear=0.9, **o)
     way([(-214, 278), (-222, 262), (-238, 250), HOME], "home")
@@ -289,8 +289,8 @@ def land():
     name("vista_b", v[0], v[2], look=(0, 0))
     v = half("crane", 0.55)
     name("vista_c", v[0], v[2], look=(0, 100))
-    lamps = [(13, 466), (-250, 222), (184, 250), (12, 38), (-122, -454), (foot_of["whale"][0] + 7, foot_of["whale"][1] + 5), (foot_of["crane"][0] - 5, foot_of["crane"][1] + 7),
-             (foot_of["dragon"][0] - 2, foot_of["dragon"][1] + 8), (-157, 190), (-98, -8), (82, -196), (262, 214)]
+    lamps = [(19, 479), (-250, 222), (184, 250), (12, 38), (-122, -454), (foot_of["whale"][0] + 7, foot_of["whale"][1] + 5), (foot_of["crane"][0] - 5, foot_of["crane"][1] + 7),
+             (foot_of["dragon"][0] - 2, foot_of["dragon"][1] + 8), (-146, 224), (-98, -8), (82, -196), (262, 214)]
     for i, (x, z) in enumerate(lamps):
         name(f"lamp_{i + 1}", x, z)
     # the stars of each constellation, as directions from the eye: for code that wants to point at them

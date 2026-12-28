@@ -18,7 +18,7 @@ void vertex() {
 	v_n = NORMAL;
 }
 
-const float ROUND = 16.0;
+const float ROUND = 26.0;
 vec2 rnd(vec2 c) { return hash22(vec2(mod(c.x, ROUND), c.y) + 3.7); }
 
 // distance to the nearest edge between two pieces, and the piece's own number
@@ -49,13 +49,20 @@ void fragment() {
 	vec3 rd = (v_pos - eye) / d;
 	float shown = smoothstep(u_near, u_near * 0.08, d);
 	float R = length(UV);
-	vec2 q = vec2(atan(UV.y, UV.x) / TAU * ROUND, log(R + 2.0) * 2.4);
+	float round_ = atan(UV.y, UV.x) / TAU * ROUND;
+	// long splinters running outward, bent a little, and short breaks across them
+	vec2 q = vec2(round_ + (textureLod(g_noise, UV / 90.0, 0.0).r - 0.5) * 0.9 * smoothstep(2.0, 30.0, R), log(R + 1.5) * 1.55 + (textureLod(g_noise, UV / 37.0, 0.0).g - 0.5) * 0.35);
 	vec3 pc = pieces(q);
 	float run = u_crack * u_wide;
 	float broken = smoothstep(run, run * 0.75 - 1.0, R) * step(0.001, u_crack);
 	if (pc.y < u_gone * 1.05 * broken - R / u_wide * 0.35 * (1.0 - u_gone)) discard;
-	float width = 0.055 + 0.10 * u_crack * smoothstep(run, 0.0, R);
-	float crack = smoothstep(width, width * 0.25, pc.x) * broken;
+	float per = ROUND / (TAU * (R + 1.5));                          // pieces to a metre
+	float fine = fwidth(q.y) * 0.9 + 0.0008;
+	float width = max((0.10 + 0.42 * smoothstep(60.0, 0.0, R)) * per, fine);
+	float strong = 0.35 + 0.65 * smoothstep(0.35, 0.75, textureLod(g_noise, UV / 53.0 + 0.6, 0.0).b + 0.35 * smoothstep(70.0, 0.0, R));
+	float crack = smoothstep(width, width * 0.3, pc.x) * broken * strong;
+	float dust = smoothstep(11.0, 0.0, R + 7.0 * textureLod(g_noise, UV / 9.0, 0.0).r) * broken * sat(u_crack * 1.6);
+	crack = max(crack, dust * (0.35 + 0.65 * textureLod(g_noise, UV / 2.3, 0.0).g));
 	vec3 n = normalize(v_n);
 	if (dot(n, rd) > 0.0) n = -n;
 	vec3 u1 = textureLod(g_noise, UV / 230.0, 0.0).rgb - 0.5;
@@ -84,7 +91,10 @@ void fragment() {
 		float wall = seed * smoothstep(0.55, 0.95, br);
 		vec3 tint = mix(vec3(1.0), vec3(0.74, 0.93, 0.84), 0.55 + 0.4 * rim);
 		col = behind * tint * (1.0 - F * 0.6) + seen * F + g_sun_col * shine * 0.35 + (seen * 0.5 + g_sun_col * 0.12) * wall;
-		col += (g_sun_col * 0.5 + seen) * crack * (1.0 + 2.0 * u_crack);
+		vec3 white = vec3(0.93, 1.0, 0.98) * luma(g_sun_col * 0.5 + g_horizon + g_mid);
+		col += (white * 0.85 + g_sun_col * 0.12) * crack * (0.8 + 0.9 * u_crack);
+		// the broken edge has a thickness: a dark line beside the bright one
+		col *= 1.0 - 0.45 * smoothstep(width * 2.6, width * 1.2, pc.x) * (1.0 - crack) * broken * strong;
 		col = mix(col, seen + g_sun_col * 0.25, broken * 0.20 * pc.z);
 		a = shown;
 	} else {
