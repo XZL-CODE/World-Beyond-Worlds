@@ -47,8 +47,8 @@ the worlds below this one through all rounds (1 in Celadon, 6 when the Isles com
 Next level costs `40 + 25 · level^1.35`: with that, a world is good for four or five levels to those who only follow the story and for
 twice as many to those who explore, in the first round as in the tenth. Nothing is locked behind a level; levels make you freer and stronger.
 
-**Boons** (each can be taken again and again): 步 Stride (speed) · 翼 Wing (glide longer, sink slower) · 跃 Leap (jump higher) ·
-焰 Flame (one more flame) · 心 Heart (stronger, wider pulse) · 磁 Draw (glimmers come to you from further).
+**Boons** (each can be taken again and again): 步 Stride (speed) · 翼 Wing (glide longer, sink slower; once you fly, fly faster) · 跃 Leap (jump higher) ·
+焰 Flame (one more flame) · 心 Heart (stronger, wider pulse) · 引 Draw (glimmers come to you from further).
 
 **Abilities**, one per world: 伞 umbrella (glide) · 跃 second leap · 疾 dash · 融 melting pulse · 风 call an updraft · 星步 fly.
 Each is woven into the end of the scarf as a golden thread, and so is each time round: what one has become can be seen from behind.
@@ -70,8 +70,9 @@ white, pale yellow, violet or blue.
 - One goal line is always on screen, with a count, a marker in the world and its distance.
 - **Q** sends a guide wisp along the way to the goal. Prompts show the key to press. **H** shows every control.
 - Everything can be skipped. Nothing punishes.
-- Controls: WASD move · mouse or trackpad (or arrow keys) look · Space jump, hold to glide · Shift run (dash later) · E use ·
-  F or click pulse · Q guide · M or Tab map · Esc menu. Gamepads work.
+- Controls: WASD move · mouse or trackpad (or arrow keys) look · Space jump, hold to glide (to fly later) · Shift run (dash later) ·
+  E use · F or click pulse · R call an updraft (once learned) · Q guide · B boon · M or Tab map · P picture · H controls · Esc menu.
+  Gamepads work.
 
 ## Voice
 
@@ -92,8 +93,8 @@ rope; long soft light; big quiet shapes with fine detail only up close. Never gl
 
 ## The worlds
 
-Land is 1536 m square, the playable part inside a 600 m circle. +x is east, +z is south, y up, sea level 0. A traveller is
-1.5 m tall, walks 4.2 m/s, runs 7.5 m/s, jumps 1.4 m (gap about 5 m), glides about 5:1.
+Land is 1536 m square, the playable part inside a circle of 560 m round the middle (nobody gets past 600). +x is east,
++z is south, y up, sea level 0. A traveller is 1.5 m tall, walks 4.2 m/s, runs 7.5 m/s, jumps 1.4 m (gap about 5 m), glides about 5:1.
 
 ### W1 `isles` 浮屿海 The Drifting Isles, in a glass float
 
@@ -167,17 +168,18 @@ Hours: first wash → rain in ink → gold leaf → night wash → colour.
 A shallow mirror sea at the end of everything, full of stars. White salt isles, crystal trees, star reeds. The things you came
 out of hang overhead as constellations: float, tray, hourglass, globe, scroll. The sky is warm paper on colossal ribs and the sun
 is a flame on a wick.
-Hours: ember dusk → deep night → star river → the flame leans close.
+Hours: ember dusk → deep night → star river → the river grows warm → the flame leans close.
 
 - **Folk:** everyone you helped has a light here; a few are home (the ferrywoman's sister, the first keeper of the first lamp).
 - **Beacons:** three constellations to join by flying star to star: the Whale, the Crane, the Dragon.
 - **Warden:** Kun leaps and becomes Peng 鹏. New ability: you fly beside it, past the flame and out of the lantern's mouth onto
   the first jetty, on the first morning. Someone small is walking there with a lantern: you, an hour ago.
-  Then the next round begins 第二轮回: same worlds, new hours, stronger Hush, your level kept.
+  Then the next round begins 第二轮回: same worlds, new hours (only the last of each world stays the last), stronger Hush, your level kept.
 
 ### Mote worlds 芥子界
 
-In every world a few keepsakes (a bottle, a shell, a teacup, a music box) can be entered. Inside is a small round world, radius
-60 to 90 m, made from a seed out of the biomes you have seen, with one task: gather lights before the candle ends, reach the top,
-clear the shades, fly a ring race, kindle lamps in order. Each holds another keepsake, one deeper. Depth raises shades and
+In worlds 1 to 5 a few keepsakes (a bottle, a shell, a teacup, a music box …) can be entered; in the sixth
+the keepsake is your own lantern. Inside is a small round world, radius 64 to 77 m, made from a seed out of the biomes you have seen,
+with one task: gather lights before the candle ends, reach the top, clear the shades, run or fly a course of rings, kindle lamps in
+order, follow a songbird, bring the colour back. Each holds another keepsake, one deeper. Depth raises shades and
 rewards without end; the deepest you have been is kept.

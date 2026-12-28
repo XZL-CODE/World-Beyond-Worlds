@@ -44,7 +44,7 @@ English are both originals. The strange size of things slips in sideways. A few 
 
 | who | where | look and concern |
 |---|---|---|
-| 苇娘 Weiniang, ferrywoman | `ferry_a`; her boat `ferry` | reed hat, green robe, a long oar. Has rowed since before the lake had a name. Gives the **crane feather** (ability `leap2`): "鹤落下来的。它走的那天，钟也不响了。 / The crane dropped it. The day it left, the bells went quiet too." Rows you across to `ferry_b` whenever asked. Her elder sister went on ahead "to where the lights go" (world 6). |
+| 苇娘 Weiniang, ferrywoman | `ferry_a`; her boat `ferry` | reed hat, green robe, a long oar. Has rowed since before the lake had a name. Gives the **crane feather** (ability `leap2`): "鹤落下来的。它走的那天，钟也不响了。 / The crane dropped it. The day she left, the bells went quiet too." Rows you across to `ferry_b` whenever asked. Her elder sister went on ahead "to where the lights go" (world 6). |
 | 茶伯 Chabo, tea-grower | `tea` | straw hat, blue apron, 60s. The tea has lost its smell. Clear the hush on his hill, then he pours a cup: a glimmering **teacup** keepsake stands in his pavilion. |
 | 阿牛 Aniu and the buffalo | near `sluice_3` | a boy of ten. The buffalo 大福 Dafu lies on the sluice path and will not move; it wants three lotus from the lake (`lotus` pickups at the shore below the terraces, or by the ferry). It then gets up, and gives you a look. |
 | 一声 Yisheng, bell monk | `temple` | bald, grey robe, 40s. Speaks in single sentences. "钟不是我敲的。我只是数。 / I don't ring them. I only count." |
@@ -207,7 +207,7 @@ people; marks `desk`, `door`, `seat`), `brush_giant`, `brush_rest`, `ink_stone`,
 
 | who | where | look and concern |
 |---|---|---|
-| 荻娘 Diniang, Weiniang's elder sister | near the first lamp | like her sister, older, unhurried. Teaches the **star step** (ability `fly`): "别用力。这儿没有下。 / Don't try so hard. There is no down here." |
+| 荻娘 Diniang, Weiniang's elder sister | near the first lamp | like her sister, older, unhurried. Teaches the **star step** (ability `fly`): "别用力。这儿没有“下”。 / Don't try so hard. There is no down here." |
 | 初 Chu, the first keeper | `first_keeper` | a child's height and very old eyes, holds a lantern with no flame. Lit the first lamp of the first world. Wants to hear whether it still burns. |
 | 归人 the lights at home | `home` | a street of small houses on the salt. **Everyone you helped has a light here**: one floating lantern for each `Game.has("folk", …)` of every world, with that person's look in a quiet copy and one line for you. The less you helped, the darker the street, and nobody says so. |
 

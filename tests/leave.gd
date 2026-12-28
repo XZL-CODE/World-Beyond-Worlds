@@ -1,7 +1,7 @@
 extends Node
 ## Closes the game in its worst moment, while a lot is still being made in the background: it has to be gone within seconds.
-##   timeout 60 godot --headless --path . res://tests/leave.tscn -- [menu|window|twice] ; echo $?      0 when it closes by itself
-## (twice is somebody who does not want to wait: the end is sudden then, and the exit code 137)
+##   timeout 60 godot --headless --path . res://tests/leave.tscn -- [menu|window|early|twice] ; echo $?      0 when it closes by itself
+## (early: while the world is still being made. twice: somebody who does not want to wait; the end is sudden then, the exit code 137)
 
 
 func _ready() -> void:
@@ -17,7 +17,11 @@ func _run() -> void:
 	var main := Main.new()
 	main.name = "Main"
 	get_tree().root.add_child(main)
-	await main.open("isles")
+	if a.has("early"):
+		main.open("isles")
+		await get_tree().create_timer(0.8).timeout
+	else:
+		await main.open("isles")
 	for i in 16:
 		WorkerThreadPool.add_task(func() -> void: OS.delay_msec(250))
 	print("closing after %.1f s" % (Time.get_ticks_msec() / 1000.0))

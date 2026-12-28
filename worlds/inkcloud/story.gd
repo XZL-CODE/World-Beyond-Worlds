@@ -470,9 +470,12 @@ func _talk_dian() -> void:
 		f.thank()
 		_scamper()
 	elif Game.has("story", "inkcloud.dian"):
-		await f.say("inkcloud.diandian.wait.")
+		await f.say("inkcloud.diandian.wait." if not Game.can("fly") else "inkcloud.diandian.fly.")
 	else:
-		await f.say("inkcloud.diandian.hello.")
+		if Game.can("gale"):
+			await Ui.talk(f, ["inkcloud.diandian.hello.1", "inkcloud.diandian.hello.2"] as Array[String])
+		else:
+			await f.say("inkcloud.diandian.hello.")
 		Game.note("story", "inkcloud.dian", Vector3.INF, 0)
 		await gift("gale")
 		_teach()

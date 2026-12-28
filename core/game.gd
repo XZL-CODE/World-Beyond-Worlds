@@ -167,14 +167,21 @@ func learn(ability: String) -> void:
 
 ## ---- what the boons come to
 
-func walk_speed() -> float: return 4.2 * (1.0 + 0.05 * boon("stride"))
-func run_speed() -> float: return 7.5 * (1.0 + 0.07 * boon("stride"))
-func jump_height() -> float: return 1.4 + 0.22 * boon("leap")
-func sink_speed() -> float: return 2.1 / (1.0 + 0.16 * boon("wing"))
-func glide_speed() -> float: return 10.0 + 0.7 * boon("wing")
-func pulse_reach() -> float: return 6.0 + 0.8 * boon("heart")
-func pulse_power() -> int: return 1 + boon("heart") / 2
-func draw_reach() -> float: return 3.0 + 1.6 * boon("draw")
+## The first six of a kind count in full, which is what one time round gives; the ones after them count less and less, but never nothing.
+func _worth_of(id: String) -> float:
+	var n := boon(id)
+	return float(n) if n <= 6 else 6.0 + 4.0 * log(1.0 + (n - 6) / 4.0)
+
+
+func walk_speed() -> float: return 4.2 * (1.0 + 0.05 * _worth_of("stride"))
+func run_speed() -> float: return 7.5 * (1.0 + 0.07 * _worth_of("stride"))
+func jump_height() -> float: return 1.4 + 0.22 * _worth_of("leap")
+func sink_speed() -> float: return 2.1 / (1.0 + 0.16 * _worth_of("wing"))
+func glide_speed() -> float: return 10.0 + 0.7 * _worth_of("wing")
+func fly_speed() -> float: return 1.4 * glide_speed()
+func pulse_reach() -> float: return 6.0 + 0.8 * _worth_of("heart")
+func pulse_power() -> int: return 1 + int(_worth_of("heart") / 2.0)
+func draw_reach() -> float: return 3.0 + 1.6 * _worth_of("draw")
 func most_flame() -> int: return 5 + boon("flame")
 
 

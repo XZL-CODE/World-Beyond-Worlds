@@ -75,7 +75,7 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
-	var more := strength + Game.cycle - 1
+	var more := strength + 2 * (Game.cycle - 1)      # by then one touch of light does twice what it did a round before
 	life += more
 	_quick = minf(1.0 + 0.1 * more, 1.5)
 	_phase = randf()

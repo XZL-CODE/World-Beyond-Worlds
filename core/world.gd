@@ -38,6 +38,8 @@ var chosen := ""                       ## the beacon picked on the map: until it
 var is_raised := false
 var paper := 0.0                      ## how much of this world is blank paper now: above a half, what is written over it is ink
 var edge := 560.0                     ## metres from the middle where the air thickens before the glass
+var roof := 460.0                     ## and metres up, for those who fly
+var thick := 40.0                     ## metres further on nobody gets
 
 const ASTRAY := 100.0
 
@@ -267,13 +269,24 @@ func _physics_process(_delta: float) -> void:
 	var r := Vector2(p.x, p.z).length()
 	if r > edge:
 		# the glass is near: the air itself leans back
-		player.push(-Vector3(p.x, 0, p.z) / r * minf((r - edge) * 0.03, 1.2))
+		_lean_back(Vector3(p.x, 0, p.z) / r, r - edge)
+	if p.y > roof:
+		_lean_back(Vector3.UP, p.y - roof)
 	if p.y < land.low - 20.0 or (not has_sea() and p.y < land.y_at(p.x, p.z) - 4.0):
 		player.warp(land.ground(p.x, p.z) + Vector3.UP * 0.5, player.rotation.y)
 
 
+## The further past the edge, the slower one can still go that way, however fast one has become.
+func _lean_back(out: Vector3, past: float) -> void:
+	var over := player.velocity.dot(out) - 40.0 * maxf(0.0, 1.0 - past / thick)
+	player.push(-out * (minf(past * 0.03, 1.2) + maxf(0.0, over)))
+
+
 func current_goal() -> Dictionary:
-	for g in goals():
+	var all: Array = goals()
+	if Game.cycle > 1 and Game.count("beacon") > 0:
+		all = all.slice(-1)            # whoever flew straight to a beacon is not sent back to the first lamp
+	for g in all:
 		if not g.done.call():
 			return g
 	return {text = "story.goal.out"} if Game.finished(id) else {}
@@ -284,7 +297,12 @@ func show_goal() -> void:
 	if g.is_empty():
 		Ui.goal("")
 		return
-	Ui.goal(g.text, goal_place(g), int(g.have.call()) if g.has("have") else 0, int(g.get("most", 0)))
+	Ui.goal(winged(g.text), goal_place(g), int(g.have.call()) if g.has("have") else 0, int(g.get("most", 0)))
+
+
+## What is said about the umbrella has other words for those who fly: "<key>.wings".
+static func winged(key: String) -> String:
+	return key + ".wings" if Game.can("fly") and Text.has(key + ".wings") else key
 
 
 ## Who comes no nearer to the goal for a long time is told of the wisp.
@@ -312,7 +330,7 @@ func open_beacons() -> Dictionary:
 	for k: String in beacons:
 		if not Game.has("beacon", k):
 			chosen = k
-			out[k] = current_goal().get("text", "")
+			out[k] = winged(current_goal().get("text", ""))
 	chosen = was
 	var all := out.values()
 	return out if all.any(func(t: String) -> bool: return t != all[0]) else {}
@@ -425,12 +443,13 @@ func homecoming() -> void:
 
 ## ------------------------------------------------------------------ hours
 
-## Later rounds begin at another hour.
+## Later rounds begin at another hour. The last one stays the last: what people say and what comes then belong to it.
 func stage() -> String:
 	var s := stages().duplicate()
-	for i in (Game.cycle - 1) % s.size():
-		s.push_back(s.pop_front())
-	if Game.count("lamp") == 0:
+	for i in (Game.cycle - 1) % maxi(s.size() - 1, 1):
+		var first: String = s.pop_front()
+		s.insert(s.size() - 1, first)
+	if Game.count("lamp") + Game.count("beacon") == 0:
 		return s[0]
 	return s[mini(1 + Game.count("beacon"), s.size() - 1)]
 

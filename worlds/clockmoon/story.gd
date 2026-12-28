@@ -364,8 +364,8 @@ func _marks() -> void:
 
 ## Somebody who was here in an earlier round knows the lantern, but not from where. Once for each of them.
 func _again(f: Folk) -> void:
-	if Game.cycle > 1 and not f.has_meta("again"):
-		f.set_meta("again", true)
+	if Game.cycle > 1 and not _done("again." + f.id):
+		_note("again." + f.id)
 		await f.say("clockmoon.%s.again." % f.id)
 
 
@@ -376,6 +376,12 @@ func _talk_geng() -> void:
 		await f.say("clockmoon.geng.hello.")
 		f.figure.play("point")
 		await gift("melt")
+		await f.say("clockmoon.geng.door.")
+		_note("geng")
+	elif not _done("door") and not _done("geng"):
+		# a later round: the light is warm already
+		await Ui.talk(f, ["clockmoon.geng.hello.1", "clockmoon.geng.hello.2"] as Array[String])
+		f.figure.play("point")
 		await f.say("clockmoon.geng.door.")
 		_note("geng")
 	elif not _done("door"):

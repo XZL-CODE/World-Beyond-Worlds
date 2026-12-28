@@ -430,13 +430,13 @@ func _limb(first: int, a: Vector3, b: Vector3, l1: float, l2: float, pole: Vecto
 		pole = n.cross(Vector3.RIGHT if absf(n.x) < 0.8 else Vector3.UP)       # it would bend along itself
 	pole = pole.normalized()
 	var mid := a + n * along + pole * off
-	_bones[first] = _bone(a, mid, pole * side, k)
-	_bones[first + 1] = _bone(mid, b, pole * side, k)
+	var hinge := pole.cross(n) * side          # both bones turn about this one; y.cross(pole) would be nothing for a bone that lies along the pole
+	_bones[first] = _bone(a, mid, hinge if along >= 0.0 else -hinge, k)
+	_bones[first + 1] = _bone(mid, b, hinge if along <= e else -hinge, k)
 
 
-func _bone(a: Vector3, b: Vector3, z: Vector3, k: float) -> Transform3D:
+func _bone(a: Vector3, b: Vector3, x: Vector3, k: float) -> Transform3D:
 	var y := (a - b).normalized()
-	var x := y.cross(z).normalized()
 	return Transform3D(Basis(x, y * k, x.cross(y)), a)
 
 

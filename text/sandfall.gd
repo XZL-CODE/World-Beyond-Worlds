@@ -52,7 +52,7 @@ const LINES := {
 	"shasha.gift.1": ["脚伸出来。这根绳子系在脚踝上，驼队里跑腿的人才有。", "Give me your foot. This thread goes round your ankle. Only the caravan's runners get one."],
 	"shasha.after.1": ["有三处烽火：东边的日晷，西边的炭火路，峡谷尽头的石殿。我画过十九遍了。", "There are three beacons. The sundial in the east, the ember road in the west, the hall where the canyon ends. I've drawn them nineteen times."],
 	"shasha.after.2": ["要是有三块平石头压着角，它就能待到明天。远处的石头才重。", "With three flat stones on the corners it might stay till tomorrow. Stones from far off are the heavy ones."],
-	"shasha.wait.1": ["石头在能看很远的地方：水池对岸，峡谷顶上，北边的坡。人看风景的时候，手里总要拿点什么。", "They're where you can see a long way: over the pool, on top of the canyon, on the north slope. People like something in their hand while they look."],
+	"shasha.wait.1": ["石头在望得远的地方：水池对岸，峡谷顶上，北边的坡。人看风景的时候，手里总要拿点什么。", "They're where you can see a long way: over the pool, on top of the canyon, on the north slope. People like something in their hand while they look."],
 	"shasha.thanks.1": ["一块，两块，三块。", "One. Two. Three."],
 	"shasha.thanks.2": ["风来过了。……河还在。", "That was the wind. … The river's still there."],
 	"shasha.thanks.3": ["那我得画下一张了。边上这圈，出了玻璃是什么？", "Then I'll have to start the next one. What's past the glass, round the edge here?"],
@@ -155,7 +155,7 @@ const LINES := {
 	"toast.out": ["炭灭了。火盆里还有", "The coal is out. There are more in the brazier"],
 	"toast.eased": ["风小了些。一听见风声，就躲到石头后面", "The wind has eased a little. When you hear it coming, get behind a stone"],
 	"toast.bells": ["钟响了：{n} / 5", "Bells rung: {n} / 5"],
-	"toast.slabs": ["沙子在宽处又顶起了几块石板", "The sand has pushed up a stone in each of the wide gaps"],
+	"toast.slabs": ["沙子在宽处又顶起了几块石板", "The sand has pushed up a slab in each of the wide gaps"],
 	"toast.hall": ["石殿听见了", "The hall has heard"],
 	"toast.stones": ["压地图的石头：{n} / 3", "Stones for the map: {n} / 3"],
 }

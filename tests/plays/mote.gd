@@ -218,7 +218,8 @@ func _rings(bot: Node, w: World, p: Player) -> bool:
 			bot.press("jump", 0.3, 0.2)
 		_low = true
 		return true
-	bot.hold("jump")
+	if _low or here.y < ring.y + 4.0:      # rising air may have carried it too high: let go
+		bot.hold("jump")
 	if _low and here.y < ring.y + 1.0:
 		_rise(bot, p, foot)
 		return true

@@ -59,13 +59,16 @@ func _through_the_air() -> bool:
 		if out.length() < 24.0 or out.length() > 62.0:
 			continue
 		var points: Array[Vector3] = []
-		var high := 0.0
 		for i in 7:
-			var a := turn * (i * APART + 9.0) / out.length()
-			var p := out.rotated(Vector3.UP, a)
-			points.append(p)
-			high = maxf(high, world.land.y_at(p.x, p.z) + 6.0 + i * 2.2)
-		high = maxf(high, s.y + 13.0)
+			points.append(out.rotated(Vector3.UP, turn * (i * APART + 9.0) / out.length()))
+		var high := s.y + 13.0
+		# no rock may stand under a ring, nor between two of them, nor between the rising air and the first
+		for i in 7:
+			for k in range(1, 7):
+				var p := (points[i - 1] if i else out).lerp(points[i], k / 6.0)
+				for side: float in [-2.0, 0.0, 2.0]:
+					var q := p + p.normalized() * side
+					high = maxf(high, world.land.y_at(q.x, q.z) + 6.0 + maxf(i - 1 + k / 6.0, 0.0) * 2.2)
 		if high - s.y > 34.0:
 			continue
 		var at: Array[Transform3D] = []

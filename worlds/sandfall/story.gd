@@ -506,6 +506,15 @@ func _talk_shasha() -> void:
 		f.figure.play("cheer")
 		Game.give("map_stone", 3)
 		f.thank()
+	elif Game.cycle > 1 and not Game.has("folk", "shasha") and not Game.has("story", "sandfall.shasha"):
+		# the thread is round the ankle already, but the wind still takes the map, and it still wants its stones
+		await _said_already(f)
+		await f.say("sandfall.shasha.hello.")
+		await _rub_out()
+		await f.say("sandfall.shasha.gone.")
+		await f.say("sandfall.shasha.after.")
+		_draw_again()
+		Game.note("story", "sandfall.shasha", Vector3.INF, 0)
 	elif await _said_already(f):
 		pass
 	elif not Game.has("folk", "shasha") and f.get_meta("asked", 0) % 2 == 0:

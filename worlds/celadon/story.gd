@@ -386,6 +386,9 @@ func _talk_weiniang() -> void:
 	else:
 		await _again(f)
 		await small_talk(f, 4)
+		# whoever has not been over the lake yet only has to speak to her
+		if ferry.ready_to_go and not done("crossed") and await Ui.choose(["ui.use.board", "celadon.weiniang.stay"] as Array[String]) == 0:
+			ferry.board()
 	_marks()
 
 
@@ -396,8 +399,8 @@ func _bring_round() -> void:
 
 func _talk_chabo() -> void:
 	var f: Folk = people.chabo
+	await _again(f)
 	if Game.has("folk", "chabo"):
-		await _again(f)
 		await small_talk(f, 3)
 	elif Game.has("hush", "tea"):
 		await f.say("celadon.chabo.thanks.")
@@ -412,8 +415,8 @@ func _talk_chabo() -> void:
 
 func _talk_aniu() -> void:
 	var f: Folk = people.aniu
+	await _again(f)
 	if Game.has("folk", "aniu"):
-		await _again(f)
 		await small_talk(f, 3)
 	elif Game.bag.get("lotus", 0) >= 3:
 		_dafu_rises()
@@ -463,8 +466,8 @@ func _dafu_rises() -> void:
 
 func _talk_yisheng() -> void:
 	var f: Folk = people.yisheng
+	await _again(f)
 	if Game.has("folk", "yisheng"):
-		await _again(f)
 		await small_talk(f, 3)
 	elif bells.done:
 		await f.say("celadon.yisheng.thanks.")
@@ -479,8 +482,8 @@ func _talk_yisheng() -> void:
 
 func _talk_su() -> void:
 	var f: Folk = people.su
+	await _again(f)
 	if Game.has("folk", "su"):
-		await _again(f)
 		await small_talk(f, 4)
 	elif Game.bag.get("shard", 0) >= 5:
 		await f.say("celadon.su.all.")

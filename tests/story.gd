@@ -1,14 +1,17 @@
 extends Node
-## Plays a world from its beginning with the bot and says how long each goal took. Exit code 1 when it gets stuck.
+## Plays a world from its beginning with the bot and says how long each goal took. Exit code 1 when it gets stuck or the engine
+## has reported an error.
 ##   godot --headless --path . --fixed-fps 60 res://tests/story.tscn -- isles [most minutes] [again] [round2] ["do:expression" ...]
 ## again: every now and then the game is closed and opened again, as people do; everything must be as it was.
 ## Never twice at the same goal: someone who always leaves in the middle of a climb never gets up.
 ## round2: the second time round the ring, with all that has been learned, and nothing done yet in this world.
 
 const Bot := preload("res://tests/bot.gd")
+const Ear := preload("res://tests/careless.gd").Ear
 
 var main: Main
 var bot: Bot
+var ear := Ear.new()
 var met := 0
 var left_at := {}                     ## goals at which the game was closed
 
@@ -19,6 +22,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	OS.add_logger(ear)
 	var a := Array(OS.get_cmdline_user_args())
 	var id: String = a.pop_front() if a.size() else "isles"
 	var most := float(a.pop_front()) * 60.0 if a.size() and str(a[0]).is_valid_float() else 1500.0
@@ -58,7 +62,9 @@ func _run() -> void:
 		bot.clock / 60.0, (Time.get_ticks_msec() - t0) / 1000.0, Game.level, Game.light, Game.count("glimmer"), Game.count("lamp"), Game.count("beacon")])
 	if Prop.missing:
 		print("models that do not exist yet: ", ", ".join(Prop.missing.keys()))
-	get_tree().quit(0 if over else 1)
+	for h: String in ear.heard:
+		print("ERROR HEARD  ", h)
+	get_tree().quit(0 if over and ear.heard.is_empty() else 1)
 
 
 ## Out and in again, with nothing but what the journey remembers.

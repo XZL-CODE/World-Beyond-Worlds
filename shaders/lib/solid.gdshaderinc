@@ -188,9 +188,12 @@ void fragment() {
 	// oiled paper over ribs, a small flame inside
 	float fibre = texture(g_noise, uv * vec2(1.3, 5.0)).r;
 	c *= 0.8 + 0.35 * fibre;
-	trans = 0.6;
+	// paper as large as a hill, the label of a bottle, glows evenly: the shadows of clouds on it would look like flames
+	float huge = smoothstep(60.0, 110.0, d);
+	trans = 0.6 - 0.6 * huge;
 	float on = v_aux.y * i_lit;
 	glow = c * vec3(3.0, 1.45, 0.52) * on * (0.55 + 0.6 * fibre) * (0.92 + 0.08 * sin(TIME * 7.0 + v_seat.x * 3.0) * sin(TIME * 4.3 + v_seat.z)) * mix(0.35, 1.0, g_lamps);
+	glow += c * g_sun_col * (0.16 * huge * max(-dot(n, g_sun_dir), 0.0));
 	rough = 0.8;
 
 #elif defined(GLOW)

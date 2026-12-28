@@ -85,7 +85,7 @@ func _chase(bot: Node, w: World, p: Player) -> bool:
 ## For the log, when nothing goes on.
 func about(w: World, p: Player) -> String:
 	var out := "floor %s, speed %.1v, boons %s" % [p.is_on_floor(), p.velocity, Game.boons]
-	for i in 6:
+	for i in 6 if w.id == "clockmoon" else 0:
 		for x: Node3D in w.works._wheels[i]:
 			var d: Vector3 = p.global_position - x.position
 			if flat(d).length() < x.r + 1.5 and absf(d.y) < 4.0:

@@ -210,6 +210,8 @@ func arrival() -> Transform3D:
 
 func lay() -> void:
 	edge = 102.0
+	roof = 74.0
+	thick = 16.0
 	sky.dome_radius = Vessel.RIM
 	sky.water_level = 0.0 if has_sea() else -0.8
 	post.ink = _look.get("ink", 0.0)

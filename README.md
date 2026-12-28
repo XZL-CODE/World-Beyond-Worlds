@@ -16,7 +16,14 @@ the code in this repository; nothing was downloaded, except the typefaces.
 
 ## 开始玩 · Play
 
-1. 装 Godot 4.8 或更新的版本：到 [godotengine.org/download/macos](https://godotengine.org/download/macos) 下载（普通版，不用 .NET 版），
+1. 把这个仓库拿到电脑上：在 GitHub 页面点「Code → Download ZIP」再解开，或者用 `git clone`。仓库里要有 `play.command`；没有，就先在
+   页面左上角换到放着游戏的分支。约 200 MB，连历史一起克隆约 540 MB。
+
+   Get this repository onto your computer: Code → Download ZIP on the GitHub page, then unzip it, or `git clone`. It must contain
+   `play.command`; if it does not, first switch to the branch that holds the game, at the top left of the page. About 200 MB, or 540 MB
+   cloned with its history.
+
+2. 装 Godot 4.8 或更新的版本：到 [godotengine.org/download/macos](https://godotengine.org/download/macos) 下载（普通版，不用 .NET 版），
    解开后把 Godot 拖进「应用程序」。装了 Homebrew 的话，一行也行。
 
    Install Godot 4.8 or newer: download it from [godotengine.org/download/macos](https://godotengine.org/download/macos) (the plain
@@ -26,7 +33,7 @@ the code in this repository; nothing was downloaded, except the typefaces.
    brew install --cask godot
    ```
 
-2. 双击 `play.command`；或者在终端里： Double-click `play.command`, or in a terminal:
+3. 双击 `play.command`；或者在终端里： Double-click `play.command`, or in a terminal:
 
    ```bash
    ./play.command
@@ -38,7 +45,7 @@ the code in this repository; nothing was downloaded, except the typefaces.
    In a copy downloaded as a zip, macOS stops `play.command` the first time: click Done, go to System Settings → Privacy & Security,
    scroll down, choose Open Anyway and enter your password. It does not ask again.
 
-第一次打开要准备贴图和声音，约一分钟；接着显卡要为这台机器备好画法，画面可能停在白纸上几分钟，等它就好。两样都只有第一次。
+第一次打开要准备贴图和声音，最多约一分钟；接着显卡要为这台机器备好画法，画面可能停在白纸上几分钟，等它就好。两样都只有第一次。
 语言跟着系统走，标题页上随时能换。进度自动保存。
 
 The first start takes about a minute to get pictures and sounds ready. After that the graphics chip prepares itself for the game, and
@@ -53,12 +60,14 @@ the title page. The journey saves itself.
 | 按住跑 Hold to run | Shift | LB |
 | 说话、点灯、拾起 Talk, kindle, take | E | X |
 | 放光，按久些更远 Pulse of light, hold for more | F 或左键 F or click | RB |
-| 用学会的本事 Use what you have learned | R | Y |
+| 冲刺（第三界学会）Dash (learned in the third world) | Shift 点一下 Tap Shift | LB |
+| 唤风（第五界学会）Call the wind (learned in the fifth) | R | Y |
 | 请一点光带路 Ask a wisp for the way | Q | ↑ |
 | 升级以后选一样心得 Choose a boon after a level | B | B |
 | 地图，还有各界的界图 Map, and the nest of worlds | M | ⧉ |
 | 留影：镜头随你飞，照片存进「图片」文件夹 Take a picture: fly the camera, it is saved in your Pictures folder | P | ← |
 | 所有操作 All controls | H | ↓ |
+| 歇一歇、设置、离开 Pause, settings, quit | Esc | ≡ |
 
 不知道该做什么的时候：屏幕右上角永远写着下一件事，**Q** 会放出一点光，沿着路飞给你看。
 

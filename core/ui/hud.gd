@@ -169,9 +169,10 @@ func _burn(delta: float) -> void:
 
 func _draw_flames() -> void:
 	var t := Time.get_ticks_msec() * 0.001
+	var step := minf(27.0, 760.0 / maxf(_flames.size(), 1.0))      # after many rounds they stand closer, clear of the goal
 	for i in _flames.size():
 		var sway := 0.0 if Ink.calm else sin(t * 2.3 + i * 1.7) * 0.5 + sin(t * 5.1 + i * 2.9) * 0.22
-		Ink.flame(_flame_box, Vector2(11 + i * 27, 32), 30.0, _flames[i], sway)
+		Ink.flame(_flame_box, Vector2(11 + i * step, 32), 30.0, _flames[i], sway)
 
 
 func _draw_light() -> void:

@@ -25,7 +25,7 @@ func _ready() -> void:
 	for i in ROWS.size():
 		var y := 224.0 + i * 48.0
 		var action: String = ROWS[i][0]
-		var w := Words.make("ui.help." + ROWS[i][1], 25)
+		var w := Words.make(_line("ui.help." + ROWS[i][1]), 25)
 		w.position = Vector2(152, y)
 		leaf.add_child(w)
 		_caps(action, "keys", Vector2(640, y + 19))
@@ -34,6 +34,14 @@ func _ready() -> void:
 		r.position = Vector2(150, y + 38)
 		leaf.add_child(r)
 	foot([["menu", "ui.foot.back"]])
+
+
+## What a key does changes with what has been learned.
+func _line(key: String) -> String:
+	for a: String in ["dash", "gale"]:
+		if Game.can(a) and Text.has(key + "." + a):
+			return key + "." + a
+	return World.winged(key)
 
 
 func _caps(action: String, device: String, at: Vector2) -> void:

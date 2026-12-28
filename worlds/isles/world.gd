@@ -396,13 +396,13 @@ func _talk_deng() -> void:
 	elif not Game.has("folk", "deng"):
 		Game.note("story", "deng", Vector3.INF, 0)
 		if Game.can("glide"):
-			await f.say("isles.deng.gift.1")
+			await Ui.talk(f, ["isles.deng.gift.1", "isles.deng.after.2", "isles.deng.after.3"] as Array[String])
 		else:
 			await f.say("isles.deng.gift.")
 			f.figure.play("point")
 			await gift("glide")
 			_breeze()
-		await f.say("isles.deng.after.")
+			await f.say("isles.deng.after.")
 		f.thank()
 	elif Game.count("beacon") >= 3 and not Game.finished():
 		await f.say("isles.deng.bay.")
@@ -622,7 +622,9 @@ func _tell_help() -> void:
 
 func goals() -> Array[Dictionary]:
 	if _home:
-		return [] if _told.is_empty() else [_told]
+		if _told.is_empty():
+			return []
+		return [_told]
 	var out: Array[Dictionary] = [
 		{text = "isles.goal.lantern", at = jetty.at("bench").origin, done = func() -> bool: return Game.has("story", "lantern")},
 		{text = "isles.goal.lamp", at = lamps.village.global_position + Vector3.UP, done = func() -> bool: return Game.count("lamp") > 0},

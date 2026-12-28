@@ -447,7 +447,7 @@ func _help(i: int) -> void:
 	_air[i].tint = _steam.tint
 	Sound.play("gale", at)
 	Fx.burst("mist", at)
-	Ui.toast("clockmoon.toast.steam")
+	Ui.toast(World.winged("clockmoon.toast.steam"))
 
 
 ## ------------------------------------------------------------------ turning

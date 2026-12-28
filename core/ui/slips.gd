@@ -99,7 +99,7 @@ func _slip(id: String, number: String) -> Control:
 	c.add_child(sheet)
 	var big := Words.make("ui.boon.%s.sign" % id, 190, "brush")
 	var latin := Words.make("ui.boon.%s" % id, 30, "soft")
-	var line := Words.make("ui.boon.%s.line" % id, 24, "text", "ink", BOX.x - 60)
+	var line := Words.make(World.winged("ui.boon.%s.line" % id), 24, "text", "ink", BOX.x - 60)
 	for w: Words in [big, latin, line]:
 		w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		w.size.x = BOX.x - 60
@@ -146,6 +146,8 @@ func _numbers(id: String) -> Control:
 	if Game.boons[id] == 0:
 		Game.boons.erase(id)
 	var form := "%d" if id == "flame" else ("%.2f" if id in ["leap", "wing"] else "%.1f")
+	if form % now == form % then:
+		form = "%.2f"                    # after many of a kind the steps are small
 	var c := Control.new()
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.position = Vector2(BOX.x * 0.5, 462)
@@ -159,7 +161,7 @@ func _numbers(id: String) -> Control:
 		c.draw_string(f, Vector2(34, 12), b, HORIZONTAL_ALIGNMENT_LEFT, -1, s, Ink.INK)
 		Ink.line(c, Vector2(-19, 1), Vector2(18, 1), 1.8, Ink.INK)
 		Ink.stroke(c, PackedVector2Array([Vector2(10, -6), Vector2(19, 1), Vector2(10, 8)]), 1.8, Ink.INK))
-	var unit := Words.make("ui.boon.%s.unit" % id, 22, "text", "faint", BOX.x - 60)
+	var unit := Words.make(World.winged("ui.boon.%s.unit" % id), 22, "text", "faint", BOX.x - 60)
 	unit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	unit.position = Vector2(-(BOX.x - 60) * 0.5, 24)
 	c.add_child(unit)
@@ -169,7 +171,7 @@ func _numbers(id: String) -> Control:
 func _measure(id: String) -> float:
 	match id:
 		"stride": return Game.run_speed()
-		"wing": return Game.sink_speed()
+		"wing": return Game.fly_speed() if Game.can("fly") else Game.sink_speed()
 		"leap": return Game.jump_height()
 		"flame": return Game.most_flame()
 		"heart": return Game.pulse_reach()
