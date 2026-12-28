@@ -59,7 +59,7 @@ func _first() -> void:
 	_mark.queue_free()
 	Fx.fade(_breath, 0.0, 2.5).finished.connect(_breath.queue_free)
 	_look()
-	await get_tree().create_timer(1.8).timeout
+	await get_tree().create_timer(1.8, false).timeout
 	Game.note("vista", id, global_position)
 	spot.enabled = true
 
@@ -73,7 +73,7 @@ func _look() -> void:
 	create_tween().tween_property(who, "rotation:y", yaw, 0.9).set_trans(Tween.TRANS_SINE)
 	who.figure.gaze = toward
 	who.cam.face(toward, 1.6)
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	_let_go(who)
 	var key := "%s.vista.%s." % [world.id, id]
 	await Ui.poem([key + "1", key + "2"] as Array[String])
@@ -81,6 +81,6 @@ func _look() -> void:
 
 ## The hands get the traveller back before the poem is over.
 func _let_go(who: Player) -> void:
-	await get_tree().create_timer(2.0).timeout
+	await get_tree().create_timer(2.0, false).timeout
 	who.figure.gaze = Vector3.INF
 	who.hold(false)

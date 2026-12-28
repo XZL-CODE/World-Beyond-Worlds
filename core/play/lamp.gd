@@ -226,4 +226,4 @@ func _turn(who: Player, toward: Vector3, seconds: float) -> void:
 
 
 func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
+	await get_tree().create_timer(seconds, false).timeout

@@ -98,14 +98,14 @@ func talk() -> void:
 	p.hold(true)
 	p.velocity = Vector3.ZERO
 	p.cam.shot(p.cam.global_transform, _over_shoulder(p), 1.1, 42.0)
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	if on_talk.is_valid():
 		await on_talk.call()
 	else:
 		var lines := Text.keys("%s.%s.idle." % [world.id, id])
 		if lines.is_empty():
 			figure.play("nod")
-			await get_tree().create_timer(0.8).timeout
+			await get_tree().create_timer(0.8, false).timeout
 		else:
 			var line: Array[String] = [lines[_said % lines.size()]]
 			_said += 1

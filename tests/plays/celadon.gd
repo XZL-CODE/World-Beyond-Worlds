@@ -1,0 +1,167 @@
+extends RefCounted
+## What takes thought or nimble feet in World 2: leaping from stone to stone and from cushion to cushion, and answering the bells.
+
+const Cloud := preload("res://worlds/celadon/cloud.gd")
+
+var _wind := 0.0                      ## seconds in the present leap
+
+
+## Returns true while it is busy with a riddle.
+func help(bot: Node, w: World, p: Player, goal: String) -> bool:
+	if p.mode == Player.Mode.RIDE:
+		return true
+	match goal:
+		"celadon.goal.leap":
+			return _stones(bot, p)
+		"celadon.goal.cloud.foot", "celadon.goal.cloud.climb", "celadon.goal.cloud.wind":
+			return _cushions(bot, w, p)
+		"celadon.goal.cloud.way":
+			return _off_the_wall(bot, w, p)
+		"celadon.goal.cloud.back":
+			return _off_the_wall(bot, w, p) or _ride_up(bot, w, p)
+		"celadon.goal.temple.play":
+			return _bells(bot, w, p)
+	return false
+
+
+func _stones(bot: Node, p: Player) -> bool:
+	var here := p.global_position
+	if absf(here.z - 318.0) > 3.0 or here.x > 84.0 or here.y < 0.6 and p.is_on_floor():
+		return false
+	for x: float in [78.4, 69.6, 61.4, 51.4]:
+		if x < here.x - 1.4:
+			_leap(bot, p, Vector3(x, 1.3, 318.0), 0.75)
+			return true
+	return false
+
+
+## From where one stands to a place, with the second leap at the top of the first and the eyes on the landing.
+func _leap(bot: Node, p: Player, to: Vector3, brink: float) -> void:
+	var d := to - p.global_position
+	var flat := Vector3(d.x, 0, d.z)
+	bot.turn(p, flat, 0.35)
+	if p.is_on_floor():
+		_wind = 0.0
+		Keys.bot_move = Vector2(0, 1)
+		bot.hold("sprint")
+		if d.y > 0.9 and flat.length() < 3.6 and not _edge(p, flat.normalized(), brink):
+			bot.turn(p, -flat, 0.5)
+			return
+		if d.y > 0.9 and flat.length() < 5.0:
+			bot.press("jump", 0.4, 0.05)
+			return
+		var ahead := absf(angle_difference(p.cam.yaw, atan2(-flat.x, -flat.z))) < 0.15
+		if ahead and _edge(p, flat.normalized(), brink):
+			bot.press("jump", 0.4, 0.05)
+		return
+	_wind += 1.0 / 60.0
+	if not p._leapt and p.velocity.y < 1.5 and (flat.length() > 1.8 or d.y > 0.2):
+		bot.press("jump", 0.4, 0.05)
+	var left := flat.length()
+	var fall := maxf(0.15, (p.velocity.y + sqrt(maxf(0.0, p.velocity.y * p.velocity.y - 2.0 * 24.0 * d.y))) / 24.0)
+	var v := Vector3(p.velocity.x, 0, p.velocity.z).length()
+	Keys.bot_move = Vector2(0, clampf((left / fall - v) * 0.6 + 0.6, -1.0, 1.0))
+	if left > 3.0:
+		bot.hold("sprint")
+
+
+## Is there nothing to stand on this far ahead?
+func _edge(p: Player, way: Vector3, brink: float) -> bool:
+	var from := p.global_position + way * brink + Vector3.UP * 0.5
+	var ask := PhysicsRayQueryParameters3D.create(from, from - Vector3.UP * 1.4, 3, [p.get_rid()])
+	return p.get_world_3d().direct_space_state.intersect_ray(ask).is_empty()
+
+
+func _cushions(bot: Node, w: World, p: Player) -> bool:
+	var c: Node = w.cloud
+	var k: int = c.next()
+	var here := p.global_position
+	var to: Vector3 = c.at[k]
+	if c.reached < 0 and Vector2(here.x - to.x, here.z - to.z).length() > 9.0:
+		return false
+	var now: int = c.reached
+	if not p.is_on_floor() and p.mode == Player.Mode.AIR and p._off_ground > 0.5 and p.velocity.y < -6.0 and _drop(bot, p, to):
+		return true
+	if now >= 0 and Cloud.STEPS[now][3] == Cloud.MIST and not p.is_on_floor():
+		return _rise(bot, p, c.at[now], to)
+	if Cloud.STEPS[k][3] == Cloud.MIST and Vector2(here.x - to.x, here.z - to.z).length() < 3.0 and here.y > to.y - 1.0:
+		return _rise(bot, p, to, Vector3.INF)
+	if Cloud.STEPS[k][3] == Cloud.ROCK and p.is_on_floor() and absf(here.y - to.y) < 5.0:
+		return false
+	if now >= 0 and Cloud.STEPS[now][3] == Cloud.THROW and not p.is_on_floor():
+		if p.velocity.y > -2.0:
+			bot.hold("sprint")
+			bot.turn(p, to - here, 0.3)
+			Keys.bot_move = Vector2(0, 1.0)
+			return true
+	_leap(bot, p, to, 0.55)
+	return true
+
+
+## Under the umbrella in the mist, and out of it towards the next place once it lies below.
+func _rise(bot: Node, p: Player, foot: Vector3, to: Vector3) -> bool:
+	if p.is_on_floor():
+		bot.press("jump", 0.4, 0.2)
+		return true
+	if to != Vector3.INF and _drop(bot, p, to):
+		return true
+	bot.hold("jump")
+	var d := foot - p.global_position
+	if to != Vector3.INF and p.global_position.y > to.y + 5.0:
+		d = to - p.global_position
+		d.y = 0.0
+		bot.turn(p, d, 0.15)
+		Keys.bot_move = Vector2(0, 1.0 if d.length() > 7.0 else -0.6)
+		return true
+	d.y = 0.0
+	if d.length() > 2.2:
+		bot.turn(p, d, 0.2)
+		Keys.bot_move = Vector2(0, -0.6)
+	return true
+
+
+## Close enough above a place to shut the umbrella and come down on it.
+func _drop(bot: Node, p: Player, to: Vector3) -> bool:
+	var d := to - p.global_position
+	var flat := Vector3(d.x, 0, d.z)
+	if d.y > -0.5 or d.y < -16.0:
+		return false
+	var secs := sqrt(-2.0 * d.y / 26.0)
+	if flat.length() > maxf(7.0, Vector3(p.velocity.x, 0, p.velocity.z).length()) * secs + 0.6:
+		return false
+	bot.turn(p, flat, 0.4)
+	var v := Vector3(p.velocity.x, 0, p.velocity.z).length()
+	Keys.bot_move = Vector2(0, clampf((flat.length() / secs - v) * 0.8 + 0.3, -1.0, 1.0))
+	return true
+
+
+## Hung up on the steep foot of the pinnacle after a fall: straight away from it and down.
+func _off_the_wall(bot: Node, w: World, p: Player) -> bool:
+	var out := p.global_position - w.place("cloud_top")
+	out.y = 0.0
+	if out.length() > 58.0 or p.global_position.y < 16.0 or p.global_position.y > 84.0:
+		return false
+	bot.turn(p, out, 0.3)
+	Keys.bot_move = Vector2(0, 1)
+	bot.press("jump", 0.3, 0.3)
+	return true
+
+
+func _ride_up(bot: Node, w: World, p: Player) -> bool:
+	var foot: Vector3 = w.cloud.returning.global_position
+	var d := foot - p.global_position
+	if Vector2(d.x, d.z).length() > 3.2:
+		return false
+	return _rise(bot, p, foot, w.cloud.at[Cloud.WEST])
+
+
+func _bells(bot: Node, w: World, p: Player) -> bool:
+	var want: int = w.bells.wanted()
+	if want < 0:
+		return p.global_position.distance_to(w.temple.global_position) < 8.0
+	var at: Vector3 = w.bells.stand(want)
+	if p.spot == w.bells._spots[want]:
+		bot.press("use", 0.05, 0.7)
+	else:
+		bot.go(p, w, at, 1.0 / 60.0)
+	return true

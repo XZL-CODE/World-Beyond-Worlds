@@ -1,0 +1,123 @@
+extends RefCounted
+## What somebody works out alone on Clockmoon Ridge: that ice wants a long light, how one gets over roofs, and how one rides the works.
+
+const MELT: Array[String] = ["door", "lake.first", "lake.order", "gears.ice"]
+
+var _i := 0                           ## the bend of the rabbit's way one is making for
+var _leg := -1
+
+
+## Returns true while it is busy with a riddle.
+func help(bot: Node, w: World, p: Player, goal: String) -> bool:
+	var g := goal.trim_prefix("clockmoon.goal.")
+	if g in MELT:
+		var at: Vector3 = bot.goal_at
+		if flat(at - p.global_position).length() < 4.2 and absf(at.y - p.global_position.y) < 4.0:
+			bot.press("pulse", 0.95, 0.5)
+			return true
+	elif g.begins_with("lantern.catch"):
+		return _chase(bot, w, p)
+	elif g.begins_with("gears.ride"):
+		return _ride(bot, w, p, w.works.step_of(p.global_position))
+	return false
+
+
+static func flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0, v.z)
+
+
+## Runs there in a line, leaps where the ground ends or the way is up, and opens the umbrella over a long way down.
+func _hop(bot: Node, w: World, p: Player, to: Vector3) -> void:
+	var d := flat(to - p.global_position)
+	bot.turn(p, d, 0.3)
+	Keys.bot_move = Vector2(0, clampf(d.length() / 0.8, 0.25, 1.0))
+	if p.is_on_floor():
+		if d.length() > 6.0:
+			bot.hold("sprint")
+		var ahead := p.global_position + d.normalized() * 0.9 + Vector3.UP * 0.6
+		var ask := PhysicsRayQueryParameters3D.create(ahead, ahead + Vector3.DOWN * 2.2, 3)
+		var hole := w.get_world_3d().direct_space_state.intersect_ray(ask).is_empty()
+		if (hole and d.length() > 1.5) or (to.y > p.global_position.y + 0.5 and d.length() < 4.6):
+			bot.press("jump", 0.34, 0.06)
+	elif p.velocity.y < 1.5 and to.y > p.global_position.y - 1.0 and not p._leapt:
+		bot.press("jump", 0.34, 0.06)
+	elif d.length() > 1.2 and p.velocity.y < 0.0 and p._leapt or d.length() > 9.0:
+		bot.hold("jump")
+
+
+func _chase(bot: Node, w: World, p: Player) -> bool:
+	var r: Node3D = w.rabbit
+	if r.times >= 3 or not r.running:
+		return true
+	if _leg != r.times:
+		_leg = r.times
+		_i = 0
+	var line: PackedVector3Array = r.way[_leg]
+	var here := p.global_position
+	if _leg == 1 and _i > 8 and here.y < 39.0 and p.is_on_floor():
+		_i = 6                              # fell off: up the snow again
+	while _i < line.size() - 1 and flat(line[_i] - here).length() < (0.5 if _leg == 1 and _i in [7, 8] else 1.5) and absf(line[_i].y - here.y) < 2.5:
+		_i += 1
+	var until: int = r.rests[_leg][mini(r._at, r.rests[_leg].size() - 1)]
+	var to := line[mini(_i, until)]
+	if r.out_of_breath() and here.distance_to(r.global_position) < 8.0:
+		to = r.global_position
+	_hop(bot, w, p, to)
+	return true
+
+
+func _ride(bot: Node, w: World, p: Player, i: int) -> bool:
+	if i < 0 or i > 5:
+		return false
+	var k: Node3D = w.works
+	var here := p.global_position
+	var up: Vector3 = k.landing(i)
+	var from: Vector3 = k.step_at(i)
+	var wheels: Array = k._wheels[i]
+	# on something that moves, or in the air above it
+	if i == 3:
+		var s: Vector3 = k._steam.global_position
+		if flat(here - s).length() < 3.6 and here.y < k._step_y[5] + 9.0:
+			if p.is_on_floor():
+				bot.press("jump", 0.3, 0.1)
+			else:
+				bot.hold("jump")
+				bot.turn(p, flat(s - here), 0.1)
+				Keys.bot_move = Vector2(0, 0.5 if flat(here - s).length() > 1.0 else 0.0)
+			return true
+	elif i == 5:
+		var bottom: Vector3 = k._board_home(0)
+		if here.y > k._step_y[5] + 1.2:
+			if here.y > k._step_y[6] - 0.8 and k.resting() or here.y > k._step_y[6] + 0.8 or flat(here - bottom).dot(flat(up - bottom).normalized()) > 2.6:
+				_hop(bot, w, p, up)
+			return true
+		if flat(here - from).length() < 9.0:
+			if k.resting() or flat(here - bottom).length() < 1.4:
+				_hop(bot, w, p, bottom)
+			return true
+	else:
+		var on := -1
+		for n in wheels.size():
+			var d: Vector3 = here - wheels[n].position
+			if flat(d).length() < wheels[n].r + 0.1 and d.y > -0.3 and d.y < 2.6:
+				on = n
+		if on >= 0:
+			var x: Node3D = wheels[on]
+			if x.rise > 0.0 and x.up < x.rise - 0.35:
+				if flat(here - x.position).length() > 1.4:
+					_hop(bot, w, p, x.position + Vector3.UP * 0.3)
+				return true
+			_hop(bot, w, p, wheels[on + 1].position + Vector3.UP * 0.3 if on + 1 < wheels.size() else up)
+			return true
+	if not p.is_on_floor() and here.y > k._step_y[i] + 2.0:
+		_hop(bot, w, p, up)
+		return true
+	# on the step itself: over the cutting by its wheel, then to the machine
+	if absf(here.y - k._step_y[i]) < 1.2:
+		var b: Vector3 = k._bridges[i].position
+		if flat(here - from).dot(flat(from - b)) < -30.0 and flat(here - b).length() > 1.5:
+			_hop(bot, w, p, b + Vector3.UP * 0.3)
+		else:
+			_hop(bot, w, p, k.foot(i) if flat(here - from).length() < 8.0 or flat(here - b).length() < 1.5 else from)
+		return true
+	return false

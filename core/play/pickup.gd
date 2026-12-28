@@ -40,7 +40,7 @@ func _take() -> void:
 	spot.enabled = false
 	var who := World.current.player
 	who.figure.play("pick")
-	await get_tree().create_timer(0.28).timeout
+	await get_tree().create_timer(0.28, false).timeout
 	Sound.play("pickup", global_position)
 	Fx.burst("light", _gleam.global_position, {size = 0.8})
 	_gleam.hide()

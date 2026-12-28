@@ -205,13 +205,13 @@ def cores(model, tree, color, size=0.60, level=2, seed=0, sway=0.6, flat=0.7, sh
         model.add(p, "leaf", color, wear=0.0, glow=0.0, sway=sway, phase=(i * 0.37) % 1, shade=shade)
 
 
-def over_pads(pads, count, rng, low=-0.35, lump=0.22, seed=0):
+def over_pads(pads, count, rng, low=-0.35, lump=0.22, seed=0, top=0.74):
     """points spread over the cushions of a tree, most of them on top: where, and which way is out"""
     area = np.array([r[0] * r[2] for _, r in pads])
     k = rng.choice(len(pads), count, p=area / area.sum())
     C, R = np.array([c for c, _ in pads])[k], np.array([r for _, r in pads])[k]
     a = rng.uniform(0, 2 * np.pi, count)
-    y = np.where(rng.uniform(0, 1, count) < 0.74, rng.uniform(0.0, 1.0, count) ** 0.7, rng.uniform(low, 0.25, count))
+    y = np.where(rng.uniform(0, 1, count) < top, rng.uniform(0.0, 1.0, count) ** 0.7, rng.uniform(low, 0.25, count))
     f = np.sqrt(np.maximum(1 - y * y, 0))
     d = np.column_stack([np.cos(a) * f, y, np.sin(a) * f])
     w = np.array([1 + lump * fbm(v[0] * 2.3 + j * 5.1 + seed, v[1] * 2.3 + v[2] * 2.9, 3, 23) for v, j in zip(d, k)])
@@ -219,51 +219,76 @@ def over_pads(pads, count, rng, low=-0.35, lump=0.22, seed=0):
 
 
 def pine_shape(seed, h=6.5, tilt=0.42):
-    """a black pine that leans with the sea wind, then lifts its head"""
+    """a black pine by the sea: the trunk bends and rights itself, the limbs reach out and carry clouds of needles, several to a limb"""
     rng = np.random.default_rng(9000 + seed)
-    lean = 0.0
-    t = np.linspace(0, 1, 13)
-    out = tilt * h * (0.95 * t - 0.42 * t * t)
-    sway = 0.09 * h * np.sin(t * 5.2 + seed) * t * (1 - t * 0.6)
-    trunk = np.column_stack([np.cos(lean) * out - np.sin(lean) * sway, -0.4 + (h + 0.4) * t * (1 - 0.1 * t), np.sin(lean) * out + np.cos(lean) * sway])
+    t = np.linspace(0, 1, 19)
+    turn = rng.uniform(0, 6.28)
+    bend = 0.085 * h * np.sin(t * rng.uniform(5.2, 6.8) + turn) * np.sqrt(t) * (1 - 0.35 * t)
+    kink = 0.035 * h * np.sin(t * 12.5 + turn * 2) * np.minimum(t * 3, 1) * (1 - t)
+    out = tilt * h * (1.15 * t - 0.62 * t * t)
+    trunk = np.column_stack([out + kink, -0.4 + (h * 0.94 + 0.4) * t, bend - bend[0]])
     at = lambda q: np.array([np.interp(q, t, trunk[:, k]) for k in range(3)])
-    layers = 7 if h > 6 else 6 if h > 5 else 5
     pads = []
-    for i in range(layers):
-        q = 0.40 + 0.60 * i / (layers - 1)
-        c = at(q)
-        side = lean + (2.3 if i % 2 else -0.5) + rng.uniform(-0.7, 0.7)
-        reach = 0 if i == layers - 1 else h * (0.38 - 0.2 * q) * rng.uniform(0.85, 1.25)
-        size = h * (0.27 - 0.12 * q) * rng.uniform(0.9, 1.15)
-        pads.append((c + [np.cos(side) * reach, 0.12 + reach * 0.1, np.sin(side) * reach], (size * 1.18, size * 0.25, size * 0.98)))
-    return Tree(trunk, pads, seed=500 + seed)
+
+    def cloud(c, size, n, wide=1.0):
+        """a cushion with smaller ones round it, each at its own height"""
+        pads.append((c, (size * 1.12, size * 0.36, size)))
+        a = rng.uniform(0, 6.28)
+        for _ in range(n):
+            a += rng.uniform(1.5, 2.6)
+            s = size * rng.uniform(0.48, 0.76)
+            d = (size * 0.72 + s * 0.42) * wide * rng.uniform(0.85, 1.1)
+            pads.append((c + [np.cos(a) * d, rng.uniform(-0.34, 0.16) * size, np.sin(a) * d], (s * 1.1, s * 0.40, s)))
+
+    limbs = 5 if h > 6 else 4
+    side = turn
+    for i in range(limbs):
+        q = 0.43 + 0.39 * (i + rng.uniform(-0.18, 0.18)) / (limbs - 1)
+        side += 2.4 + rng.uniform(-0.5, 0.5)
+        long = h * (0.44 - 0.26 * (q - 0.43) / 0.39) * rng.uniform(0.82, 1.18) * (1.22 if i == 0 else 1.0)
+        size = h * (0.150 - 0.045 * i / (limbs - 1)) * rng.uniform(0.9, 1.12)
+        way = np.array([np.cos(side), 0.0, np.sin(side)])
+        root = at(q)
+        cloud(root + way * long + [0, 0.05 * h * rng.uniform(-0.6, 1.0), 0], size, 3 if i < 2 else 2)
+        if long > 0.3 * h:
+            pads.append((root + way * long * 0.52 + np.cross(way, [0, 1, 0]) * size * rng.uniform(-0.5, 0.5) + [0, 0.045 * h, 0], (size * 0.62, size * 0.25, size * 0.56)))
+    cloud(at(1.0) + [0, 0.03 * h, 0], h * 0.150, 4, 1.1)
+    cloud(at(0.88) + np.array([np.cos(side + 2.6), 0, np.sin(side + 2.6)]) * h * 0.15, h * 0.098, 1)
+    return Tree(trunk, pads, food=30, first=5, step=0.19, tip=0.0092, pipe=2.05, seed=500 + seed)
 
 
-def pine(name, seed, h=6.5, tilt=0.42, scale=1.7, dark=0x26382A, light=0x72894E, bark=hexcol(0x68533F)):
+def pine(name, seed, h=6.5, tilt=0.42, scale=1.7, dark=0x24382B, light=0x7C9455, bark=hexcol(0x68533F)):
     T = pine_shape(seed, h, tilt)
-    rng = np.random.default_rng(seed)
     twigs = np.where((T.r < 0.03) & (T.P[:, 1] > h * 0.3))[0]
     a, b = hexcol(dark), hexcol(light)
-    spec = [(1500, 14, 0.062, 1.0), (560, 9, 0.105, 1.42), (190, 6, 0.20, 2.1)]
+    spec = [(2700, 10, 0.070, 1.0), (800, 6, 0.125, 1.45), (230, 6, 0.20, 2.1)]
     models = []
     for lv, (count, blades, width, fat) in enumerate(spec):
         m = Model(name if lv == 0 else f"{name}.{lv}")
-        T.wood(m, bark, thinnest=(0, 0.018, 0.05)[lv], sides=(0.8, 0.55, 0.36)[lv], skip=(1, 2, 3)[lv], height=h)
+        T.wood(m, bark, thinnest=(0, 0.020, 0.05)[lv], sides=(0.8, 0.55, 0.36)[lv], skip=(1, 2, 3)[lv], height=h)
         r2 = np.random.default_rng(seed)
-        # three quarters clothe the cushions, the rest sit along the twigs
-        n = int(count * 0.76)
-        on, _, _ = over_pads(T.pads, n, r2, seed=seed)
+        # most clothe the cushions, the rest sit along the twigs
+        n = int(count * 0.84)
+        on, _, _ = over_pads(T.pads, n, r2, low=-0.75, seed=seed, top=0.60)
         k = r2.choice(twigs, count - n)
         at = np.concatenate([on, T.P[k] + np.column_stack([r2.normal(0, 0.10, count - n), r2.uniform(-0.05, 0.10, count - n), r2.normal(0, 0.10, count - n)])])
         _, q, out = T.pad_of(at)
-        size = r2.uniform(0.13, 0.22, count) * fat * 1.25
-        part, along, which = tufts(at, size, blades, width, norm(out * 0.5 + [0, 0.9, 0]), seed + 7)
-        part.nrm = norm(part.nrm * 0.55 + out[which] * 0.75)
-        tone = r2.uniform(0.72, 1.18, count)[which]
-        shade = np.clip(0.66 + 0.40 * q[:, 1] + 0.16 * np.hypot(q[:, 0], q[:, 2]), 0.38, 1)[which] * (0.62 + 0.38 * along)
-        col = (a + (b - a) * along[:, None]) * tone[:, None]
+        size = r2.uniform(0.13, 0.21, count) * fat
+        part, along, which = tufts(at, size, blades, width, norm(out + [0, 0.35, 0]), seed + 7)
+        part.nrm = norm(part.nrm * 0.45 + out[which] * 0.85)
+        # the tops of the cushions catch the light, their undersides are nearly black
+        top = np.clip(0.5 + 0.55 * q[:, 1], 0, 1)[which]
+        tone = r2.uniform(0.78, 1.16, count)[which] * (0.62 + 0.55 * top)
+        shade = np.clip(0.40 + 0.62 * top + 0.12 * np.hypot(q[:, 0], q[:, 2])[which], 0.3, 1) * (0.66 + 0.34 * along)
+        col = (a + (b - a) * (along * (0.35 + 0.65 * top))[:, None]) * tone[:, None]
         m.add(part, "leaf", col, wear=along, glow=0.35, sway=np.clip(0.25 + 0.75 * part.pos[:, 1] / h, 0, 1), phase=r2.uniform(0, 1, count)[which], shade=shade)
-        cores(m, T, a * 0.62, size=0.72, level=(2, 1, 1)[lv], seed=seed)
+        if lv == 0:
+            # near by one looks into the cushions: dark needles in there, not a dark lump
+            deep, _, d = over_pads([(c, r * 0.55) for c, r in T.pads], 620, r2, low=-1.0, seed=seed, top=0.5)
+            p, along, which = tufts(deep, r2.uniform(0.24, 0.36, 620), 8, 0.085, norm(d + [0, 0.2, 0]), seed + 8)
+            m.add(p, "leaf", a * 0.8 * (0.8 + 0.5 * along[:, None]), wear=along, glow=0.2, sway=np.clip(0.25 + 0.75 * p.pos[:, 1] / h, 0, 1), phase=r2.uniform(0, 1, 620)[which], shade=0.42 + 0.2 * along)
+        else:
+            cores(m, T, a * 0.85, size=(0, 0.50, 0.72)[lv], level=2 - lv, seed=seed, shade=0.5)
         for ps in m.bins.values():
             for p, *_ in ps:
                 p.pos *= scale

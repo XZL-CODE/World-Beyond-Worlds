@@ -1,0 +1,165 @@
+extends RefCounted
+## What somebody works out alone in a mote world.
+
+var _on := 0                          ## the stone one stands on, 0 for the ground
+var _wait := 0.0                      ## how long the lamps have been watched
+var _back := false                    ## has run past a ring
+var _low := false                     ## in the rising air, and not high enough yet
+
+
+## Returns true while it is busy with a riddle.
+func help(bot: Node, w: World, p: Player, goal: String) -> bool:
+	match goal:
+		"mote.goal.top.drums":
+			_drums(bot, w, p)
+			return true
+		"mote.goal.top.stones":
+			return _stones(bot, w, p)
+		"mote.goal.lamps":
+			return _lamps(bot, w, p)
+		"mote.goal.rings":
+			return _path(bot, w, p)
+		"mote.goal.on":
+			if p.global_position.y > w.land.y_at(p.global_position.x, p.global_position.z) + 3.0:
+				_down(bot, w, p)
+				return true
+		"mote.goal.top.air":
+			return _float(bot, w, p)
+		"mote.goal.rings.air":
+			return _rings(bot, w, p)
+	return false
+
+
+func _run(bot: Node, p: Player, to: Vector3) -> void:
+	var d := Vector3(to.x - p.global_position.x, 0, to.z - p.global_position.z)
+	bot.turn(p, d)
+	Keys.bot_move = Vector2(0, clampf(d.length() / 1.2, 0.0, 1.0))
+
+
+## Onto the first drum, and from there each leap is steered to the next one.
+func _drums(bot: Node, w: World, p: Player) -> void:
+	var here := p.global_position
+	var drums: Array = w.task.drums
+	var next := 0
+	for i in drums.size():
+		if here.y > drums[i].position.y - 1.2 and (i == 0 or here.y > drums[i].position.y - 0.9):
+			next = i
+	if p.is_on_floor():
+		var to: Vector3 = drums[next].position
+		if Vector2(to.x - here.x, to.z - here.z).length() > 5.0:
+			bot.go(p, w, w.land.ground(to.x, to.z), 1.0 / 60.0)
+			return
+		_run(bot, p, to)
+		if Vector2(to.x - here.x, to.z - here.z).length() < 2.6:
+			bot.press("jump", 0.2, 0.5)
+		return
+	# in the air: towards what lies above, once one is higher than that
+	var to: Vector3 = drums[next].position
+	for q: Vector3 in drums.map(func(d: Node3D) -> Vector3: return d.position) + [w.task.top]:
+		if q.y < here.y + p.velocity.y * absf(p.velocity.y) / (2.0 * Player.RISE) + 0.2:
+			to = q
+	_run(bot, p, to)
+
+
+## From stone to stone: to the edge, a leap, and down in the middle of the next.
+func _stones(bot: Node, w: World, p: Player) -> bool:
+	var steps: PackedVector3Array = w.task.steps
+	var here := p.global_position
+	if here.distance_to(steps[1]) > 7.0 and here.y < steps[1].y + 0.5:
+		return false
+	var k := 0
+	for i in range(1, steps.size()):
+		if Vector2(steps[i].x - here.x, steps[i].z - here.z).length() < 1.5 and absf(here.y - steps[i].y) < (0.5 if p.is_on_floor() else 0.0):
+			k = i
+	if p.is_on_floor():
+		_on = k
+	var to := steps[mini(_on + 1, steps.size() - 1)]
+	_run(bot, p, to)
+	if p.is_on_floor():
+		bot.press("jump", 0.3, 0.1)
+	return true
+
+
+func _lamps(bot: Node, w: World, p: Player) -> bool:
+	if not w.near(w.place("open"), 10.0):
+		return false
+	_wait += 1.0 / 60.0
+	if _wait < 5.0:
+		return true
+	var s: Spot = w.task.right()
+	if p.spot == s:
+		bot.press("use", 0.05, 0.5)
+	else:
+		var middle: Vector3 = w.place("open")
+		_run(bot, p, s.global_position + (middle - s.global_position).normalized() * 1.1)
+	return true
+
+
+## Straight through a ring that hangs over the path, and back to before it when it was missed.
+func _path(bot: Node, w: World, p: Player) -> bool:
+	var ring: Transform3D = w.rings._at[w.rings.next]
+	if p.global_position.distance_to(ring.origin) > 6.0 or not p.is_on_floor():
+		_back = false
+		return false
+	var z := (ring.affine_inverse() * p.global_position).z
+	_back = z < 1.5 if _back else z < -1.0
+	_run(bot, p, ring.origin + ring.basis.z * (2.4 if _back else -2.0))
+	return true
+
+
+## Off whatever hangs in the air, and down.
+func _down(bot: Node, w: World, p: Player) -> void:
+	_run(bot, p, p.global_position + (w.place("landmark") - p.global_position) * Vector3(1, 0, 1))
+	if not p.is_on_floor() and Game.can("glide"):
+		bot.hold("jump")
+
+
+## Up in the rising air until the stone lies below, over to it, and the umbrella shut above its middle.
+func _float(bot: Node, w: World, p: Player) -> bool:
+	var top: Vector3 = w.task.top
+	var foot: Vector3 = w.way.lift_to(top)[0]
+	var here := p.global_position
+	var flat := Vector2(foot.x - here.x, foot.z - here.z).length()
+	if p.is_on_floor() and here.y < top.y - 2.0:
+		_low = true
+		if flat > 1.0:
+			bot.go(p, w, foot, 1.0 / 60.0)
+		else:
+			bot.press("jump", 0.3, 0.2)
+		return true
+	var far := Vector2(top.x - here.x, top.z - here.z).length()
+	if _low and flat < 3.0 and here.y < top.y + 2.5:
+		bot.hold("jump")
+		if flat > 1.0:
+			_run(bot, p, foot)
+		return true
+	_low = false
+	_run(bot, p, top)
+	if far > 3.4:
+		bot.hold("jump")
+	return true
+
+
+func _rings(bot: Node, w: World, p: Player) -> bool:
+	var ring: Vector3 = w.rings._at[w.rings.next].origin
+	var foot: Vector3 = w.task.foot
+	var here := p.global_position
+	var flat := Vector2(foot.x - here.x, foot.z - here.z).length()
+	if p.is_on_floor():
+		if flat > 1.2:
+			bot.go(p, w, foot, 1.0 / 60.0)
+		else:
+			bot.press("jump", 0.3, 0.2)
+		_low = true
+		return true
+	bot.hold("jump")
+	if _low and flat < 3.0 and here.y < ring.y + 1.0:
+		var d := foot - here
+		if flat > 1.0:
+			bot.turn(p, Vector3(d.x, 0, d.z), 0.1)
+			Keys.bot_move = Vector2(0, 0.6)
+		return true
+	_low = false
+	bot.turn(p, Vector3(ring.x - here.x, 0, ring.z - here.z), 0.5)
+	Keys.bot_move = Vector2(0, 1.0 if here.y > ring.y - 0.8 else 0.4)
+	return true

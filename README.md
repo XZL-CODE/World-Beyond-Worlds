@@ -1,44 +1,100 @@
-# World Beyond Worlds 界外有界
+# 界外有界 · World Beyond Worlds
 
-An open-world game in the making, built with Godot: a universe of worlds nested inside one another. Explore a world, level up, and rise into the larger one that contains it.
+![](docs/pictures/isles.jpg)
 
-用 Godot 开发中的开放世界游戏：界外有界，一个世界套着一个世界。探索一个世界，升级，再升入容纳它的那个更大的世界。
+一个小小的旅人，提着一盏灯，在一座码头的尽头醒来。把这个世界重新点亮，就会有什么醒过来，带你穿过天空。穿过去回头一看：
+整个世界，原来只是更大的世界里的一件小东西。六个世界，一个套着一个；往外走，界外有界，往里看，界中有界。
 
-## 方向
+A small traveller with a lantern wakes at the end of a jetty. Light a world again and something wakes in it, and carries you out
+through the sky. Then you look back, and the whole of it was one small thing in a larger world. Six worlds, one inside another.
+Outward there is always another world, and inward there is too.
 
-- 一个宏大的、层层嵌套的宇宙，玩家可以一直探索、一直升级。
-- 每个新的世界都是更高的一层存在，也都是一个完整的世界。
-- 喜欢参考场景的风景和建模风格，希望延续下去；不做「找不同」。
+用 Godot 4.8 做的开放世界游戏，中文和英文都是原文。画面、模型、音乐、声响全部由这个仓库里的代码生成，没有下载来的素材（字体除外）。
 
-其余都开放：世界怎么嵌套、玩什么、长什么样，自由发挥。
+An open-world game made with Godot 4.8, written in Chinese and in English. Every hill, model, sound and piece of music is made by
+the code in this repository; nothing was downloaded, except the typefaces.
 
-还没有游戏代码。
+## 开始玩 · Play
 
-## 参考场景
+1. 装 Godot 4.8 或更新的版本。 Install Godot 4.8 or newer.
 
-`reference/one-small-discrepancy/` 是先前用 Three.js 做的场景，完整，可以单独运行。它只供找灵感，有用的随便取，用不上的不必理会。
+   ```bash
+   brew install --cask godot
+   ```
+
+2. 双击 `play.command`；或者在终端里： Double-click `play.command`, or in a terminal:
+
+   ```bash
+   godot --path .
+   ```
+
+第一次打开要准备贴图和声音，约一分钟。语言跟着系统走，标题页上随时能换。进度自动保存。
+
+The first start takes about a minute to get pictures and sounds ready. The language follows the system and can be changed on the
+title page. The journey saves itself.
+
+| | 键盘与鼠标 Keyboard and mouse | 手柄 Gamepad |
+|---|---|---|
+| 走动 Walk | W A S D | 左摇杆 Left stick |
+| 四下看 Look | 鼠标、触控板、方向键 Mouse, trackpad, arrow keys | 右摇杆 Right stick |
+| 跳；空中按住滑翔 Jump; hold in the air to glide | 空格 Space | A |
+| 按住跑 Hold to run | Shift | LB |
+| 说话、点灯、拾起 Talk, kindle, take | E | X |
+| 放光，按久些更远 Pulse of light, hold for more | F 或左键 F or click | RB |
+| 用学会的本事 Use what you have learned | R | Y |
+| 请一点光带路 Ask a wisp for the way | Q | ↑ |
+| 地图与界图 Map and nest | M | ⧉ |
+| 所有操作 All controls | H | ↓ |
+
+不知道该做什么的时候：屏幕右上角永远写着下一件事，**Q** 会放出一点光，沿着路飞给你看。
+
+When you don't know what to do: the next thing is always written at the top right, and **Q** sends a wisp along the way there.
+
+## 六个世界 · The six worlds
+
+| | | |
+|---|---|---|
+| ![](docs/pictures/isles_small.jpg)<br>浮屿海 The Drifting Isles | ![](docs/pictures/celadon_small.jpg)<br>青釉谷 Celadon Valley | ![](docs/pictures/sandfall_small.jpg)<br>坠沙原 The Sandfall |
+| ![](docs/pictures/clockmoon_small.jpg)<br>钟月岭 Clockmoon Ridge | ![](docs/pictures/inkcloud_small.jpg)<br>墨云天 Inkcloud Heights | ![](docs/pictures/candlestar_small.jpg)<br>烛星海 Candlestar Sea |
+
+每个世界有三座烽火、一种新的本事、几位各有心事的人，和一头沉睡的大生灵。瓶子、贝壳、茶碗里还有数不完的小世界「芥子界」，
+每一个都是当场生成的，里头又摆着下一个。走完六界，路会接回起点：升的级、学会的本事都留着，时辰和旧相识会有些不同。
+
+Each world has three beacons, one new thing to learn, a few people with small troubles of their own, and one great creature asleep.
+Bottles, shells and teacups hold mote worlds without end, made up on the spot, each with the next one standing in it. After the
+sixth world the road leads back to the first: what you have become stays, but the hour is different, and so are old friends.
+
+## 打包成 Mac 应用 · Make a Mac app
+
+在 Godot 里装好导出模板（编辑器 → 管理导出模板），然后：
+With the export templates installed (Editor → Manage Export Templates):
 
 ```bash
-cd reference/one-small-discrepancy
+mkdir -p export && godot --headless --path . --export-release macOS
 ```
 
-```bash
-npm install
-```
+得到 `export/World Beyond Worlds.zip`，解开就是应用（Apple 芯片）。它没有经过 Apple 公证，第一次要右键 → 打开。
 
-```bash
-npm run dev
-```
+This makes `export/World Beyond Worlds.zip` with the app for Apple silicon. It is not notarised by Apple, so open it the first time
+with a right click → Open.
 
-想知道某样东西是怎么做的，可以从这些文件看起，路径从参考场景的 `src/` 算起：
+## 画面太慢或太糊 · Too slow or too soft
 
-| 内容                   | 位置                                                                 |
-| ---------------------- | -------------------------------------------------------------------- |
-| 天空、云、时辰配色     | `render/sky.ts`、`story/looks.ts`                                    |
-| 水面                   | `render/ocean.ts`、`render/water.ts`                                 |
-| 材质、贴图、后期       | `render/solid.ts`、`render/textures.ts`、`render/post.ts`            |
-| 树、石头、草叶         | `world/island/tree.ts`、`world/island/rocks.ts`、`render/foliage.ts` |
-| 建模工具、噪声、随机数 | `world/kit.ts`、`world/mesh.ts`、`world/noise.ts`、`world/rng.ts`    |
-| 嵌套世界的换算与画法   | `world/scale.ts`、`render/engine.ts`、`render/slot.ts`               |
+「自动」会在每个世界打开时量一下这台机器，再决定画多细；一直慢，就自己降一档。也可以在设置里指定省力、适中或精细。
+打开「显示性能」能看到帧数和每帧耗时。
 
-着色器是 GLSL ES 3.0，和 Godot 的着色语言相近。`reference/` 里放了 `.gdignore`，Godot 不会导入这个目录。
+"Automatic" tries out the machine whenever a world opens and decides how finely to draw it, and steps down by itself if the picture
+stays slow. You can also choose Low, Medium or High in the settings. "Performance readout" shows frames a second and the time each takes.
+
+## 想改点什么 · To change something
+
+- [docs/DESIGN.md](docs/DESIGN.md)：想法、规则、六个世界 the idea, the rules, the six worlds
+- [docs/MAKING.md](docs/MAKING.md)：东西在哪、怎么做的、常用命令、测试 where things are, how they are made, everyday commands, tests
+- [docs/STORY.md](docs/STORY.md)：每个世界里的人和事 the people and what happens
+
+## 参考场景 · The reference scene
+
+`reference/one-small-discrepancy/` 是先前用 Three.js 做的场景，完整，可以单独运行（`npm install`，`npm run dev`）。它只供找灵感：
+这个游戏延续它的风景和建模风格，不沿用它的内容。
+
+An earlier scene made with Three.js, complete and runnable on its own. The game keeps the spirit of its landscapes and models, not its content.

@@ -123,7 +123,7 @@ func descend(id: String) -> void:
 		var close := mid + (eye.origin - mid).normalized() * world.little.radius * 0.7 + Vector3.UP * world.little.radius * 0.3
 		player.cam.shot(eye, Transform3D(Basis(), close).looking_at(mid), 1.8, 46.0)
 		create_tween().tween_property(world.post, "passing", 1.0, 1.8).set_ease(Tween.EASE_IN)
-		await get_tree().create_timer(1.2).timeout
+		await get_tree().create_timer(1.2, false).timeout
 	await travel(id)
 
 

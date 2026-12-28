@@ -73,10 +73,10 @@ func _enter() -> void:
 	var near := Transform3D(Basis(), at + (away + Vector3.UP * 0.5).normalized() * 0.9).looking_at(at)
 	var deep := Transform3D(Basis(), at + (away + Vector3.UP * 0.35).normalized() * 0.16).looking_at(at)
 	who.cam.shot(who.cam.global_transform, near, 0.9, 44.0)
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(0.9, false).timeout
 	who.cam.shot(near, deep, 0.9, 62.0)
 	create_tween().tween_property(world.post, "passing", 1.0, 0.8)
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	if Main.it and Main.it.has_method("enter_mote"):
 		await Main.it.call("enter_mote", self)
 		return

@@ -358,7 +358,7 @@ func arrive() -> void:
 	await Main.seen()
 	await player.cam.shot(a, b, 7.0, 46.0)
 	await player.cam.shot(b, d, 6.0, 46.0)
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.6, false).timeout
 	player.figure.gaze = Vector3.INF
 
 
@@ -539,7 +539,7 @@ func glimmers_round(glimmer_id: String, centre: Vector3, radius: float, n: int, 
 ## ------------------------------------------------------------------ telling the story
 
 func _pause(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
+	await get_tree().create_timer(seconds, false).timeout
 
 
 ## Small talk when all is done: "<world>.<folk>.idle.1" to that many, one line a time, in turn.
@@ -629,7 +629,7 @@ func lesson(lesson_id: String, action: String, done: Callable) -> void:
 		await get_tree().process_frame
 	Game.steps[lesson_id] = true
 	Ui.step_done(lesson_id)
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(0.9, false).timeout
 
 
 ## Where to go in a silent place: the nearest shade that is left there, or its middle.

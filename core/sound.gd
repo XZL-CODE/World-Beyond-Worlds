@@ -212,6 +212,8 @@ func _process(delta: float) -> void:
 	for i in range(_songs.size() - 1, -1, -1):
 		if not _move(_songs[i], delta):
 			_songs.remove_at(i)
+		elif _song == "ascent":
+			_songs[i].player.stream_paused = get_tree().paused        # the ride out of a world is played to this piece: both wait together
 	_move_all(_air, delta)
 	for beds: Dictionary in _loops.values():
 		_move_all(beds, delta)

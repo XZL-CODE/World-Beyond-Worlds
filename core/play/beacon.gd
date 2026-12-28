@@ -119,7 +119,7 @@ func _burn(quiet: bool) -> void:
 
 ## The fire leaps, then the ring of colour goes out over the land. The pillar shoots up, then settles to the light it keeps for ever.
 func _rise() -> void:
-	get_tree().create_timer(0.6).timeout.connect(world.wave.bind(global_position))
+	get_tree().create_timer(0.6, false).timeout.connect(world.wave.bind(global_position))
 	await Fx.fade(_pillar, 1.6, 1.4).finished
 	Fx.fade(_pillar, STAYS, 7.0)
 
@@ -168,4 +168,4 @@ func _use() -> void:
 
 
 func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
+	await get_tree().create_timer(seconds, false).timeout
