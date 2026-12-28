@@ -9,6 +9,8 @@ extends Node
 ##   tap:action   hold:action,secs   press:action   release:action
 ##   wait:secs    shot:name    hour:name    learn:glide    level:5    note:lamp,first
 ##   cam:ex,ey,ez,tx,ty,tz[,fov]               a camera of its own (y as +2 means above the ground); cam:  gives it back
+##   cost:name                                 how many triangles and draw calls this view takes on a MacBook's screen
+##   survey                                    the same from every lamp, beacon, vista and landmark, both ways, dearest first
 ##   do:expression    say:expression           run or print a GDScript expression; world, player, game, ui, main, tree are known
 ##   title                                     open the title instead of a world (first order only)
 ## The traveller has what the worlds before this one give: abilities, about six levels each.
@@ -125,6 +127,8 @@ func order(k: String, v: String) -> void:
 		"release": Input.action_release(v)
 		"wait": await step(float(v))
 		"shot": await shot(v)
+		"cost": print(_told(v, await cost()))
+		"survey": await survey()
 		"hour":
 			main.world.sky.set_hour(main.world.hour(v))
 			main.world.sky.refresh_shade()
@@ -184,3 +188,41 @@ func shot(shot_name: String) -> void:
 	var img: Image = await Snap.take(get_tree(), 3)
 	img.save_png(out.path_join(shot_name + ".png"))
 	print("shot %s at %.1f s of play; drawing it took %.1f s, %.0f s since the start" % [shot_name, clock, (Time.get_ticks_msec() - t) / 1000.0, Time.get_ticks_msec() / 1000.0])
+
+
+## Triangles and draw calls of the view: x, y in the picture itself, z, w in the shadow maps. Which level of a mesh is drawn goes by
+## the pixels it covers, so the threshold is set as if the picture were as wide as the game draws it on "medium".
+func cost() -> Vector4:
+	var w := get_window()
+	var was := w.mesh_lod_threshold
+	w.mesh_lod_threshold = w.size.x / 1833.0
+	await Snap.take(get_tree(), 2)
+	w.mesh_lod_threshold = was
+	var of := func(kind: RenderingServer.ViewportRenderInfoType, what: RenderingServer.ViewportRenderInfo) -> float:
+		return RenderingServer.viewport_get_render_info(w.get_viewport_rid(), kind, what)
+	return Vector4(of.call(RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME),
+		of.call(RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
+		of.call(RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME),
+		of.call(RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
+
+
+func _told(where: String, c: Vector4) -> String:
+	return "%-26s %5.2f M triangles %5d draws   shadows %5.2f M %5d   together %5.2f M %5d" % [where, c.x / 1e6, c.y, c.z / 1e6, c.w, (c.x + c.z) / 1e6, c.y + c.w]
+
+
+func survey() -> void:
+	var w := main.world
+	var from := {arrival = w.arrival().origin}
+	for of: Dictionary in [w.lamps, w.beacons, w.vistas]:
+		for id: String in of:
+			from[id] = of[id].global_position
+	var found: Array[Array] = []
+	for id: String in from:
+		for way in 2:
+			var d: Vector3 = from[id] - Vector3(0, 0, 0)
+			main.player.warp(w.at(from[id].x + 1.0, from[id].z + 1.0) if absf(from[id].y - w.land.y_at(from[id].x, from[id].z)) < 3.0 else from[id] + Vector3(0.6, 0.3, 0.6), atan2(d.x, d.z) + PI * way)
+			await step(0.2)
+			found.append(["%s %s" % [id, ["inwards", "outwards"][way]], await cost()])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[1].x + a[1].z > b[1].x + b[1].z)
+	for f in found:
+		print(_told(f[0], f[1]))

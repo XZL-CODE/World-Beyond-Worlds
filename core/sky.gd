@@ -15,8 +15,7 @@ var env: Environment
 var sun := Vector3.UP                   ## towards the sun or moon
 var dome_radius := 600.0
 var water_level := 0.0
-var pano := Vector2i(2048, 512)
-var strips := 32
+var pano := Vector2i(4096, 512)         ## the painted sky all round, one of its ROWS
 var band := 1.0                         ## how strong the river of stars is
 
 var _from: Dictionary
@@ -29,6 +28,7 @@ var _pano_view: SubViewport
 var _strip_rect: ColorRect
 var _strip_mat: ShaderMaterial
 var _strip := 0
+var _strips := 64                       # one of them is painted every frame
 var _mix := 1.0
 var _rows := [0, 1, 2]                  # fading out, fading in, being painted
 var _drift := 0.0
@@ -44,6 +44,9 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	if RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_CPU:
+		pano.x = mini(pano.x, 2048)     # drawn without a graphics chip, for tests: half as fine will do
+	_strips = maxi(8, pano.x / 64)
 	light = DirectionalLight3D.new()
 	light.shadow_enabled = true
 	light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
@@ -221,10 +224,10 @@ func fill() -> void:
 
 
 func _paint(count: int) -> void:
-	_strip_to(_rows[2], float(_strip) / strips, float(_strip + count) / strips)
+	_strip_to(_rows[2], float(_strip) / _strips, float(_strip + count) / _strips)
 	_strip += count
-	_mix = minf(1.0, _mix + float(count) / strips)
-	if _strip >= strips:
+	_mix = minf(1.0, _mix + float(count) / _strips)
+	if _strip >= _strips:
 		_strip = 0
 		_mix = 0.0
 		_rows = [_rows[1], _rows[2], _rows[0]]

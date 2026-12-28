@@ -5,10 +5,15 @@ extends World
 const Mirrors := preload("res://worlds/isles/mirrors.gd")
 const TREES: Array[String] = ["pine_0", "pine_1", "pine_2", "pine_3", "pine_4"]
 const BUSHES: Array[String] = ["bush_0", "bush_1", "bush_2"]
+const PAMPAS: Array[String] = ["pampas_0", "pampas_1", "pampas_2"]
+const CREEPERS: Array[String] = ["pine_creeper_0", "pine_creeper_1", "pine_creeper_2"]
+const FERNS: Array[String] = ["celadon_fern_0", "celadon_fern_1"]
+const HYDRANGEAS: Array[String] = ["hydrangea_0", "hydrangea_1", "hydrangea_2"]
+const IRISES: Array[String] = ["iris_0", "iris_1"]
 const CRAGS: Array[String] = ["crag_0", "crag_1", "crag_2", "crag_3", "crag_4", "crag_5"]
 const BOULDERS: Array[String] = ["boulder_0", "boulder_1", "boulder_2", "boulder_3", "boulder_4", "boulder_5"]
 const THINGS: Array[String] = ["maple", "jetty", "house_a", "house_b", "house_c", "house_d", "lighthouse", "observatory", "obs_terrace", "mirror", "white_house",
-	"hut", "gate", "shrine", "pavilion", "arch_rock", "bridge_red", "whale_ribs", "whale_skull", "wreck", "stone_lamp", "beacon", "skiff", "sampan", "well"]
+	"hut", "gate", "shrine", "pavilion", "arch_rock", "bridge_red", "whale_ribs", "whale_skull", "wreck", "stone_lamp", "beacon", "skiff", "sampan", "well", "garden_bed"]
 const ARCH := Vector3(-288, 0, 204)
 const BERTH := Vector3(-100, 0, 115)
 ## The people of this world and how they look.
@@ -37,7 +42,7 @@ var _told := {}                       ## and what is asked for meanwhile: {text,
 
 
 func props() -> Array[String]:
-	return TREES + BUSHES + CRAGS + BOULDERS + THINGS
+	return TREES + BUSHES + PAMPAS + CREEPERS + FERNS + HYDRANGEAS + IRISES + CRAGS + BOULDERS + THINGS
 
 
 func stages() -> Array[String]:
@@ -69,6 +74,14 @@ func lay() -> void:
 	scatter.add(land, "pine", TREES, 1300.0, 0.2)
 	await breathe()
 	scatter.add(land, "bush", BUSHES, 260.0)
+	await breathe()
+	scatter.add(land, "creeper", CREEPERS, 420.0)
+	scatter.add(land, "hydrangea", HYDRANGEAS, 160.0)
+	await breathe()
+	scatter.add(land, "pampas", PAMPAS, 150.0, -1.0, false)
+	await breathe()
+	scatter.add(land, "fern", FERNS, 60.0, -1.0, false)
+	scatter.add(land, "iris", IRISES, 60.0, -1.0, false)
 	await breathe()
 	scatter.add(land, "cliff", CRAGS, 1300.0, 0.0)
 	await breathe()
@@ -118,6 +131,9 @@ func _village() -> void:
 	put("pot_tall", at(20.9, 108.8), 1.0)
 	put("basket", at(-28.5, 118.5), 0.0)
 	put("wind_chime", at(30.5, 141.5, 2.2), 0.0, 1.0, false)
+	put("garden_bed", at(-28.5, 105), 0.0, 1.0, false)
+	put("garden_bed", at(-35, 143.5), 2.0, 1.0, false)
+	put("garden_bed", at(41, 140.8), 2.0, 1.0, false)
 	for i in 5:
 		put("fence", at(26 + i * 2.4, 156.5 - i * 0.3), -0.12)
 	for i in 4:

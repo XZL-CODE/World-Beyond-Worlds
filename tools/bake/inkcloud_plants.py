@@ -9,7 +9,8 @@ import numpy as np
 from kit import Model, Part, V, _grid, hexcol, icosphere, norm, smooth_normals, tube
 from noise import cells, fbm, gnoise
 from rocks import boulder, crag, n3
-from trees import PETAL, Tree, cores, finish, leaves, tufts
+import trees
+from trees import PETAL, Tree, cores, leaves, tufts
 
 BARK = hexcol(0x2C2826)
 INK, SHADE = hexcol(0x141A1C), hexcol(0x3E5550)
@@ -20,6 +21,14 @@ def grown(m, k):
     for ps in m.bins.values():
         for p, *_ in ps:
             p.pos *= k
+
+
+def finish(models, away):
+    """everything that grows is drawn with one brush: wood and leaves share a material"""
+    for m in models:
+        for kind in ("leaf", "bark"):
+            m.bins.setdefault("inkleaf", []).extend(m.bins.pop(kind, []))
+    trees.finish(models, away)
 
 
 def level_names(name):
@@ -158,7 +167,7 @@ def dots(name, seed, n=26):
         rng = np.random.default_rng(seed)
         for i in range((n, n // 2, n // 4)[lv]):
             a, d = rng.uniform(0, 6.28), 1.3 * rng.uniform(0, 1) ** 0.7
-            s = rng.uniform(0.10, 0.34) * (1, 1.35, 1.9)[lv]
+            s = (0.07 + 0.24 * rng.uniform(0, 1) ** 2) * (1, 1.35, 1.9)[lv]
             p = icosphere(1 if lv == 0 else 0)
             p.pos = p.pos * [s, s * 0.62, s * rng.uniform(0.6, 0.9)] + [np.cos(a) * d, s * 0.2, np.sin(a) * d * 0.55]
             m.add(p, "leaf", INK * rng.uniform(0.7, 1.9) + (SHADE - INK) * rng.uniform(0, 0.35), sway=0.05, phase=rng.uniform(0, 1), shade=0.75)

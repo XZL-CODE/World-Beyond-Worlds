@@ -4,6 +4,7 @@ One main island you can read from the first jetty (village, headland lighthouse,
 and five outer isles that each promise something from across the water."""
 import numpy as np
 
+from isles_plants import sow
 from land import F, Land, circle, ellipse, lerp, smax, smin, smooth, union
 from noise import blocks_a, cells_a, fbm_a, ridged_a
 
@@ -151,6 +152,8 @@ L.scatter("cliff", 7.0, steep * 0.62, seed=5, scale=(1.0, 1.0), variants=6, sink
 shore = smooth(5.5, 0.5, np.abs(L.h - 0.2)) * (1 - 0.8 * np.clip(sandy, 0, 1))
 L.scatter("boulder", 6.0, np.clip(shore * 0.4 + above * 0.05 + smooth(0.6, 1.0, s) * 0.2, 0, 1) * (L.h > -4), seed=6, variants=6, sink=0.35, align=0.4,
           lean=0.4, keep_off_path=2.2, avoid=keep, sizes=lambda x, z, g: 0.5 + 2.4 * g.uniform(0, 1, len(x)) ** 2.4)
+
+sow(L, keep)
 
 for k, (x, z) in {"jetty": jetty, "village": village, "observatory": obs, "lighthouse": light, "maple": maple, "summit": (50, -38),
                   "beach": (-86, 112), "bridge_a": (-133, -28.5), "bridge_b": (-157, -30), "white": (-176, -30), "arch": (-352, 214),

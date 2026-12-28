@@ -22,7 +22,7 @@ func _ready() -> void:
 	add_child(veil)
 	_sheet = Sheet.make(Vector4(0, 0, 1, 0), Ink.PAPER, 1.7)
 	add_child(_sheet)
-	_where = Words.make("story." + Game.world, 62, "brush").fit(400)
+	_where = Words.make(Game.here(), 62, "brush").fit(400)
 	_where.position = Vector2(110, 110)
 	add_child(_where)
 	var rule := Rule.make(330, 1.6)

@@ -1,5 +1,6 @@
 extends Node
 ## Autoload "Save". One journey and one set of preferences, as readable JSON in user://.
+## Tests and tools never touch those files: what they save is kept in memory and gone when they end.
 
 const JOURNEY := "user://journey.json"
 const PREFS := "user://prefs.json"
@@ -11,8 +12,14 @@ var prefs := {
 	readout = false, calm = false, text_size = 1.0,
 }
 
+var _apart := false                  # a test or a tool is running
+var _pockets := {}                   # path -> what would have been written there
+
 
 func _init() -> void:
+	for a in OS.get_cmdline_args():
+		if a.begins_with("res://tests/") or a.begins_with("res://tools/"):
+			_apart = true
 	var d := _read(PREFS)
 	for k: String in d:
 		if prefs.has(k) and typeof(d[k]) == typeof(prefs[k]) or (prefs.get(k) is int and d[k] is float):
@@ -20,7 +27,7 @@ func _init() -> void:
 
 
 func has_journey() -> bool:
-	return FileAccess.file_exists(JOURNEY)
+	return _pockets.has(JOURNEY) if _apart else FileAccess.file_exists(JOURNEY)
 
 
 func write_journey(d: Dictionary) -> void:
@@ -33,7 +40,8 @@ func read_journey() -> Dictionary:
 
 
 func forget_journey() -> void:
-	if has_journey():
+	_pockets.erase(JOURNEY)
+	if not _apart and has_journey():
 		DirAccess.remove_absolute(JOURNEY)
 
 
@@ -43,6 +51,9 @@ func write_prefs() -> void:
 
 ## Written next to the old file and moved over it, so a crash never leaves half a save.
 func _write(path: String, d: Dictionary) -> void:
+	if _apart:
+		_pockets[path] = JSON.stringify(d, "\t")
+		return
 	var f := FileAccess.open(path + ".new", FileAccess.WRITE)
 	if f == null:
 		push_warning("cannot write " + path)
@@ -55,6 +66,8 @@ func _write(path: String, d: Dictionary) -> void:
 
 
 func _read(path: String) -> Dictionary:
+	if _apart:
+		return JSON.parse_string(_pockets[path]) if _pockets.has(path) else {}
 	for p: String in [path, path + ".old"]:
 		if FileAccess.file_exists(p):
 			var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))

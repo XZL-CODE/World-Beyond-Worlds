@@ -47,6 +47,8 @@ func put(d: PropData, t: Transform3D, reach := 1200.0, solid := -1.0, shadows :=
 		RenderingServer.instance_geometry_set_visibility_range(r, near, far, 0.0 if i == 0 else 1.0, 1.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
 		if not shadows or near > 200.0:
 			RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
+		if solid < 0.0:
+			RenderingServer.instance_geometry_set_shader_parameter(r, "i_low", 1.0)
 		_rids.append(r)
 	if solid < 0.0:
 		return

@@ -2241,7 +2241,9 @@ def fox_shop():
         flare = 0.62 * np.exp(-np.maximum(y, -0.3) / 0.55)
         r = 1.42 - 0.075 * y + 0.10 * np.sin(y * 1.1 + 1)
         lobes = sum(k * np.maximum(0, np.cos(a - b - 0.07 * y)) ** 9 for b, k in roots)
-        return r + lobes * (0.16 + flare * 1.5) + 0.05 * np.sin(a * 11 + y * 0.8) + 0.03 * np.sin(a * 23 - y * 1.4)
+        r = r + lobes * (0.16 + flare * 1.5) + 0.05 * np.sin(a * 11 + y * 0.8) + 0.03 * np.sin(a * 23 - y * 1.4)
+        side = np.abs((a + PI) % TAU - PI)
+        return np.minimum(r, 1.48 + 2.0 * np.maximum(ease(0.62, 0.95, side), ease(1.95, 2.4, y)))    # the door has room between the roots
     y = np.concatenate([np.linspace(-1.6, 0, 4)[:-1], np.linspace(0, 1, 9)[:-1] ** 1.2, np.linspace(1, 6.0, rows - 11)])
     lean = lambda y: V(0.22, 0, -0.10) * (np.clip(y, 0, 9) / 6)[..., None] ** 1.6 if np.ndim(y) else V(0.22, 0, -0.10) * (max(y, 0) / 6) ** 1.6
     P = np.stack([np.stack([np.sin(a) * radius(a, k), 0 * a + k, np.cos(a) * radius(a, k)], 1) + lean(k) for k in y])
@@ -2282,7 +2284,7 @@ def fox_shop():
     for i in range(7):
         x = (i - 3) * 0.255
         l = 2 * np.sqrt(max(0.02, (R - 0.02) ** 2 - (abs(x) + 0.05) ** 2))
-        d.add(box(0.245, l, 0.06, 0.013).shift_uv(rng.uniform(0, 4), i * 0.4).move(x, 1.0, 0.10), "wood", tone(rng, hexcol(0x4F6E63), 0.12))
+        d.add(box(0.245, l, 0.06, 0.013, div=(1, 7, 1)).shift_uv(rng.uniform(0, 4), i * 0.4).move(x, 1.0, 0.10), "wood", tone(rng, hexcol(0x4F6E63), 0.12))
     for yy in (0.55, 1.5):
         d.add(box(1.35, 0.09, 0.03).move(0, yy, 0.145), "metal", K.iron, wear=0.7)
     d.add(cylinder(0.22, 0.05, 20).rot_x(PI / 2).move(0, 1.18, 0.125), "paper", K.paper, glow=0.6)
@@ -2340,9 +2342,9 @@ def fox_shop():
     heap(b, loaf(0.5, 0.13, 0.08, 2, 12).move(0, 0.42, 0))
     lamp_at(h.sub((3.62, 5.1, 1.42)), 0.2, 0.46, 1.4, 9.0)
     e = h.sub((-1.22, 2.62, 1.88))
-    e.add(rod((0.12, 0.05, -0.5), (0, 0.0, 0.0), 0.02, 6, 0.012), "bark", bark)
+    e.add(tube([(0.55, 0.16, -1.0), (0.20, 0.10, -0.5), (0, 0.0, 0.0)], [0.045, 0.026, 0.012], 6), "bark", bark)
     lamp_at(h.sub((1.10, 2.50, 2.02)), 0.14, 0.33, 0.9)
-    h.add(rod((1.0, 2.62, 1.3), (1.10, 2.5, 2.04), 0.02, 6), "bark", bark)
+    h.add(tube([(0.62, 2.78, 0.95), (0.98, 2.68, 1.5), (1.10, 2.5, 2.04)], [0.045, 0.028, 0.016], 6), "bark", bark)
     # a small window high up, a stove pipe, a ladder of pegs
     w = h.sub((np.sin(0.25) * 1.30 + 0.12, 3.75, np.cos(0.25) * 1.36), 0.25)
     w.add(cylinder(0.27, 0.05, 18).rot_x(PI / 2), "paper", K.paper, glow=0.6)
@@ -2496,7 +2498,7 @@ def cocoon():
         aa = a0 + s * u * l
         lum = 0.05 * np.sin(aa * 2 + 1 + tt * 2) * np.sin(tt * PI) + 0.03 * np.sin(aa * 3 - tt * 5)
         rr = prof(tt) * (1 + lum) + 0.022 + 0.05 * np.clip(u - 0.93, 0, 1) * 6
-        f.add(tube(np.stack([np.cos(aa) * rr + 0.05 * np.sin(tt * 4), TOP - H * tt, np.sin(aa) * rr], 1), 0.0085, 4), "clockmoon_silk", hexcol(0xE6E4DA), glow=0.3, phase=rng.uniform())
+        f.add(tube(np.stack([np.cos(aa) * rr + 0.05 * np.sin(tt * 4), TOP - H * tt, np.sin(aa) * rr], 1), 0.0065, 4), "clockmoon_silk", hexcol(0xE6E4DA), glow=0.3, phase=rng.uniform())
     # what it hangs by: many threads that run together, and a few that hold it to the twigs
     for i in range(9):
         b = i * TAU / 9

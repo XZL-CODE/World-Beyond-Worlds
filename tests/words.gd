@@ -64,7 +64,8 @@ static func _drawn(f: Font, c: int) -> bool:
 	return f is FontVariation and f.base_font != null and _drawn(f.base_font, c)
 
 
-## Every key written out in the scripts exists; prefixes that end in a dot have lines.
+## Every key written out in the scripts exists; what gets a number or a name put after it has lines that begin so.
+## What stands after "story", is a note in the book of the journey and no text.
 func _asked_for() -> void:
 	var tables := "|".join(Text.TABLES)
 	var key := RegEx.create_from_string("\"((?:%s)\\.[a-z0-9_.]+)\"" % tables)
@@ -72,14 +73,18 @@ func _asked_for() -> void:
 	var n := 0
 	for folder in ["core", "worlds", "creatures"]:
 		for path in Check.walk("res://" + folder):
-			for m in key.search_all(remark.sub(FileAccess.get_file_as_string(path), "", true)):
+			var code := remark.sub(FileAccess.get_file_as_string(path), "", true)
+			for m in key.search_all(code):
 				var k := m.get_string(1)
+				var before := code.substr(maxi(0, m.get_start() - 12), mini(12, m.get_start())).strip_edges()
+				if before.ends_with("\"story\",") or before.ends_with("begins_with("):
+					continue
 				n += 1
 				if k.ends_with("."):
 					# may be put together with an id later on
 					if Text.keys(k).is_empty():
 						bad("%s asks for %s..., and there is none" % [path, k])
-				elif not Text.has(k):
+				elif not Text.has(k) and Text.keys(k + ".").is_empty():
 					bad("%s asks for %s" % [path, k])
 	print("%d keys asked for" % n)
 

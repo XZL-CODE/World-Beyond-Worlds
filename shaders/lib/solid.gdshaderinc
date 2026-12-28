@@ -9,6 +9,11 @@ global uniform sampler2D g_wood : repeat_enable, filter_linear_mipmap_anisotropi
 global uniform float g_lamps;        // evening lights, 0..1
 instance uniform vec4 i_tint : source_color = vec4(1.0);
 instance uniform float i_lit = 1.0;  // for lamps that must first be kindled
+#if defined(LEAF) || defined(BARK)
+instance uniform float i_low = 0.0;  // 1 for plants one walks through
+global uniform vec4 g_feet;          // where the traveller stands
+global uniform vec3 g_eye;           // where the picture is taken from
+#endif
 
 varying vec3 v_pos;
 varying vec3 v_n;
@@ -30,6 +35,17 @@ void vertex() {
 	float h = max(p.y - v_seat.y, 0.0);
 	vec3 g = gust(v_seat, TIME * 0.7);
 	p += g * g_weather.x * min(h * h * 0.0011, 0.6);
+	if (i_low > 0.5) {
+		// it parts round the traveller's legs, and bows when it stands between the eye and the traveller
+		vec2 off = v_seat.xz - g_feet.xz;
+		float press = smoothstep(1.5, 0.2, length(off)) * smoothstep(2.5, 1.0, abs(v_seat.y - g_feet.y));
+		p.xz += normalize(off + 1e-3) * press * h * 0.55;
+		vec2 to = g_feet.xz - g_eye.xz;
+		vec2 at = v_seat.xz - g_eye.xz;
+		float k = dot(at, to) / max(dot(to, to), 0.01);
+		float bow = smoothstep(1.7, 0.8, length(at - to * clamp(k, 0.0, 1.0))) * smoothstep(1.02, 0.8, k) * smoothstep(12.0, 9.0, length(to));
+		p.y -= h * 0.86 * max(bow, press * 0.3);
+	}
 #ifdef LEAF
 	float a = TIME * (2.4 + 3.0 * v_aux.w) + v_aux.w * 50.0;
 	p += (gust(p, TIME) * 0.035 + vec3(sin(a), cos(a * 1.3), sin(a * 0.8 + 1.0)) * 0.03 * v_aux.x) * v_aux.z * (0.15 + g_weather.x);

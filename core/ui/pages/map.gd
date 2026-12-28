@@ -108,10 +108,10 @@ func turn(_by: int) -> void:
 func _make_land() -> void:
 	var w := World.current
 	var side := _side(_land_leaf)
-	_title = Words.make("story." + Game.world, 68, "brush").fit(380)
+	_title = Words.make(Game.here(), 68, "brush").fit(380)
 	side.add_child(_title)
 	side.add_child(Rule.make(360, 1.6))
-	var sub := Words.make("ui.nest." + Ink.NUMERALS[maxi(Game.WORLDS.find(Game.world), 0)], 22, "soft", "faint").fit(400)
+	var sub := Words.make("ui.nest." + Ink.NUMERALS[Game.WORLDS.find(Game.world)] if Game.mote.is_empty() else "story." + Game.mote.home, 22, "soft", "faint").fit(400)
 	side.add_child(sub)
 	side.add_child(_gap(16))
 	if w == null or w.land == null:
@@ -307,7 +307,7 @@ func _make_nest() -> void:
 	sub.args = {n = Game.cycle}
 	side.add_child(sub)
 	side.add_child(_gap(14))
-	_which = maxi(Game.WORLDS.find(Game.world), 0)
+	_which = maxi(Game.WORLDS.find(Game.world if Game.mote.is_empty() else Game.mote.home), 0)
 	# the largest at the top, as they hold one another
 	for i in range(5, -1, -1):
 		var c := Choice.make("story." + Game.WORLDS[i] if _seen(i) else "ui.map.unknown", 28)

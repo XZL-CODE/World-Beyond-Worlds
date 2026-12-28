@@ -2,6 +2,7 @@ extends RefCounted
 ## The mote worlds: what stands on the glass of each vessel, what each mood leaves behind, and the few people in there.
 
 const LINES := {
+	"here": ["芥子界", "A mote world"],          # the world itself adds how deep
 	"goal.gather": ["趁烛火未尽，拾齐散落的光", "Gather the scattered lights before the candle burns down"],
 	"goal.top.stones": ["踏着悬石，上到最高处", "Climb the hanging stones to the light at the top"],
 	"goal.top.drums": ["踩着鼓面，一跃一层", "Leap from drum to drum, up to the light"],

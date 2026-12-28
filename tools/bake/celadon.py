@@ -3,6 +3,7 @@
 A winding lake among limestone pinnacles, a river that falls twice on its way to it, rice terraces on the west slope,
 bamboo and tea in the east. All of it lies inside a ring of hills that is a little too smooth: the lip of the tray."""
 import numpy as np
+from numba import njit, prange
 from scipy import ndimage
 
 from land import F, Land, _polyline, ellipse, lerp, smax, smooth, spline, union
@@ -102,8 +103,71 @@ hill = smooth(edges[-1] + 40, edges[-1] + 8, s_down) * (1 - smooth(1.2, 1.75, np
 h = lerp(h, np.maximum(slope_y, h * (s_down > edges[-1])), np.where(X < hx, np.minimum(hill, smooth(hx - 60, hx, X)), hill))
 
 
-# ---- pinnacles: a radius for every height, so walls stay walls and tops stay round
-def pinnacle(x, z, tall, wide, seed, blunt=4.0, taper=0.36, skirt=0.16, parts=((0, 0, 1, 1),), foot=0.0):
+# ---- pinnacles: thrown as radius over angle and height, so that a brow may hang over the wall below it
+ANGLES, RISE = 600, 140
+RING = np.linspace(0, 2 * np.pi, ANGLES, endpoint=False)
+stain = np.zeros_like(X)                        # where water has run down a wall for a long time
+
+
+@njit(parallel=True)
+def _tower(d, a, reach, dark):
+    """for every cell: how far up the tower it stands (0..1), and how dark the wall is there"""
+    out, tone = np.zeros(d.shape, F), np.zeros(d.shape, F)
+    last = reach.shape[0] - 1
+    for j in prange(d.shape[0]):
+        for i in range(d.shape[1]):
+            q = a[j, i]
+            c = int(q)
+            w, e = q - c, (c + 1) % ANGLES
+            lo, hi = 0, last
+            if reach[0, c] * (1 - w) + reach[0, e] * w <= d[j, i]:
+                continue
+            while hi - lo > 1:
+                m = (lo + hi) // 2
+                if reach[m, c] * (1 - w) + reach[m, e] * w > d[j, i]:
+                    lo = m
+                else:
+                    hi = m
+            r0, r1 = reach[lo, c] * (1 - w) + reach[lo, e] * w, reach[hi, c] * (1 - w) + reach[hi, e] * w
+            out[j, i] = (lo + (r0 - d[j, i]) / max(r0 - r1, 1e-4)) / last
+            tone[j, i] = dark[lo, c] * (1 - w) + dark[lo, e] * w
+    return out, tone
+
+
+def prism(own):
+    """the outline of one storey: jointed rock breaks in flat faces"""
+    n = own.integers(5, 9)
+    way = (np.arange(n) + own.uniform(-0.32, 0.32, n)) * 2 * np.pi / n + own.uniform(0, 6.28)
+    c = np.cos(RING[:, None] - way)
+    face = np.where(c > 0.2, own.uniform(0.84, 1.06, n) / np.maximum(c, 0.2), 9).min(1)
+    return ndimage.gaussian_filter1d(np.minimum(face, 1.22), 5, mode="wrap")
+
+
+def tower(seed, i, rho, high, calm):
+    """radius for every height and angle, about 1 at the foot. high: height in radii. Each tower draws its own hand"""
+    own = np.random.default_rng(seed * 13 + i + 900)
+    t = np.linspace(0, 1, RISE)[:, None]
+    c, s, y = [np.broadcast_to(q, (RISE, ANGLES)).astype(F) for q in (np.cos(RING), np.sin(RING), t * high)]
+    n3 = lambda f, fy, o, k: 0.62 * (fbm_a(c * f, y * fy, 1.0, o, seed + k) + fbm_a(y * fy, s * f, 1.0, o, seed + k + 1) + fbm_a(s * f, c * f + y * fy * 0.6, 1.0, o, seed + k + 2))
+    storeys, tilt, way = own.uniform(2.4, 5.2), own.uniform(0.1, 0.55), own.uniform(0, 6.28)
+    q = t * storeys + tilt * np.cos(RING - way) * (0.4 + 0.6 * t) + 0.55 * n3(1.1, 0.5, 3, 110) + 1
+    k, f = np.clip(np.floor(q).astype(int), 0, 9), q - np.floor(q)
+    faces = np.array([prism(own) for _ in range(11)]) * np.append(1.03, own.uniform(0.90, 1.08, 10))[:, None]
+    col = np.arange(ANGLES)[None]
+    r = lerp(faces[k, col], faces[k + 1, col], smooth(0.93, 1.0, f))
+    lean = own.uniform(-0.9, 0.9)               # which way the joints run: they cross the wall aslant, with a second set against them
+    ribs = n3(2.6, 0.9, 3, 20) * smooth(-0.15, 0.35, n3(1.4, 0.9, 2, 80))
+    joint = lambda g, w: np.exp(-(g / w) ** 2)
+    cracks = np.maximum(joint(fbm_a(c * 1.5 + y * lean, s * 1.5 + y * 0.35, 1.0, 2, seed + 130), 0.040), 0.8 * joint(fbm_a(c * 1.9 - y * lean * 0.6, s * 1.9 + 7, 1.0, 2, seed + 140), 0.030))
+    caves = smooth(0.18, 0.40, n3(1.6, 1.6, 2, 150)) * smooth(0.55, 0.05, f) * smooth(0.02, 0.10, t)
+    head = smooth(1.0, 0.86, t)
+    r = 1 + 0.19 * fbm_a(c, s, 1.1, 2, seed + i) + calm * head * (0.85 * (r - 1) + own.uniform(0.07, 0.15) * ribs + 0.09 * (smooth(0.0, 0.85, f) - 0.5) - 0.09 * cracks - 0.15 * caves)
+    r = rho[:, None] * np.maximum(r, 0.3)
+    dark = np.clip(smooth(0.10, 0.42, fbm_a(c * 4.6 + 3, s * 4.6 + y * 0.10, 1.0, 3, seed + 170)) * smooth(-0.15, 0.25, n3(1.3, 0.7, 2, 180)) + 0.8 * caves + 0.5 * cracks, 0, 1)
+    return np.maximum.accumulate(r[::-1], 0)[::-1], dark
+
+
+def pinnacle(x, z, tall, wide, seed, blunt=4.0, taper=0.36, skirt=0.16, parts=((0, 0, 1, 1),), foot=0.0, calm=1.0):
     """adds one tower. parts: (east, south, share of the height, share of the width) of the domes it is made of"""
     global h
     rng = np.random.default_rng(seed)
@@ -115,18 +179,15 @@ def pinnacle(x, z, tall, wide, seed, blunt=4.0, taper=0.36, skirt=0.16, parts=((
     for i, (ex, ez, ph, pw) in enumerate(parts):
         dx, dz = gx - x - ex, gz - z - ez
         d, R = np.hypot(dx, dz), wide * pw
-        ux, uz = dx / (d + 1e-3), dz / (d + 1e-3)
-        stray = 0.16 * fbm_a(gx, gz, 0.055, 2, seed + 70 + i)      # gullies wander, run together and give out
-        cut = 0.35 + 1.3 * smooth(0.38, 0.68, 0.5 + 0.5 * fbm_a(gx, gz, 0.028, 2, seed + 80 + i))
-        flute = 0.19 * fbm_a(ux.astype(F), uz.astype(F), 1.1, 2, seed + i) + 0.075 * cut * fbm_a((ux + stray).astype(F), (uz - stray).astype(F), 3.4, 3, seed + 20 + i)
-        t = np.linspace(0, 1, 160)
+        t = np.linspace(0, 1, RISE)
         rho = (1 - taper * t) * np.sqrt(np.maximum(1 - t**blunt, 0))
         for q in rng.uniform(0.18, 0.8, 4):     # ledges, where the bushes hold on
             rho -= rng.uniform(0.02, 0.055) * smooth(q - 0.012, q + 0.012, t) * (1 - t)
-        u = d / (R * (1 + flute))
-        body = np.interp(u, rho[::-1], t[::-1])
+        table, dark = tower(seed, i, rho, tall * ph / R, calm)
         ground = -3 + foot
-        part = ground + (tall * ph - ground) * body - 60 * np.clip(u - 1, 0, 1)
+        up, tone = _tower((d / R).astype(F), (np.arctan2(dz, dx) / (2 * np.pi) % 1 * ANGLES * 0.999999).astype(F), table.astype(F), dark.astype(F))
+        part = ground + (tall * ph - ground) * up - 60 * np.clip(d / R / table[0].mean() - 1, 0, 1) * (up <= 0)
+        stain[box] = np.maximum(stain[box], tone * (up > 0) * (out is None or part > out))
         out = part if out is None else smax(out, part, 5)
     lap = skirt * tall * np.exp(-np.maximum(np.hypot(gx - x, gz - z) - wide * 0.8, 0) / (wide * 0.42)) * (1 + 0.5 * fbm_a(gx, gz, 0.03, 3, seed + 50))
     under = np.where(lake[box] > 0, h[box] + lap * smooth(-2, 16, lake[box]), h[box])
@@ -134,7 +195,7 @@ def pinnacle(x, z, tall, wide, seed, blunt=4.0, taper=0.36, skirt=0.16, parts=((
 
 
 CLOUD = (44, -112)
-pinnacle(*CLOUD, 152, 54, 1, blunt=11, taper=0.42, skirt=0.10, parts=((0, 0, 1, 1), (-40, -16, 0.58, 0.60), (31, -36, 0.72, 0.62)))
+pinnacle(*CLOUD, 152, 54, 1, calm=0.35, blunt=11, taper=0.42, skirt=0.10, parts=((0, 0, 1, 1), (-40, -16, 0.58, 0.60), (31, -36, 0.72, 0.62)))
 pinnacle(-34, -200, 112, 40, 2, parts=((0, 0, 1, 1), (26, 18, 0.55, 0.7)))
 pinnacle(126, -226, 96, 38, 3, blunt=3.2)
 pinnacle(198, -22, 112, 44, 4, blunt=5, parts=((0, 0, 1, 1), (-28, 9, 0.60, 0.62), (24, 30, 0.55, 0.66)))
@@ -163,9 +224,14 @@ for i, (x, z, tall, wide) in enumerate([
     pinnacle(x, z, tall, wide, 40 + i, blunt=3.0 + (i % 4) * 0.6, taper=0.3, skirt=0.06, parts=((0, 0, 1, 1), (wide * 0.5, wide * (0.4 - 0.27 * (i % 4)), 0.6, 0.68)))
 L.h = (h + 0.35 * fbm_a(X, Z, 0.05, 4, 33) * smooth(0, 9, lake)).astype(F)
 L.log("raw shape")
+wall = smooth(1.5, 2.6, ndimage.gaussian_filter(L.slope(), 1.0))
+before = L.h.copy()
 L.erode(330_000, floor=0.5, seed=20261228, bite=0.12)
+L.h = lerp(L.h, before, 0.75 * wall).astype(F)   # rain cuts the slopes; on the walls it would only comb them
 L.crags(0.62, lo=0.75, hi=1.5, strata=0.75, above=-2.5)
+before = L.h.copy()
 L.erode(60_000, floor=0.4, seed=77, steps=30, bite=0.07)
+L.h = lerp(L.h, before, 0.75 * wall).astype(F)
 
 # ---- the river: from under the rim, down two cliffs, past the mill, into the lake
 WATER = [(-176, -536), (-178, -492), (-164, -452), (-158, -424), (-164, -392), (-150, -356), (-142, -328), (-128, -298), (-122, -262), (-136, -222), (-146, -186), (-134, -150), (-112, -112), (-92, -72), (-78, -40)]
@@ -405,7 +471,14 @@ tea_land = np.clip(sum(np.exp(-(((X - x) / (rad * 1.02)) ** 2 + ((Z - z) / (rad 
 open_ = dry * (1 - grove) * (1 - smooth(0.12, 0.3, tea_land))
 L.scatter("bamboo", 3.0, dry * np.maximum(grove * 0.92, 0.75 * smooth(0.70, 0.80, 0.5 + 0.5 * fbm_a(X, Z, 0.016, 3, 66)) * open_ * gentle), seed=3, scale=(0.8, 1.15), variants=3, sink=0.1, avoid=people, keep_off_path=2.2, lean=0.03)
 L.scatter("tree", 5.2, np.clip(dry * (crown * 0.95 + open_ * gentle * (0.03 + 0.62 * woods * smooth(6, 20, lake)) + 0.40 * crag * gentle * open_), 0, 1), seed=4, scale=(0.75, 1.4), variants=4, sink=0.3, avoid=people, keep_off_path=3.2)
-L.scatter("shrub", 3.4, np.clip(dry * inside * (0.34 * smooth(0.8, 1.2, s) * (1 - smooth(2.6, 3.6, s)) + 0.05 * gentle * open_ + 0.12 * woods * open_), 0, 1) * (L.h > 1.4), seed=5, scale=(0.9, 2.2), variants=2, sink=0.15, align=0.5, avoid=people, keep_off_path=1.8)
+L.scatter("shrub", 3.4, np.clip(dry * inside * (0.10 * smooth(0.8, 1.1, s) * (1 - smooth(1.4, 1.9, s)) + 0.05 * gentle * open_ + 0.12 * woods * open_), 0, 1) * (L.h > 1.4), seed=5, scale=(0.9, 2.2), variants=2, sink=0.15, align=0.5, avoid=people, keep_off_path=1.8)
+hold = ndimage.gaussian_filter(L.h, 1.0) - ndimage.gaussian_filter(L.h, 3.2)      # the brows of ledges, where a seed finds a crack
+clumps = smooth(0.50, 0.66, 0.5 + 0.5 * fbm_a(X, Z, 0.045, 2, 67))
+L.scatter("hang", 3.0, np.clip(inside * dry * smooth(1.3, 1.9, s) * smooth(0.5, 1.6, hold) * clumps * 0.55, 0, 1) * (L.h > 5), seed=17, variants=2, avoid=people, keep_off_path=1.5,
+          sizes=lambda x, z, g: 0.8 + 2.1 * g.uniform(0, 1, len(x)) ** 2.2)
+q = L.lists["hang"]
+n = L.normal_at(q[:, 0], q[:, 2], 2.4)
+q[:, 3] = np.arctan2(-n[:, 0], -n[:, 2])         # their branches hang to -z: away from the wall
 edge = smooth(14, 30, head) * smooth(0.7, 1.3, s) * (1 - smooth(2.2, 3.2, s))
 L.scatter("pine", 13.0, dry * edge * 0.55, seed=6, scale=(0.55, 0.95), variants=3, sink=0.4, avoid=people, keep_off_path=3.0)
 shore = smooth(0.7, 1.5, L.h) * smooth(4.2, 2.6, L.h) * smooth(16, 8, lake) * (s < 0.6)
@@ -422,6 +495,18 @@ L.scatter("boulder", 3.6, np.clip(banks * 0.34 * inside * (1 - grown), 0, 1) * (
 L.scatter("slab", 9.0, smooth(2.2, 3.2, s) * inside * (L.h > 3) * 0.55, seed=13, variants=3, sink=1.0, lean=0.10, keep_off_path=4.5, avoid=[(x, z, q + 6) for x, z, q in people], sizes=lambda x, z, g: 3.0 + 4.0 * g.uniform(0, 1, len(x)) ** 1.5)
 fx, fz = np.linspace(-139.6, -148.5, 6), np.linspace(-181.0, -184.4, 6)
 L.lists["boulder"] = np.concatenate([L.lists["boulder"], np.array([[x, ford - 0.16, z, 1.3 * i, 0.72, 0, 0, 3 if i % 2 else 1] for i, (x, z) in enumerate(zip(fx, fz))], F)])
+# rocks that have come down with the falls and lie at their feet
+rows, rng = [], np.random.default_rng(18)
+for foot, ground, n in ((f2 + 10, 8.5, 15), (f1 + 9, 38.4, 9)):
+    x, z = [float(np.interp(foot, arc, P[:, i])) for i in (0, 1)]
+    ax, az = [float(np.interp(foot + 3, arc, P[:, i])) - q for i, q in enumerate((x, z))]
+    ax, az = ax / np.hypot(ax, az), az / np.hypot(ax, az)
+    w = float(np.interp(foot, arc, wide)) / 2
+    for i in range(n):
+        side_, on = (1, -1)[i % 2] * w * (rng.uniform(0.80, 1.15) if i < n * 0.7 else rng.uniform(0.25, 0.7)), rng.uniform(-5.5, 9)
+        size = rng.uniform(1.0, 2.6) if i < n * 0.7 else rng.uniform(0.6, 1.1)
+        rows.append([x - az * side_ + ax * on, ground - 0.35 * size, z + ax * side_ + az * on, rng.uniform(0, 6.28), size, rng.normal(0, 0.3), rng.normal(0, 0.3), rng.integers(0, 6)])
+L.lists["boulder"] = np.concatenate([L.lists["boulder"], np.array(rows, F)])
 stones = [(46, 236, 5.2, 0), (54, 229, 3.0, 1), (-58, 300, 3.6, 2), (-12, 40, 4.4, 1), (-84, 62, 5.6, 0), (-92, 70, 2.8, 2), (84, 28, 4.2, 2), (8, 128, 3.4, 1), (-160, 96, 3.4, 0), (62, 300, 2.6, 1), (-66, -8, 3.0, 2)]
 L.lists["pillar"] = np.array([[x, min(float(L.at(x, z)), 0.0) * 0.5 - 0.2, z, i * 1.7, q, 0.03, -0.04, v] for i, (x, z, q, v) in enumerate(stones)], F)
 
@@ -457,6 +542,12 @@ for i in range(len(levels)):
 L.lists["rice"] = np.array(rows, F)
 L.log(f"rice: {len(rows)} squares")
 
+# dark, smooth runs where water has come down the walls: the mask of paths smooths a wall, its shade darkens it
+stain = ndimage.gaussian_filter(stain, 0.6) * smooth(1.4, 2.2, s) * inside
+L.path = np.maximum(L.path, 0.9 * stain).astype(F)
+shade = L.sky
+L.sky = lambda: shade() * (1 - 0.72 * stain)
+
 # sheets of mist about the pinnacles and over the water. A row is x y z number width height - kind
 rng = np.random.default_rng(16)
 rows = []
@@ -467,7 +558,7 @@ for x, z, tall in ((44, -112, 150), (-34, -200, 112), (198, -22, 112), (-114, 19
         rows.append([x + np.cos(a) * d, 4 + tall * q, z + np.sin(a) * d, rng.uniform(0, 9), rng.uniform(110, 190), rng.uniform(20, 40), 0, 0])
 for x, z in ((0, 280), (-20, 80), (90, 50), (-60, -20), (-150, 110), (0, 190), (250, -140), (-250, -160)):
     rows.append([x, max(float(L.at(x, z)), 0) + 7, z, rng.uniform(0, 9), 150, 17, 0, 0])
-for k, (q, y, w, tall) in enumerate(((f2 + 8, 12.5, 26, 17), (f2 + 7, 10.5, 17, 9), (f2 + 13, 10.0, 24, 7), (f1 + 7, 41.5, 20, 11), (f1 + 10, 40.0, 17, 6), (f3 + 4, 2.4, 11, 3.5))):
+for k, (q, y, w, tall) in enumerate(((f2 + 9, 14.0, 34, 22), (f2 + 8, 11.0, 24, 11), (f2 + 15, 10.0, 28, 7), (f1 + 7, 41.5, 20, 11), (f1 + 10, 40.0, 17, 6), (f3 + 4, 2.4, 11, 3.5))):
     rows.append([float(np.interp(q, arc, P[:, 0])), y, float(np.interp(q, arc, P[:, 1])), k * 1.7, w, tall, 0, 1])
 L.lists["mist"] = np.array(rows, F)
 print("levels of the five terraces:", mains)

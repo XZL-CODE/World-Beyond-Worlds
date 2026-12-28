@@ -223,6 +223,11 @@ func enter_mote(keep: String, kind: String, at: Array) -> void:
 	_open_mote()
 
 
+## Text key of the name of where the traveller is.
+func here() -> String:
+	return "story." + world if mote.is_empty() else "mote.here"
+
+
 ## From one mote into the keepsake inside it, a `kind`.
 func deeper(kind: String) -> void:
 	mote.depth += 1

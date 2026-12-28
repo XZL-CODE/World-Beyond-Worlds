@@ -20,7 +20,7 @@ class W:
     """colours of the valley, linear: wet wood, old bamboo, moss, faded indigo, celadon"""
     post, plank, smoked, cypress = map(hexcol, (0x7A7062, 0x877D6D, 0x4B4338, 0x5B5145))
     cane, green_cane, old_cane, dark_cane, split = map(hexcol, (0xAFA472, 0x8E9A62, 0x8D8769, 0x5A5139, 0xC2B585))
-    thatch, thatch_wet, straw, bark = map(hexcol, (0x8E8564, 0x5F5B45, 0xB0A477, 0x66635A))
+    thatch, thatch_wet, straw, bark = map(hexcol, (0x8E8564, 0x5F5B45, 0xB0A477, 0x6C6353))
     moss, moss_deep, reed = map(hexcol, (0x66773F, 0x47572F, 0x9B9C5F))
     indigo, faded, pale = map(hexcol, (0x34496A, 0x5B728A, 0x9FB0B4))
     celadon, glaze, foam, white, blue, earth = map(hexcol, (0x9DB8A2, 0x6E9583, 0xC4D3BF, 0xDEE2DA, 0x3A5586, 0x8B7258))
@@ -56,7 +56,7 @@ def cane(at, a, b, r, rng, color=W.cane, seg=5):
 
 def tie(at, p, axis, r, w=0.045, color=W.cord):
     """cord wound round a joint"""
-    q = lathe([(r, -w), (r + 0.014, -w * 0.6), (r + 0.006, -w * 0.3), (r + 0.016, 0), (r + 0.006, w * 0.3), (r + 0.014, w * 0.6), (r, w)], 8, 3)
+    q = lathe([(r, -w), (r + 0.015, -w * 0.5), (r + 0.007, 0), (r + 0.015, w * 0.5), (r, w)], 7, 3)
     y = norm(V(*axis))
     x = norm(np.cross(y, (0.31, 0.17, 0.9)))
     at.add(q.basis(x, y, np.cross(x, y)).at(p), "rope", color)
@@ -259,14 +259,17 @@ def shingled(at, s, rng, course=0.27, wide=0.26, color=W.bark, moss=0.5, seed=0)
         cut[1:-1] += rng.uniform(-0.3, 0.3, k - 1) / k
         gap = 0.006 / max(h1, 0.05)
         v2 = v1 + rng.uniform(-0.016, 0.028, k) * (3 / max(down, 1)) + (0.012 if j == n - 1 else 0)
-        off = 0.052 + rng.uniform(-0.012, 0.016, k)
-        q = np.stack([s.p(cut[:-1] * h0, v0, 0.0), s.p(cut[1:] * h0, v0, 0.0), s.p((cut[1:] - gap) * h1, v2, off), s.p((cut[:-1] + gap) * h1, v2, off),
+        off = (0.052 + rng.uniform(-0.012, 0.016, k))[:, None]
+        proud = lambda x: s.p(x, v2) * (1 - off) + s.p(x, v2, 1.0) * off
+        q = np.stack([s.p(cut[:-1] * h0, v0, 0.0), s.p(cut[1:] * h0, v0, 0.0), proud((cut[1:] - gap) * h1), proud((cut[:-1] + gap) * h1),
                       s.p((cut[1:] - gap) * h1, v2, 0.0), s.p((cut[:-1] + gap) * h1, v2, 0.0)], 1)
         A.append(q)
         t = rng.uniform(0.68, 1.22, (k, 1)) * (1 + V(0.04, 0, -0.04) * rng.uniform(-1, 1, (k, 1)))
         mid = q.mean(1)
-        m = moss * ease(0.0, 0.8, cloud(mid, 0.5, seed) + 0.35 * cloud(mid, 2.1, seed + 1) + 0.12)[:, None]
+        m = np.minimum(1.45 * moss, 0.9) * ease(-0.1, 0.65, cloud(mid, 0.5, seed) + 0.35 * cloud(mid, 2.1, seed + 1) + 0.12)[:, None]
         col.append((color * (1 - m) + W.moss * m) * t)
+    x, v = np.linspace(-1, 1, 9), np.linspace(0, 1, 5)
+    at.add(sheet(np.array([s.p(x * s.half(t), t, 0.004) for t in v]), (0, 1, 0)), "wood", color * 0.45)       # what shows between them
     q = np.concatenate(A)
     col = np.concatenate(col)
     N = len(q)
@@ -460,7 +463,7 @@ def pot(at, kind, r, rng, glaze="celadon", p=(0, 0, 0), seg=14, seams=0, wear=0.
     prof = np.array(SHAPES[kind]) * r
     fine = [prof[0]]
     for a, b in zip(prof[:-1], prof[1:]):
-        k = max(1, int(np.linalg.norm(b - a) / (r * (0.17 if glaze == "blue" else 0.6))))
+        k = max(1, int(np.linalg.norm(b - a) / (r * ((0.17 if seg > 10 else 0.30) if glaze == "blue" else 0.6))))
         fine += [a + (b - a) * (i + 1) / k for i in range(k)]
     body = lathe(np.array(fine), seg, 1.1)
     top = prof[:, 1].max()
@@ -500,7 +503,7 @@ def shelf_of(at, w, rng, big=0.13, kinds=("bowl", "jar", "vase", "cup", "plate",
         g = glazes[rng.integers(len(glazes))]
         n = 3 if k in ("bowl", "cup") and rng.uniform() < 0.5 else 1
         for i in range(n):
-            pot(at, k, r * (1 - 0.03 * i), rng, g, (x + r, i * r * 0.30, rng.uniform(-deep, deep)), 12, seams=1 if rng.uniform() < gold and n == 1 else 0)
+            pot(at, k, r * (1 - 0.03 * i), rng, g, (x + r, i * r * 0.30, rng.uniform(-deep, deep)), 10, seams=1 if rng.uniform() < gold and n == 1 else 0)
         x += 2 * r + rng.uniform(0.01, 0.06)
 
 
@@ -1157,7 +1160,7 @@ def mill():
     for i in range(9):                                   # its ring of cut stones
         u, v = PI * i / 9 + 0.015, PI * (i + 1) / 9 - 0.015
         P = [(np.cos(t) * q, AH - AW + 0.18 + np.sin(t) * q * 0.92) for q, ts in ((AW, (v, (u + v) / 2, u)), (AW + 0.30 + 0.04 * (i % 2), (u, (u + v) / 2, v))) for t in ts]
-        f.add(worn(extrude(P[::-1] if np.cross(np.subtract(P[1], P[0]), np.subtract(P[3], P[1])) < 0 else P, 0.22, 0.03), 0.012, 2, i).move(0, 0, 0.0), "stone", tone(rng, W.stone_light, 0.12))
+        f.add(worn(extrude(P, 0.22, 0.03), 0.012, 2, i).move(0, 0, 0.0), "stone", tone(rng, W.stone_light, 0.12))
     for k in (-1, 1):
         f.add(box(0.32, AH - AW + 0.3, 0.22, 0.03).move(k * (AW + 0.15), (AH - AW) / 2, 0.11), "stone", tone(rng, W.stone_light, 0.1))
     f.add(sheet([[(-0.62, 0.10, 0.1), (0.62, 0.10, 0.1)], [(-0.55, 0.02, 2.9), (0.55, 0.02, 2.9)]], (0, 1, 0)), "stone", W.stone_dark * 0.5)
@@ -1187,7 +1190,7 @@ def mill():
     for y in (0.4, 1.5):
         d.add(box(1.16, 0.12, 0.05).move(0, y, 0.10), "wood", W.cypress)
     curtain(d, 0, 1.90, 1.2, 0.55, rng, W.indigo, z=0.22)
-    paper_window(h.sub((x0 - 0.10, 0, -0.4), -PI / 2), 0, 1.25, 0.7, 0.6, rng, 0.8)
+    paper_window(h.sub((x0 - 0.20, 0, -0.4), -PI / 2), 0, 1.25, 0.7, 0.6, rng, 0.8)
     # upstairs: posts, mats of split bamboo, paper; it leans out over the front on its beams
     J = 0.55
     ux0, ux1, uz0, uz1 = x0 + 0.05, x1 - 0.02, -hz + 0.05, hz + J
@@ -1471,7 +1474,7 @@ def temple():
     tier(4.05, 1.62, 8.65, 7.20, 5, 0, 0.36)
     tier(2.75, 0.06, 11.55, 9.62, 9, 0, 0.32)
     # the two storeys between them: lattices of bamboo, and paper that glows
-    for half, y0, y1, n, glow in ((2.2, 5.72, 7.32, 4, 0.20), (1.5, 8.62, 9.80, 3, 0.26)):
+    for half, y0, y1, n, glow in ((2.2, 5.72, 7.32, 4, 0.36), (1.5, 8.62, 9.80, 3, 0.42)):
         for i in range(4):
             f = h.sub((0, 0, half), 0) if i == 0 else At(m, h.sub((0, 0, 0), i * PI / 2).point((0, 0, half)), h.yaw + i * PI / 2)
             for y in (y0 + 0.16, y1 - 0.12):
@@ -1539,6 +1542,8 @@ def temple():
     for x, z in ((-B, B), (B, B)):
         river_lantern(h.sub((x * 0.93, T1 - 0.75, z + 0.32)), rng, 0.19, 0.30, 1.3, 9)
         h.add(rod((x * 0.93, T1 - 0.62, z), (x * 0.93, T1 - 0.76, z + 0.36), 0.022, 6), "wood", dark)
+    river_lantern(h.sub((0.0, L - 0.24, -2.45)), rng, 0.24, 0.36, 1.5, 10, drop=0.34)      # lights the bells from within the ring
+    h.lamp("window", (0, 6.5, 0.9), energy=0.8, reach=6)
     broom_ = h.sub((B - 0.2, F, B - 0.55))
     cane(broom_, (0, 0.35, 0), (-0.14, 1.45, 0.12), 0.016, rng)
     broom_.add(lathe([(0, 0), (0.13, 0), (0.09, 0.2), (0.03, 0.42), (0, 0.42)], 9, 1).scale(1.2, 1, 0.5), "rope", W.thatch)
@@ -1566,11 +1571,11 @@ def bronze_bell():
         a = np.arctan2(p[:, 2], p[:, 0])
         k = ease(-0.86, -1.2, p[:, 1])
         return np.stack([p[:, 0], p[:, 1] + k * 0.075 * (1 - np.abs(np.cos(a * 4)) ** 0.7), p[:, 2]], 1)
-    P = curve([(r, y, 0) for r, y in prof], 4)[:, :2]
+    P = curve([(r, y, 0) for r, y in prof], 3)[:, :2]
     skin = lathe(P[::-1], 48, 2).bend(lip)
-    green = lambda p: W.bronze * 1.15 * (1 - (k := (0.80 * ease(-0.1, 0.65, cloud(p * [1, 0.35, 1], 3.4, 4) + 0.3 * ease(-0.7, -0.2, p[:, 1])))[:, None])) + W.verdigris * k
+    green = lambda p: W.bronze * 0.95 * (1 - (k := (0.85 * ease(-0.25, 0.60, cloud(p * [1, 0.35, 1], 3.4, 4) + 0.3 * ease(-0.7, -0.2, p[:, 1])))[:, None])) + W.verdigris * k
     m.add(skin, "metal", green, wear=0.75)
-    m.add(lathe(np.array([(max(r - 0.045, 0.01), y - 0.02) for r, y in P[2:]]), 40, 2).bend(lip), "metal", W.bronze * 0.35, wear=1.0)
+    m.add(lathe(np.array([(max(r - 0.045, 0.01), y - 0.02) for r, y in P[2::3]] + [(0.425, -1.22)]), 48, 2).bend(lip), "metal", W.bronze * 0.35, wear=1.0)
     a = np.linspace(0, TAU, 49)
     rim = np.stack([lip(np.stack([np.cos(a) * r, 0 * a + y, np.sin(a) * r], 1)) for r, y in ((0.470, -1.20), (0.425, -1.22))])
     m.add(sheet(rim, (0, -1, 0)), "metal", W.bronze * 1.3, wear=0.4)
@@ -1589,7 +1594,7 @@ def bronze_bell():
                 for y in (-0.455, -0.52, -0.585):
                     r = np.interp(-y, -P[:, 1], P[:, 0])
                     b = t + TAU / 16 + u * 0.9
-                    m.add(lathe([(0.021, 0), (0.017, 0.013), (0, 0.022)], 8, 2).rot_z(-PI / 2).rot_y(-b).move(np.cos(b) * r, y, np.sin(b) * r), "metal", green, wear=0.45)
+                    m.add(lathe([(0.021, 0), (0.017, 0.013), (0, 0.022)], 6, 2).rot_z(-PI / 2).rot_y(-b).move(np.cos(b) * r, y, np.sin(b) * r), "metal", green, wear=0.45)
         else:
             r = np.interp(0.84, -P[:, 1], P[:, 0])
             b = t + TAU / 16
@@ -1615,12 +1620,27 @@ def moon_gate():
     X, D = 3.0, 0.46
     top = lambda x: 3.02 + 0.30 * np.cos(np.clip(np.abs(x) / 1.7, 0, 1) * PI) * 0.5 - 0.10 * np.clip(np.abs(x) - 1.7, 0, 2) + 0.15
     xs = np.linspace(-X, X, 41)
-    # the hole meets the foot of the wall, so the outline runs round it in one line
-    low = -np.arcsin(min(1, (CY - 0.42) / (R + 0.10)))
-    arc_ = [(np.cos(t) * (R + 0.10), CY + np.sin(t) * (R + 0.10)) for t in np.linspace(low, PI - low, 40)]
-    shape = [(-X, 0.42)] + arc_[::-1] + [(X, 0.42)] + [(x, top(x)) for x in xs[::-1]]
-    wall = extrude(shape, D, 0.03)
-    h.add(wall.move(0, 0, -D / 2), "plaster", lambda p: dapple(W.lime, 0.10, 1.3, 2.0)(p) * (1 - 0.42 * ease(1.1, 0.42, p[:, 1:2])) + W.moss * 0.25 * ease(1.0, 0.42, p[:, 1:2]))
+    low = -np.arcsin(min(1, (CY - 0.42) / (R + 0.06)))
+    corner = [np.arctan2(y - CY, x) % TAU for x, y in ((X, 0.42), (X, top(X)), (-X, top(X)), (-X, 0.42))]
+    ts = np.sort(np.concatenate([np.linspace(low, PI - low, 61), [corner[0] - TAU, corner[1], corner[2], corner[3]]]))
+    def edge(t):
+        """how far the wall reaches from the middle of the ring"""
+        c, z = np.cos(t), np.sin(t)
+        r = min(X / max(abs(c), 1e-6), (CY - 0.42) / max(-z, 1e-6))
+        for _ in range(12 if z > 0 else 0):
+            r = min(X / max(abs(c), 1e-6), (top(c * r) - CY) / z)
+        return r
+    rs = np.array([R + 0.06 + (edge(t) - R - 0.06) * np.linspace(0, 1, 8) for t in ts])
+    face = np.stack([np.cos(ts)[:, None] * rs, CY + np.sin(ts)[:, None] * rs, 0 * rs], 2)
+    lime = lambda p: dapple(W.lime, 0.13, 1.1, 2.0, W.stone_light)(p) * (1 - 0.42 * ease(1.1, 0.42, p[:, 1:2])) + W.moss * 0.25 * ease(1.0, 0.42, p[:, 1:2])
+    for k in (-1, 1):
+        h.add(sheet(face + V(0, 0, k * D / 2), (0, 0, k)), "plaster", lime)
+    h.add(sheet(np.stack([face[:, -1] - V(0, 0, D / 2), face[:, -1] + V(0, 0, D / 2)]), lambda p: p - [0, CY, 0]), "plaster", lime)
+    a = np.linspace(0, TAU, 49)                          # the bed of mortar in which the ring lies
+    ring_ = lambda r, z: np.stack([np.cos(a) * r, CY + np.sin(a) * r, 0 * a + z], 1)
+    h.add(sheet(np.stack([ring_(R + 0.03, -D / 2), ring_(R + 0.03, D / 2)]), lambda p: V(0, CY, 0) - p), "plaster", W.lime * 0.45)
+    for k in (-1, 1):
+        h.add(sheet(np.stack([ring_(R + 0.03, k * (D / 2 + 0.025)), ring_(R + 0.19, k * (D / 2 + 0.025))]), (0, 0, k)), "plaster", W.lime * 0.45)
     # foot of river stone, broken where the ring stands in it
     for s_, yaw in ((1, 0), (-1, PI)):
         for x0, x1 in ((-X - 0.08, -0.92), (0.92, X + 0.08)):
@@ -1649,7 +1669,7 @@ def moon_gate():
     # bark on its back, and a roll of it along the ridge
     line = np.stack([xs, top(xs) + 0.24, 0 * xs], 1)
     for k in (-1, 1):
-        A, B, col = [], [], []
+        h.add(sheet([[(x, top(x) + y, k * r) for x in xs] for r, y in ((0.0, 0.19), (0.24, 0.05), (0.42, -0.06))], (0, 1, k * 0.5)), "wood", W.bark * 0.4)
         for x0, x1 in zip(xs[:-1], xs[1:]):
             for r0, r1, y0, y1 in ((0.0, 0.24, 0.20, 0.07), (0.17, 0.44, 0.13, -0.04)):
                 e = rng.uniform(-0.02, 0.02)
@@ -1814,14 +1834,14 @@ def mender_house():
     # walls: river clay behind bamboo on three sides, seen from both sides
     back = h.sub((0, F, -hz), PI)
     weave(back, (-hx, hx), (0, H), rng, 0.19, [(-1.0, 1.05, -0.1, 1.75)], damp=0.35)
-    h.add(panel((-hx, hx), (F, T), [(0.1, F + 1.05, 1.0, F + 1.75)], depth=0.05, step=0.9).move(0, 0, -hz + 0.03), "plaster", dapple(W.lime * 0.86, 0.10, 1.1, 1.0))
+    h.add(panel((-hx, hx), (F, T), [(0.1, F + 1.05, 1.0, F + 1.75)], depth=0.05, step=0.4).move(0, 0, -hz + 0.03), "plaster", dapple(W.lime * 0.86, 0.10, 1.1, 1.0))
     paper_window(back, -0.55, 1.06, 0.84, 0.66, rng, 0.0)
     for k in (-1, 1):
         side = h.sub((k * hx, F, 0), k * PI / 2)
         weave(side, (-hz, hz), (0, H), rng, 0.19, [], damp=0.35)
         weave(side, (-hz - 0.05, hz + 0.05), (H, H + 2.3), rng, 0.19, (), W.old_cane * 0.9, top=lambda x, k=k: y_at(-x * k) - 0.12 - F)
         inner = h.sub((k * (hx - 0.035), 0, 0), -k * PI / 2)
-        inner.add(panel((-hz, hz), (F, T), (), step=0.9), "plaster", dapple(W.lime * 0.86, 0.10, 1.1, 3.0))
+        inner.add(panel((-hz, hz), (F, T), (), step=0.4), "plaster", dapple(W.lime * 0.86, 0.10, 1.1, 3.0))
         inner.add(gable((-hz, hz), T, lambda x, k=k: y_at(x * k) - 0.13), "plaster", W.lime * 0.75)
         for y in (F + 0.05, T - 0.05):
             culm(h, (k * (hx + 0.05), y, -hz), (k * (hx + 0.05), y, hz), 0.035, rng, W.old_cane, seg=6)
@@ -2034,7 +2054,7 @@ def buffalo():
     m.solid_hull([(x, 0, z) for x in (-0.8, 0.85) for z in (-1.0, 1.35)] + [(x, 0.9, z) for x in (-0.55, 0.55) for z in (-0.85, 1.2)] + [(0, 1.3, -0.6), (0, 1.2, 1.0)])
     m.solid_hull([(x, y, z) for x in (-0.2, 0.4) for y in (0.5, 1.35) for z in (-1.0, -2.0)])
     m.mark("neck", J, -0.12)
-    m.mark("tail", (-0.02, 1.02, 1.30), 0.35)
+    m.mark("tail", (-0.02, 1.02, 1.36), 0.0)
     m.mark("back", (0, 1.28, 0.1), 0.0)
     return m.save(rays=40, far=1.0)
 
@@ -2046,31 +2066,46 @@ def buffalo_head():
         X = P.copy()
         X[:, 0] = np.abs(X[:, 0])
         d = np.linalg.norm(P, axis=1) - JOINT
-        d = soft(d, limb(P * [1, 1, 1], [(0, 0.0, 0), (0, 0.03, -0.34), (0, 0.06, -0.50)], [0.33, 0.31, 0.26]), 0.10)
-        d = soft(d, limb(P * [0.96, 1, 1], [(0, 0.06, -0.52), (0, -0.14, -0.78), (0, -0.33, -1.02)], [0.245, 0.195, 0.165]), 0.08)
-        d = soft(d, np.linalg.norm((P - [0, -0.365, -1.075]) * [0.72, 1.05, 1.0], axis=1) - 0.145, 0.07)     # the wide soft muzzle
-        d = soft(d, limb(P, [(0, -0.16, -0.40), (0, -0.33, -0.70), (0, -0.44, -0.98)], [0.20, 0.13, 0.085]), 0.07)
-        d = soft(d, np.linalg.norm((X - [0.16, 0.21, -0.45]) * [1, 1.1, 1], axis=1) - 0.115, 0.08)          # where the horns grow
-        d = soft(d, np.linalg.norm((X - [0.185, 0.02, -0.665]) * [1, 1.25, 0.8], axis=1) - 0.060, 0.06)     # brows
-        d = -soft(-d, np.linalg.norm((X - [0.095, -0.315, -1.225]) * [1, 1, 0.8], axis=1) - 0.030, 0.03)
-        lips = np.abs(P[:, 1] + 0.425 + 0.10 * np.abs(P[:, 0])) - 0.004
-        d = np.where((P[:, 2] < -0.90) & (lips < 0.03), d + 0.012 * np.exp(-(lips / 0.012) ** 2), d)
-        return d
-    p = surface(f, (-0.55, -0.70, -1.42), (0.55, 0.55, 0.45), 0.047)
+        d = soft(d, limb(P, [(0, 0.0, 0), (0, 0.04, -0.32), (0, 0.06, -0.47)], [0.33, 0.33, 0.29]), 0.10)
+        d = soft(d, limb(P * [0.96, 1, 1], [(0, 0.05, -0.48), (0, -0.13, -0.72), (0, -0.28, -0.90)], [0.265, 0.215, 0.190]), 0.09)
+        d = soft(d, np.linalg.norm((P - [0, -0.315, -0.955]) * [0.68, 1.02, 1.0], axis=1) - 0.172, 0.08)    # the wide soft muzzle
+        d = soft(d, limb(P, [(0, -0.14, -0.38), (0, -0.30, -0.62), (0, -0.41, -0.86)], [0.21, 0.155, 0.115]), 0.09)
+        d = soft(d, np.linalg.norm((X - [0.16, 0.22, -0.43]) * [1, 1.1, 1], axis=1) - 0.115, 0.08)          # where the horns grow
+        d = soft(d, np.linalg.norm((X - [0.205, 0.075, -0.60]) * [1, 1.35, 0.8], axis=1) - 0.065, 0.07)     # brows
+        return -soft(-d, np.linalg.norm((X - [0.110, -0.255, -1.105]) * [1, 1.2, 0.8], axis=1) - 0.030, 0.03)
+
+    def skin(o, d, off=0.0):
+        """where the ray from o along d leaves the hide"""
+        o, d = V(*o), norm(V(*d))
+        t = np.linspace(0, 0.6, 400)
+        return o + d * (t[np.argmax(f(o + d * t[:, None]) > 0)] + off)
+
+    p = surface(f, (-0.55, -0.70, -1.32), (0.55, 0.60, 0.45), 0.047)
     q = p.pos
     c = np.tile(W.hide, (len(q), 1)) * (1 + 0.12 * cloud(q, 2.2, 3))[:, None]
-    nose = ease(0.27, 0.12, np.linalg.norm((q - [0, -0.37, -1.12]) * [0.75, 1, 1], axis=1))[:, None]
-    pale = ease(0.07, 0.02, np.abs(q[:, 1] + 0.50) + 0.2 * np.abs(q[:, 0]))[:, None] * ease(-0.75, -0.95, q[:, 2:3])
-    c = c * (1 - 0.62 * nose) + W.horn * 0.45 * 0.62 * nose
-    c = c * (1 - 0.6 * pale) + W.hide_pale * 0.6 * pale
-    xs = np.abs(q[:, 0])
-    ring_ = ease(0.105, 0.055, np.linalg.norm((np.stack([xs, q[:, 1], q[:, 2]], 1) - [0.215, -0.045, -0.70]), axis=1))[:, None] * 0.5
+    pale = (ease(-0.70, -0.92, q[:, 2]) * ease(-0.24, -0.36, q[:, 1] + 0.25 * np.abs(q[:, 0])))[:, None] * 0.75
+    c = c * (1 - pale) + W.hide_pale * pale
+    nose = (ease(-0.98, -1.07, q[:, 2]) * ease(-0.385, -0.33, q[:, 1]))[:, None] * 0.6
+    c = c * (1 - nose) + W.hide_pale * 0.62 * nose
+    eye = skin((0, -0.02, -0.52), (0.80, 0.14, -0.62), -0.018)
+    xs = np.stack([np.abs(q[:, 0]), q[:, 1], q[:, 2]], 1)
+    ring_ = ease(0.125, 0.07, np.linalg.norm(xs - eye, axis=1))[:, None] * 0.55
     c = c * (1 - ring_) + W.hide_pale * ring_
     m.add(p, "paint", c, wear=0.8)
+    dark = V(0.010, 0.008, 0.008)
+    a = np.linspace(-1.75, 1.75, 23)                     # a long mouth, content at its corners
+    lip = [skin((0, -0.36, -0.90), (np.sin(t), -0.40 + 0.19 * t * t - 0.06 * np.cos(2 * t), -np.cos(t)), -0.002) for t in a]
+    m.add(tube(lip, lambda t: 0.004 + 0.007 * np.sin(t * PI) ** 0.5, 5), "paint", dark * 1.6, wear=0.0)
     for k in (-1, 1):
-        m.add(sphere(0.043, 14, 10).scale(0.75, 1, 1).move(k * 0.212, -0.045, -0.712), "paint", V(0.012, 0.010, 0.010), wear=0.0)
-        a = np.linspace(-0.25, PI + 0.1, 9)                # the lid, a little heavy
-        m.add(tube(np.stack([0 * a + k * (0.222 + 0.004 * np.sin(a)), -0.045 + np.sin(a) * 0.047 * 0.85 + 0.004, -0.712 - np.cos(a) * 0.052], 1), lambda t: 0.012 + 0.010 * np.sin(t * PI), 6), "paint", W.hide * 0.92, wear=0.85)
+        side = V(k, 1, 1)
+        look = norm(V(k * 0.80, 0.05, -0.60))
+        m.add(sphere(0.058, 18, 12).at(eye * side), "paint", dark, wear=0.0)
+        m.add(sphere(0.0125, 8, 6).at(eye * side + norm(look + V(-k * 0.10, 0.52, -0.25)) * 0.054), "paint", V(0.75, 0.74, 0.70), wear=0.0)
+        a = np.linspace(0.10, PI / 2, 6)                   # the lid, a little heavy
+        lid = lathe(np.stack([np.cos(a) * 0.066, np.sin(a) * 0.066], 1), 18, 2)
+        up = norm(V(0, 1, 0) - look * 0.42)
+        m.add(lid.basis(np.cross(up, look), up, look).at(eye * side), "paint", W.hide * 0.95, wear=0.85)
+        m.add(sphere(0.034, 12, 8).scale(1.0, 0.70, 0.6).rot_z(k * 0.5).at(skin((0, -0.27, -0.90), (k * 0.105, 0.03, -0.20), -0.010)), "paint", dark, wear=0.0)
         # horns: out, back and up, ringed at the root
         P = curve([(k * 0.14, 0.235, -0.44), (k * 0.36, 0.30, -0.40), (k * 0.68, 0.36, -0.22), (k * 0.94, 0.47, 0.06), (k * 1.03, 0.64, 0.34), (k * 0.95, 0.80, 0.52)], 7)
         horn = tube(P, lambda t: (0.108 * (1 - t) ** 0.62 + 0.012) * (1 + 0.05 * np.sin(t * 95) * (t < 0.62)), 12, oval=(0.72, 1.15))
@@ -2083,13 +2118,13 @@ def buffalo_head():
         sheet_ = lambda bulge, o: np.stack([L + norm(np.cross(np.gradient(L, axis=0), fwd)) * (ww * e)[:, None] - norm(fwd) * (bulge * (1 - e * e) * ww)[:, None] - norm(fwd) * o for e in (-1, -0.5, 0, 0.5, 1)])
         m.add(sheet(sheet_(0.55, 0.012), (0, 0.35, 1)), "paint", W.hide * 0.95, wear=0.9)
         m.add(sheet(sheet_(0.55, 0.0), (0, -0.35, -1)), "paint", lambda q: W.hide_pale * 0.85, wear=0.9)
-    # a tuft between the horns
-    rng = np.random.default_rng(8)
-    n = 26
-    a = np.stack([rng.uniform(-0.11, 0.11, n), 0.30 + rng.uniform(-0.03, 0.03, n), -0.50 + rng.uniform(-0.06, 0.08, n)], 1)
-    tip = a + np.stack([a[:, 0] * 0.7, rng.uniform(-0.03, 0.06, n), -rng.uniform(0.07, 0.17, n)], 1)
-    s = V(0.011, 0, 0)
-    m.add(Part(np.stack([a - s, a + s, tip], 1).reshape(-1, 3), np.tile(norm(V(0, 1, -0.5)), (n * 3, 1)), np.zeros((n * 3, 2)), np.arange(n * 3).reshape(-1, 3)), "leaf", W.hide * 0.55, glow=0.1, sway=0.05)
+    rng = np.random.default_rng(8)                       # a forelock between the horns
+    for i in range(15):
+        x = (i - 7) * 0.017 + rng.uniform(-0.01, 0.01)
+        a = skin((0, 0.05, -0.42), (x * 2.2, 0.30, -0.06 - 0.10 * rng.random()), -0.02)
+        l = rng.uniform(0.10, 0.19)
+        P = curve([a, a + V(x * 0.5, 0.045, -0.05), a + V(x * 1.1, 0.0, -0.10 - l * 0.35), a + V(x * 1.4, -l * 0.75, -0.13 - l * 0.45)], 3)
+        m.add(tube(P, lambda t: 0.016 * (1 - t) ** 0.7 + 0.002, 5, oval=(0.6, 1.4)), "paint", W.hide * rng.uniform(0.38, 0.62), wear=0.9)
     # the hat, hung by its string on his left horn
     c = V(-0.80, 0.42, -0.10)
     hat = lathe([(0.40, -0.010), (0.405, 0.004), (0.20, 0.105), (0.055, 0.205), (0.0, 0.222)], 26, 1)
@@ -2102,24 +2137,39 @@ def buffalo_head():
     m.add(tube((np.stack([np.cos(a) * 0.40, 0 * a, np.sin(a) * 0.40], 1) @ turn.T) + at, 0.011, 5, closed=True), "paint", W.cane, wear=0.8)
     for z in (-0.16, 0.16):
         m.add(tube(curve([V(0.0, 0.05, z) @ turn.T + at, c + V(-0.03, -0.06, -0.05 + z * 0.35), c + V(0.02, 0.085, z * 0.1), c + V(0.05, 0.0, 0.05)], 5), 0.0075, 5), "cloth", W.faded)
-    m.mark("eyes", (0, -0.03, -0.80), 0.0)
+    m.mark("eyes", (0, 0.0, -0.76), 0.0)
     return m.save(rays=48, far=0.6, floor=None)
 
 
+def brush(m, root, d, rng, l=0.28, n=44):
+    """the dark hair at the end of a tail; d: the way it falls"""
+    d = norm(V(*d))
+    u = norm(np.cross(d, (0.3, 0.2, 1)))
+    w = np.cross(d, u)
+    a = rng.uniform(0, TAU, n)[:, None]
+    out = np.cos(a) * u + np.sin(a) * w
+    q = root + out * 0.018 - d * rng.uniform(-0.02, 0.10, (n, 1))
+    mid, tip = q + out * 0.035 + d * l * 0.46, q + out * 0.02 + d * l * rng.uniform(0.78, 1.2, (n, 1))
+    s = (np.cos(a) * w - np.sin(a) * u) * 0.013
+    pos = np.stack([q - s, q + s, mid - s, mid + s, tip], 1).reshape(-1, 3)
+    m.add(Part(pos, np.repeat(out, 5, 0), np.zeros((n * 5, 2)), (np.array([(0, 1, 3), (0, 3, 2), (2, 3, 4)])[None] + np.arange(n)[:, None, None] * 5).reshape(-1, 3)), "leaf", W.hide * 0.45, glow=0.1, sway=0.05)
+
+
 def buffalo_tail():
-    """thin, with a brush of dark hair; hangs from its root and points a little to +z"""
+    """laid round him as he lies: down over the rump and along the ground to one side"""
     m = Model("buffalo_tail")
+    P = curve([(0, 0.05, -0.10), (0, 0.0, 0.05), (0.01, -0.22, 0.155), (0.03, -0.55, 0.205), (0.09, -0.83, 0.25), (0.26, -0.955, 0.27), (0.50, -0.965, 0.20)], 5)
+    m.add(tube(P, lambda t: 0.058 * (1 - t) ** 1.1 + 0.021, 9), "paint", lambda p: W.hide * (1 + 0.1 * cloud(p, 5, 2))[:, None], wear=0.85)
+    brush(m, P[-1], (1, -0.02, -0.40), np.random.default_rng(9))
+    return m.save(rays=32, far=0.3, floor=None)
+
+
+def buffalo_up_tail():
+    """thin, with a brush of dark hair; hangs from its root and points a little to +z"""
+    m = Model("buffalo_up_tail")
     P = curve([(0, 0.05, -0.09), (0, 0.02, 0.05), (0, -0.16, 0.13), (0, -0.44, 0.14), (0, -0.70, 0.11)], 5)
     m.add(tube(P, lambda t: 0.058 * (1 - t) ** 1.1 + 0.021, 9), "paint", lambda p: W.hide * (1 + 0.1 * cloud(p, 5, 2))[:, None], wear=0.85)
-    rng = np.random.default_rng(9)
-    n = 40
-    a = rng.uniform(0, TAU, n)
-    q = P[-1] + np.stack([np.cos(a) * 0.018, rng.uniform(-0.02, 0.10, n), np.sin(a) * 0.018], 1)
-    out = np.stack([np.cos(a), 0 * a, np.sin(a)], 1)
-    mid, tip = q + out * 0.035 - V(0, 0.13, 0), q + out * 0.02 - V(0, 1, 0) * rng.uniform(0.22, 0.34, (n, 1))
-    s = np.stack([-np.sin(a), 0 * a, np.cos(a)], 1) * 0.013
-    pos = np.stack([q - s, q + s, mid - s, mid + s, tip], 1).reshape(-1, 3)
-    m.add(Part(pos, np.repeat(out, 5, 0), np.zeros((n * 5, 2)), (np.array([(0, 1, 3), (0, 3, 2), (2, 3, 4)])[None] + np.arange(n)[:, None, None] * 5).reshape(-1, 3)), "leaf", W.hide * 0.45, glow=0.1, sway=0.1)
+    brush(m, P[-1], (0, -1, 0), np.random.default_rng(9))
     return m.save(rays=32, far=0.3, floor=None)
 
 
@@ -2127,27 +2177,28 @@ def buffalo_tail():
 
 
 def lotus():
-    """one flower to carry: white, a breath of green at the root of each petal. Stands 0.5 m, origin at the cut end of its stem"""
+    """one flower to carry: white, rose at the tips, a breath of green at the root of each petal. Stands 0.5 m, origin at the cut end of its stem"""
     m = Model("lotus")
     rng = np.random.default_rng(61)
     top = V(0.02, 0.30, 0.0)
     m.add(tube(curve([(0, 0, 0), (0.03, 0.12, 0.01), top - V(0, 0.015, 0)], 6), lambda t: 0.011 + 0.003 * t, 7), "leaf", W.green_cane * 0.8, glow=0.3)
     # petals: spoon-shaped, in four rounds that open less and less
-    for r_, (n, open_, l, w) in enumerate(((7, 1.22, 0.185, 0.062), (8, 0.92, 0.195, 0.064), (7, 0.60, 0.180, 0.058), (5, 0.32, 0.150, 0.050))):
+    for r_, (n, open_, l, w) in enumerate(((8, 1.62, 0.185, 0.060), (8, 1.25, 0.195, 0.064), (8, 0.86, 0.185, 0.058), (6, 0.48, 0.155, 0.048))):
         for i in range(n):
             a = (i + 0.5 * (r_ % 2) + rng.uniform(-0.09, 0.09)) * TAU / n
             o = open_ + rng.uniform(-0.09, 0.09)
             ll = l * rng.uniform(0.93, 1.07)
             def fn(u, v):
                 x = (u - 0.5) * 2 * w * np.sin(np.clip(0.06 + v * 0.94, 0, 1) ** 0.72 * PI) ** 0.75
-                bend = o * (1 - 0.62 * v)                # curls up towards the tip
+                bend = o * (1 - 0.50 * v)                # curls up towards the tip
                 y, z = ll * v * np.cos(bend) , ll * v * np.sin(bend)
                 cup = 5.5 * x * x
                 return x, y + cup * np.sin(bend), z - cup * np.cos(bend)
             p = patch(5, 7, fn)
             v = np.linalg.norm(p.pos, axis=1) / ll
-            col = W.white * (1.0 - 0.06 * r_) * (1 - 0.35 * ease(0.35, 0.0, v)[:, None]) + W.foam * 0.30 * ease(0.4, 0.0, v)[:, None] + V(0.05, -0.02, 0.02) * ease(0.8, 1.05, v)[:, None]
+            col = W.white * (1.0 - 0.06 * r_) * (1 - 0.35 * ease(0.35, 0.0, v)[:, None]) + W.foam * 0.30 * ease(0.4, 0.0, v)[:, None] - V(0.10, 0.42, 0.30) * ease(0.45, 1.05, v)[:, None] ** 1.5
             m.add(p.rot_y(a).at(top), "leaf", np.clip(col, 0, 0.8), glow=0.75, sway=0.04, phase=0.1 * i, shade=0.62 + 0.38 * np.clip(v, 0, 1))
+    m.add(lathe([(0.0, -0.022), (0.014, -0.018), (0.024, 0.0), (0.020, 0.012), (0, 0.012)], 10, 1).at(top), "leaf", W.green_cane * 0.7, glow=0.3)
     m.add(lathe([(0.0, 0), (0.016, 0.0), (0.036, 0.045), (0.034, 0.052), (0, 0.054)], 14, 0.6).at(top), "leaf", V(0.50, 0.46, 0.16), glow=0.4)
     for i in range(30):
         a = i * 2.4
@@ -2208,50 +2259,82 @@ def cloud_pad():
     """a cushion of pine on a wisp of cloud, 3 m across, soft to land on. y 0 is the top; it hangs in the air"""
     m = Model("cloud_pad")
     rng = np.random.default_rng(63)
-    puffs = [(np.cos(a) * r, y, np.sin(a) * r, s) for a, r, y, s in ((0.2, 1.05, -0.62, 0.46), (1.1, 1.15, -0.70, 0.40), (1.9, 0.95, -0.60, 0.50), (2.9, 1.12, -0.66, 0.44), (3.8, 1.05, -0.58, 0.48), (4.7, 1.18, -0.70, 0.40), (5.5, 1.0, -0.64, 0.47))]
-    puffs += [(0.1, -0.72, 0.0, 0.72), (0.35, -1.08, -0.2, 0.36), (-0.3, -1.12, 0.25, 0.32), (1.62, -0.78, 0.35, 0.24), (-1.60, -0.80, -0.35, 0.26), (-0.05, -1.36, 0.05, 0.20)]
+    # the cloud: a low bank of flat billows, drawn out to both sides
+    puffs = [(np.cos(t) * r, y, np.sin(t) * r * 0.86, k) for t, r, y, k in ((0.15, 1.12, -0.60, 0.50), (0.95, 0.98, -0.64, 0.46), (1.75, 1.05, -0.57, 0.54), (2.60, 1.02, -0.63, 0.45), (3.35, 1.12, -0.57, 0.52),
+             (4.15, 1.00, -0.65, 0.46), (4.90, 1.04, -0.58, 0.52), (5.70, 1.08, -0.62, 0.44))]
+    puffs += [(0.05, -0.74, 0.0, 0.86), (0.50, -0.98, 0.12, 0.50), (-0.45, -1.00, -0.10, 0.54), (0.10, -1.17, 0.05, 0.34), (1.60, -0.74, 0.22, 0.30), (-1.62, -0.72, -0.24, 0.32)]
     def f(P):
         d = np.full(len(P), 9.0)
-        for x, y, z, s in puffs:
-            d = soft(d, (np.linalg.norm((P - [x, y, z]) * [1, 1.35, 1], axis=1) - s), 0.16)
-        return d + 0.035 * cloud(P, 1.7, 4)
-    p = surface(f, (-2.1, -1.75, -2.0), (2.1, -0.10, 2.0), 0.13)
-    k = ease(-1.5, -0.4, p.pos[:, 1])[:, None]
-    m.add(p, "leaf", V(0.50, 0.58, 0.60) * (1 - k) + V(0.76, 0.77, 0.74) * k, glow=0.55, sway=0.35, phase=0.3)
+        for x, y, z, k in puffs:
+            d = soft(d, (np.linalg.norm((P - [x, y, z]) * [1, 1.75, 1], axis=1) - k) * 0.75, 0.07)
+        for pts, rr in (([(1.5, -0.76, 0.22), (2.05, -0.82, 0.10), (2.50, -0.76, -0.12)], (0.20, 0.11, 0.045)), ([(-1.5, -0.74, -0.24), (-2.0, -0.80, -0.08), (-2.40, -0.73, 0.16)], (0.20, 0.11, 0.045)),
+                        ([(0.1, -1.15, 0.0), (0.75, -1.27, 0.12), (1.30, -1.22, 0.10)], (0.20, 0.10, 0.045))):
+            d = soft(d, limb(P * [1, 1.35, 1], [V(*q) * [1, 1.35, 1] for q in pts], rr), 0.10)
+        return d + 0.03 * cloud(P, 2.3, 4)
+    p = surface(f, (-2.6, -1.55, -1.8), (2.7, -0.10, 1.8), 0.105)
+    k = ease(-1.25, -0.45, p.pos[:, 1])[:, None]
+    m.add(p, "leaf", V(0.47, 0.56, 0.58) * (1 - k) + V(0.76, 0.77, 0.74) * k, glow=0.55, sway=0.35, phase=0.3)
     # the bough that carries the pine: one crooked limb, forked
     bark = lambda q: dapple(C.pine_bark * 1.3, 0.3, 0.5, 2.0, W.moss_deep)(q)
-    for pts, r in (([(-1.25, -0.42, 0.35), (-0.6, -0.30, 0.10), (0.0, -0.32, -0.08), (0.65, -0.24, 0.05), (1.22, -0.26, -0.15)], 0.085), ([(-0.55, -0.30, 0.10), (-0.25, -0.26, -0.55), (0.1, -0.24, -1.10)], 0.055),
-                   ([(0.1, -0.31, -0.05), (0.35, -0.26, 0.55), (0.25, -0.24, 1.12)], 0.055), ([(0.62, -0.25, 0.04), (0.95, -0.22, 0.55)], 0.035), ([(-0.9, -0.36, 0.2), (-1.0, -0.24, -0.45)], 0.035)):
+    for pts, r in (([(-1.45, -0.50, 0.35), (-0.7, -0.33, 0.10), (0.0, -0.34, -0.08), (0.65, -0.28, 0.05), (1.32, -0.24, -0.15)], 0.085), ([(-0.55, -0.32, 0.10), (-0.25, -0.30, -0.55), (0.1, -0.25, -1.20)], 0.055),
+                   ([(0.1, -0.33, -0.05), (0.35, -0.29, 0.55), (0.25, -0.25, 1.20)], 0.055), ([(0.62, -0.28, 0.04), (0.95, -0.25, 0.65)], 0.035), ([(-0.9, -0.38, 0.2), (-1.0, -0.26, -0.55)], 0.035)):
         m.add(tube(curve(pts, 5), lambda t, r=r: r * (1 - 0.55 * t) * (1 + 0.08 * np.sin(t * 23)), 8), "bark", bark)
-    # the pad: a low dome of needles, bunch by bunch
-    dome = lathe([(1.36, -0.20), (1.42, -0.13), (1.30, -0.055), (0.95, -0.012), (0.5, 0.0), (0, 0.0)], 40, 2).bend(lambda q: q * (1 + 0.07 * np.sin(np.arctan2(q[:, 2], q[:, 0]) * 5 + 1) + 0.04 * np.sin(np.arctan2(q[:, 2], q[:, 0]) * 11))[:, None] ** V(1, 0, 1))
-    m.add(dome, "leaf", dapple(W.moss_deep * 0.8, 0.3, 0.4, 1.0, W.moss * 0.7), glow=0.2, sway=0.1)
-    m.add(lathe([(0, -0.26), (0.9, -0.25), (1.36, -0.20)], 32, 2), "leaf", W.moss_deep * 0.4, glow=0.1)
-    n = 760
-    a, q = rng.uniform(0, TAU, n), np.sqrt(rng.uniform(0, 1, n))
-    R = 1.36 * (1 + 0.07 * np.sin(a * 5 + 1) + 0.04 * np.sin(a * 11))
-    foot = np.stack([np.cos(a) * q * R, -0.02 - 0.17 * q**6, np.sin(a) * q * R], 1)
-    out = np.stack([np.cos(a) * q, 1.15 - 0.95 * q**4, np.sin(a) * q], 1) + rng.normal(0, 0.22, (n, 3))
-    pos, idx, col, along = [], [], [], []
-    for i in range(n):                                   # five needles from one spot
-        d = norm(out[i])
-        u = norm(np.cross(d, (0.3, 0.2, 1.0)))
-        w = np.cross(d, u)
-        l = rng.uniform(0.09, 0.17) * (1 + 0.7 * q[i] ** 6)
-        for j in range(5):
-            b = j * TAU / 5 + a[i]
-            e = u * np.cos(b) + w * np.sin(b)
-            s = np.cross(d, e) * 0.011
-            t = foot[i] + (d * 0.72 + e * 0.75) * l
-            idx.append((len(pos), len(pos) + 1, len(pos) + 2))
-            pos += [foot[i] - s, foot[i] + s, t]
-            col += [W.moss_deep * 0.7, W.moss_deep * 0.7, (W.moss * 0.85 + W.glaze * 0.12) * rng.uniform(0.7, 1.25)]
-            along += [0, 0, 1]
-    along = np.array(along, float)
-    m.add(Part(pos, np.repeat(np.repeat(norm(out * [0.5, 1, 0.5]), 15, 0).reshape(-1, 3)[:len(pos)], 1, 0), np.zeros((len(pos), 2)), idx), "leaf", np.array(col), wear=along * 0.4, glow=0.45, sway=along * 0.4, phase=np.repeat(rng.uniform(0, 1, n), 15), shade=0.55 + 0.45 * along)
+    # the pad: cushions of needles, side by side, their tops at one height
+    pads = [(0.0, 0.0, 0.78, 0.0)] + [(np.cos(t) * r, np.sin(t) * r, k, y) for t, r, k, y in ((0.1, 0.92, 0.58, -0.02), (0.85, 0.95, 0.50, -0.04), (1.62, 0.90, 0.60, -0.01), (2.45, 0.98, 0.50, -0.05), (3.15, 0.92, 0.60, -0.02),
+            (3.95, 0.96, 0.52, -0.04), (4.70, 0.90, 0.60, -0.01), (5.50, 0.98, 0.50, -0.05))]
+    def g(P):
+        d = np.full(len(P), 9.0)
+        for x, z, k, y in pads:
+            q = (P - [x, y - 0.135, z]) / [k, 0.135, k]
+            d = soft(d, (np.linalg.norm(np.sign(q) * np.abs(q) ** [1, 1.35, 1], axis=1) - 1) * 0.16, 0.02)
+        return d
+    q = surface(g, (-1.65, -0.36, -1.65), (1.65, 0.06, 1.65), 0.085)
+    lit = ease(-0.22, -0.02, q.pos[:, 1])[:, None]
+    m.add(q, "leaf", W.moss_deep * 0.42 * (1 - lit) + (W.moss_deep * 0.62 + W.glaze * 0.10) * lit, glow=0.2, sway=0.1)
+    t = q.idx[rng.permutation(len(q.idx))]
+    size = np.linalg.norm(np.cross(q.pos[t[:, 1]] - q.pos[t[:, 0]], q.pos[t[:, 2]] - q.pos[t[:, 0]]), axis=1)
+    pick = rng.choice(len(t), 900, p=size * (q.nrm[t[:, 0], 1] > -0.35) / (size * (q.nrm[t[:, 0], 1] > -0.35)).sum())
+    foot = (q.pos[t[pick]] * rng.dirichlet((1, 1, 1), 900)[:, :, None]).sum(1)
+    out = norm(q.nrm[t[pick, 0]] + V(0, 0.35, 0) + rng.normal(0, 0.22, (900, 3)))
+    u = norm(np.cross(out, (0.3, 0.2, 1.0)))
+    w = np.cross(out, u)
+    n = 5                                                # needles from one spot
+    b = (rng.uniform(0, TAU, 900)[:, None] + np.arange(n) * TAU / n).ravel()
+    big = lambda a: np.repeat(a, n, 0)
+    e = big(u) * np.cos(b)[:, None] + big(w) * np.sin(b)[:, None]
+    l = big(rng.uniform(0.085, 0.155, 900) * (1 + 0.45 * (out[:, 1] < 0.6)))[:, None]
+    s = np.cross(big(out), e) * 0.010
+    pos = np.stack([big(foot) - s, big(foot) + s, big(foot) + (big(out) * 0.75 + e * 0.72) * l], 1).reshape(-1, 3)
+    along = np.tile([0.0, 0.0, 1.0], 900 * n)
+    tint = np.repeat(rng.uniform(0.7, 1.3, 900 * n), 3)[:, None]
+    m.add(Part(pos, np.repeat(big(norm(out * [0.6, 1, 0.6])), 3, 0), np.zeros((len(pos), 2)), np.arange(len(pos)).reshape(-1, 3)), "leaf",
+          (W.moss_deep * 0.55 * (1 - along[:, None]) + (W.moss * 0.72 + W.glaze * 0.16) * along[:, None]) * tint, wear=along * 0.4, glow=0.45, sway=along * 0.4, phase=np.repeat(rng.uniform(0, 1, 900), 3 * n), shade=0.55 + 0.45 * along)
     c = np.linspace(0, TAU, 15)[:-1]
-    m.solid_hull([(np.cos(t) * r, y, np.sin(t) * r) for t in c for r, y in ((1.44, -0.14), (1.2, 0.0), (1.1, -0.55))])
+    m.solid_hull([(np.cos(t) * r, y, np.sin(t) * r) for t in c for r, y in ((1.46, -0.14), (1.25, 0.0), (1.1, -0.55))])
     return m.save(rays=32, far=0.8, floor=None)
+
+
+def polygon_area(P):
+    return abs(np.dot(P[:, 0], np.roll(P[:, 1], -1)) - np.dot(P[:, 1], np.roll(P[:, 0], -1))) / 2
+
+
+def clipped(P, C):
+    """what of the flat polygon P lies inside the convex polygon C around the origin"""
+    P = [V(*p) for p in P]
+    for a, b in zip(C, C[1:] + C[:1]):
+        n = V(b[1] - a[1], a[0] - b[0])
+        n = n if n @ V(*a) < 0 else -n                   # looks to the middle
+        side = [(p - V(*a)) @ n for p in P]
+        out = []
+        for p, q, i, j in zip(P, P[1:] + P[:1], side, side[1:] + side[:1]):
+            if i >= 0:
+                out.append(p)
+            if i * j < 0:
+                out.append(p + (q - p) * i / (i - j))
+        P = out
+        if not P:
+            break
+    return np.array(P)
 
 
 def cloud_terrace():
@@ -2263,15 +2346,15 @@ def cloud_terrace():
     R = np.array([5.5, 5.35, 5.6, 5.3, 5.5, 5.45, 5.6, 5.35, 5.55, 5.4])
     corner = np.stack([np.sin(ang) * R, np.cos(ang) * R], 1)
     core = [(x * 0.95, z * 0.95) for x, z in corner]
-    h.add(extrude([(x, -z) for x, z in core][::1] if np.cross(np.subtract(core[1], core[0]), np.subtract(core[2], core[1])) < 0 else [(x, -z) for x, z in core][::-1], F - 0.08 - DEEP).rot_x(-PI / 2).move(0, DEEP, 0), "stone", W.stone_dark * 0.4)
+    h.add(extrude([(x, -z) for x, z in core], F - 0.08 - DEEP).rot_x(-PI / 2).move(0, DEEP, 0), "stone", W.stone_dark * 0.4)
     openings = {2, 7}                                    # the sides where the steps are
     for i in range(n):
         a, b = corner[i], corner[(i + 1) % n]
         l = np.hypot(*(b - a))
         mid = (a + b) / 2
         f = h.sub((mid[0], 0, mid[1]), np.arctan2(mid[0], mid[1]))
-        p, col = rubble(rng, l + 0.04, F + 0.55, 0.40, W.stone, 0.06)
-        f.add(p.move(-l / 2 - 0.02, -0.62, 0), "stone", col)
+        p, col = rubble(rng, l + 0.04, F + 0.75, 0.40, W.stone, 0.06)
+        f.add(p.move(-l / 2 - 0.02, -0.80, 0), "stone", col)
         k = round(l / 1.1)
         for j in range(k):
             f.add(worn(box(l / k - 0.015, 0.17, 0.62, 0.035, skip="-z"), 0.018, 1.5, i * 9 + j).shift_uv(rng.uniform(0, 5), 0).move(-l / 2 + (j + 0.5) * l / k, F - 0.08 + rng.uniform(-0.01, 0.01), -0.24), "stone", dapple(tone(rng, W.stone_light, 0.13), 0.3, 0.8, i + j, W.moss))
@@ -2286,8 +2369,16 @@ def cloud_terrace():
         while x < 5.4:
             w = rng.uniform(0.7, 1.35)
             q = np.array([(x, z0), (x + w, z0), (x + w, z1), (x, z1)]) + [0.012, 0.012]
-            if (np.hypot(*q.T) < 4.95).all():
-                c = q.mean(0)
+            inner = [(cx * 0.905, cz * 0.905) for cx, cz in corner]
+            cut = clipped(q[:, :] - [0.024, 0.024], inner)
+            c = q.mean(0)
+            if len(cut) > 2 and polygon_area(cut) < 0.97 * w * s:       # flags cut to the edge
+                if polygon_area(cut) > 0.03:
+                    mid = cut.mean(0)
+                    flat = extrude([((px - mid[0]) * 0.97, -(pz - mid[1]) * 0.97) for px, pz in cut[::-1]], 0.14, 0.022)
+                    h.add(flat.rot_x(-PI / 2).shift_uv(rng.uniform(0, 5), rng.uniform(0, 5)).move(mid[0], F - 0.146 + rng.uniform(-0.008, 0.006), mid[1]), "stone",
+                          dapple(tone(rng, W.stone_light * 0.95, 0.14), 0.32, 1.1, i, W.moss))
+            elif len(cut) > 2:
                 p = worn(box(w - 0.024, 0.16, s - 0.024, 0.03, skip="-y", div=(2, 1, 1)), 0.016, 1.4, int(i * 13 + x * 7))
                 h.add(p.rot_x(rng.uniform(-0.008, 0.008)).rot_z(rng.uniform(-0.008, 0.008)).shift_uv(rng.uniform(0, 5), rng.uniform(0, 5)).move(c[0], F - 0.082 + rng.uniform(-0.008, 0.006), c[1]), "stone",
                       dapple(tone(rng, W.stone_light * 0.95, 0.14), 0.32, 1.1, i, W.moss))
@@ -2435,11 +2526,11 @@ def fish_trap():
         a = i * TAU / n
         t = np.linspace(0, 1, 9)
         m.add(tube([at(q, a) for q in t], 0.0075, 4, oval=(0.6, 1.5)), "paint", tone(rng, W.cane, 0.16), wear=0.85)
-    for j, t in enumerate(np.linspace(0.015, 0.93, 15)):  # rounds of weaving, two sticks crossing over and under
+    for j, t in enumerate(np.linspace(0.015, 0.93, 11)):  # rounds of weaving, two sticks crossing over and under
         a = np.linspace(0, TAU, 53)[:-1]
         for k in (0, 1):
             P = np.stack([np.full(52, (0.5 - t) * L), 0.275 + np.cos(a) * (R(t) + 0.009 * np.cos(a * n / 2 + k * PI)), np.sin(a) * (R(t) + 0.009 * np.cos(a * n / 2 + k * PI))], 1)
-            m.add(tube(P, 0.0065, 4, closed=True), "paint", tone(rng, W.old_cane if j % 4 else W.split, 0.12), wear=0.85)
+            m.add(tube(P, 0.0070, 3, closed=True), "paint", tone(rng, W.old_cane if j % 4 else W.split, 0.12), wear=0.85)
     a = np.linspace(0, TAU, 33)[:-1]
     for t, w in ((0.0, 0.020), (0.95, 0.014)):
         m.add(tube(np.stack([0 * a + (0.5 - t) * L, 0.275 + np.cos(a) * (R(t) + 0.004), np.sin(a) * (R(t) + 0.004)], 1), w, 7, closed=True), "paint", W.cane, wear=0.8)
@@ -2460,7 +2551,7 @@ def fish_trap():
 
 
 MAKERS = [float_post, landing, ferry, bamboo_house_a, bamboo_house_b, mill, mill_wheel, sluice, sluice_gate, sluice_wheel, flume, temple, bronze_bell, moon_gate, tea_pavilion, mender_house,
-          buffalo, buffalo_up, buffalo_head, buffalo_tail, lotus, glaze_shard, cloud_pad, cloud_terrace, scarecrow, fish_trap]
+          buffalo, buffalo_up, buffalo_head, buffalo_tail, buffalo_up_tail, lotus, glaze_shard, cloud_pad, cloud_terrace, scarecrow, fish_trap]
 
 if __name__ == "__main__":
     want = sys.argv[1:]
