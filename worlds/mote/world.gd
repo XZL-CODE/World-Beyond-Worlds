@@ -374,7 +374,7 @@ func begin(_first: bool) -> void:
 	p.hold(false)
 	Ui.quiet(false)
 	for t in twists:
-		await get_tree().create_timer(1.8).timeout
+		await get_tree().create_timer(1.8, false).timeout
 		Ui.toast("mote.twist." + t)
 
 
@@ -428,7 +428,7 @@ func _on_met() -> void:
 		Ui.quiet(false)
 		p.hold(false)
 	else:
-		await get_tree().create_timer(3.0).timeout
+		await get_tree().create_timer(3.0, false).timeout
 		_ways_on()
 
 

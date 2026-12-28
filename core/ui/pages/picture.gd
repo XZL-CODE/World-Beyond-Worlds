@@ -199,7 +199,7 @@ func _lay_down(img: Image, kept: bool) -> void:
 	card.add_child(said)
 	card.position = Vector2(size.x - EDGE - sheet.size.x, size.y)
 	var t := create_tween()
-	t.tween_property(card, "position:y", size.y - EDGE - sheet.size.y - 40.0, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_property(card, "position:y", size.y - EDGE - sheet.size.y - 96.0, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	t.tween_interval(2.6)
 	t.tween_property(card, "modulate:a", 0.0, 0.5)
 	t.finished.connect(card.queue_free)

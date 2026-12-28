@@ -18,6 +18,7 @@ extends Node
 ##   title                                     open the title instead of a world (first order only)
 ## The traveller has what the worlds before this one give: abilities, about six levels each.
 ## Between pictures nothing is drawn, so time passes quickly.
+## WBW_HANDS=1 in the environment: the game believes that a person is playing, and plays the opening of World 1, too.
 
 const Snap := preload("res://tools/snap.gd")
 
@@ -40,7 +41,7 @@ func _run() -> void:
 	var id: String = a.pop_front()
 	DirAccess.make_dir_recursive_absolute(out)
 	Snap.blind(get_tree())
-	Keys.bot = true
+	Keys.bot = not OS.has_environment("WBW_HANDS")
 	Game.as_if(id if id in Game.WORLDS else "isles")
 	main = Main.new()
 	main.name = "Main"

@@ -241,7 +241,7 @@ func _open(p: Player) -> void:
 	Sound.play("ring_all", _mid)
 	var t := 0.0
 	while t < 1.0 and is_inside_tree():
-		await get_tree().process_frame
+		await World.frame()
 		if not is_inside_tree():
 			return
 		t = minf(1.0, t + get_process_delta_time() / 5.6)

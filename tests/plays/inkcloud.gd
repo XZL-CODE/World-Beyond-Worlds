@@ -208,7 +208,7 @@ func _hop(bot: Node, w: World, p: Player) -> bool:
 ## On an arch the ground is far below, and still one walks on.
 func _on_deck(bot: Node, w: World, p: Player) -> bool:
 	var here := p.global_position
-	if not p.is_on_floor() or here.y - maxf(w.way.floor_at(here.x, here.z), 0.0) < 7.0 or bot._path.is_empty():
+	if not p.is_on_floor() or here.y - maxf(w.land.y_at(here.x, here.z), 0.0) < 3.0 or bot._path.is_empty():
 		return false
 	for b: Array in w.way._open:
 		if Geometry3D.get_closest_point_to_segment(here, b[0], b[1]).distance_to(here) < 3.0:
@@ -227,10 +227,10 @@ func _on_deck(bot: Node, w: World, p: Player) -> bool:
 func _back_to_road(bot: Node, w: World, p: Player) -> bool:
 	var here := p.global_position
 	if p.is_on_floor():
-		if bot._path.size() > 20 and w.way.floor_at(here.x, here.z) > 0.0:
+		if bot._path.size() > 20 and w.land.y_at(here.x, here.z) > 0.0:
 			_road = bot._path
 		return false
-	if p.mode == Player.Mode.RIDE or w.way.floor_at(here.x, here.z) > 0.0 or here.y > 150.0:
+	if p.mode == Player.Mode.RIDE or w.land.y_at(here.x, here.z) > 0.0 or here.y > 150.0:
 		return false
 	var best := Vector3.INF
 	for i in range(0, _road.size(), 3):

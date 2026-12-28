@@ -153,7 +153,7 @@ func _offer() -> void:
 func _take(i: int) -> void:
 	var p := world.player
 	p.figure.play("pick")
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	if not is_inside_tree():
 		return
 	carrying = true

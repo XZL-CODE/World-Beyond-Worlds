@@ -199,4 +199,4 @@ func _draw() -> void:
 
 
 func _pause(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
+	await get_tree().create_timer(seconds, false).timeout

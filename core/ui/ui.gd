@@ -200,6 +200,9 @@ func _on_asked(what: String, about: String) -> void:
 		"lamp":
 			_close_all()
 			lamp_chosen.emit(about)
+		"beacon":
+			_close_all()
+			World.current.head_for(about)
 		"journey":
 			_close_all()
 			_leave_world()

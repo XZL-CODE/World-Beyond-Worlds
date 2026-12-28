@@ -66,7 +66,7 @@ func _cross() -> void:
 	_spot.enabled = false
 	p.hold(true)
 	p.figure.play("pick")
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	p.ride(_seat)
 	p.cam.ride_distance = 7.5
 	Sound.play("boat_creak", _boat.position)

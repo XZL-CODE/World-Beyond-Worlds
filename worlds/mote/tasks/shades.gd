@@ -34,5 +34,5 @@ func _next() -> Vector3:
 
 func _on_cleared(_id: String) -> void:
 	if _have() == _ids.size():
-		await get_tree().create_timer(1.6).timeout
+		await get_tree().create_timer(1.6, false).timeout
 		finish()

@@ -34,6 +34,7 @@ var lamps: Dictionary = {}            ## id -> Lamp
 var beacons: Dictionary = {}          ## id -> Beacon
 var people: Dictionary = {}           ## id -> Folk
 var vistas: Dictionary = {}           ## id -> Vista
+var chosen := ""                       ## the beacon picked on the map: until it burns it is the one to go to
 var is_raised := false
 var paper := 0.0                      ## how much of this world is blank paper now: above a half, what is written over it is ink
 var edge := 560.0                     ## metres from the middle where the air thickens before the glass
@@ -268,6 +269,26 @@ func show_goal() -> void:
 		Ui.goal("")
 		return
 	Ui.goal(g.text, goal_place(g), int(g.have.call()) if g.has("have") else 0, int(g.get("most", 0)))
+
+
+## The beacons one may choose between on the map, each with what there is to do for it. None while something else comes first.
+func open_beacons() -> Dictionary:
+	var out := {}
+	var was := chosen
+	for k: String in beacons:
+		if not Game.has("beacon", k):
+			chosen = k
+			out[k] = current_goal().get("text", "")
+	chosen = was
+	var all := out.values()
+	return out if all.any(func(t: String) -> bool: return t != all[0]) else {}
+
+
+## The traveller has picked this one on the map.
+func head_for(beacon_id: String) -> void:
+	chosen = beacon_id
+	show_goal()
+	guide()
 
 
 ## Sends a wisp along the way to the goal.
@@ -576,6 +597,8 @@ func use_once(label: String, where: Vector3, gesture := "pick", reach := 2.4) ->
 
 ## The nearest beacon that does not burn yet, "" when all do.
 func nearest_beacon() -> String:
+	if chosen != "" and not Game.has("beacon", chosen):
+		return chosen
 	var best := ""
 	var far := INF
 	for k: String in beacons:
@@ -676,6 +699,14 @@ func chase(on: Node3D, from: Vector3, to: Vector3, look_from: Vector3, look_to: 
 			t += get_process_delta_time()
 		if mine == cam._take:
 			cam._pose = pose.call(smoothstep(0.0, 1.0, t / seconds))
+
+
+## The next frame in which the world moves: it stands still while a page is open. Every loop that moves something awaits this.
+static func frame(physics := false) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	await (tree.physics_frame if physics else tree.process_frame)
+	while tree.paused:
+		await (tree.physics_frame if physics else tree.process_frame)
 
 
 ## Is the traveller this near?

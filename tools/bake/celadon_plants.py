@@ -96,7 +96,7 @@ def shingles(c, w, detail, r, big=1.0):
     return c + f * w, c + mid * w, d, along
 
 
-def clothe(m, T, small, count, size, shape, dark, light, seed, lv, tilt=0.5, flower=None, share=0.0, loose=0.16, heart=0.84, sway=0.8):
+def clothe(m, T, small, count, size, shape, dark, light, seed, lv, tilt=0.5, flower=None, share=0.0, loose=0.16, heart=0.84, sway=0.8, close=1.0):
     """leaves all over a crown: every bough has a closed coat of them, loose ones over it make the edge airy"""
     r = np.random.default_rng(seed)
     a, b = hexcol(dark), hexcol(light)
@@ -125,7 +125,7 @@ def clothe(m, T, small, count, size, shape, dark, light, seed, lv, tilt=0.5, flo
         m.add(part, "leaf", col, wear=along, glow=0.9, sway=sway, phase=r.uniform(0, 1, len(p))[which], shade=shade[which])
 
     # the coat
-    coats = [shingles(c, w * heart * (1, 1, 1.08, 1.0)[lv], (2, 1, 0, 0)[lv], r, (1, 1, 1.2, 1.2)[lv]) for c, w in (small if lv < 3 else T.pads)]
+    coats = [shingles(c, w * heart * (1, 1, 1.08, 1.0)[lv], (2, 1, 0, 0)[lv], r, (1, 1, 1.2, 1.2)[lv] * close) for c, w in (small if lv < 3 else T.pads)]
     f, p, d, along = [np.concatenate(q) for q in zip(*coats)]
     near, fold = depth(p)
     keep = near > (0.62 * heart**2 if lv < 3 else -1)
@@ -284,7 +284,7 @@ def sprigs(name, seed, pads, dark, light, counts, flower=None, size=(0.09, 0.15)
     models = []
     for lv, count in enumerate(counts):
         m = level(name, lv)
-        clothe(m, T, small, count, np.array(size) * (1.0, 1.8, 3.6)[lv], OVAL if lv < 2 else SPRIG, dark, light, seed, lv + (lv == 2), 0.5, flower, 0.16 if flower else 0.0, 0.06 if clipped else 0.16, heart=0.96 if clipped else 0.84, sway=0.35)
+        clothe(m, T, small, count, np.array(size) * (1.0, 1.8, 3.6)[lv], OVAL if lv < 2 else SPRIG, dark, light, seed, lv + (lv == 2), 0.5, flower, 0.16 if flower else 0.0, 0.06 if clipped else 0.16, heart=0.96 if clipped else 0.84, sway=0.35, close=0.72 if clipped else 1.0)
         models.append(m)
     if box:
         models[0].solid_box((0, box[1] / 2, 0), box)
@@ -294,8 +294,8 @@ def sprigs(name, seed, pads, dark, light, counts, flower=None, size=(0.09, 0.15)
 def tea(name, seed, long=4.4):
     """a length of clipped hedge along x, as round as a loaf"""
     g = np.random.default_rng(seed)
-    pads = [((x, 0.08, g.normal(0, 0.03)), (0.95, 0.80 * g.uniform(0.94, 1.06), 0.68)) for x in np.linspace(-0.5, 0.5, 4) * (long - 1.1)]
-    sprigs(name, seed, pads, 0x35563E, 0x93B274, (620, 170, 34), size=(0.08, 0.13), far=(0, 20, 62), clipped=True, box=(long, 0.7, 1.1))
+    pads = [((x, 0.08, g.normal(0, 0.03)), (0.52, 0.80 * g.uniform(0.93, 1.06), 0.68 * g.uniform(0.95, 1.05))) for x in np.linspace(-0.5, 0.5, 9) * (long - 0.6)]
+    sprigs(name, seed, pads, 0x2F5040, 0x86A874, (900, 200, 36), size=(0.08, 0.13), far=(0, 20, 62), clipped=True, box=(long, 0.7, 1.1))
 
 
 def fern(name, seed):

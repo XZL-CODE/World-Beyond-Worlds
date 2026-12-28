@@ -625,7 +625,7 @@ func goals() -> Array[Dictionary]:
 ## What there is to do now for the nearest beacon that does not burn yet.
 func _beacon_goal() -> Dictionary:
 	var best := nearest_beacon()
-	if not beacons.arch.lit and not Game.has("folk", "zhou") and (Game.has("story", "zhou") or Game.bag.has("oar")) and near(people.zhou.global_position, 70.0):
+	if chosen == "" and not beacons.arch.lit and not Game.has("folk", "zhou") and (Game.has("story", "zhou") or Game.bag.has("oar")) and near(people.zhou.global_position, 70.0):
 		best = "arch"                  # in the middle of Zhou's errand
 	var far: float = player.global_position.distance_to(beacons[best].global_position) if best != "" else INF
 	match best:

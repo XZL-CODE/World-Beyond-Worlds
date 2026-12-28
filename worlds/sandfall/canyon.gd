@@ -323,7 +323,7 @@ func _sweep(p: Player, i: int, s: float) -> void:
 	var y0 := p.global_position.y
 	var t := 0.0
 	while t < 1.0 and is_inside_tree() and p.mode == Player.Mode.RIDE:
-		await get_tree().physics_frame
+		await World.frame(true)
 		if not is_inside_tree():
 			return
 		var dt := get_physics_process_delta_time()

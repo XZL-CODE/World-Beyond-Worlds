@@ -163,7 +163,7 @@ func _talk_on_the_way() -> void:
 	if not first:
 		lines = ["celadon.weiniang.idle.%d" % ((_crossings - 1) % 4 + 1)]
 	for line in lines:
-		await get_tree().create_timer(3.0 if line == lines[0] else 7.0).timeout
+		await get_tree().create_timer(3.0 if line == lines[0] else 7.0, false).timeout
 		if not riding or _napping:
 			return
 		await Ui.talk(who, [line] as Array[String])
@@ -182,7 +182,7 @@ func _carry(step: Node3D, to: Callable) -> void:
 	var from := step.global_transform
 	var t := 0.0
 	while t < 1.0 and is_inside_tree():
-		await get_tree().physics_frame
+		await World.frame(true)
 		t = minf(1.0, t + get_physics_process_delta_time() / 0.7)
 		var at := from.interpolate_with(to.call(), smoothstep(0.0, 1.0, t))
 		at.origin.y += 2.4 * t * (1.0 - t)
@@ -193,7 +193,7 @@ func _hop(f: Folk, to: Callable) -> void:
 	var from := f.global_position
 	var t := 0.0
 	while t < 1.0 and is_inside_tree():
-		await get_tree().physics_frame
+		await World.frame(true)
 		t = minf(1.0, t + get_physics_process_delta_time() / 0.8)
 		f.global_position = from.lerp(to.call(), smoothstep(0.0, 1.0, t)) + Vector3.UP * 1.8 * t * (1.0 - t)
 
@@ -218,7 +218,7 @@ func _go(way: Curve3D, from: float, to: float, pace: float) -> void:
 	else:
 		lie = _berths[0].basis.get_euler().y
 	while at < end - 0.02 and is_inside_tree():
-		await get_tree().physics_frame
+		await World.frame(true)
 		var dt := get_physics_process_delta_time()
 		if riding and Keys.hit("use") and not Ui.speech.busy() and not _napping and at < end - 50.0:
 			_napping = true

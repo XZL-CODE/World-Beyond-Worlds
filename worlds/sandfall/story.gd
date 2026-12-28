@@ -665,10 +665,10 @@ func goals() -> Array[Dictionary]:
 
 ## The beacon whose places are nearest, so that nobody is sent away in the middle of a canyon.
 func _beacon_goal() -> Dictionary:
-	var best := "ember" if ember.carrying else ""
+	var best := "ember" if ember.carrying else "" if Game.has("beacon", chosen) else chosen
 	var far := INF
-	for k: String in PLACES:
-		if best == "ember" and ember.carrying or Game.has("beacon", k):
+	for k: String in PLACES if best == "" else {}:
+		if Game.has("beacon", k):
 			continue
 		for q: String in PLACES[k]:
 			var d := player.global_position.distance_to(place(q))

@@ -271,7 +271,7 @@ func stir(seconds := 5.0) -> void:
 	var t := 0.0
 	var beat := false
 	while t < 1.0 and is_inside_tree():
-		await get_tree().process_frame
+		await World.frame()
 		t = minf(1.0, t + get_process_delta_time() / seconds)
 		var env := smoothstep(0.10, 0.30, t) * smoothstep(0.98, 0.70, t)
 		var fade := smoothstep(1.0, 0.86, t)

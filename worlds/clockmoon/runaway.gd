@@ -81,7 +81,7 @@ func _touched() -> void:
 	var t := create_tween()
 	t.tween_property(_prop, "rotation:y", TAU, 0.7).from(0.0).set_trans(Tween.TRANS_BACK)
 	caught.emit(times)
-	await get_tree().create_timer(1.1).timeout
+	await get_tree().create_timer(1.1, false).timeout
 	if not is_inside_tree():
 		return
 	_busy = false
@@ -116,7 +116,7 @@ func _step(to: Vector3) -> void:
 	var t := 0.0
 	var heard := -1
 	while t < 1.0 and is_inside_tree():
-		await get_tree().process_frame
+		await World.frame()
 		if not is_inside_tree():
 			return
 		t = minf(1.0, t + get_process_delta_time() / seconds)

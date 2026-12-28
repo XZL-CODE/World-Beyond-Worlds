@@ -443,7 +443,8 @@ func _set_pads() -> void:
 	var least := 1.0 if wet else -1.0
 	_pads.append(Vector4(main.points[0].x, main.points[0].y, 4.5, maxf(main.heights[0], least)))
 	_pads.append(Vector4(_landmark.x, _landmark.y, 9.0, maxf(main.heights[-1], least + 0.4)))
-	_pads.append(Vector4(_look.x, _look.y, 3.0, maxf(_rough_y(_look), least + 0.4)))
+	if shape != "isles":
+		_pads.append(Vector4(_look.x, _look.y, 3.0, maxf(_rough_y(_look), least + 0.4)))
 	for p in _pads:
 		var wide := p.z + 12.0
 		for j in range(maxi(int((p.y - wide + SPAN * 0.5) / STEP), 0), mini(int((p.y + wide + SPAN * 0.5) / STEP) + 2, ROUGH)):

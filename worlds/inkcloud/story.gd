@@ -591,7 +591,7 @@ func goals() -> Array[Dictionary]:
 ## The nearest beacon that does not burn, but not another one at every step.
 func _towards() -> String:
 	var best := nearest_beacon()
-	if best == "" or _heading == "" or Game.has("beacon", _heading):
+	if best == "" or _heading == "" or best == chosen or Game.has("beacon", _heading):
 		_heading = best
 	elif best != _heading and near(beacons[best].global_position, 70.0) and not near(beacons[_heading].global_position, 110.0):
 		_heading = best

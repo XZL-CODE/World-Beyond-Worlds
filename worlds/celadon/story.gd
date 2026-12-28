@@ -619,7 +619,7 @@ func _on_summit() -> void:
 	Ui.quiet(true)
 	var mid := place("cloud_top")
 	var from := view(mid + Vector3(18, 9, 15), mid + Vector3(-1, 1.0, 0))
-	var to := view(mid + Vector3(-9, 6.5, -21), Vector3(16, 60, 200))
+	var to := view(mid + Vector3(7, 19, -17), Vector3(4, 70, 200))
 	player.cam.shot(from, from, 0.0, 54.0)
 	beacons.cloud.open()
 	player.cam.shot(from, to, 5.6, 56.0)
@@ -690,7 +690,7 @@ func _beacon_goal() -> Dictionary:
 ## The nearest beacon, but the way does not turn round because of a few steps.
 func _chosen() -> String:
 	var near_one := nearest_beacon()
-	if near_one == "" or _aim == "" or beacons[_aim].lit or not near(beacons[_aim].global_position, 1.7 * player.global_position.distance_to(beacons[near_one].global_position)):
+	if near_one == "" or _aim == "" or near_one == chosen or beacons[_aim].lit or not near(beacons[_aim].global_position, 1.7 * player.global_position.distance_to(beacons[near_one].global_position)):
 		_aim = near_one
 	return _aim
 
@@ -819,7 +819,7 @@ func _watch_her_land(berth: Vector3) -> void:
 	var t := 0.0
 	var look := berth + Vector3.UP * 38.0
 	while t < 14.5 and mine == cam._take and is_instance_valid(crane):
-		await get_tree().process_frame
+		await World.frame()
 		var dt := get_process_delta_time()
 		t += dt
 		look = look.lerp(crane.global_position + Vector3.UP * lerpf(0.0, 2.0, smoothstep(6.0, 10.0, t)), 1.0 - exp(-dt * 2.6))

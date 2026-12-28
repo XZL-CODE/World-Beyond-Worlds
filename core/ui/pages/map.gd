@@ -22,8 +22,9 @@ var _nest_leaf: Control
 var _on_nest := false
 var _marks: Control
 var _title: Words
-var _lamps: Array[Lamp] = []
-var _lamp := -1
+var _spots: Array[Node3D] = []           ## what can be picked: lamps that burn, beacons that do not yet
+var _spot := -1
+var _open := {}                          ## beacon -> what there is to do for it
 var _pick_name: Words
 var _go: HBoxContainer
 var _nest: Nest
@@ -164,17 +165,22 @@ func _make_land() -> void:
 		side.add_child(row)
 	for lamp: Lamp in w.lamps.values():
 		if lamp.lit:
-			_lamps.append(lamp)
+			_spots.append(lamp)
 	_pick_name = Words.make("", 30, "strong", "ink", 380)
 	_pick_name.position = Vector2(1130, 742)
 	_land_leaf.add_child(_pick_name)
 	_go = _prompt("ui.map.go", _land_leaf, Vector2(1130, 800))
-	if _lamps.size():
-		_lamp = 0
-		for i in _lamps.size():
-			if _lamps[i].id == Game.lamp:
-				_lamp = i
-	_show_lamp()
+	if _spots.size():
+		_spot = 0
+		for i in _spots.size():
+			if _spots[i].id == Game.lamp:
+				_spot = i
+	_open = w.open_beacons() if w.player else {}
+	for k: String in _open:
+		_spots.append(w.beacons[k])
+	if _spot < 0 and _spots.size():
+		_spot = 0
+	_show_spot()
 
 
 func _side(on: Control) -> VBoxContainer:
@@ -270,8 +276,8 @@ func _draw_marks() -> void:
 		var g := w.current_goal()
 		if not g.is_empty() and w.goal_place(g).is_finite():
 			_mark(_marks, "goal", _on_map(w.goal_place(g)), true)
-	if _lamp >= 0:
-		var p := _on_map(_lamps[_lamp].global_position)
+	if _spot >= 0:
+		var p := _on_map(_spots[_spot].global_position)
 		Ink.ring(_marks, p, Vector2(19, 19), 2.2, Ink.SEAL)
 	if w.player:
 		var p := _on_map(w.player.global_position)
@@ -283,16 +289,22 @@ func _draw_marks() -> void:
 		Ink.fill(_marks, arrow, Ink.SEAL)
 
 
-func _show_lamp() -> void:
-	_go.visible = _lamp >= 0
-	if _lamp >= 0:
-		var id := _lamps[_lamp].id
-		var key := "%s.lamp.%s" % [Game.world, id]
-		if Text.has(key):
+func _show_spot() -> void:
+	_go.visible = _spot >= 0
+	if _spot >= 0:
+		var it := _spots[_spot]
+		var key := "%s.lamp.%s" % [Game.world, it.id]
+		if it is Beacon:
+			_pick_name.key = _open[it.id]
+		elif Text.has(key):
 			_pick_name.key = key
 		else:
 			_pick_name.key = "ui.map.lamp_nth"
-			_pick_name.args = {n = World.current.lamps.keys().find(id) + 1}
+			_pick_name.args = {n = World.current.lamps.keys().find(it.id) + 1}
+		_pick_name.points = 26.0 if it is Beacon else 30.0
+		_pick_name.refresh()
+		(_go.get_child(1) as Words).key = "ui.map.head" if it is Beacon else "ui.map.go"
+		_go.position.y = _pick_name.position.y + maxf(_pick_name.get_combined_minimum_size().y, 44.0) + 14.0
 	_marks.queue_redraw()
 
 
@@ -374,43 +386,43 @@ func move(by: Vector2i) -> void:
 			_look_at(i)
 		elif by.x < 0:
 			turn(-1)
-	elif _lamps.size() > 1:
+	elif _spots.size() > 1:
 		# the nearest one in that direction
-		var from := _on_map(_lamps[_lamp].global_position)
+		var from := _on_map(_spots[_spot].global_position)
 		var best := -1
 		var least := INF
-		for i in _lamps.size():
-			var d := _on_map(_lamps[i].global_position) - from
+		for i in _spots.size():
+			var d := _on_map(_spots[i].global_position) - from
 			var along := d.dot(Vector2(by))
-			if i != _lamp and along > 2.0:
+			if i != _spot and along > 2.0:
 				var far := along + absf(d.dot(Vector2(by).orthogonal())) * 2.2
 				if far < least:
 					least = far
 					best = i
 		if best >= 0:
-			_lamp = best
+			_spot = best
 			Sound.play("ui_move")
-			_show_lamp()
+			_show_spot()
 
 
 func accept() -> void:
 	if _on_nest:
 		_enter(_which)
-	elif _lamp >= 0:
+	elif _spot >= 0:
 		Sound.play("ui_pick")
-		asked.emit("lamp", _lamps[_lamp].id)
+		asked.emit("beacon" if _spots[_spot] is Beacon else "lamp", _spots[_spot].id)
 
 
 func _gui_input(e: InputEvent) -> void:
 	if _on_nest or not e is InputEventMouse:
 		return
 	var p: Vector2 = e.position - leaf.position
-	for i in _lamps.size():
-		if _on_map(_lamps[i].global_position).distance_to(p) < 22.0:
-			if i != _lamp:
-				_lamp = i
+	for i in _spots.size():
+		if _on_map(_spots[i].global_position).distance_to(p) < 22.0:
+			if i != _spot:
+				_spot = i
 				Sound.play("ui_move")
-				_show_lamp()
+				_show_spot()
 			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 				accept()
 			return

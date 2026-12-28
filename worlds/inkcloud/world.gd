@@ -106,9 +106,7 @@ func lay() -> void:
 	colours = InkColours.new()
 	add_child(colours)
 	ground_mat.shader = load("res://shaders/inkcloud_ground.gdshader")
-	grass._mat.shader = load("res://shaders/inkcloud_grass.gdshader")
-	for m: ShaderMaterial in [ground_mat, grass._mat, Mats.of("inkrock"), Mats.of("inkleaf")]:
-		m.set_shader_parameter("u_strokes", load("res://worlds/inkcloud/strokes.png"))
+	InkSheet.brush(ground_mat, grass)
 	await breathe()
 	scatter.add(land, "span", SPANS, 1400.0, 0.0)
 	scatter.add(land, "step", STEPS, 700.0, 0.0)

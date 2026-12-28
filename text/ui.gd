@@ -153,6 +153,7 @@ const LINES := {
 	"map.folk": ["帮过的人", "Folk helped"],
 	"map.lamp_nth": ["第 {n} 盏灯", "Lamp {n}"],
 	"map.go": ["到这盏灯下", "Go to this lamp"],
+	"map.head": ["先去这一处", "Do this one next"],
 	"map.enter": ["到这一界去", "Go to this world"],
 	"map.here": ["你在这里", "You are here"],
 	"map.unknown": ["外面还有", "Something larger"],

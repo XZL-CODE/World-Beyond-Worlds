@@ -405,10 +405,16 @@ func _teach() -> void:
 		Ui.step("fly", "jump", "story.step.fly")
 		var t := 0.0
 		while t < 1.2:
-			await get_tree().process_frame
+			await World.frame()
 			t = t + get_process_delta_time() if player.mode == Player.Mode.FLY else 0.0
 		Game.steps.fly = true
 		Ui.step_done("fly")
+
+
+## High pools are a skin of wet salt: they shine, but nothing ripples in them.
+func footing(p: Vector3, floor_body: Object = null) -> String:
+	var on := super(p, floor_body)
+	return "rock" if on == "water" and water_at(p) < -100.0 else on
 
 
 func goals() -> Array[Dictionary]:
@@ -501,7 +507,7 @@ func _set_down(seat: Node3D, to: Vector3, yaw: float, seconds: float) -> void:
 	var bow := (to - from.origin).cross(Vector3.UP).normalized() * 14.0
 	var t := 0.0
 	while t < 1.0 and is_instance_valid(seat) and seat.is_inside_tree():
-		await get_tree().process_frame
+		await World.frame()
 		t = minf(1.0, t + get_process_delta_time() / seconds)
 		if not is_instance_valid(seat):
 			return

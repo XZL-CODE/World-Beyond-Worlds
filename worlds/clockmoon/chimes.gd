@@ -64,7 +64,7 @@ func heard(p: Vector3) -> int:
 
 
 func _sound(i: int) -> void:
-	await get_tree().create_timer(0.45).timeout
+	await get_tree().create_timer(0.45, false).timeout
 	if not is_inside_tree():
 		return
 	_ring(i, 2.0)
@@ -74,12 +74,12 @@ func _sound(i: int) -> void:
 		rang.emit(true)
 		if free >= 5:
 			done = true
-			await get_tree().create_timer(1.8).timeout
+			await get_tree().create_timer(1.8, false).timeout
 			if is_inside_tree():
 				solved.emit()
 		return
 	rang.emit(false)
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.6, false).timeout
 	if is_inside_tree():
 		ice[i].freeze()
 
@@ -107,14 +107,14 @@ func play_all(each := 0.9) -> void:
 		_ring(i, 3.0)
 		Fx.fade(_light[i], 1.0, 0.15)
 		_dim(i, each * 1.8)
-		await get_tree().create_timer(each).timeout
+		await get_tree().create_timer(each, false).timeout
 		if not is_inside_tree():
 			return
 	playing = false
 
 
 func _dim(i: int, after: float) -> void:
-	await get_tree().create_timer(after).timeout
+	await get_tree().create_timer(after, false).timeout
 	if is_inside_tree():
 		Fx.fade(_light[i], 0.16 if TURN[i] < free else 0.0, 1.6)
 

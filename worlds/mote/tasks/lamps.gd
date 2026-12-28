@@ -86,7 +86,7 @@ func _blink(lamp: int, turn: int) -> void:
 	Fx.ring(at + Vector3.DOWN * 0.3, 1.5, Color(WARM, 0.8), 0.7)
 	_flames[lamp].set_amount(0.9, 0.12)
 	_light(lamp, 0.9)
-	await get_tree().create_timer(PACE * 0.62).timeout
+	await get_tree().create_timer(PACE * 0.62, false).timeout
 	if order.find(lamp) >= have:
 		_flames[lamp].set_amount(0.0, 0.35)
 		_light(lamp, 0.0)

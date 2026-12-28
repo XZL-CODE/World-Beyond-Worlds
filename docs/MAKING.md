@@ -81,7 +81,7 @@ Several people build at once in the same folder.
   no dead code, no debug prints, no TODOs. Signals up, calls down.
 - Every visible word goes through `Text.t("table.key")`. Never write Chinese or English into code or scenes.
 - Ids used with `Game.note(kind, id)` never change: saves depend on them.
-- Level-ups, menus and pages pause the tree. Timers of the play are `create_timer(x, false)`, so that they stop with it.
+- Level-ups, menus and pages pause the tree. Timers of the play are `create_timer(x, false)`, so that they stop with it, and a loop that moves something awaits `World.frame()` (`World.frame(true)` for the physics), which does not come back before the world goes on.
 - After an `await` the world, the traveller or the node itself may be gone: ask `is_instance_valid()` or `is_inside_tree()`.
 - How the traveller stands is worked out anew in every step. A scene that wants them asleep or sitting sets `player.pose` and clears it.
 - Help that is only needed once goes through `world.tip(id)` (text `story.tip.<id>`), a first lesson through `world.lesson(…)`.

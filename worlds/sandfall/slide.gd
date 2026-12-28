@@ -116,7 +116,7 @@ func _ride() -> void:
 	p.push(Vector3.UP * 2.5)
 	Game.note("story", "sandfall.slid", at, 15)
 	sliding = false
-	await get_tree().create_timer(2.5).timeout
+	await get_tree().create_timer(2.5, false).timeout
 	if is_inside_tree():
 		Fx.burst("sand", _rug.global_position, {size = 1.2})
 		_lay_back()

@@ -26,7 +26,7 @@ func _ready() -> void:
 	seal = _show(QuadMesh.new(), "inkcloud_seal")
 	seal.scale = Vector3.ONE * SEAL_FAR * tan(deg_to_rad(SEAL_WIDE * 0.5)) * 2.2
 	seal.sorting_offset = -3000.0
-	_contour()
+	add_child(contour())
 	_stream("spring", 1.3)
 	_stream("brook", 1.5)
 	_fall(_end("spring"), world.place("pool"), 2.4)
@@ -49,6 +49,25 @@ func follow(look: Dictionary) -> void:
 	_puff.visible = _puff_left > 0.0
 
 
+## Puts the painter's brush into the hands of the ground, the grass, the rocks and the plants. Without it they are washes only.
+static func brush(ground: ShaderMaterial, grass: Grass) -> void:
+	var mats: Array[ShaderMaterial] = [ground, Mats.of("inkrock"), Mats.of("inkleaf")]
+	if grass._mat:
+		grass._mat.shader = load("res://shaders/inkcloud_grass.gdshader")
+		mats.append(grass._mat)
+	for m in mats:
+		m.set_shader_parameter("u_strokes", load("res://worlds/inkcloud/strokes.png"))
+
+
+## The brush that goes over the whole sheet and draws the edges of things.
+static func contour() -> MeshInstance3D:
+	var c := _painted(QuadMesh.new(), "inkcloud_contour")
+	c.custom_aabb = AABB(Vector3(-2000, -2000, -2000), Vector3(4000, 4000, 4000))
+	c.sorting_offset = -2000.0
+	c.ignore_occlusion_culling = true
+	return c
+
+
 ## A cushion of cloud under someone who is being carried.
 func puff(at: Vector3) -> void:
 	_puff.global_position = at + Vector3(0, -0.9, 0)
@@ -58,6 +77,12 @@ func puff(at: Vector3) -> void:
 ## ------------------------------------------------------------------ making
 
 func _show(mesh: Mesh, shader: String) -> MeshInstance3D:
+	var i := _painted(mesh, shader)
+	add_child(i)
+	return i
+
+
+static func _painted(mesh: Mesh, shader: String) -> MeshInstance3D:
 	var i := MeshInstance3D.new()
 	i.mesh = mesh
 	var m := ShaderMaterial.new()
@@ -65,7 +90,6 @@ func _show(mesh: Mesh, shader: String) -> MeshInstance3D:
 	i.material_override = m
 	i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	i.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	add_child(i)
 	return i
 
 
@@ -98,14 +122,6 @@ func _brocade() -> void:
 	b.position.y = 190.0
 	b.sorting_offset = -2500.0
 	_silk = b.material_override
-
-
-## The brush that goes over the whole sheet and draws the edges of things.
-func _contour() -> void:
-	var c := _show(QuadMesh.new(), "inkcloud_contour")
-	c.custom_aabb = AABB(Vector3(-2000, -2000, -2000), Vector3(4000, 4000, 4000))
-	c.sorting_offset = -2000.0
-	c.ignore_occlusion_culling = true
 
 
 ## Wisps where the cloud laps at the rocks, and long bands that cut the mountains off from their feet.

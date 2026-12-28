@@ -361,7 +361,7 @@ func _lock(g: int, free: bool) -> void:
 
 
 func _free(g: int) -> void:
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.7, false).timeout
 	if not is_inside_tree():
 		return
 	_on[g] = true

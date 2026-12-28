@@ -839,7 +839,7 @@ func _moon_moves() -> void:
 	_look_up(9.0 if n < 3 else 40.0)
 	turn_hands(HANDS[n], 5.0)
 	for k in 5:
-		get_tree().create_timer(1.0 * k).timeout.connect(Sound.play.bind("lever", Vector3.INF, -10.0, 0.55))
+		get_tree().create_timer(1.0 * k, false).timeout.connect(Sound.play.bind("lever", Vector3.INF, -10.0, 0.55))
 	var eye := player.global_position + Vector3.UP * 9.0
 	var to_moon := _moon.position.normalized()
 	var a := Transform3D(Basis(), eye).looking_at(eye + to_moon * 100.0)

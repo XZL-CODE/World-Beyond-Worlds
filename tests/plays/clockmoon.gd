@@ -110,13 +110,14 @@ func _ride(bot: Node, w: World, p: Player, i: int) -> bool:
 			var d: Vector3 = here - wheels[n].position
 			if flat(d).length() < wheels[n].r + 0.1 and d.y > -0.3 and d.y < 2.6:
 				on = n
-		if on >= 0 and (p.is_on_floor() or on == _next):
+		if on >= 0:
 			var x: Node3D = wheels[on]
-			_next = on + 1 if p.is_on_floor() else maxi(_next, on)
+			_next = on
 			if x.rise > 0.0 and x.up < x.rise - 0.35:
 				if flat(here - x.position).length() > 1.4:
 					_hop(bot, w, p, x.position + Vector3.UP * 0.3)
 				return true
+			_next = on + 1
 			_hop(bot, w, p, wheels[on + 1].position + Vector3.UP * 0.3 if on + 1 < wheels.size() else up)
 			return true
 	if not p.is_on_floor() and here.y > k._step_y[i] + 2.0:

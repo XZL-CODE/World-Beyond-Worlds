@@ -126,7 +126,7 @@ func _turn(i: int) -> void:
 	Sound.play("sluice", stands[i].global_position, 2.0)
 	who.hold(true)
 	Ui.quiet(true)
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	Fx.burst("splash", stands[i].at("water").origin, {size = 1.6})
 	Fx.burst("mist", stands[i].at("water").origin, {amount = 0.5})
 	await _watch(i)
@@ -160,7 +160,7 @@ func _watch(i: int) -> void:
 	cam.shot(far, far, 0.0, 52.0)
 	_run()
 	await cam.shot(far, near, 5.6, 48.0)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 
 
 ## Water comes along the flume, and then the wheel takes the weight.
