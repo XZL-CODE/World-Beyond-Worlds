@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>One small discrepancy</title>
+    <meta
+      name="claude:search"
+      content="An interactive Three.js scene and spot-the-difference game, in English and Chinese. A glass fishing float moored to an island's jetty holds the same island, almost: compare the two, click what doesn't match, then fly through the glass into the smaller world, which has a float of its own. Eight levels, one loop, each at a different hour of the day, with a guided first level."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#e9e4d8" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23e9e4d8' stroke='%23233a44' stroke-width='2'/%3E%3Cpath d='M4 18h24a12 12 0 0 1-24 0' fill='%23235a68'/%3E%3Ccircle cx='20' cy='13' r='3' fill='%23d63a1c'/%3E%3C/svg%3E" />
+    <script>
+      // 用哪种语言要在正文之前定下来，免得先闪一下另一种：地址里的 lang、上次选的、浏览器的设置
+      {
+        let saved = null;
+        try {
+          saved = localStorage.getItem('osd.lang');
+        } catch {}
+        const asked = new URLSearchParams(location.search).get('lang');
+        const tag = [asked, saved, ...navigator.languages].find((t) => /^(en|zh)\b/i.test(t ?? ''));
+        document.documentElement.lang = /^zh/i.test(tag) ? 'zh-CN' : 'en';
+      }
+    </script>
+    <link rel="stylesheet" href="/src/ui/style.css" />
+  </head>
+  <body>
+    <canvas id="view" tabindex="0" aria-label="An island at sea, and a glass float with the same island inside it"></canvas>
+    <svg id="marks" aria-hidden="true">
+      <line class="thread" />
+      <circle class="ring" />
+      <circle class="ring" />
+    </svg>
+    <p class="tag" aria-hidden="true"></p>
+    <p class="tag" aria-hidden="true"></p>
+    <p id="swap" aria-hidden="true"><span></span><span></span></p>
+
+    <p id="caption" aria-live="polite"></p>
+    <div id="way">
+      <p aria-live="polite"></p>
+      <i><b></b></i>
+    </div>
+    <ol id="ledger" aria-label="What was different"></ol>
+
+    <section id="label" aria-live="polite" inert>
+      <div class="top">
+        <p class="count"></p>
+        <button id="skip" type="button"></button>
+      </div>
+      <h2></h2>
+      <p class="say"></p>
+      <div class="acts">
+        <button id="next" type="button" class="main"></button>
+        <button id="enter" type="button" class="main"></button>
+        <button id="compare" type="button" class="main"><span></span><kbd class="mouse">Space</kbd></button>
+        <button id="tell" type="button"></button>
+      </div>
+      <p class="note" hidden></p>
+    </section>
+
+    <div id="tools" hidden>
+      <button id="guide" type="button"></button>
+      <button id="pause" type="button" aria-pressed="false"></button>
+      <button id="sound" type="button" aria-pressed="false"></button>
+      <button id="other" type="button"></button>
+    </div>
+
+    <main id="sheet" aria-labelledby="title">
+      <svg width="0" height="0" aria-hidden="true">
+        <symbol id="isle" viewBox="0 0 100 52" overflow="visible">
+          <path d="M2 50C8 45 12 42 18 42L24 36L31 38L37 30L44 22L50 8L54 6L58 14L64 28L71 36L80 39L88 44L98 50Z" />
+          <path class="wall" d="M18.6 42L19.6 22H24.4L25.4 42ZM17.6 20H26.4V22H17.6ZM20 15H24V20H20Z" />
+          <path d="M19.2 15a2.8 2.8 0 0 1 5.6 0ZM73.4 35a6.1 6.1 0 0 1 12.2 0Z" />
+          <path class="wall" d="M74.4 35H84.6V41H74.4Z" />
+        </symbol>
+        <symbol id="maple" viewBox="0 0 100 52" overflow="visible">
+          <path d="M62.5 27C64 21 67.5 18 67 10M65.4 18.5C68.5 16.5 71 15.5 74 14" fill="none" stroke="#1d2c33" stroke-width="1.7" />
+          <ellipse cx="59.5" cy="12.4" rx="7.4" ry="2.9" />
+          <ellipse cx="66.5" cy="6.6" rx="8.6" ry="3.4" />
+          <ellipse cx="74" cy="12" rx="8.8" ry="3.1" />
+        </symbol>
+      </svg>
+
+      <div id="langs">
+        <button type="button" data-lang="en" lang="en">English</button>
+        <button type="button" data-lang="zh" lang="zh-CN">中文</button>
+      </div>
+
+      <div class="page">
+        <h1 id="title"><span lang="en">One small discrepancy</span><span lang="zh-CN">一处小小的不同</span></h1>
+        <p class="lede">
+          <span lang="en">A glass float is tied up at the jetty. Inside it is a small copy of the whole island, and one thing in the copy is different. Find it.</span>
+          <span lang="zh-CN">码头边系着一只玻璃浮球，球里装着整座岛的缩小版。小岛和大岛几乎一样，只有一处不同。把它找出来。</span>
+        </p>
+
+        <ol class="steps">
+          <li>
+            <svg viewBox="0 0 104 78" aria-hidden="true">
+              <path fill="#cfdedd" d="M0 0H104V78H0Z" />
+              <use href="#isle" class="far" x="4" y="-1" width="100" height="52" />
+              <path fill="#44808a" d="M0 47H104V78H0Z" />
+              <circle cx="51" cy="50" r="25" fill="#dfe9e6" />
+              <path fill="#2d6470" d="M26.2 53H75.8A25 25 0 0 1 26.2 53Z" />
+              <use href="#isle" class="near" x="29" y="31.4" width="44" height="22.9" />
+              <use href="#maple" class="leaf blink" x="29" y="31.4" width="44" height="22.9" />
+              <circle cx="51" cy="50" r="25" class="glass" />
+            </svg>
+            <p>
+              <span lang="en" class="mouse"><b>Compare.</b> Hold Space and the small island switches between the two versions. Whatever blinks is the difference.</span>
+              <span lang="en" class="touch"><b>Compare.</b> Hold the compare button and the small island switches between the two versions. Whatever blinks is the difference.</span>
+              <span lang="zh-CN" class="mouse"><b>比一比。</b>按住空格，小岛会在两种样子之间切换，在闪的就是不同的地方。</span>
+              <span lang="zh-CN" class="touch"><b>比一比。</b>按住比较按钮，小岛会在两种样子之间切换，在闪的就是不同的地方。</span>
+            </p>
+          </li>
+          <li>
+            <svg viewBox="0 0 104 78" aria-hidden="true">
+              <path fill="#cfdedd" d="M0 0H104V78H0Z" />
+              <path fill="#2d6470" d="M0 60H104V78H0Z" />
+              <use href="#isle" class="near" x="-20" y="9" width="106" height="55.1" />
+              <use href="#maple" class="leaf" x="-20" y="9" width="106" height="55.1" />
+              <circle cx="51" cy="23" r="18" class="ringed" />
+              <path class="hand mouse" d="M56 27L56 48L61.2 43.4L64.6 51L68.6 49.2L65.2 41.8L72 41.4Z" />
+              <circle cx="51" cy="24" r="8" class="finger touch" />
+            </svg>
+            <p>
+              <span lang="en" class="mouse"><b>Click it.</b> The big island changes to match the small one.</span>
+              <span lang="en" class="touch"><b>Tap it.</b> The big island changes to match the small one.</span>
+              <span lang="zh-CN"><b>点一下。</b>大岛会跟着变成和小岛一样。</span>
+            </p>
+          </li>
+          <li>
+            <svg viewBox="0 0 104 78" aria-hidden="true">
+              <path fill="#8fabaa" d="M0 0H104V78H0Z" />
+              <path fill="#cfdedd" d="M-8 78A60 66 0 0 1 112 78Z" />
+              <path fill="#2d6470" d="M0 53H104V78H0Z" />
+              <use href="#isle" class="near" x="5" y="17" width="74" height="38.5" />
+              <use href="#maple" class="leaf" x="5" y="17" width="74" height="38.5" />
+              <path d="M-8 78A60 66 0 0 1 112 78" class="glass" />
+              <path fill="#1d2c33" d="M71 54H104V57H71ZM75 57H77.6V69H75ZM95 57H97.6V69H95Z" />
+              <circle cx="86" cy="67" r="8.4" fill="#dfe9e6" />
+              <path fill="#44808a" d="M77.6 67.8H94.4A8.4 8.4 0 0 1 77.6 67.8Z" />
+              <use href="#isle" class="near" x="78.8" y="60.9" width="14.6" height="7.6" />
+              <circle cx="86" cy="67" r="8.4" class="glass" />
+            </svg>
+            <p>
+              <span lang="en" class="mouse"><b>Go in.</b> Scroll through the glass. The small island becomes the whole world, with a float of its own at the jetty.</span>
+              <span lang="en" class="touch"><b>Go in.</b> Swipe up to pass through the glass. The small island becomes the whole world, with a float of its own at the jetty.</span>
+              <span lang="zh-CN" class="mouse"><b>走进去。</b>向下滚动，穿过玻璃。小岛就成了整个世界，它的码头边也系着一只浮球。</span>
+              <span lang="zh-CN" class="touch"><b>走进去。</b>向上划，穿过玻璃。小岛就成了整个世界，它的码头边也系着一只浮球。</span>
+            </p>
+          </li>
+        </ol>
+
+        <p class="more">
+          <span lang="en">Eight floats, eight differences, about ten minutes. The first float comes with a guide.</span>
+          <span lang="zh-CN">一共八只浮球、八处不同，大约十分钟。第一只浮球有引导，跟着做就行。</span>
+        </p>
+        <p class="more">
+          <span lang="en" class="mouse">Drag to look around. P pauses, M turns the sound on, H opens this page again.</span>
+          <span lang="en" class="touch">Swipe sideways to look around. The buttons at the top open this page again, pause, and turn the sound on.</span>
+          <span lang="zh-CN" class="mouse">拖动可以四处看。P&nbsp;暂停，M&nbsp;开声音，H&nbsp;重新打开这一页。</span>
+          <span lang="zh-CN" class="touch">左右划可以四处看。上方的按钮可以重新打开这一页、暂停、开声音。</span>
+        </p>
+      </div>
+
+      <div class="foot">
+        <button id="start" type="button" class="main"></button>
+        <button id="over" type="button" hidden></button>
+        <div class="wait">
+          <p id="status" role="status"><span lang="en">Loading</span><span lang="zh-CN">正在载入</span></p>
+          <i id="bar"></i>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
