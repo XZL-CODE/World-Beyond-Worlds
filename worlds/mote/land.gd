@@ -38,6 +38,7 @@ var _tall := 30.0
 var _discs: Array[Vector4] = []       # x, z, radius, height
 var _landmark := Vector2.ZERO
 var _look := Vector2.ZERO
+var _grown := 1.0                     # how much larger than usual all plants are
 var _land: LandData
 
 
@@ -53,6 +54,7 @@ func _init(seed_value: int) -> void:
 
 func make(shape_name: String, mood: Dictionary, wide := 1.0) -> LandData:
 	shape = shape_name
+	_grown = wide
 	var around: String = mood.get("around", "water")
 	wet = around != "land"
 	bed = -2.4 if around == "cloud" else -7.0
@@ -694,7 +696,7 @@ func _plant(mood: Dictionary, wide: float) -> void:
 func _plant_one(rows: PackedFloat32Array, x: float, z: float, size: Vector2, kinds: int, apart: float, taken: Array[Vector3], g: Dictionary, on: String) -> bool:
 	var i := clampi(int((x + SPAN * 0.5) / STEP), 0, ROUGH - 1)
 	var j := clampi(int((z + SPAN * 0.5) / STEP), 0, ROUGH - 1)
-	if _near[j * ROUGH + i] < g.get("off", 1.6):
+	if _near[j * ROUGH + i] < float(g.get("off", 1.6)) * _grown:
 		return false
 	var y := _land.y_at(x, z)
 	var up := _land.normal_at(x, z, 1.6).y

@@ -15,6 +15,7 @@ static var text_size := 1.0
 static var calm := false
 
 static var _faces: Dictionary = {}
+static var _wash: GradientTexture2D
 
 
 ## ---- lettering: text, strong, soft (slanted in English), brush
@@ -129,6 +130,22 @@ static func curve(pts: Array[Vector2], n := 8) -> PackedVector2Array:
 
 static func diamond(at: Vector2, r: float) -> PackedVector2Array:
 	return PackedVector2Array([at + Vector2(0, -r * 1.25), at + Vector2(r, 0), at + Vector2(0, r * 1.25), at + Vector2(-r, 0)])
+
+
+## A breath of thin ink under words that stand straight on the picture, so that they can be read before a bright sky.
+## box is what the words fill; the wash runs out softly around it.
+static func wash(on: CanvasItem, box: Rect2, strength: float, beyond := 34.0) -> void:
+	if _wash == null:
+		_wash = GradientTexture2D.new()
+		_wash.fill = GradientTexture2D.FILL_RADIAL
+		_wash.fill_from = Vector2(0.5, 0.5)
+		_wash.fill_to = Vector2(1.0, 0.5)
+		_wash.gradient = Gradient.new()
+		_wash.gradient.offsets = PackedFloat32Array([0.0, 0.45, 0.75, 1.0])
+		_wash.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.72), Color(1, 1, 1, 0.24), Color(1, 1, 1, 0)])
+	var wide := box.size.x * 0.25 + beyond
+	var tall := box.size.y * 0.3 + beyond
+	on.draw_texture_rect(_wash, box.grow_individual(wide, tall, wide, tall), false, Color(dark, strength))
 
 
 ## ---- small pictures

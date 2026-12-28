@@ -42,9 +42,10 @@ func stages() -> Array[String]:
 
 ## The arrival looks north over the cloud, so the seal hangs before the traveller, left of the range, and the rocks stand
 ## against the light: dark in front, paler and paler behind. Only the last hour lights them from the side, to show their colours.
-## Paper without colour takes half the light away (see hushed()), so the ink hours are lit more strongly than they look.
+## The horizon's colour is the paper: rock, ground, plants and cloud are all painted on it (shaders/lib/inkcloud_brush.gdshaderinc).
+## People and buildings are lit as everywhere; hushed() takes half their light, so the ink hours are lit more strongly than they look.
 ## ink: how far the picture is brush and wash. mineral: how far the whole sheet is coloured. gold: leaf on the sky.
-## level: how much of the light the cloud gets, which is never hushed.
+## level: how much of that light the brocade gets, which is never hushed.
 func hour(h: String) -> Dictionary:
 	var paper := Vector3(0.80, 0.775, 0.71)
 	match h:

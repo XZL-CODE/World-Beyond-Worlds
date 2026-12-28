@@ -14,22 +14,12 @@ var _lines: Array[String] = []
 var _time := 0.0
 var _hold := 5.0
 
-static var _wash: GradientTexture2D
-
 
 func _init() -> void:
 	name = "Verses"
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
-	if _wash == null:
-		_wash = GradientTexture2D.new()
-		_wash.fill = GradientTexture2D.FILL_RADIAL
-		_wash.fill_from = Vector2(0.5, 0.5)
-		_wash.fill_to = Vector2(1.0, 0.5)
-		_wash.gradient = Gradient.new()
-		_wash.gradient.offsets = PackedFloat32Array([0.0, 0.45, 0.75, 1.0])
-		_wash.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.72), Color(1, 1, 1, 0.24), Color(1, 1, 1, 0)])
 
 
 func poem(keys: Array[String], seconds: float) -> void:
@@ -136,7 +126,7 @@ func _draw() -> void:
 ## A breath of ink under the whole poem, so that it can be read before a bright sky.
 func _shade(box: Rect2, s: int, out: float) -> void:
 	var k := smoothstep(0.0, 1.6, _time) * out * (1.0 - Ui.on_paper())
-	draw_texture_rect(_wash, box.grow_individual(box.size.x * 0.25 + s, box.size.y * 0.3 + s, box.size.x * 0.25 + s, box.size.y * 0.3 + s), false, Color(Ink.dark, WASH * k))
+	Ink.wash(self, box, WASH * k, s)
 
 
 func _shown(n: int) -> float:

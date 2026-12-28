@@ -206,6 +206,7 @@ func shot(shot_name: String) -> void:
 	var t := Time.get_ticks_msec()
 	var img: Image = await Snap.take(get_tree(), 3)
 	img.save_png(out.path_join(shot_name + ".png"))
+	await get_tree().process_frame         # a key pressed after the drawing of a frame would be missed by everybody
 	print("shot %s at %.1f s of play; drawing it took %.1f s, %.0f s since the start" % [shot_name, clock, (Time.get_ticks_msec() - t) / 1000.0, Time.get_ticks_msec() / 1000.0])
 
 

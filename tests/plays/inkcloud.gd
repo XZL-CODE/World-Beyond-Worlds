@@ -3,6 +3,7 @@ extends RefCounted
 
 var _cloud := 0                      ## the one that is to be reached next
 var _road := PackedVector3Array()    ## the way that was last walked on
+var _seen := Vector3.ZERO
 var _back := false                   ## stepping back for a run-up
 var _next := Vector3.INF              ## the floating stone that is jumped to
 
@@ -12,7 +13,17 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 	if OS.has_environment("DBG") and fmod(bot.clock, 0.5) < 0.017:
 		var ahead := ""
 		for i in range(bot._at, bot._path.size(), 24): ahead += "%.0v" % bot._path[i]
-		print("%.0f %.1v %s path %d/%d goal %.0v" % [bot.clock, p.global_position, Player.STATES[p.mode], bot._at, bot._path.size(), bot.goal_at], ahead)
+		print("%.0f %.1v %s C%.1v S%.1v V%.1v path %d/%d goal %.0v" % [bot.clock, p.global_position, Player.STATES[p.mode], w._carry, w._stood, p.velocity, bot._at, bot._path.size(), bot.goal_at], ahead)
+	if p.global_position.distance_to(_seen) > 25.0:
+		# somewhere else at once: a fall, or the game was opened again
+		bot._path = PackedVector3Array()
+		bot._fresh = 0.0
+		_road = PackedVector3Array()
+		_next = Vector3.INF
+		_back = false
+	_seen = p.global_position
+	if p.is_on_floor() and _light(bot, w, p):
+		return true
 	match goal:
 		"inkcloud.goal.brush":
 			return _rise_to(bot, w, p, w.HAT + Vector3.UP * 0.1, w.at(w.HAT.x + 3.6, w.HAT.z + 2.4))
@@ -98,7 +109,8 @@ func _run(bot: Node, w: World, p: Player) -> bool:
 	way.y = 0.0
 	bot.turn(p, way, 0.35)
 	Keys.bot_move = Vector2(0, 1.0)
-	bot.hold("sprint")
+	if p.velocity.dot(way.normalized()) > 3.5:
+		bot.hold("sprint")
 	var lift := s.to_lift(p.global_position)
 	if lift < 0.9:
 		bot.press("jump", 0.3, 0.4)
@@ -160,7 +172,7 @@ func _hop(bot: Node, w: World, p: Player) -> bool:
 			continue
 		var l: PackedVector3Array = w.land.lines[k]
 		for i in l.size():
-			if Vector2(l[i].x - p.global_position.x, l[i].z - p.global_position.z).length() > 2.4 or absf(l[i].y - p.global_position.y) > 1.6:
+			if Vector2(l[i].x - p.global_position.x, l[i].z - p.global_position.z).length() > (4.6 if i in [0, l.size() - 1] else 2.4) or absf(l[i].y - p.global_position.y) > 2.4:
 				continue
 			var near := 0
 			for n: int in bot._path.size():
@@ -203,8 +215,10 @@ func _on_deck(bot: Node, w: World, p: Player) -> bool:
 			bot._at = 0
 			while bot._at < bot._path.size() - 1 and bot._path[bot._at].distance_to(here) > 2.5:
 				bot._at += 1
-			bot._at = mini(bot._at + 4, bot._path.size() - 1)
-			bot._walk_towards(p, bot._path[bot._at], 1.0 / 60.0)
+			bot._at = mini(bot._at + 7, bot._path.size() - 1)
+			var to: Vector3 = bot._path[bot._at]
+			var mid := Geometry3D.get_closest_point_to_segment(to, b[0], b[1])
+			bot._walk_towards(p, mid if mid.distance_to(to) < 2.5 else to, 1.0 / 60.0)
 			return true
 	return false
 
@@ -275,3 +289,20 @@ func _place_on(q: InkStroke, at: Vector3) -> float:
 			best = s
 		s += 0.5
 	return best
+
+
+## Nobody walks past a lamp that is out.
+func _light(bot: Node, w: World, p: Player) -> bool:
+	for id: String in w.lamps:
+		var at: Vector3 = w.lamps[id].global_position
+		if Game.has("lamp", id) or at.distance_to(p.global_position) > 9.0 or absf(at.y - p.global_position.y) > 2.0:
+			continue
+		if p.spot and p.spot.global_position.distance_to(at) < 2.0:
+			bot.press("use", 0.05, 0.6)
+		else:
+			var way := at - p.global_position
+			way.y = 0.0
+			bot.turn(p, way, 0.3)
+			Keys.bot_move = Vector2(0, 0.7)
+		return true
+	return false

@@ -54,6 +54,7 @@ const LINES := {
 	"weiniang.row.3": ["我姐姐说，灯都往一个地方去。她划着船跟去了，走得比我早。", "My sister used to say the lights all go to one place. She rowed after them. She always did leave first."],
 	"weiniang.there.1": ["到了。原来船载着人，吃水是这么深。我都忘了。", "Here we are. So that's how low she sits with somebody in her. I'd forgotten."],
 	"weiniang.there.2": ["要回去就敲渡口的钟，我听得见。", "Ring the bell at the landing when you want to go back. I'll hear it."],
+	"weiniang.there.3": ["路口那盏我点上了。灯亮着，才像有人到过。", "And I'll see to the lamp up there. A shore ought to look as if somebody had come."],
 	"weiniang.idle.1": ["下雨的时候我尝过，天上的水有泥味。", "I've tasted the rain. It comes down with clay in it."],
 	"weiniang.idle.2": ["湖有名字以前我就在划了。后来人家给它起名字，也没来问我。", "I was rowing before the lake had a name. Then they gave it one. Nobody consulted me."],
 	"weiniang.idle.3": ["有些夜里水面往一边斜，就斜一点点。茶碗端起来那样。", "Some nights the whole lake leans to one side. Only a little. The way a teacup does when it's lifted."],

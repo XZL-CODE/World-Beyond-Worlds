@@ -45,6 +45,7 @@ var spots: Array[Vector3] = []        ## places within reach, far from each othe
 var vessel: Vessel
 var heavens: Heavens
 var next_kind := "shell"
+var way_home := Vector3.INF           ## where the thread of light hangs once all is done
 var rings: Rings                      ## the course of rings, if that is the task
 
 var _look: Dictionary = {}            # the hour
@@ -81,7 +82,7 @@ func _choose() -> void:
 	Game.mote.before = [mood_name, shape, task_name]
 	mood = Moods.ALL[mood_name]
 	var may := TWISTS.filter(func(t: String) -> bool:
-		return not (t == "shades" and task_name in ["colour", "shades"]) and not (t == "night" and mood.hour[1] == mood.dark[1]))
+		return not (t == "shades" and task_name in ["colour", "shades", "rings", "gather"]) and not (t == "night" and mood.hour[1] == mood.dark[1]))
 	for i in clampi(depth / 2, 0, 2):
 		var t: String = may[rng.randi() % may.size()]
 		may.erase(t)
@@ -444,7 +445,8 @@ func _ways_on() -> void:
 	c.set_instance_shader_parameter("i_on", 0.5)
 	add_child(c)
 	Fx.burst("light", there + Vector3.UP, {size = 1.5})
-	_way_out(_free_place("out"), 1.0)
+	way_home = _free_place("out")
+	_way_out(way_home, 1.0)
 	_free = true
 
 

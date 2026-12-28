@@ -101,7 +101,7 @@ func setup(w: World, free: Array[bool], lever_pulled: bool) -> void:
 	_lift(0, 7.6, 0.0, true, 0.0, 16.0)
 	_stair(1)
 	_lift(2, 7.6, -3.1, false, 0.0, 8.2)
-	_lift(2, 8.6, 3.1, false, 7.8, 8.6)
+	_lift(2, 10.5, 2.7, false, 7.8, 8.6)
 	_vent(3)
 	_lift(4, 4.6, 0.0, true, 0.0, 16.0)
 	_great_wheel(5)

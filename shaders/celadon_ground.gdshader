@@ -62,7 +62,7 @@ void fragment() {
 	float run = wall * smoothstep(0.16, 0.60, m.r + (thin - 0.5) * 0.7);
 	float rim = wall * smoothstep(0.05, 0.22, m.r + (thin - 0.5) * 0.7) * (1.0 - run);
 	rock = mix(rock, rock * vec3(1.28, 1.24, 1.12) + 0.012, rim * 0.6);
-	rock = mix(rock, vec3(0.052, 0.064, 0.062) * (0.45 + 1.1 * cav), run * 0.78);
+	rock = mix(rock, vec3(0.052, 0.064, 0.062) * (0.45 + 1.1 * cav), run * 0.62);
 	float hold = smoothstep(0.42, 0.66, n.y + (cav - 0.5) * 0.35 + (mid - 0.5) * 0.45) * (1.0 - wall * 0.5) * smoothstep(1.5, 4.0, up);
 	rock = mix(rock, mix(g_grass_a, g_grass_b, 0.25 + 0.5 * fine) * (0.55 + 0.6 * cav), hold * 0.75);
 	float worn = (1.0 - wall) * smoothstep(0.25, 0.75, m.r + (fine - 0.5) * 0.45);

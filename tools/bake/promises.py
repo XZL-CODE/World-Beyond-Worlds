@@ -17,7 +17,7 @@ PROMISED = {
         "float_post": ["hook"], "landing": ["end", "lamp", "boat"], "ferry": ["seat", "stand", "lantern"], "bamboo_house_a": ["door", "porch"],
         "bamboo_house_b": ["door", "porch"], "mill": ["axle", "door", "beacon"], "mill_wheel": [], "sluice": ["gate", "wheel"], "sluice_gate": [],
         "sluice_wheel": [], "flume": [], "temple": many("bell", 5) + ["beacon", "loft", "seat"], "bronze_bell": [], "moon_gate": [],
-        "tea_pavilion": ["table", "seat"], "mender_house": ["bench", "shelf", "door"], "buffalo": ["neck", "tail"], "buffalo_up": ["neck", "tail"],
+        "tea_pavilion": ["table", "seat"], "mender_house": ["bench", "shelf", "door"], "buffalo": ["neck", "tail"], "buffalo_up": ["neck", "tail"], "buffalo_up_tail": [],
         "buffalo_head": ["eyes"], "buffalo_tail": [], "lotus": [], "glaze_shard": [], "cloud_pad": [], "cloud_terrace": ["beacon", "seat"],
         "scarecrow": [], "fish_trap": []},
     "sandfall": {

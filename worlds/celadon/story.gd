@@ -168,7 +168,8 @@ func _pinnacle() -> void:
 func _lights() -> void:
 	lamp("landing", at(17, 370.5), 1.4)
 	lamp("cloud", at(87.5, -33), 0.6)
-	for l: Array in [["tea", 3], ["lake", 4], ["bamboo", 5], ["temple", 6], ["pine", 7], ["north", 8], ["mill", 9], ["village", 10], ["ridge", 11], ["shore", 12]]:
+	lamp("north", at(28.5, -2.0), 0.9)
+	for l: Array in [["tea", 3], ["lake", 4], ["bamboo", 5], ["temple", 6], ["pine", 7], ["mill", 9], ["village", 10], ["ridge", 11], ["shore", 12]]:
 		var p: Dictionary = land.places["lamp_%d" % l[1]]
 		lamp(l[0], p.p, p.yaw)
 
@@ -551,6 +552,8 @@ func _on_landed(which: int) -> void:
 		var f: Folk = people.weiniang
 		await _pause(0.4)
 		await f.say("celadon.weiniang.there.")
+		if not lamps.north.lit:
+			lamps.north.kindle()
 		f.thank()
 
 
@@ -704,7 +707,7 @@ func _cloud_goal() -> Dictionary:
 	if p.y > place("cloud_top").y - 4.0 and near(place("cloud_top"), 16.0) and beacons.cloud.ready_to_kindle:
 		return {text = "celadon.goal.cloud.kindle", at = summit}
 	if cloud.reached < 0:
-		if cloud.returning.on and p.y < 80.0:
+		if cloud.returning.on and p.y < 112.0:
 			return {text = "celadon.goal.cloud.back", at = cloud.returning.global_position + Vector3.UP, to = cloud.at[Cloud.WEST]}
 		return {text = "celadon.goal.cloud.foot" if near(cloud.at[0], 30.0) else "celadon.goal.cloud.way", at = cloud.at[0] + Vector3.UP}
 	var k := cloud.next()

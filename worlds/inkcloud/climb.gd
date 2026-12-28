@@ -33,9 +33,12 @@ func setup(foot: Vector3, at: Array[Vector3], been: int) -> void:
 		_leave_wind(i)
 
 
-## Where to go now.
-func aim() -> Vector3:
-	return _at[mini(next, _at.size() - 1)] + Vector3.UP * 1.2
+## The lowest cloud whose back is higher than y; as many as there are when none is.
+func above(y: float) -> int:
+	var i := 0
+	while i < _at.size() and top_of(i).y < y + 0.7:
+		i += 1
+	return i
 
 
 func top_of(i: int) -> Vector3:

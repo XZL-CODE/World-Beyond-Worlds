@@ -137,7 +137,7 @@ func _physics_process(delta: float) -> void:
 	var p := World.current.player if World.current else null
 	match state:
 		Is.WAITING:
-			if ready_to_run and p and p.mode == Player.Mode.WALK and _off(p.global_position, 0.0, POOL) < 1.7:
+			if ready_to_run and p and p.mode == Player.Mode.WALK and p.velocity.dot((point(3.0) - point(0.0)).normalized()) > 1.2 and _off(p.global_position, 0.0, POOL) < 1.7:
 				_begin()
 		Is.WET:
 			_flow(p, delta)

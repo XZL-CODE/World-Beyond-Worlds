@@ -104,10 +104,12 @@ def clothe(m, T, small, count, size, shape, dark, light, seed, lv, tilt=0.5, flo
     mid = np.mean([c for c, _ in small], 0) * [1, 0, 1]
 
     def lit(p, up):                            # light falls from above: on the crown as a whole, and on each bough
-        return np.clip(0.10 + 0.42 * (p[:, 1] - lo) / (hi - lo) + 0.42 * up, 0, 1)
+        return np.clip(0.16 + 0.40 * (p[:, 1] - lo) / (hi - lo) + 0.42 * up, 0, 1)
 
     def facing(p, d):
-        return norm(d * 0.85 + norm((p - mid) * [1, 0.35, 1]) * 0.25 + [0, 0.30, 0])
+        # the light that falls through a crown keeps its underside from going black: nothing faces straight down
+        q = d * 0.85 + norm((p - mid) * [1, 0.35, 1]) * 0.25 + [0, 0.42, 0]
+        return norm(np.column_stack([q[:, 0], np.maximum(q[:, 1], -0.10), q[:, 2]]))
 
     def depth(p):                              # how far inside the neighbours: below 1 it is buried, just above it lies in a fold
         q = np.sort(np.stack([(((p - c) / w) ** 2).sum(1) for c, w in small]), 0)
@@ -119,8 +121,8 @@ def clothe(m, T, small, count, size, shape, dark, light, seed, lv, tilt=0.5, flo
         if flower is not None:
             bloom = (r.uniform(0, 1, len(p)) < share)[which]
             col = np.where(bloom[:, None], hexcol(flower) * (0.70 + 0.22 * along + 0.18 * t[which])[:, None] * tone[which][:, None] ** 0.5, col)
-        shade = np.clip((0.62 + 0.46 * t) * (0.68 + 0.32 * fold), 0, 1)
-        m.add(part, "leaf", col, wear=along, glow=0.75, sway=sway, phase=r.uniform(0, 1, len(p))[which], shade=shade[which])
+        shade = np.clip((0.70 + 0.38 * t) * (0.70 + 0.30 * fold), 0, 1)
+        m.add(part, "leaf", col, wear=along, glow=0.9, sway=sway, phase=r.uniform(0, 1, len(p))[which], shade=shade[which])
 
     # the coat
     coats = [shingles(c, w * heart * (1, 1, 1.08, 1.0)[lv], (2, 1, 0, 0)[lv], r, (1, 1, 1.2, 1.2)[lv]) for c, w in (small if lv < 3 else T.pads)]
@@ -272,43 +274,28 @@ def hanging(name, seed, dark, light, long=1.6):
     sprigs(name, seed, pads, dark, light, (500, 160, 50))
 
 
-def sprigs(name, seed, pads, dark, light, counts, flower=None):
-    """leaves without a trunk, three levels of detail"""
+def sprigs(name, seed, pads, dark, light, counts, flower=None, size=(0.09, 0.15), far=(0, 22, 70), clipped=False, box=None):
+    """leaves without a trunk, three levels of detail. clipped: smooth heaps, not broken into boughs; box: what one bumps into"""
     class Bush:
         pass
     T = Bush()
     T.pads = [(V(*c), V(*q)) for c, q in pads]
-    small = boughs(T.pads, seed, 0.7, low=-0.3)
+    small = T.pads if clipped else boughs(T.pads, seed, 0.7, low=-0.3)
     models = []
     for lv, count in enumerate(counts):
         m = level(name, lv)
-        clothe(m, T, small, count, np.array((0.09, 0.15)) * (1.0, 1.8, 3.6)[lv], OVAL if lv < 2 else SPRIG, dark, light, seed, lv + (lv == 2), 0.5, flower, 0.16 if flower else 0.0, 0.16, sway=0.35)
+        clothe(m, T, small, count, np.array(size) * (1.0, 1.8, 3.6)[lv], OVAL if lv < 2 else SPRIG, dark, light, seed, lv + (lv == 2), 0.5, flower, 0.16 if flower else 0.0, 0.06 if clipped else 0.16, heart=0.96 if clipped else 0.84, sway=0.35)
         models.append(m)
-    finish(models, (0, 22, 70))
+    if box:
+        models[0].solid_box((0, box[1] / 2, 0), box)
+    finish(models, far)
 
 
 def tea(name, seed, long=4.4):
     """a length of clipped hedge along x, as round as a loaf"""
-    a, b = hexcol(0x2C4E35), hexcol(0x90B26E)
-    models = []
-    for lv, (count, fat) in enumerate([(820, 1.0), (190, 2.1), (42, 4.0)]):
-        m, r = level(name, lv), np.random.default_rng(seed)
-        x = r.uniform(-long / 2, long / 2, count)
-        t = r.uniform(-0.12, np.pi + 0.12, count)
-        lump = np.array([1 + 0.13 * fbm(u * 0.9 + seed, v * 1.3, 3, 7) for u, v in zip(x, t)])
-        out = np.column_stack([np.zeros(count), np.sin(t), np.cos(t)])
-        at = np.column_stack([x, np.sin(t) * 0.80 * lump, np.cos(t) * 0.66 * lump])
-        part, along, which = leaves(at, r.uniform(0.08, 0.135, count) * fat, norm(out + [0, 0.5, 0]), OVAL if lv < 2 else SPRIG, seed + 2, 0.45)
-        part.nrm = norm(part.nrm * 0.35 + out[which] * 0.8)
-        col = mixed(a, b, np.clip(0.1 + 0.45 * along + 0.45 * np.sin(t)[which], 0, 1)) * r.uniform(0.78, 1.18, count)[which][:, None]
-        m.add(part, "leaf", col, wear=along, glow=0.4, sway=0.25, phase=r.uniform(0, 1, count)[which], shade=np.clip(0.4 + 0.65 * np.sin(t), 0.3, 1)[which])
-        k = np.linspace(-long / 2 - 0.25, long / 2 + 0.25, (7, 4, 2)[lv])
-        ends = np.where(np.abs(k) > long / 2, 0.25 if lv < 2 else 0.72, 0.72)
-        core = tube(np.column_stack([k, np.zeros((len(k), 2)) + [0.02, 0]]), ends, (10, 7, 5)[lv], caps=False, oval=(1.06, 0.86), up=(0, 1, 0))
-        m.add(core, "leaf", lambda p: mixed(a * 0.6, b * 0.62, np.clip(p[:, 1], 0, 1)), sway=0.1, shade=lambda p: np.clip(0.35 + 0.7 * p[:, 1], 0.2, 1))
-        models.append(m)
-    models[0].solid_box((0, 0.35, 0), (long, 0.7, 1.1))
-    finish(models, (0, 20, 62))
+    g = np.random.default_rng(seed)
+    pads = [((x, 0.08, g.normal(0, 0.03)), (0.95, 0.80 * g.uniform(0.94, 1.06), 0.68)) for x in np.linspace(-0.5, 0.5, 4) * (long - 1.1)]
+    sprigs(name, seed, pads, 0x35563E, 0x93B274, (620, 170, 34), size=(0.08, 0.13), far=(0, 20, 62), clipped=True, box=(long, 0.7, 1.1))
 
 
 def fern(name, seed):

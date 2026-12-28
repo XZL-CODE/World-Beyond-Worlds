@@ -63,6 +63,8 @@ func _chase(bot: Node, w: World, p: Player) -> bool:
 	var here := p.global_position
 	if _leg == 1 and _i > 8 and here.y < 39.0 and p.is_on_floor():
 		_i = 6                              # fell off: up the snow again
+	if _leg == 2 and here.y < 27.0 and p.is_on_floor():
+		return false                        # down in the street: that is where it ends up as well
 	while _i < line.size() - 1 and flat(line[_i] - here).length() < (0.5 if _leg == 1 and _i in [7, 8] else 1.5) and absf(line[_i].y - here.y) < 2.5:
 		_i += 1
 	var until: int = r.rests[_leg][mini(r._at, r.rests[_leg].size() - 1)]
@@ -122,8 +124,12 @@ func _ride(bot: Node, w: World, p: Player, i: int) -> bool:
 		return true
 	if _cross(bot, w, p, i):
 		return true
+	if here.y < k._step_y[i] - 2.0:
+		_i = 0                              # down in the cutting
 	if absf(here.y - k._step_y[i]) < 1.2:
-		_hop(bot, w, p, k.foot(i) if flat(here - from).length() < 8.0 else from)
+		if flat(here - from).length() < 2.0 or _i != i + 100 and flat(here - from).length() > 8.0 and here.x > from.x:
+			_i = i + 100
+		_hop(bot, w, p, k.foot(i) if _i == i + 100 else from)
 		return true
 	return false
 
@@ -134,7 +140,7 @@ func _cross(bot: Node, w: World, p: Player, i: int) -> bool:
 	var here := p.global_position
 	var from: Vector3 = k.step_at(i)
 	var b: Vector3 = k._bridges[i].position
-	if i == 0 or absf(here.y - k._step_y[i]) > 1.6 or here.x > b.x + 1.0:
+	if i == 0 or absf(here.y - k._step_y[i]) > 0.7 or here.x > b.x + 1.0:
 		return false
 	_hop(bot, w, p, b + Vector3(1.5, 0.3, 0) if flat(here - b).length() > 1.6 else from)
 	return true

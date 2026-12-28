@@ -161,16 +161,26 @@ def orchid(name, seed, blades=26, h=0.62):
 
 
 def dots(name, seed, n=26):
-    """moss dots: the brush set down upright again and again along an edge"""
+    """moss dots: the brush set down upright again and again along an edge, and the few stones they grow on"""
     models = level_names(name)
     for lv, m in enumerate(models):
         rng = np.random.default_rng(seed)
+        for i in range(n // 5):
+            a, d, s, tone = rng.uniform(0, 6.28), 1.2 * rng.uniform(0, 1) ** 0.7, rng.uniform(0.12, 0.34), rng.uniform(0.7, 1.0)
+            wide = rng.uniform(0.6, 0.9)
+            if lv == 2 and i % 2:
+                continue
+            p = icosphere(1 if lv < 2 else 0)
+            q = p.pos * (1 + 0.22 * np.sin(p.pos[:, [1, 2, 0]] * 3.1 + i + seed))
+            p.pos = np.column_stack([q[:, 0] * s, np.maximum(q[:, 1] * s * 0.72, -0.15), q[:, 2] * s * wide]) + [np.cos(a) * d, s * 0.25, np.sin(a) * d * 0.55]
+            smooth_normals(p)
+            m.add(p, "inkrock", np.full(3, tone))
         for i in range((n, n // 2, n // 4)[lv]):
-            a, d = rng.uniform(0, 6.28), 1.3 * rng.uniform(0, 1) ** 0.7
-            s = (0.07 + 0.24 * rng.uniform(0, 1) ** 2) * (1, 1.35, 1.9)[lv]
-            p = icosphere(1 if lv == 0 else 0)
-            p.pos = p.pos * [s, s * 0.62, s * rng.uniform(0.6, 0.9)] + [np.cos(a) * d, s * 0.2, np.sin(a) * d * 0.55]
-            m.add(p, "leaf", INK * rng.uniform(0.7, 1.9) + (SHADE - INK) * rng.uniform(0, 0.35), sway=0.05, phase=rng.uniform(0, 1), shade=0.75)
+            a, d = rng.uniform(0, 6.28), 1.4 * rng.uniform(0, 1) ** 0.7
+            s = rng.uniform(0.035, 0.085) * (1, 1.35, 1.9)[lv]
+            p = icosphere(0)
+            p.pos = p.pos * [s, s * 0.7, s * rng.uniform(0.6, 0.9)] + [np.cos(a) * d, s * 0.3, np.sin(a) * d * 0.55]
+            m.add(p, "leaf", INK * rng.uniform(0.7, 1.9), sway=0.02, phase=rng.uniform(0.3, 1), shade=0.6)
     finish(models, (0, 24, 60))
 
 

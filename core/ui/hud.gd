@@ -4,6 +4,7 @@ extends Control
 
 const EDGE := 52.0
 const CARD := Vector2(430, 0)
+const WASH := 0.44                   ## how dark the thin ink is that lies under words straight on the picture
 
 signal steps_skipped
 
@@ -81,6 +82,7 @@ func _lay() -> void:
 	_goal_text.position = Vector2(-620, 0)
 	_goal_under.position = Vector2(-620, _goal_text.get_combined_minimum_size().y + 6)
 	_goal_under.queue_redraw()
+	_goal.queue_redraw()
 	Ink.rest(_goal, Vector2(size.x - EDGE, EDGE - 10))
 	_place_hint()
 	_toasts.position = Vector2(size.x - EDGE - 520, size.y * 0.3)
@@ -127,6 +129,7 @@ func _make_flame() -> void:
 	_boon.add_child(KeyCap.make("boon", 34))
 	_boon.add_child(Words.make("ui.boon.waiting", 23, "text", "paper"))
 	_boon.position = Vector2(EDGE, EDGE + 96)
+	_boon.draw.connect(func() -> void: Ink.wash(_boon, Rect2(Vector2.ZERO, _boon.size), WASH))
 	_boon.visible = false
 	add_child(_boon)
 	_shown_light = _filled()
@@ -170,6 +173,7 @@ func _draw_flames() -> void:
 func _draw_light() -> void:
 	var y := _level.get_combined_minimum_size().y + 6.0
 	var wide := 168.0
+	Ink.wash(_light, Rect2(0, 0, wide * 0.8, y), WASH * 0.8, 26.0)
 	Ink.line(_light, Vector2(0, y), Vector2(wide, y), 6.0, Color(Ink.dark, 0.2))
 	Ink.line(_light, Vector2(0, y), Vector2(wide, y), 1.2, Color(Ink.light, 0.6))
 	if _shown_light > 0.005:
@@ -209,6 +213,7 @@ func _make_goal() -> void:
 	_goal = Control.new()
 	_goal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_goal.visible = false
+	_goal.draw.connect(_wash_goal)
 	add_child(_goal)
 	_goal_text = Words.make("", 27, "text", "paper", 620)
 	_goal_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -244,6 +249,13 @@ func goal(key: String, at: Vector3, have: int, most: int) -> void:
 		Ink.fade(_goal, true, 0.5, Vector2(18, 0))
 
 
+func _wash_goal() -> void:
+	var box := _goal_text.filled()
+	box.position.x -= 620.0
+	box.size.y += 34.0          # the line with the way still to go
+	Ink.wash(_goal, box, WASH)
+
+
 func _draw_goal() -> void:
 	var right := 620.0 - 4.0
 	var gap := 0.0
@@ -275,6 +287,7 @@ func _make_hint() -> void:
 	_hint.add_child(KeyCap.make("use", 42))
 	_hint_text = Words.make("", 29, "text", "paper")
 	_hint.add_child(_hint_text)
+	_hint.draw.connect(func() -> void: Ink.wash(_hint, Rect2(Vector2.ZERO, _hint.size), WASH))
 	add_child(_hint)
 
 
@@ -305,7 +318,9 @@ func toast(key: String, args: Dictionary) -> void:
 	row.add_child(w)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.custom_minimum_size = Vector2(520, w.get_combined_minimum_size().y)
-	row.draw.connect(func() -> void: Ink.fill(row, Ink.diamond(Vector2(508, w.get_line_height() * 0.5), 5.0), Ink.SEAL))
+	row.draw.connect(func() -> void:
+		Ink.wash(row, w.filled(), WASH)
+		Ink.fill(row, Ink.diamond(Vector2(508, w.get_line_height() * 0.5), 5.0), Ink.SEAL))
 	row.modulate.a = 0.0
 	_toasts.add_child(row)
 	while _toasts.get_child_count() > 3:
@@ -345,6 +360,8 @@ func place(key: String, under: String) -> void:
 	_place.add_child(small)
 	small.size = small.get_combined_minimum_size()
 	small.position = Vector2(-small.size.x * 0.5, w.size.y + 22)
+	var around := Rect2(-w.size.x * 0.5, 0, w.size.x, w.size.y + 46.0)
+	_place.draw.connect(func() -> void: Ink.wash(_place, around, WASH * 0.8, 60.0))
 	_place.position = Vector2(size.x * 0.5, size.y * (0.2 if big else 0.17))
 	_place.modulate.a = 0.0
 	small.modulate.a = 0.0

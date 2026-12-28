@@ -2,7 +2,7 @@
 // fall of the rock and gather where it turns from the sun. Lay a wash with ink_wash(), the strokes with ink_strokes(), and light
 // the result with INK_LIGHT, which knows only sun and shadow. The pigments lie under the ink and show where the paper is not hushed.
 // By moon the paper is dyed with indigo, and the brush carries silver.
-uniform sampler2D u_strokes : repeat_enable, filter_linear_mipmap_anisotropic;   // r hemp fibre, g axe cuts, b dots, a grain; see tools/bake/inkcloud_strokes.py
+uniform sampler2D u_strokes : hint_default_black, repeat_enable, filter_linear_mipmap_anisotropic;   // r hemp fibre, g axe cuts, b dots, a grain; see tools/bake/inkcloud_strokes.py
 
 const vec3 INK = vec3(0.026, 0.029, 0.036);
 const float SHADOW = 0.25;       // how much of the paper's light one wash of shadow takes

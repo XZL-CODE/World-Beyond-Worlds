@@ -626,14 +626,13 @@ func _beacon_goal() -> Dictionary:
 				g.merge({have = func() -> int: return poem.gap, most = 3})
 				return g
 		"cloud":
-			if beacons.cloud.ready_to_kindle:
+			if beacons.cloud.ready_to_kindle and player.global_position.y > 184.0:
 				g = {text = "inkcloud.goal.cloud.kindle", at = beacons.cloud.global_position}
 			elif not near(CLOUD_FOOT, 34.0) and climb.under(player.global_position) < 0 and player.global_position.y < CLOUDS[0].y:
 				g = {text = "inkcloud.goal.cloud.way", at = CLOUD_FOOT}
-			elif climb.next < CLOUDS.size():
-				g = {text = "inkcloud.goal.cloud.climb", at = climb.aim()}
 			else:
-				g = {text = "inkcloud.goal.cloud.climb", at = beacons.cloud.global_position}
+				var up := climb.above(player.global_position.y)
+				g = {text = "inkcloud.goal.cloud.climb", at = climb.top_of(up) + Vector3.UP * 1.2 if up < CLOUDS.size() else beacons.cloud.global_position}
 	g.merge({have = Game.count.bind("beacon"), most = 3})
 	return g
 
@@ -681,8 +680,18 @@ func tick(delta: float) -> void:
 
 ## Somebody who hangs on a steep flank half way down has fallen too: the cloud comes up for them.
 func _watch(delta: float) -> void:
-	super(delta)
 	var p := player.global_position
+	var way := _carry - p
+	if _carry != Vector3.INF and way.y > 1.0 and Vector2(way.x, way.z).length() < 1.6:
+		# right under the place: straight up beside it, or the land would let go down here
+		_carried += delta
+		var out := Vector3(-way.x, 0, -way.z).limit_length(1.0) * 1.5
+		player.velocity = player.velocity.lerp(out + Vector3.UP * clampf(way.y * 1.5, 3.0, 16.0), minf(1.0, delta * 3.5)) \
+				+ Vector3.UP * (Player.FALL if player.velocity.y < 0.0 else Player.RISE) * delta
+		sheet.puff(p)
+		return
+	super(delta)
+	p = player.global_position
 	if _carry != Vector3.INF or p.y > _stood.y - 4.0 or p.y < 1.0 or p.distance_to(_hung_at) > 3.0 or _is_firm(p):
 		_hung = 0.0
 		_hung_at = p

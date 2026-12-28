@@ -12,7 +12,7 @@ var seal: MeshInstance3D
 var leaf: MeshInstance3D
 var _puff: MeshInstance3D
 var _puff_left := 0.0
-var _airy: Array[ShaderMaterial] = []     # what is made of cloud
+var _silk: ShaderMaterial
 
 
 func _ready() -> void:
@@ -44,8 +44,7 @@ func follow(look: Dictionary) -> void:
 	seal.material_override.set_shader_parameter("u_show", (1.0 - look.moon) * (1.0 - 0.72 * look.fall.x))
 	leaf.visible = look.get("gold", 0.0) > 0.01
 	leaf.material_override.set_shader_parameter("u_gold", look.get("gold", 0.0))
-	for m in _airy:
-		m.set_shader_parameter("u_level", look.get("level", 1.0))
+	_silk.set_shader_parameter("u_level", look.get("level", 1.0))
 	_puff_left = maxf(0.0, _puff_left - get_process_delta_time())
 	_puff.visible = _puff_left > 0.0
 
@@ -84,7 +83,6 @@ func _cloud() -> void:
 	c.custom_aabb = AABB(Vector3(-2000, -14, -2000), Vector3(4000, 28, 4000))
 	c.sorting_offset = -1500.0
 	c.ignore_occlusion_culling = true
-	_airy.append(c.material_override)
 
 
 func _brocade() -> void:
@@ -99,7 +97,7 @@ func _brocade() -> void:
 	var b := _show(c, "inkcloud_brocade")
 	b.position.y = 190.0
 	b.sorting_offset = -2500.0
-	_airy.append(b.material_override)
+	_silk = b.material_override
 
 
 ## The brush that goes over the whole sheet and draws the edges of things.
@@ -138,7 +136,6 @@ func _mist() -> void:
 	_puff.scale = Vector3(5.0, 2.6, 1.0)
 	_puff.top_level = true
 	_puff.visible = false
-	_airy.append_array([i.material_override, _puff.material_override])
 
 
 func _mist_mat() -> ShaderMaterial:

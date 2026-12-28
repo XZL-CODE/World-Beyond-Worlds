@@ -317,7 +317,7 @@ func _lights() -> void:
 
 func _people() -> void:
 	var step := door.position
-	var geng := folk("geng", PEOPLE.geng, at(step.x - 2.6, step.z + 0.4), toward(step - Vector3(2.6, 0, -0.4), step))
+	var geng := folk("geng", PEOPLE.geng, at(step.x - 5.2, step.z - 3.4), toward(step - Vector3(5.2, 0, 3.4), at(31, 366)))
 	geng.on_talk = _talk_geng
 	geng.does = "work"
 	var x := folk("xiaohan", PEOPLE.xiaohan, at(-28.6, 190.4), 0.6)
@@ -793,7 +793,9 @@ func _works_goal() -> Dictionary:
 		return {text = "clockmoon.goal.gears.kindle", at = beacons.gears.global_position}
 	if step >= 6:
 		return {text = "clockmoon.goal.gears.lever", at = _lever_at()}
-	return {text = "clockmoon.goal.gears.ride.%d" % (maxi(step, 0) + 1), at = works.foot(maxi(step, 0)) + Vector3.UP * 0.5}
+	step = maxi(step, 0)
+	var pad := place("gears_%d" % (step + 1))
+	return {text = "clockmoon.goal.gears.ride.%d" % (step + 1), at = works.foot(step) + Vector3.UP * 0.5, to = pad if player.global_position.y < works.step_at(step).y - 1.0 and not near(pad, 4.0) else works.foot(step) + Vector3.UP * 0.5}
 
 
 func tick(delta: float) -> void:

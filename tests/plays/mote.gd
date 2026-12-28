@@ -1,6 +1,8 @@
 extends RefCounted
 ## What somebody works out alone in a mote world.
 
+static var home := false              ## when all is done: out by the light, not deeper
+
 var _have := 0
 var _on := 0                          ## the stone one stands on, 0 for the ground
 var _wait := 0.0                      ## how long the lamps have been watched
@@ -35,6 +37,10 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		"mote.goal.on":
 			if p.global_position.y > w.land.y_at(p.global_position.x, p.global_position.z) + 3.0:
 				_down(bot, w, p)
+				return true
+			if home and w.way_home.is_finite():
+				if not _stranded(bot, w, p, w.way_home):
+					bot.go(p, w, w.way_home, 1.0 / 60.0)
 				return true
 			return _stranded(bot, w, p, w.goal_end(g))
 		"mote.goal.top.air":

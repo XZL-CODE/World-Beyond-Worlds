@@ -15,6 +15,7 @@ const PEOPLE := {
 	liu = {robe = 0x4E6468, under = 0xD8CDB4, trim = 0xA9804A, hat = "bun", hair = 0x3A241C, apron = 0x6A4630, eyes = "dot", brows = "stern", age = 0.35, sleeve = 0.02, sash = 0x3C332C},
 }
 const PLACES := {sundial = ["sundial"], ember = ["ember_start", "ember_2", "ember_4", "ember_5", "ember_end"], canyon = ["canyon_in", "canyon_2", "canyon_3", "canyon_4", "canyon_5", "canyon_6", "hall"]}
+const RED := Color(1.3, 0.80, 0.60)     ## makes grey stone belong to the canyon
 const COURT := Vector3(0, 27.83, 399.4)
 const STONES: Array[String] = ["stone_a", "stone_b", "stone_c"]
 
@@ -247,6 +248,7 @@ func _plank_road(p: PackedVector3Array, mid: Vector3, wall: float) -> void:
 			var b := Basis.looking_at(ahead) * Basis(Vector3.UP, PI * 0.5)
 			var slab := put("canyon_slab", a, 0.0)
 			slab.basis = b
+			slab.set_tint(RED)
 			var out := Vector3(a.x - mid.x, 0, a.z - mid.z).normalized() * wall
 			var beam := MeshInstance3D.new()
 			var box := BoxMesh.new()
@@ -258,7 +260,7 @@ func _plank_road(p: PackedVector3Array, mid: Vector3, wall: float) -> void:
 			beam.look_at_from_position(a + Vector3.DOWN * 0.62 + out * 0.5, a + Vector3.DOWN * 0.62 + out * 4.0)
 			# what fell from here lies below, so that nobody looks for a way up through it
 			var fell := a - out * 2.7
-			put("sandfall_slab_%d" % (1 + int(s) % 4), at(fell.x, fell.z, 0.5), s, 2.1)
+			put("sandfall_slab_%d" % (1 + int(s) % 4), at(fell.x, fell.z, 0.5), s, 2.1).set_tint(RED)
 		if last.is_finite():
 			way.bridge(last, a, 1.6)
 		over = gap
@@ -402,9 +404,9 @@ func _lights() -> void:
 	hush.add("heads", place("heads") + Vector3(4, 0, -8), 17.0, 3, 1)
 
 	glimmers_on("first", 8, 0.10, 0.98)
-	glimmers_on("sundial", 9, 0.06, 0.92)
+	glimmers_on("sundial", 7, 0.06, 0.92)
 	glimmers_on("glassblower", 5, 0.15, 0.9)
-	glimmers_on("summit", 10, 0.12, 0.98)
+	glimmers_on("summit", 8, 0.12, 0.98)
 	glimmers_on("oasis", 5, 0.1, 0.9)
 	glimmers_on("rim", 6, 0.1, 0.95)
 	glimmers_on("ember_0", 5, 0.2, 0.9)
@@ -414,7 +416,7 @@ func _lights() -> void:
 		var k := maxi(Canyon.ROWS[i].find("-"), 0) + 1
 		var a := s[k]
 		var b := s[k + 1]
-		glimmers_along("dash_%d" % i, [a + Vector3.UP * 1.5, a.lerp(b, 0.5) + Vector3.UP * 2.5, b + Vector3.UP * 1.5] as Array[Vector3], 5)
+		glimmers_along("dash_%d" % i, [a + Vector3.UP * 1.5, a.lerp(b, 0.5) + Vector3.UP * 2.5, b + Vector3.UP * 1.5] as Array[Vector3], 4)
 	# up the last rock, once the wind is behind
 	glimmers_on("ember_end", 7, 0.45, 0.97)
 	glimmers_round("pool", place("pool"), 41.0, 7, 1.2)

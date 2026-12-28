@@ -66,7 +66,7 @@ func setup(w: World) -> void:
 			b.threw.connect(_on_threw.bind(i))
 			add_child(b)
 	var foot := w.at(BACK.x, BACK.z)
-	returning = Updraft.new(4.2, 92.0 - foot.y, 13.0)
+	returning = Updraft.new(4.2, 102.0 - foot.y, 13.0)
 	returning.on = Game.has("story", "celadon.cloud.1")
 	returning.position = foot
 	add_child(returning)
@@ -140,9 +140,9 @@ func _physics_process(delta: float) -> void:
 			on = i
 	if on >= 0:
 		_stand(on)
-	elif p.is_on_floor() and reached >= 0 and feet.y < at[reached].y - 6.0:
-		# down again: only what lies above the last shoulder has to be done anew
-		reached = -1 if feet.y < 60.0 else (WEST if feet.y > at[WEST].y - 8.0 else reached)
+	elif p.is_on_floor() and reached >= 0 and feet.y < at[reached].y - 4.5:
+		# down again: only what lies above the west shoulder has to be done anew
+		reached = WEST if feet.y > at[WEST].y - 4.5 else -1
 	if p.is_on_floor() or on < 0:
 		_stood = on
 	_sink(delta, on)

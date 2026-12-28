@@ -134,7 +134,7 @@ static func column(color: Color, width: float, height: float, waver := 0.0, thic
 	var m := MeshInstance3D.new()
 	m.mesh = _ribbon()
 	m.material_override = _mat("res://shaders/fx_column.gdshader")
-	m.custom_aabb = AABB(Vector3(-width - waver * 2, 0, -width - waver * 2), Vector3((width + waver * 2) * 2, height, (width + waver * 2) * 2))
+	m.custom_aabb = AABB(Vector3(-width - waver * 2, 0, -width - waver * 2), Vector3((width + waver * 2) * 2, height, (width + waver * 2) * 2)).grow(thick * 24.0)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	m.set_instance_shader_parameter("i_color", Color(color.r, color.g, color.b, thick))

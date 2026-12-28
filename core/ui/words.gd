@@ -45,6 +45,14 @@ func say(plain: String) -> Words:
 	return self
 
 
+## What the letters themselves fill, within the box.
+func filled() -> Rect2:
+	var s := label_settings
+	var wide := s.font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0 if autowrap_mode == TextServer.AUTOWRAP_OFF else size.x, s.font_size).x
+	var room := size.x - wide
+	return Rect2(room if horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT else room * 0.5 if horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER else 0.0, 0.0, wide, get_combined_minimum_size().y)
+
+
 ## Never wider than this on one line: the letters grow smaller instead.
 func fit(wide: float) -> Words:
 	most = wide

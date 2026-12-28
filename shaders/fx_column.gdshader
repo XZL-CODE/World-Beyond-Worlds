@@ -15,15 +15,15 @@ void vertex() {
 	float h = y * i_shape.y;
 	vec3 p = foot + vec3(0.0, h, 0.0);
 	float t = TIME * i_shape.w;
-	float drift = i_shape.z * y * (0.35 + y);
+	vec3 to = CAMERA_POSITION_WORLD - p;
+	float px = length(to) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
+	// smoke sways and spreads enough to be seen as smoke from far away, too
+	float drift = max(i_shape.z, i_color.a * min(px, 1.6) * 11.0) * y * (0.35 + y);
 	p.x += drift * (sin(h * 0.055 - t * 1.6 + foot.x) + 0.35 * sin(h * 0.13 - t * 2.6));
 	p.z += drift * (cos(h * 0.045 - t * 1.4 + foot.z) + 0.35 * sin(h * 0.12 - t * 2.3));
-	vec3 to = CAMERA_POSITION_WORLD - p;
-	float d = length(to);
 	vec3 side = normalize(vec3(to.z, 0.0, -to.x) + vec3(1e-4, 0.0, 0.0));
-	float px = d * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
-	float natural = i_shape.x * mix(0.55, 1.0 + i_color.a * 1.6, y);
-	float w = max(natural, px * mix(3.0 + min(i_shape.x, 2.0), 4.2, i_color.a));
+	float natural = i_shape.x * mix(0.55, 1.0 + i_color.a * 3.2, y);
+	float w = max(natural, px * mix(3.0 + min(i_shape.x, 2.0), mix(2.6, 10.0, y), i_color.a));
 	v_thin = pow(max(natural / w, 0.0), 0.35);
 	p += side * (UV.x - 0.5) * w;
 	VERTEX = p;
@@ -36,7 +36,7 @@ void fragment() {
 	float y = UV.y;
 	float x = abs(UV.x - 0.5) * 2.0;
 	float streak = texture(g_noise, vec2(UV.x * 0.22 + MODEL_MATRIX[3].x, y * i_shape.y * 0.012 - TIME * i_shape.w * 0.12)).r;
-	float body = 1.0 - smoothstep(0.0, 1.0, x);
+	float body = (1.0 - smoothstep(0.0, 1.0, x)) * mix(1.0, sat(streak * 2.4 - 0.4), i_color.a * y);
 	float a = i_on * v_thin * mix(body * body, body, i_color.a);
 	float ends = smoothstep(0.0, 0.05, y) * pow(max(1.0 - y, 0.0), mix(1.7, 0.9, i_color.a));
 	a *= ends * mix(0.55 + 0.9 * streak, 0.55 + 1.2 * streak, i_color.a);

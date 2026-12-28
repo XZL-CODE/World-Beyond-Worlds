@@ -13,6 +13,7 @@ uniform vec2 u_blade = vec2(0.36, 0.011); // height, half width near the eye
 uniform float u_near = 7.0;               // where they start to thin out
 uniform float u_reach = 92.0;             // where the last ones go
 uniform float u_lean = 0.8;
+uniform float u_amount = 1.0;             // how much of it there is, see Quality
 
 varying vec3 v_pos;
 varying float v_dark;
@@ -39,7 +40,7 @@ void vertex() {
 	lush = step(0.35 + 0.4 * hash12(bed + 9.0), lush) * kept;
 
 	float reach = u_reach * 0.62;
-	float share = pow(max(u_near / max(d, u_near), 0.0), 1.35) * smoothstep(reach, reach * 0.6, d) * 0.85;
+	float share = min(1.0, u_amount * pow(max(u_near / max(d, u_near), 0.0), 1.35)) * smoothstep(reach, reach * 0.6, d) * 0.85;
 	float stay = clamp((share - UV2.x) / max(share * 0.18, 0.004) + 0.5, 0.0, 1.0) * lush;
 	float wide = u_blade.y * pow(max(max(d, u_near) / u_near, 0.0), 0.62);
 
