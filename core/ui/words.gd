@@ -62,6 +62,8 @@ func refresh() -> void:
 	s.font = Ink.face("strong" if face == "text" and tone == "paper" else face)
 	s.font_size = Ink.size(points)
 	s.line_spacing = points * (0.22 if Text.lang == "zh" else 0.02)
+	if tone == "paper":
+		_shade()
 	if key != "":
 		text = Text.t(key, args)
 	if most > 0.0:
@@ -89,10 +91,14 @@ func _set_points(p: float) -> void:
 func _set_inked(k: float) -> void:
 	if k != inked and tone == "paper":
 		inked = k
-		var s := label_settings
-		s.font_color = Ink.PAPER.lerp(Ink.INK, k)
-		for i in s.stacked_shadow_count:
-			s.set_stacked_shadow_color(i, Color(Ink.INK, SHADE[i] * (1.0 - k)))
+		_shade()
+
+
+func _shade() -> void:
+	var s := label_settings
+	s.font_color = Ink.light.lerp(Ink.INK, inked)
+	for i in s.stacked_shadow_count:
+		s.set_stacked_shadow_color(i, Color(Ink.dark, SHADE[i] * (1.0 - inked)))
 
 
 func _set_tone(t: String) -> void:
@@ -102,12 +108,10 @@ func _set_tone(t: String) -> void:
 		s.remove_stacked_shadow(0)
 	match t:
 		"paper":
-			s.font_color = Ink.PAPER
 			var far := clampf(points * 0.4, 9.0, 28.0)
 			for i in 4:
 				s.add_stacked_shadow(i)
 				s.set_stacked_shadow_offset(i, Vector2(0, 1))
-				s.set_stacked_shadow_color(i, Color(Ink.INK, SHADE[i]))
 				s.set_stacked_shadow_outline_size(i, int(far * [0.25, 0.7, 1.3, 2.1][i]))
 		"seal": s.font_color = Ink.SEAL
 		"faint": s.font_color = Color(Ink.INK, 0.76)

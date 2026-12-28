@@ -176,7 +176,7 @@ func go(p: Player, w: World, to: Vector3, delta: float) -> void:
 		return
 	var here := p.global_position
 	var over := here.y - maxf(w.way.floor_at(here.x, here.z), 0.0)
-	if over > 8.0 and here.y > to.y + 4.0 and Game.can("glide") and not _stairs(w, here):
+	if over > 8.0 and (here.y > to.y + 4.0 or _flat(to - here).length() > 60.0) and Game.can("glide") and not _stairs(w, here):
 		_leap_off(p, to)
 		return
 	_fresh -= delta
@@ -193,7 +193,7 @@ func go(p: Player, w: World, to: Vector3, delta: float) -> void:
 	if lift.size() and Vector2(p.global_position.x - lift[0].x, p.global_position.z - lift[0].z).length() < 3.0:
 		_rise(p, lift[0])
 		return
-	while _at < _path.size() - 1 and _flat(_path[_at] - p.global_position).length() < 1.3 and absf(_path[_at].y - p.global_position.y) < 3.0:
+	while _at < _path.size() - 1 and _flat(_path[_at] - p.global_position).length() < 1.3 and _path[_at].y - p.global_position.y < 3.0:
 		_at += 1
 	_walk_towards(p, _path[_at], delta)
 

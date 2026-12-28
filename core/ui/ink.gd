@@ -8,6 +8,9 @@ const SEAL := Color("c8321e")            ## only for the traveller and for what 
 const FLAME := Color("f0b65c")
 const NUMERALS := ["one", "two", "three", "four", "five", "six"]
 
+## What is written straight on the picture is light, with dark edges; the other way round where the world itself is blank paper.
+static var light := PAPER
+static var dark := INK
 static var text_size := 1.0
 static var calm := false
 
@@ -38,6 +41,11 @@ static func speak(zh: bool) -> void:
 
 static func size(points: float) -> int:
 	return roundi(points * text_size)
+
+
+static func over(blank: bool) -> void:
+	light = INK if blank else PAPER
+	dark = PAPER if blank else INK
 
 
 ## ---- strokes

@@ -35,6 +35,7 @@ var beacons: Dictionary = {}          ## id -> Beacon
 var people: Dictionary = {}           ## id -> Folk
 var vistas: Dictionary = {}           ## id -> Vista
 var is_raised := false
+var paper := 0.0                      ## how much of this world is blank paper now: above a half, what is written over it is ink
 var edge := 560.0                     ## metres from the middle where the air thickens before the glass
 
 var _slice := 0

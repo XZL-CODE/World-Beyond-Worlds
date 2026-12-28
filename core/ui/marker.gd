@@ -83,5 +83,5 @@ func _draw() -> void:
 		var tip := _where + _way * 34.0
 		var side := _way.orthogonal()
 		var pts := PackedVector2Array([tip - _way * 11.0 + side * 10.0, tip, tip - _way * 11.0 - side * 10.0])
-		Ink.stroke(self, pts, 6.0, Color(Ink.INK, 0.25 * _alpha))
-		Ink.stroke(self, pts, 2.6, Color(Ink.PAPER, _alpha))
+		Ink.stroke(self, pts, 6.0, Color(Ink.dark, 0.25 * _alpha))
+		Ink.stroke(self, pts, 2.6, Color(Ink.light, _alpha))

@@ -128,7 +128,7 @@ func _draw() -> void:
 ## A breath of ink under the whole poem, so that it can be read before a bright sky.
 func _shade(box: Rect2, s: int, out: float) -> void:
 	var k := smoothstep(0.0, 1.6, _time) * out * (1.0 - Ui.on_paper())
-	draw_texture_rect(_wash, box.grow_individual(box.size.x * 0.25 + s, box.size.y * 0.3 + s, box.size.x * 0.25 + s, box.size.y * 0.3 + s), false, Color(Ink.INK, WASH * k))
+	draw_texture_rect(_wash, box.grow_individual(box.size.x * 0.25 + s, box.size.y * 0.3 + s, box.size.x * 0.25 + s, box.size.y * 0.3 + s), false, Color(Ink.dark, WASH * k))
 
 
 func _shown(n: int) -> float:
@@ -140,5 +140,5 @@ func _letter(f: Font, p: Vector2, c: String, s: int, a: float) -> void:
 		return
 	var dark := Ui.on_paper()
 	for k: Array in SHADE:
-		draw_string_outline(f, p + Vector2(0, 1), c, HORIZONTAL_ALIGNMENT_LEFT, -1, s, int(s * k[0]), Color(Ink.INK, k[1] * a * (1.0 - dark)))
-	draw_string(f, p, c, HORIZONTAL_ALIGNMENT_LEFT, -1, s, Color(Ink.PAPER.lerp(Ink.INK, dark), a))
+		draw_string_outline(f, p + Vector2(0, 1), c, HORIZONTAL_ALIGNMENT_LEFT, -1, s, int(s * k[0]), Color(Ink.dark, k[1] * a * (1.0 - dark)))
+	draw_string(f, p, c, HORIZONTAL_ALIGNMENT_LEFT, -1, s, Color(Ink.light.lerp(Ink.INK, dark), a))

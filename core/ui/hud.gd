@@ -68,6 +68,7 @@ func _ready() -> void:
 
 func refresh() -> void:
 	_level.say(Text.t("ui.level", {n = Game.level}))
+	_light.queue_redraw()
 	_metres = -1
 	_lay.call_deferred()
 
@@ -166,10 +167,10 @@ func _draw_flames() -> void:
 func _draw_light() -> void:
 	var y := _level.get_combined_minimum_size().y + 6.0
 	var wide := 168.0
-	Ink.line(_light, Vector2(0, y), Vector2(wide, y), 6.0, Color(Ink.INK, 0.2))
-	Ink.line(_light, Vector2(0, y), Vector2(wide, y), 1.2, Color(Ink.PAPER, 0.6))
+	Ink.line(_light, Vector2(0, y), Vector2(wide, y), 6.0, Color(Ink.dark, 0.2))
+	Ink.line(_light, Vector2(0, y), Vector2(wide, y), 1.2, Color(Ink.light, 0.6))
 	if _shown_light > 0.005:
-		Ink.line(_light, Vector2(0, y), Vector2(wide * _shown_light, y), 3.6, Ink.PAPER, 0.35)
+		Ink.line(_light, Vector2(0, y), Vector2(wide * _shown_light, y), 3.6, Ink.light, 0.35)
 
 
 func _on_light(amount: int, _at: Vector3) -> void:
@@ -251,14 +252,14 @@ func _draw_goal() -> void:
 		var s := "%d / %d" % [_have, _most]
 		var f := _goal_far.label_settings
 		var w := f.font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, f.font_size).x
-		Ink.lantern(_goal_under, Vector2(right - gap - w - 18, 17), 9.0, 1.0, Ink.PAPER)
-		_goal_under.draw_string_outline(f.font, Vector2(right - gap - w, 25), s, HORIZONTAL_ALIGNMENT_LEFT, -1, f.font_size, 5, Color(Ink.INK, 0.25))
-		_goal_under.draw_string(f.font, Vector2(right - gap - w, 25), s, HORIZONTAL_ALIGNMENT_LEFT, -1, f.font_size, Ink.PAPER)
+		Ink.lantern(_goal_under, Vector2(right - gap - w - 18, 17), 9.0, 1.0, Ink.light)
+		_goal_under.draw_string_outline(f.font, Vector2(right - gap - w, 25), s, HORIZONTAL_ALIGNMENT_LEFT, -1, f.font_size, 5, Color(Ink.dark, 0.25))
+		_goal_under.draw_string(f.font, Vector2(right - gap - w, 25), s, HORIZONTAL_ALIGNMENT_LEFT, -1, f.font_size, Ink.light)
 		return
 	for i in _most:
 		var c := Vector2(right - gap - 10 - (_most - 1 - i) * 26.0, 17)
-		Ink.disc(_goal_under, c, 12.0, Color(Ink.INK, 0.14))
-		Ink.lantern(_goal_under, c, 9.0, 1.0 if i < _have else 0.0, Ink.PAPER)
+		Ink.disc(_goal_under, c, 12.0, Color(Ink.dark, 0.14))
+		Ink.lantern(_goal_under, c, 9.0, 1.0 if i < _have else 0.0, Ink.light)
 
 
 ## ---- the prompt, lower middle

@@ -59,10 +59,10 @@ func _draw() -> void:
 		return
 	var k := 1.0 - pow(1.0 - _stroke, 2.0)
 	var on_picture := words.tone == "paper"
-	var line := Color(Ink.PAPER.lerp(Ink.INK, words.inked) if on_picture else Ink.INK, 0.75)
+	var line := Color(Ink.light.lerp(Ink.INK, words.inked) if on_picture else Ink.INK, 0.75)
 	var y := size.y - 4.0
 	if on_picture:
-		Ink.line(self, Vector2(LEAD - 4, y + 1), Vector2(LEAD + (size.x - LEAD) * k, y), 5.0, Color(Ink.INK, 0.22), 0.8)
+		Ink.line(self, Vector2(LEAD - 4, y + 1), Vector2(LEAD + (size.x - LEAD) * k, y), 5.0, Color(Ink.dark, 0.22), 0.8)
 	Ink.line(self, Vector2(LEAD - 4, y + 1), Vector2(LEAD + (size.x - LEAD) * k, y), 2.4, line, 0.8)
 	Ink.fill(self, Ink.diamond(Vector2(10, size.y * 0.5 - 1), 6.0 * k), Ink.SEAL)
 

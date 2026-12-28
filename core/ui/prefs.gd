@@ -17,5 +17,13 @@ static func use(_root: Window) -> void:
 		Main.it.quality.prefer()
 
 
+## The whole screen, or a window in the middle of it that leaves some of the desk to be seen.
 static func fullscreen(root: Window) -> void:
-	root.mode = Window.MODE_FULLSCREEN if Save.prefs.fullscreen else Window.MODE_WINDOWED
+	if Save.prefs.fullscreen:
+		root.mode = Window.MODE_FULLSCREEN
+		return
+	root.mode = Window.MODE_WINDOWED
+	var room := DisplayServer.screen_get_usable_rect(root.current_screen)
+	var high := minf(room.size.y * 0.86, room.size.x * 0.86 / 1.6)
+	root.size = Vector2i(roundi(high * 1.6), roundi(high))
+	root.position = room.position + (room.size - root.size) / 2

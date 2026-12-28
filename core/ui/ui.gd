@@ -247,7 +247,12 @@ func _process(delta: float) -> void:
 	if _waiting.visible:
 		_waiting.position = _waiting.get_viewport_rect().size * 0.5
 		_waiting.queue_redraw()
-	var playing := World.current != null and is_instance_valid(World.current) and World.current.player != null
+	var open_world := World.current if World.current != null and is_instance_valid(World.current) else null
+	var playing := open_world != null and open_world.player != null
+	var blank := open_world != null and open_world.paper > 0.5
+	if blank != (Ink.light == Ink.INK):
+		Ink.over(blank)
+		get_tree().call_group("inked", "refresh")
 	var show := playing and not _quiet and page == null and not slips.open and not gift.open and not speech.busy()
 	if show != (hud.visible and hud.get_meta("on", false)):
 		hud.set_meta("on", show)

@@ -28,7 +28,8 @@ func _draw() -> void:
 	var half := size.x * 0.5 * drawn
 	var a := Vector2(size.x * 0.5 - half if middle else 0.0, 4)
 	var b := Vector2(size.x * 0.5 + half if middle else size.x * drawn, 4)
-	if tone == Ink.PAPER:
-		Ink.line(self, a, b, weight + 5.0, Color(Ink.INK, 0.14), 0.4)
-		Ink.line(self, a, b, weight + 2.0, Color(Ink.INK, 0.2), 0.4)
-	Ink.line(self, a, b, weight, tone, 0.5)
+	var on_picture := tone == Ink.PAPER
+	if on_picture:
+		Ink.line(self, a, b, weight + 5.0, Color(Ink.dark, 0.14), 0.4)
+		Ink.line(self, a, b, weight + 2.0, Color(Ink.dark, 0.2), 0.4)
+	Ink.line(self, a, b, weight, Ink.light if on_picture else tone, 0.5)
