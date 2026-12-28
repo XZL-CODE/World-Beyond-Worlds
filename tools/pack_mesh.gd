@@ -72,6 +72,7 @@ func pack(name: String) -> bool:
 	if soup.size() > 0:
 		var c := ConcavePolygonShape3D.new()
 		c.set_faces(soup)
+		c.backface_collision = true
 		_shape(d, c, Transform3D())
 	for l: Dictionary in info.lamps:
 		d.lamps.append({kind = l.kind, at = _p(l.at), color = Color(l.color[0], l.color[1], l.color[2]), energy = l.energy, reach = l.reach})

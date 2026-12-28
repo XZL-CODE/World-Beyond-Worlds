@@ -195,14 +195,27 @@ BLADE = [(0, 0), (-0.10, 0.35), (0, 1.0), (0.10, 0.35)]
 PETAL = [(0, 0), (-0.42, 0.55), (-0.2, 1.0), (0.2, 1.0), (0.42, 0.55)]
 
 
-def cores(model, tree, color, size=0.66, level=2, seed=0, sway=0.6):
+def cores(model, tree, color, size=0.60, level=2, seed=0, sway=0.6, flat=0.7, shade=0.4):
     """dark hearts inside the pads, so a cloud of needles is never see-through"""
     for i, (c, r) in enumerate(tree.pads):
         p = icosphere(level)
-        k = np.array([1 + 0.32 * fbm(q[0] * 1.9 + i * 7 + seed, q[1] * 1.9 + q[2] * 2.3, 3, 5) for q in p.pos])
-        p.pos = p.pos * k[:, None] * r * size + c - [0, r[1] * 0.1, 0]
-        p.nrm = norm(p.nrm / r)
-        model.add(p, "leaf", color, wear=0.0, glow=0.0, sway=sway, phase=(i * 0.37) % 1, shade=0.42)
+        k = np.array([1 + 0.5 * fbm(q[0] * 2.6 + i * 7 + seed, q[1] * 2.6 + q[2] * 3.1, 3, 5) for q in p.pos])
+        p.pos = p.pos * k[:, None] * r * size * [1, flat, 1] + c + [0, r[1] * 0.05, 0]
+        p.nrm = norm(p.nrm / r + [0, 0.6, 0])
+        model.add(p, "leaf", color, wear=0.0, glow=0.0, sway=sway, phase=(i * 0.37) % 1, shade=shade)
+
+
+def over_pads(pads, count, rng, low=-0.35, lump=0.22, seed=0):
+    """points spread over the cushions of a tree, most of them on top: where, and which way is out"""
+    area = np.array([r[0] * r[2] for _, r in pads])
+    k = rng.choice(len(pads), count, p=area / area.sum())
+    C, R = np.array([c for c, _ in pads])[k], np.array([r for _, r in pads])[k]
+    a = rng.uniform(0, 2 * np.pi, count)
+    y = np.where(rng.uniform(0, 1, count) < 0.74, rng.uniform(0.0, 1.0, count) ** 0.7, rng.uniform(low, 0.25, count))
+    f = np.sqrt(np.maximum(1 - y * y, 0))
+    d = np.column_stack([np.cos(a) * f, y, np.sin(a) * f])
+    w = np.array([1 + lump * fbm(v[0] * 2.3 + j * 5.1 + seed, v[1] * 2.3 + v[2] * 2.9, 3, 23) for v, j in zip(d, k)])
+    return C + d * R * (w * rng.uniform(0.80, 1.0, count))[:, None], norm(d / R), d
 
 
 def pine_shape(seed, h=6.5, tilt=0.42):
@@ -226,28 +239,31 @@ def pine_shape(seed, h=6.5, tilt=0.42):
     return Tree(trunk, pads, seed=500 + seed)
 
 
-def pine(name, seed, h=6.5, tilt=0.42, scale=1.7, dark=0x1A2416, light=0x4C5E2C, bark=C.pine_bark):
+def pine(name, seed, h=6.5, tilt=0.42, scale=1.7, dark=0x26382A, light=0x72894E, bark=hexcol(0x68533F)):
     T = pine_shape(seed, h, tilt)
     rng = np.random.default_rng(seed)
     twigs = np.where((T.r < 0.03) & (T.P[:, 1] > h * 0.3))[0]
     a, b = hexcol(dark), hexcol(light)
-    spec = [(1150, 13, 0.062, 1.0), (430, 9, 0.105, 1.42), (150, 6, 0.20, 2.1)]
+    spec = [(1500, 14, 0.062, 1.0), (560, 9, 0.105, 1.42), (190, 6, 0.20, 2.1)]
     models = []
     for lv, (count, blades, width, fat) in enumerate(spec):
         m = Model(name if lv == 0 else f"{name}.{lv}")
         T.wood(m, bark, thinnest=(0, 0.018, 0.05)[lv], sides=(0.8, 0.55, 0.36)[lv], skip=(1, 2, 3)[lv], height=h)
         r2 = np.random.default_rng(seed)
-        k = r2.choice(twigs, count)
-        at = T.P[k] + np.column_stack([r2.normal(0, 0.13, count), r2.uniform(-0.02, 0.10, count), r2.normal(0, 0.13, count)])
+        # three quarters clothe the cushions, the rest sit along the twigs
+        n = int(count * 0.76)
+        on, _, _ = over_pads(T.pads, n, r2, seed=seed)
+        k = r2.choice(twigs, count - n)
+        at = np.concatenate([on, T.P[k] + np.column_stack([r2.normal(0, 0.10, count - n), r2.uniform(-0.05, 0.10, count - n), r2.normal(0, 0.10, count - n)])])
         _, q, out = T.pad_of(at)
-        size = r2.uniform(0.15, 0.25, count) * fat * 1.25
-        part, along, which = tufts(at, size, blades, width, norm(out * 0.5 + [0, 1, 0]), seed + 7)
+        size = r2.uniform(0.13, 0.22, count) * fat * 1.25
+        part, along, which = tufts(at, size, blades, width, norm(out * 0.5 + [0, 0.9, 0]), seed + 7)
         part.nrm = norm(part.nrm * 0.55 + out[which] * 0.75)
         tone = r2.uniform(0.72, 1.18, count)[which]
-        shade = np.clip(0.52 + 0.48 * q[:, 1] + 0.18 * np.hypot(q[:, 0], q[:, 2]), 0.25, 1)[which] * (0.55 + 0.45 * along)
+        shade = np.clip(0.66 + 0.40 * q[:, 1] + 0.16 * np.hypot(q[:, 0], q[:, 2]), 0.38, 1)[which] * (0.62 + 0.38 * along)
         col = (a + (b - a) * along[:, None]) * tone[:, None]
         m.add(part, "leaf", col, wear=along, glow=0.35, sway=np.clip(0.25 + 0.75 * part.pos[:, 1] / h, 0, 1), phase=r2.uniform(0, 1, count)[which], shade=shade)
-        cores(m, T, a * 0.55, level=(2, 1, 1)[lv], seed=seed)
+        cores(m, T, a * 0.62, size=0.72, level=(2, 1, 1)[lv], seed=seed)
         for ps in m.bins.values():
             for p, *_ in ps:
                 p.pos *= scale
@@ -263,7 +279,7 @@ def finish(models, far):
     a.save(ao=False, lods=False)
 
 
-def maple(name="maple", seed=4417, scale=1.25, hot=(0x8E2410, 0xC23A14, 0xD0701E)):
+def maple(name="maple", seed=4417, scale=1.25, hot=(0x9A2A14, 0xC94219, 0xD87A2A)):
     trunk = [(0, -0.4, 0), (0.05, 0.3, 0.02), (0.24, 0.85, 0.08), (0.3, 1.35, 0.14), (0.14, 1.85, 0.12), (-0.02, 2.3, 0.02), (0.08, 2.75, -0.06), (0.32, 3.2, -0.04)]
     pads = [((0.7, 6.7, 0), (1.8, 0.6, 1.7)), ((-1.6, 5.7, 0.9), (1.6, 0.5, 1.4)), ((2.7, 5.7, -0.5), (1.9, 0.55, 1.6)), ((0.7, 5.3, -2.3), (1.7, 0.45, 1.3)),
             ((0.6, 5.0, 2.5), (1.9, 0.48, 1.4)), ((4.0, 4.4, 1.1), (1.6, 0.42, 1.3)), ((-2.8, 4.3, -1.0), (1.4, 0.42, 1.3)), ((2.6, 3.8, -2.9), (1.3, 0.36, 1.1))]
@@ -273,7 +289,7 @@ def maple(name="maple", seed=4417, scale=1.25, hot=(0x8E2410, 0xC23A14, 0xD0701E
     models = []
     for lv, (count, fat, shape) in enumerate([(9000, 1.0, MAPLE), (2600, 1.75, MAPLE_FAR), (620, 3.3, MAPLE_FAR)]):
         m = Model(name if lv == 0 else f"{name}.{lv}")
-        T.wood(m, C.bark, thinnest=(0, 0.012, 0.035)[lv], sides=(1, 0.6, 0.4)[lv], skip=(1, 2, 3)[lv], height=7)
+        T.wood(m, hexcol(0x5E5148), thinnest=(0, 0.012, 0.035)[lv], sides=(1, 0.6, 0.4)[lv], skip=(1, 2, 3)[lv], height=7)
         r = np.random.default_rng(seed)
         k = r.choice(twigs, count)
         at = T.P[k] + r.normal(0, 1, (count, 3)) * [0.19, 0.095, 0.19] + [0, 0.02, 0]
@@ -292,7 +308,7 @@ def maple(name="maple", seed=4417, scale=1.25, hot=(0x8E2410, 0xC23A14, 0xD0701E
     finish(models, (0, 45, 150))
 
 
-def bush(name, seed, dark=0x223018, light=0x5C6E30, flower=None, r=0.75):
+def bush(name, seed, dark=0x2C3D22, light=0x748A44, flower=None, r=0.75):
     """a clipped evergreen: leaves on a few overlapping cushions"""
     rng = np.random.default_rng(seed)
     pads = [((0, 0.42 * r, 0), (r, 0.55 * r, r))]
@@ -337,7 +353,7 @@ def bush(name, seed, dark=0x223018, light=0x5C6E30, flower=None, r=0.75):
 ALL = {
     "pine": lambda: [pine(f"pine_{i}", 11 + i, h, t) for i, (h, t) in enumerate([(6.8, 0.42), (5.6, 0.52), (7.4, 0.30), (5.2, 0.60), (7.0, 0.20)])],
     "maple": maple,
-    "bush": lambda: [bush("bush_0", 31), bush("bush_1", 32, 0x2A3A1C, 0x74803A), bush("bush_2", 33, 0x24331A, 0x5E7033, flower=0xE9E2EA)],
+    "bush": lambda: [bush("bush_0", 31), bush("bush_1", 32, 0x33441F, 0x88964A), bush("bush_2", 33, 0x2D3F22, 0x728546, flower=0xF0EAEE)],
 }
 
 if __name__ == "__main__":

@@ -42,6 +42,7 @@ vec3 grade(vec3 col, float r2) {
 	float y = luma(c);
 	c = mix(vec3(y), c, u_saturation);
 	c *= mix(u_shade, u_tint, smoothstep(0.02, 0.75, y));
+	// printed ink is never black: the paper and the air show through
 	return max(c * vec3(0.985, 0.975, 0.95) + vec3(0.0075, 0.0095, 0.0125) * (1.0 - y), 0.0);
 }
 void fragment() {

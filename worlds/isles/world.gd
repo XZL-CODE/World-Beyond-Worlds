@@ -1,14 +1,32 @@
 extends World
 ## World 1, the Drifting Isles: a sea inside a glass float.
+## Also the worked example for the other worlds: how it looks, what stands where, who lives there, what happens.
 
+const Mirrors := preload("res://worlds/isles/mirrors.gd")
 const TREES: Array[String] = ["pine_0", "pine_1", "pine_2", "pine_3", "pine_4"]
 const BUSHES: Array[String] = ["bush_0", "bush_1", "bush_2"]
 const CRAGS: Array[String] = ["crag_0", "crag_1", "crag_2", "crag_3", "crag_4", "crag_5"]
 const BOULDERS: Array[String] = ["boulder_0", "boulder_1", "boulder_2", "boulder_3", "boulder_4", "boulder_5"]
+const THINGS: Array[String] = ["maple", "jetty", "house_a", "house_b", "house_c", "house_d", "lighthouse", "observatory", "obs_terrace", "mirror", "white_house",
+	"hut", "gate", "shrine", "pavilion", "arch_rock", "bridge_red", "whale_ribs", "whale_skull", "wreck", "stone_lamp", "beacon", "skiff", "sampan", "well"]
+const ARCH := Vector3(-288, 0, 204)
+const BERTH := Vector3(-100, 0, 115)
+
+var jetty: Prop
+var tower: Prop
+var stair: PackedVector3Array         ## the middle of the lighthouse's stair, from its foot to the gallery
+var terrace: Prop
+var arch: Prop
+var mirrors: Mirrors
+var boat: Boat
+var rings: Rings
+var whale: Warden
+var _moored: Prop                     ## Zhou's boat while it has no oar
+var _awake := false                   ## the whale has been called
 
 
 func props() -> Array[String]:
-	return TREES + BUSHES + CRAGS + BOULDERS + (["maple"] as Array[String])
+	return TREES + BUSHES + CRAGS + BOULDERS + THINGS
 
 
 func stages() -> Array[String]:
@@ -29,10 +47,14 @@ func hour(h: String) -> Dictionary:
 
 
 func arrival() -> Transform3D:
-	return Transform3D(Basis(), place("jetty"))
+	return Transform3D(Basis(), Vector3(15, 1.2, 224.4))
 
+
+## ------------------------------------------------------------------ what stands where
 
 func lay() -> void:
+	beyond.stand("net_giant", Vector3(0, 30, 0), 0.35, 820.0)
+	beyond.stand("jetty_giant", Vector3(-1500, -150, -2300), 0.55, 95.0)
 	scatter.add(land, "pine", TREES, 1300.0, 0.2)
 	await breathe()
 	scatter.add(land, "bush", BUSHES, 260.0)
@@ -41,4 +63,534 @@ func lay() -> void:
 	await breathe()
 	scatter.add(land, "boulder", BOULDERS, 420.0, 0.0)
 	await breathe()
-	put("maple", place("maple"), 0.6, 1.0, false)
+	_harbour()
+	_village()
+	await breathe()
+	_headland()
+	_observatory()
+	await breathe()
+	_west()
+	await breathe()
+	_far_isles()
+	await breathe()
+	_lights()
+	_people()
+
+
+func _harbour() -> void:
+	jetty = put("jetty", Vector3(15, 0, 206))
+	way.bridge(Vector3(15, 1.2, 206), Vector3(15, 1.2, 225), 1.2)
+	put("sampan", jetty.at("boat").origin, 0.25)
+	put("skiff_old", at(-6, 208), 1.1)
+	put("rope_coil", Vector3(14.0, 1.17, 212.2))
+	put("crate", Vector3(16.0, 1.17, 209.6), 0.4)
+	put("fish_rack", at(28, 199), 0.5)
+	put("sea_marker", Vector3(44, 0, 246))
+	put("buoy", Vector3(9.5, 0, 221), 0.4)
+	put("buoy", Vector3(-12, 0, 240), 2.0)
+	put("signpost", at(17.5, 201), 0.5)
+
+
+func _village() -> void:
+	var middle := at(-4, 128)
+	put("gate", at(0.6, 160), 0.3)
+	for h: String in ["house_a", "house_b", "house_c", "house_d"]:
+		put(h, place(h), toward(place(h), middle) + {house_a = 0.15, house_b = -0.3, house_c = 0.5, house_d = 0.35}[h])
+	put("well", at(-6, 108), 0.4)
+	put("shrine", at(8.5, 160.5), PI)
+	put("lantern_string", at(-13, 140, 0.0), 0.7)
+	put("net_rack", at(-44, 122), 1.9)
+	put("woodpile", at(-41, 106), 0.2)
+	put("cart", at(15, 118), 2.2)
+	put("bench", at(-1, 118), 0.3)
+	put("barrel", at(20, 108), 0.0)
+	put("pot_tall", at(20.9, 108.8), 1.0)
+	put("basket", at(-28.5, 118.5), 0.0)
+	put("wind_chime", at(30.5, 141.5, 2.2), 0.0, 1.0, false)
+	for i in 5:
+		put("fence", at(26 + i * 2.4, 156.5 - i * 0.3), -0.12)
+	for i in 4:
+		put("stone_wall", at(-40.0 + i * 2.4, 157.0 + i * 0.35), 0.15)
+	put("lantern_post", at(6, 138), 0.6)
+	put("lantern_post", at(-13, 122), 2.4)
+	put("pavilion", at(62, 78), 0.5)
+	put("signpost", at(26.5, 87.5), 0.9)
+
+
+func _headland() -> void:
+	var here := place("lighthouse")
+	tower = put("lighthouse", here, PI)
+	var b := beacon("light", tower.at("beacon").origin, PI, Game.has("hush", "light"))
+	b.scale = Vector3.ONE * 0.62
+	stair = tower.transform * _stair()
+	way.climb(stair)
+	hush.add("light", here + Vector3(0, 0, 8), 22.0, 4)
+	put("stone_wall", here + Vector3(-9.0, 0, 9.5), 0.5)
+	put("stone_wall", here + Vector3(-11.0, 0, 8.2), 0.7)
+	put("barrel", here + Vector3(6.6, 0, 4.4))
+	put("rope_coil", here + Vector3(7.4, 0, 3.2), 0.8)
+
+
+## The same curve the stair is built on, see lighthouse() in tools/bake/isles_buildings.py.
+static func _stair() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var a := PI + 0.36 - 0.35
+	var y := -0.02
+	for i in 81:
+		var r := 2.7 + 1.3 * pow(clampf(1.0 - y / 20.0, 0.0, 1.0), 1.5) + 0.75
+		out.append(Vector3(sin(a) * r, maxf(y, 0.0), cos(a) * r))
+		y += 0.25
+		a += 0.25 / (tan(PI / 6.0) * r)
+	return out
+
+
+func _observatory() -> void:
+	put("observatory", at(161, 33), PI)
+	terrace = put("obs_terrace", at(154, 56))
+	mirrors = Mirrors.new()
+	add_child(mirrors)
+	mirrors.setup(terrace, Game.has("story", "mirrors") or Game.has("beacon", "obs"))
+	mirrors.solved.connect(_on_mirrors)
+	beacon("obs", terrace.at("brazier").origin, 0.0, mirrors.done)
+
+
+func _on_mirrors() -> void:
+	Game.note("story", "mirrors", Vector3.INF, 20)
+	Ui.toast("isles.toast.mirrors")
+	beacons.obs.open()
+
+
+## The bay side: Zhou's beach, the white house over the red bridge, the great arch.
+func _west() -> void:
+	put("pier_small", Vector3(-91, 0, 113), -PI * 0.5)
+	way.bridge(Vector3(-91, 0.8, 113), Vector3(-96, 0.8, 113), 0.8)
+	put("hut", at(-60, 103), 1.9)
+	put("net_rack", at(-78, 104), 0.5)
+	put("skiff_old", at(-82, 122), 2.4)
+	put("fish_rack", at(-66, 107.5), 0.9)
+	put("anchor", at(-86, 118), 0.7)
+	var bridge := put("bridge_red", place("bridge_b"), 0.0)
+	way.bridge(bridge.at("a").origin, bridge.at("b").origin, 0.9)
+	var white := place("white")
+	put("white_house", white + Vector3(-3, 0, -1), -PI * 0.5)
+	put("pot_tall", white + Vector3(1.6, 0, 4.0))
+	put("bench", white + Vector3(2.0, 0, 2.6), -PI * 0.5)
+	arch = put("arch_rock", ARCH)
+	beacon("arch", arch.at("crown").origin, PI * 0.5, Game.has("story", "crown"))
+	updraft(at(-320, 224), 4.5, 50.0, 11.0)
+	rings = Rings.new()
+	add_child(rings)
+	rings.lay([_ring(-140, 126, -174, 134), _ring(-176, 136, -198, 156), _ring(-206, 162, -236, 168), _ring(-246, 166, -270, 162), _ring(-280, 172, -287, 192), _ring(-287, 206, -287, 230)], 3.6)
+	rings.finished.connect(_on_rings)
+	if not Game.has("beacon", "arch"):
+		rings.start()
+
+
+func _ring(x: float, z: float, to_x: float, to_z: float) -> Transform3D:
+	return Transform3D(Basis.looking_at(Vector3(to_x - x, 0, to_z - z)), Vector3(x, 1.7, z))
+
+
+func _on_rings() -> void:
+	Game.note("story", "rings", player.global_position, 40)
+	Ui.toast("isles.toast.wind")
+
+
+func _far_isles() -> void:
+	var b := place("bones")
+	put("whale_ribs", b + Vector3(2, -0.3, 0), 0.5)
+	put("whale_skull", b + Vector3(-7, -0.4, -15), 0.7)
+	put("wreck", at(296, 314, -0.6), 0.9)
+	put("anchor", at(276, 320), 1.0)
+	put("crate", at(284, 324), 0.5)
+	put("barrel", at(285.2, 325), 0.0)
+	put("shrine", at(342, -104), 0.6)
+	put("ring_stone", at(398, 62), 0.3)
+	put("skiff_old", at(410, 72), 1.4)
+	put("stack_steps", at(236, -318), PI)
+	updraft(at(236, -297), 4.0, 76.0, 12.0)
+	updraft(at(76, 56), 3.6, 74.0, 12.0)
+
+
+func _lights() -> void:
+	lamp("village", at(6.2, 154), 1.2)
+	lamp("cross", at(34, 90), 0.4)
+	lamp("light", at(-85, -150), 1.0)
+	lamp("obs", at(143.5, 49.5), 1.4)
+	lamp("maple", at(88, 13), 2.6)
+	lamp("white", at(-168.5, -36), 1.0)
+	lamp("arch", at(-316, 232), 0.5)
+	lamp("bones", at(-300, -250), 0.8)
+	lamp("pines", at(350, -84), 2.0)
+	lamp("wreck", at(274, 306), 0.2)
+	lamp("stack", at(241, -331), 0.5)
+
+	hush.add("well", at(-6, 108), 15.0, 2)
+	hush.add("bones", place("bones"), 27.0, 5, 1)
+	hush.add("wreck", at(292, 318), 24.0, 4, 1)
+	hush.add("pines", at(356, -92), 22.0, 4, 1)
+
+	vista("jetty", at(25, 205), Vector3(-420, 90, -900))
+	vista("maple", at(97, 10), Vector3(40, 4, 130))
+	vista("summit", at(51.5, -36.5), Vector3(-60, 330, -260))
+	vista("lighthouse", at(-114, -204), Vector3(-300, 20, -700))
+	vista("observatory", at(168, 62), Vector3(404, 4, 66))
+	vista("bridge", at(-126, -35), Vector3(-172, 5, -30))
+	vista("arch", at(-348, 196), Vector3(-288, 22, 204))
+	vista("bones", at(-296, -270), Vector3(-322, 4, -264))
+	vista("stack", at(230, -341), Vector3(0, 40, 0))
+	vista("wreck", at(276, 330), Vector3(298, 5, 312))
+	vista("pines", at(344, -112), Vector3(60, 60, -40))
+
+	keepsake("bottle", "bottle", at(-170, -23), 0.4)
+	keepsake("shell", "shell", at(-300, -228), 0.4)
+	keepsake("teacup", "teacup", at(46.5, -39.5), 0.4)
+	keepsake("music_box", "music_box", at(300, 300), 0.4)
+
+	# the way there
+	glimmers_along("jetty", [Vector3(15, 2.0, 219), Vector3(15.3, 2.0, 213), Vector3(14.8, 2.2, 207)] as Array[Vector3], 4)
+	glimmers_on("first", 9)
+	glimmers_on("beach", 9, 0.1, 1.0)
+	glimmers_on("observatory", 16, 0.1, 1.0)
+	glimmers_on("lighthouse", 24, 0.05, 0.95)
+	glimmers_on("maple", 7)
+	glimmers_on("summit", 16)
+	glimmers_on("bridge", 8)
+	# round and over things
+	glimmers_round("ring_maple", place("maple"), 7.0, 8)
+	glimmers_round("ring_bones", place("bones"), 13.0, 10)
+	glimmers_along("bridge_red", [place("bridge_b") + Vector3(3, 2.6, 0), place("bridge_b") + Vector3(12, 6.2, 0), place("bridge_b") + Vector3(21, 2.6, 0)] as Array[Vector3], 7)
+	var foot := tower.global_position
+	for i in 12:
+		glimmers.add("tower_%d" % i, stair[6 + i * 6] + Vector3.UP * 1.0)
+	# flights
+	glimmers_along("kite", [Vector3(104, 26, -4), Vector3(112, 24.5, -9), Vector3(120, 20, -15)] as Array[Vector3], 5)
+	glimmers_along("leap_light", [foot + Vector3(4, 21, 5), foot + Vector3(22, 20, 40), foot + Vector3(40, 12, 80), foot + Vector3(52, 6, 118)] as Array[Vector3], 12)
+	glimmers_along("leap_arch", [ARCH + Vector3(8, 36, -4), ARCH + Vector3(50, 28, -26), ARCH + Vector3(100, 17, -50), ARCH + Vector3(160, 5, -80)] as Array[Vector3], 12)
+	glimmers_along("leap_top", [at(50, -38, 2), Vector3(20, 92, 0), Vector3(0, 70, 50), Vector3(-6, 34, 104)] as Array[Vector3], 14)
+	glimmers_along("leap_stack", [at(236, -336, 3), Vector3(190, 52, -280), Vector3(140, 32, -220), Vector3(84, 34, -130)] as Array[Vector3], 12)
+	# on the water
+	glimmers_along("sea_arch", [Vector3(-112, 1.4, 122), Vector3(-160, 1.4, 128), Vector3(-190, 1.4, 150), Vector3(-222, 1.4, 172), Vector3(-256, 1.4, 174)] as Array[Vector3], 10)
+	glimmers_along("sea_bones", [Vector3(-160, 1.4, -60), Vector3(-240, 1.4, -140), Vector3(-290, 1.4, -206)] as Array[Vector3], 10)
+	glimmers_along("sea_pines", [Vector3(214, 1.4, 20), Vector3(280, 1.4, -30), Vector3(322, 1.4, -70)] as Array[Vector3], 8)
+	glimmers_along("sea_wreck", [Vector3(70, 1.4, 250), Vector3(160, 1.4, 290), Vector3(244, 1.4, 306)] as Array[Vector3], 9)
+
+
+## ------------------------------------------------------------------ people
+
+func _people() -> void:
+	var deng := folk("deng", {robe = 0x57506A, under = 0xD8CDB6, hair = 0xD8D4CC, hat = "bun", size = 0.93, girth = 1.08, age = 1.0, eyes = "smile", wrinkles = true, brows = "soft",
+		sash = 0x8A6A3C, apron = 0x9A8F78, hold = "lantern"}, at(9.4, 152.4), toward(at(9.4, 152.4), at(2, 158)))
+	deng.on_talk = _talk_deng
+	var zhou := folk("zhou", {robe = 0x3E5A66, hat = "straw", cut = "short", beard = true, age = 0.8, wrinkles = true, girth = 1.05, legs = 0x4A4438, sash = 0x6B4A34}, at(-80, 109.5), toward(at(-80, 109.5), BERTH))
+	zhou.on_talk = _talk_zhou
+	zhou.does = "work"
+	var man := folk("man", {robe = 0xC8A24A, under = 0xE8E0CC, hat = "buns", size = 0.7, age = 0.0, eyes = "wide", cheeks = 0xE0A08A, freckles = true, cut = "short"}, at(37, 81), toward(at(37, 81), at(100, 0)))
+	man.on_talk = _talk_man
+	var yan := folk("yan", {robe = 0x5D6B5A, hat = "scarf", hold = "brush", pack = "easel", age = 0.6, eyes = "narrow", brows = "thick"}, at(96, 3.5), toward(at(96, 3.5), place("maple")))
+	yan.on_talk = _talk_yan
+	yan.does = "work"
+	var heng := folk("heng", {robe = 0x2E3A55, trim = 0xB8A36A, hat = "topknot", beard = 0.6, age = 0.7, hold = "staff", brows = "worried", size = 1.04}, at(150, 46.5), toward(at(150, 46.5), at(154, 56)))
+	heng.on_talk = _talk_heng
+	var li := folk("li", {robe = 0x7A5C55, under = 0xE2D8C4, hat = "bun", hair = 0x2A2320, apron = 0x4F5F62, eyes = "droop", age = 0.35}, at(-171.5, -28.5), toward(at(-171.5, -28.5), at(-164, -30)))
+	li.on_talk = _talk_li
+
+	if not Game.has("item", "oar"):
+		pickup("oar", "oar", "oar", at(-58.4, 106.5, 0.25), 0.9)
+	if not Game.has("item", "kite"):
+		pickup("kite", "kite", "kite", place("kite") + Vector3.UP * 0.25, 0.6)
+	if Game.has("folk", "zhou"):
+		_float_boat()
+	else:
+		_moored = put("skiff", BERTH, PI * 0.5)
+	if not Game.has("story", "lantern"):
+		_leave_lantern()
+	_marks()
+
+
+## Who needs something now.
+func _marks() -> void:
+	people.deng.wants = Game.count("lamp") > 0 and (not Game.has("story", "deng") or (Game.has("hush", "well") and not Game.can("glide")))
+	people.zhou.wants = Game.can("glide") and not Game.has("folk", "zhou")
+	people.man.wants = Game.can("glide") and not Game.has("folk", "man")
+	people.yan.wants = not Game.has("folk", "yan")
+	people.heng.wants = mirrors.done and not Game.has("folk", "heng")
+	people.li.wants = not Game.has("folk", "li")
+
+
+func _talk_deng() -> void:
+	var f: Folk = people.deng
+	if Game.count("lamp") == 0:
+		await f.say("isles.deng.dark.")
+	elif not Game.has("hush", "well"):
+		await f.say("isles.deng.wait." if Game.has("story", "deng") else "isles.deng.hello.")
+		Game.note("story", "deng", Vector3.INF, 0)
+	elif not Game.can("glide"):
+		Game.note("story", "deng", Vector3.INF, 0)
+		await f.say("isles.deng.gift.")
+		f.figure.play("point")
+		Game.learn("glide")
+		await Ui.ability("glide")
+		await f.say("isles.deng.after.")
+		f.thank()
+	elif Game.count("beacon") >= 3:
+		await f.say("isles.deng.bay.")
+	else:
+		await _idle(f, 3)
+	_marks()
+
+
+func _talk_zhou() -> void:
+	var f: Folk = people.zhou
+	if Game.has("folk", "zhou"):
+		await _idle(f, 3)
+	elif Game.give("oar"):
+		await f.say("isles.zhou.gift.")
+		f.thank()
+		_moored.queue_free()
+		_float_boat()
+	else:
+		await f.say("isles.zhou.wait." if Game.has("story", "zhou") else "isles.zhou.hello.")
+		Game.note("story", "zhou", Vector3.INF, 0)
+	_marks()
+
+
+func _float_boat() -> void:
+	boat = Boat.new()
+	boat.world = self
+	add_child(boat)
+	boat.moor(BERTH, PI * 0.5)
+	for b: Array in [[4, 222, 0.0], [-128, -24, 1.0], [-306, 240, 0.4], [-282, -216, 0.0], [318, -70, -1.2], [246, 300, -1.6], [380, 92, 0.0], [236, -288, 0.0]]:
+		boat.berths.append(Transform3D(Basis(Vector3.UP, b[2]), Vector3(b[0], 0, b[1])))
+
+
+func _talk_man() -> void:
+	var f: Folk = people.man
+	if Game.has("folk", "man"):
+		await _idle(f, 2)
+	elif Game.give("kite"):
+		f.figure.play("cheer")
+		await f.say("isles.man.thanks.")
+		f.thank()
+	else:
+		await f.say("isles.man.wait." if Game.has("story", "man") else "isles.man.hello.")
+		Game.note("story", "man", Vector3.INF, 0)
+	_marks()
+
+
+func _talk_yan() -> void:
+	var f: Folk = people.yan
+	if Game.has("folk", "yan"):
+		await _idle(f, 2)
+	elif Game.count("vista") >= 3:
+		await f.say("isles.yan.thanks.")
+		f.thank()
+	else:
+		await f.say("isles.yan.wait." if Game.has("story", "yan") else "isles.yan.hello.")
+		Game.note("story", "yan", Vector3.INF, 0)
+		Ui.toast("isles.toast.view", {n = Game.count("vista")})
+	_marks()
+
+
+func _talk_heng() -> void:
+	var f: Folk = people.heng
+	if Game.has("folk", "heng"):
+		await _idle(f, 2)
+	elif not mirrors.done:
+		await f.say("isles.heng.wait." if Game.has("story", "heng") else "isles.heng.hello.")
+		Game.note("story", "heng", Vector3.INF, 0)
+	elif not Game.has("vista", "summit"):
+		await f.say("isles.heng.rope_wait." if Game.has("story", "rope") else "isles.heng.rope.")
+		Game.note("story", "rope", Vector3.INF, 0)
+	else:
+		await f.say("isles.heng.ask")
+		await Ui.choose(["isles.heng.answer.down", "isles.heng.answer.up", "isles.heng.answer.move"] as Array[String])
+		await f.say("isles.heng.thanks.")
+		f.thank()
+	_marks()
+
+
+func _talk_li() -> void:
+	var f: Folk = people.li
+	if Game.has("folk", "li"):
+		await _idle(f, 2)
+	elif Game.count("keep") > 0:
+		await f.say("isles.li.thanks.")
+		f.thank()
+	else:
+		await f.say("isles.li.wait." if Game.has("story", "li") else "isles.li.hello.")
+		Game.note("story", "li", Vector3.INF, 0)
+	_marks()
+
+
+## Small talk, one line a time, in turn.
+func _idle(f: Folk, lines: int) -> void:
+	var n: int = f.get_meta("said", 0)
+	f.set_meta("said", n + 1)
+	await Ui.talk(f, ["isles.%s.idle.%d" % [f.id, n % lines + 1]] as Array[String])
+
+
+## ------------------------------------------------------------------ what happens
+
+func begin(first: bool) -> void:
+	Game.noted.connect(func(_k: String, _i: String) -> void: _marks())
+	if not Game.has("story", "lantern"):
+		player.lantern = 0.0
+		player.figure.show_thing("has_lantern", 0.0)
+	player.figure.show_thing("has_umbrella", 1.0 if Game.can("glide") else 0.0)
+	Game.ability_gained.connect(func(a: String) -> void: player.figure.show_thing("has_umbrella", 1.0 if a == "glide" or Game.can("glide") else 0.0))
+	if first and not Keys.bot:
+		await _wake()
+	_teach()
+	if Game.count("beacon") >= 3 and not Game.finished():
+		warden()
+
+
+## The first picture of the game: the sea, the isles, and somebody asleep at the end of a jetty.
+func _wake() -> void:
+	var end := jetty.at("end").origin
+	player.hold(true)
+	Ui.quiet(true)
+	post.paper = 1.0
+	player.figure.state = "sleep"
+	create_tween().tween_property(post, "paper", 0.0, 4.5).set_trans(Tween.TRANS_SINE)
+	player.cam.shot(view(end + Vector3(34, 13, 66), end + Vector3(-14, 20, -120)), view(end + Vector3(7.5, 2.6, 10.5), end + Vector3(-1.2, 1.4, -4)), 13.0, 44.0)
+	await _pause(2.0)
+	await Ui.poem(["isles.open.1", "isles.open.2"] as Array[String], 4.0)
+	await _pause(1.0)
+	player.figure.state = "sit"
+	await _pause(1.4)
+	player.figure.state = "walk"
+	await player.cam.release(2.4)
+	Ui.quiet(false)
+	player.hold(false)
+	Ui.place("story.isles")
+
+
+func _pause(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+func _leave_lantern() -> void:
+	var there := jetty.at("bench").origin
+	var l := put("hand_lantern", there, 0.3, 1.0, false)
+	var glow := Fx.gleam(Color(1.0, 0.76, 0.42, 0.9), 0.8, 0.35)
+	glow.position = there + Vector3.UP * 0.15
+	add_child(glow)
+	var s := Spot.new("ui.use.take", 2.6)
+	s.position = there - Vector3.UP * 0.4
+	add_child(s)
+	s.on_use = func() -> void:
+		s.enabled = false
+		player.hold(true)
+		player.figure.play("pick")
+		await _pause(0.35)
+		Sound.play("pickup", there)
+		Sound.play("lamp_kindle", there)
+		Fx.burst("light", there, {size = 0.9})
+		if l:
+			l.queue_free()
+		glow.queue_free()
+		player.lantern = 0.4
+		player.figure.show_thing("has_lantern", 1.0)
+		await _pause(0.5)
+		await Ui.talk(null, ["isles.lantern.1", "isles.lantern.2"] as Array[String])
+		Game.note("story", "lantern", there, 10)
+		player.hold(false)
+		s.queue_free()
+
+
+## One thing at a time, each when it is needed.
+func _teach() -> void:
+	var from := player.global_position
+	var yaw := player.cam.yaw
+	await lesson("look", "look", func() -> bool: return absf(angle_difference(yaw, player.cam.yaw)) > 0.4)
+	await lesson("move", "move", func() -> bool: return player.global_position.distance_to(from) > 2.0)
+	await lesson("lantern", "use", func() -> bool: return Game.has("story", "lantern"))
+	await lesson("glimmer", "move", func() -> bool: return Game.count("glimmer") >= 3)
+	await lesson("jump", "jump", func() -> bool: return Keys.hit("jump"))
+	await lesson("sprint", "sprint", func() -> bool: return Keys.down("sprint"))
+	await until(func() -> bool: return Game.has("hush", "well") or near(at(-6, 108), 26.0))
+	await lesson("pulse", "pulse", func() -> bool: return Game.has("hush", "well") or Keys.hit("pulse"))
+	await lesson("charge", "pulse", func() -> bool: return Game.has("hush", "well"))
+	await until(func() -> bool: return Game.can("glide") and not player.held)
+	await lesson("guide", "guide", func() -> bool: return Keys.hit("guide"))
+	await lesson("glide", "jump", func() -> bool: return player.mode == Player.Mode.GLIDE)
+	await lesson("map", "map", func() -> bool: return Keys.hit("map"))
+
+
+func goals() -> Array[Dictionary]:
+	var out: Array[Dictionary] = [
+		{text = "isles.goal.lantern", at = jetty.at("bench").origin, done = func() -> bool: return Game.has("story", "lantern")},
+		{text = "isles.goal.lamp", at = lamps.village.global_position + Vector3.UP, done = func() -> bool: return Game.count("lamp") > 0},
+		{text = "isles.goal.deng", at = people.deng.global_position, done = func() -> bool: return Game.has("story", "deng") or Game.can("glide")},
+		{text = "isles.goal.well", at = shade_in("well"), done = func() -> bool: return Game.has("hush", "well")},
+		{text = "isles.goal.deng2", at = people.deng.global_position, done = func() -> bool: return Game.can("glide")},
+	]
+	var b := _next_beacon()
+	if not b.is_empty():
+		b.merge({done = func() -> bool: return false, have = Game.count.bind("beacon"), most = 3})
+		out.append(b)
+	elif not Game.finished():
+		out.append({text = "isles.goal.whale" if whale and near(place("bay"), 90.0) else "isles.goal.bay", at = place("bay"), done = func() -> bool: return false})
+	return out
+
+
+## The nearest beacon that does not burn yet, and what there is to do for it now.
+func _next_beacon() -> Dictionary:
+	var best := ""
+	var far := INF
+	for k: String in beacons:
+		if not Game.has("beacon", k):
+			var d: float = player.global_position.distance_to(beacons[k].global_position)
+			if d < far:
+				far = d
+				best = k
+	match best:
+		"light":
+			if not Game.has("hush", "light"):
+				return {text = "isles.goal.light.hush" if far < 70.0 else "isles.goal.light.way", at = shade_in("light")}
+			return {text = "isles.goal.light.climb", at = beacons.light.global_position}
+		"obs":
+			if mirrors.done:
+				return {text = "isles.goal.obs.kindle", at = beacons.obs.global_position}
+			return {text = "isles.goal.obs.mirrors" if far < 45.0 else "isles.goal.obs.way", at = terrace.at("mirror_a").origin + Vector3.UP}
+		"arch":
+			var crown: Vector3 = beacons.arch.global_position
+			if beacons.arch.ready_to_kindle:
+				return {text = "isles.goal.arch.kindle", at = crown}
+			if near(at(-320, 224), 80.0):
+				return {text = "isles.goal.arch.wind", at = at(-320, 224, 1.0) if player.global_position.y < 20.0 else crown, to = crown}
+			if Game.has("folk", "zhou"):
+				return {text = "isles.goal.arch.boat", at = crown if boat.manned else boat.global_position}
+			if Game.bag.has("oar"):
+				return {text = "isles.goal.arch.back", at = people.zhou.global_position}
+			if Game.has("story", "zhou"):
+				return {text = "isles.goal.arch.oar", at = at(-58.4, 106.5, 1.0)}
+			return {text = "isles.goal.arch.zhou", at = people.zhou.global_position}
+	return {}
+
+
+func tick(_delta: float) -> void:
+	if player and not beacons.arch.lit and not beacons.arch.ready_to_kindle and near(beacons.arch.global_position, 13.0) and player.global_position.y > 28.0:
+		Game.note("story", "crown", Vector3.INF, 0)
+		beacons.arch.open()
+	if not Game.has("beacon", "light") and Game.has("hush", "light") and not beacons.light.ready_to_kindle:
+		beacons.light.open()
+
+
+func living() -> Dictionary:
+	return {gulls = 16, swallows = 8, songbirds = 10, butterflies = 14, fireflies = 40, fish = 40, crabs = 10, petals = 12, mist = 6}
+
+
+func turf() -> Dictionary:
+	return {height = 0.42}
+
+
+## All beacons burn: the whale rises, takes the traveller on its back, and goes up through the sky.
+func warden() -> void:
+	if _awake:
+		return
+	_awake = true
+	if not ResourceLoader.exists("res://creatures/whale.gd"):
+		return
+	push_warning("the whale is not here yet")

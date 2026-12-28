@@ -2,6 +2,8 @@ class_name Post
 extends CanvasLayer
 ## The print the finished picture is made into. Sits over the 3D view and under every menu.
 
+const PRINT := 1.0                        ## how much lighter than life the prints are
+
 var mat: ShaderMaterial
 var paper := 0.0: set = _set_paper        ## 1 is blank paper
 var passing := 0.0                         ## looking through moving glass
@@ -28,7 +30,7 @@ func _set_paper(v: float) -> void:
 
 
 func apply(look: Dictionary) -> void:
-	mat.set_shader_parameter("u_exposure", look.exposure * exposure)
+	mat.set_shader_parameter("u_exposure", look.exposure * exposure * PRINT)
 	mat.set_shader_parameter("u_saturation", look.saturation)
 	mat.set_shader_parameter("u_shade", look.shade)
 	mat.set_shader_parameter("u_tint", look.tint)

@@ -1,10 +1,12 @@
 extends Node
 ## Pictures of single things on a plain floor, four views to a sheet.
 ##   godot --path . res://tools/show.tscn -- out.png hour thing [thing ...]      several things stand in a row
-## A thing is a prop name (props/<name>.res), a prop at a level of detail (pine_0@1), or a script or scene path
-## (res://creatures/whale.gd). Options before the first thing:
+## A thing is a prop name (props/<name>.res), a prop at a level of detail (pine_0@1), or the path of a script that
+## extends Node3D or of a scene (res://creatures/whale.gd, or a scratch file anywhere). Options before the first thing:
 ##   --views=yaw,pitch[,dist];...   degrees; dist 1 fits the thing in the frame        --at=seconds   let it move first
 ##   --cols=2   --floor=none|sand|grass|water   --gap=1.2   --fov=35   --call=method   run on scripts once they are in the tree
+
+const Snap := preload("res://tools/snap.gd")
 
 var views := "30,12;120,12;210,18;300,40"
 var after := 0.0
@@ -98,13 +100,7 @@ func _run() -> void:
 			eye.y = maxf(eye.y, 0.15)
 		cam.look_at_from_position(eye, mid)
 		sky.follow(eye)
-		RenderingServer.render_loop_enabled = true
-		for i in 3:
-			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		var img := get_tree().root.get_texture().get_image()
-		RenderingServer.render_loop_enabled = false
-		img.convert(Image.FORMAT_RGB8)
+		var img: Image = await Snap.take(get_tree(), 3)
 		shots.append(img)
 	var w := shots[0].get_width()
 	var h := shots[0].get_height()
@@ -118,7 +114,7 @@ func _run() -> void:
 
 
 static func make(t: String) -> Node3D:
-	if t.begins_with("res://"):
+	if t.ends_with(".gd") or t.ends_with(".tscn"):
 		var r = load(t)
 		return r.instantiate() if r is PackedScene else r.new()
 	var level := 0

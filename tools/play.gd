@@ -13,6 +13,8 @@ extends Node
 ##   title                                     open the title instead of a world (first order only)
 ## Between pictures nothing is drawn, so time passes quickly.
 
+const Snap := preload("res://tools/snap.gd")
+
 var out := ""
 var main: Main
 var free_cam: Camera3D
@@ -41,11 +43,15 @@ func _run() -> void:
 		await main.title()
 	else:
 		await main.open(id)
+	print("%s is up after %.0f s" % [id, Time.get_ticks_msec() / 1000.0])
 	await step(0.3)
 	for o: String in a:
 		var k := o.get_slice(":", 0)
 		var v := o.substr(k.length() + 1)
 		await order(k, v)
+	if OS.has_environment("WBW_TICK"):
+		for m: String in ["CANVAS", "MESH", "SURFACE", "DRAW", "SPECIALIZATION"]:
+			print("pipelines made for %s: %d" % [m.to_lower(), Performance.get_monitor(ClassDB.class_get_integer_constant("Performance", "PIPELINE_COMPILATIONS_" + m))])
 	get_tree().quit()
 
 
@@ -173,12 +179,7 @@ func go(to: Vector3, secs: float) -> void:
 
 
 func shot(shot_name: String) -> void:
-	RenderingServer.render_loop_enabled = true
-	for i in 5:
-		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	var img := get_tree().root.get_texture().get_image()
-	RenderingServer.render_loop_enabled = false
-	img.convert(Image.FORMAT_RGB8)
+	var t := Time.get_ticks_msec()
+	var img: Image = await Snap.take(get_tree(), 5)
 	img.save_png(out.path_join(shot_name + ".png"))
-	print("shot ", shot_name, " at ", snappedf(clock, 0.1), " s")
+	print("shot %s at %.1f s of play; drawing it took %.1f s, %.0f s since the start" % [shot_name, clock, (Time.get_ticks_msec() - t) / 1000.0, Time.get_ticks_msec() / 1000.0])

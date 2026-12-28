@@ -11,7 +11,7 @@ const DAY := {
 	mid = Vector3(0.0938, 0.3714, 0.6777),
 	horizon = Vector3(0.6724, 0.7758, 0.7379),
 	glow = Vector3(0.35, 0.3, 0.2),          # the warm side of the sky
-	haze = Vector4(0.0009, 0.0015, 5, 1),    # even haze per metre, low mist per metre, mist height, air before the giants
+	haze = Vector4(0.0014, 0.0020, 6, 1),    # even haze per metre, low mist per metre, mist height, air before the giants
 	cloud = Vector3(0.58, 1.3, 4.2),         # cover, base, top (hundreds of metres)
 	cloud_sun = Vector3(3.3, 3.0, 2.6),
 	cloud_amb = Vector3(0.42, 0.54, 0.68),
@@ -50,7 +50,7 @@ const CHANGES := {
 	morning = {
 		sun = Vector2(74, 27), sun_col = Vector3(3.7, 3.05, 2.3),
 		zenith = Vector3(0.0341, 0.2019, 0.4887), mid = Vector3(0.2610, 0.5446, 0.7332), horizon = Vector3(0.7986, 0.8556, 0.7515),
-		glow = Vector3(0.6, 0.45, 0.26), haze = Vector4(0.0011, 0.003, 4, 1.05),
+		glow = Vector3(0.6, 0.45, 0.26), haze = Vector4(0.0016, 0.0036, 5, 1.05),
 		cloud = Vector3(0.44, 1.5, 3.0), cloud_sun = Vector3(3.2, 2.75, 2.15), cirrus = 0.75,
 		amb_up = Vector3(0.74, 0.95, 1.16), amb_side = Vector3(0.68, 0.78, 0.8),
 		sea = Vector4(0.8, 0.5, 0.05, 1.35), wind = 0.95,

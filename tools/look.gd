@@ -3,6 +3,8 @@ extends Node
 ##   godot --path . res://tools/look.tscn -- isles out_dir "name;hour;ex,ey,ez;tx,ty,tz;fov" ...
 ## A y written as +2 means two metres above the ground there.
 
+const Snap := preload("res://tools/snap.gd")
+
 var world: Node3D
 var sky: Sky3D
 var post: Post
@@ -71,13 +73,7 @@ func _run(name: String) -> void:
 		sky.follow(eye)
 		terrain.follow(eye)
 		post.apply(sky.now)
-		RenderingServer.render_loop_enabled = true
-		for i in 3:
-			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		var img := get_tree().root.get_texture().get_image()
-		RenderingServer.render_loop_enabled = false
-		img.convert(Image.FORMAT_RGB8)
+		var img: Image = await Snap.take(get_tree(), 3)
 		img.save_png(out.path_join(q[0] + ".png"))
 		print(q[0], " ", Time.get_ticks_msec() - t0)
 	get_tree().quit()

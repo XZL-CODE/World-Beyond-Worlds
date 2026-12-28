@@ -4,7 +4,7 @@ extends Node3D
 ## as global uniforms, turns the sun, paints the cloud panorama a strip at a time and works out where hills cast shade.
 
 const ROWS := 3
-const FILL := 1.45                      ## prints have open shadows: skylight is this much stronger than life
+const FILL := 1.0                      ## prints have open shadows: skylight is this much stronger than life
 const DOME := 2600.0                    ## the sky is drawn this far away, just inside the camera's far plane
 
 static var clock := 0.0                 ## seconds the waves have run, also g_time in shaders

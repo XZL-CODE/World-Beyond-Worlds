@@ -1,0 +1,84 @@
+// Running water on a ribbon: clear and combed by the current where it is level, torn into white threads where it falls.
+// UV: metres across and along. Colour r: how steep, g: 0 in the middle, 1 at the edge.
+shader_type spatial;
+render_mode cull_disabled, world_vertex_coords, depth_draw_never;
+#include "lib/air.gdshaderinc"
+#include "lib/light.gdshaderinc"
+#include "lib/land.gdshaderinc"
+#include "lib/water.gdshaderinc"
+uniform float u_speed = 1.6;
+varying vec3 v_pos;
+varying vec3 v_n;
+
+void vertex() {
+	float steep = COLOR.r * COLOR.r;
+	VERTEX += NORMAL * steep * 0.35 * sin(UV.x * 1.7 + UV.y * 0.5 - TIME * 5.0) * (1.0 - COLOR.g);
+	v_pos = VERTEX;
+	v_n = NORMAL;
+}
+
+// ripples carried along: two copies that take turns, so the pattern never stretches
+vec2 carried(vec2 q, float speed, float d) {
+	float t = TIME * speed * 0.25;
+	float a = fract(t), b = fract(t + 0.5);
+	vec2 s = ripples(q - vec2(0.0, a * 4.0), d) * (1.0 - abs(a * 2.0 - 1.0)) + ripples(q + 3.3 - vec2(0.0, b * 4.0), d) * (1.0 - abs(b * 2.0 - 1.0));
+	return s;
+}
+
+void fragment() {
+	vec3 eye = CAMERA_POSITION_WORLD;
+	vec3 p = v_pos;
+	float d = distance(eye, p);
+	vec3 rd = (p - eye) / d;
+	float fall = smoothstep(0.30, 0.75, COLOR.r);
+	float quick = smoothstep(0.02, 0.35, COLOR.r);
+	vec3 n0 = normalize(v_n);
+	vec2 s = carried(UV * vec2(1.0, 0.55), u_speed * (1.0 + quick), d) * mix(0.30, 0.9, quick);
+	vec3 n = normalize(n0 + vec3(-s.x, 0.0, -s.y) * (1.0 - 0.6 * fall));
+	if (dot(n, rd) > 0.0) n = -n;
+
+	vec2 uv = SCREEN_UV + s * 0.02 / max(1.0, d * 0.15);
+	float zw = -VERTEX.z;
+	float zt = view_z(uv, INV_PROJECTION_MATRIX);
+	if (zt < zw) {
+		uv = SCREEN_UV;
+		zt = view_z(uv, INV_PROJECTION_MATRIX);
+	}
+	float thick = max(d * (zt / zw - 1.0), 0.0);
+	vec3 below = textureLod(u_screen, uv, 0.0).rgb;
+	float lit = far_sun(p);
+	vec3 light = g_sun_col * lit * max(g_sun_dir.y, 0.05) + sky_light(vec3(0.0, 1.0, 0.0)) * PI;
+	vec3 body = below * exp(-g_sea_clear * thick * 1.3) + g_sea_deep * 1.4 * light * (1.0 - exp(-thick * 0.8));
+	vec3 r = reflect(rd, n);
+	r.y = abs(r.y) + 0.002;
+	vec3 sky = sky_seen(r, 0.25);
+	float F = 0.02 + 0.98 * pow(1.0 - max(abs(dot(n, rd)), 0.02), 5.0) * 0.8;
+	vec3 col = mix(body, sky, F);
+
+	// white water: threads down the falls, streaks after them, a rim against every stone
+	float threads = texture(g_noise, vec2(UV.x * 0.34, UV.y * 0.020 - TIME * 0.34)).r * 0.6 + texture(g_noise, vec2(UV.x * 0.95 + 0.3, UV.y * 0.055 - TIME * 0.62)).g * 0.5;
+	float drops = texture(g_noise, vec2(UV.x * 1.9, UV.y * 0.16 - TIME * 1.1)).b;
+	float white = smoothstep(0.36, 0.72, threads + drops * 0.16 - 0.14 * COLOR.g * COLOR.g);
+	float lace = smoothstep(0.52, 0.80, texture(g_noise, vec2(UV.x * 0.30, UV.y * 0.085 - TIME * u_speed * 0.085)).b * 0.7 + texture(g_noise, vec2(UV.x * 0.11, UV.y * 0.03 - TIME * u_speed * 0.03)).g * 0.45);
+	float edge = smoothstep(0.30, 0.0, thick) * smoothstep(80.0, 20.0, d);
+	float foam = mix(lace * (0.10 + 0.9 * quick) + edge * 0.45 * (0.3 + lace), white, fall);
+	foam = sat(foam);
+	vec3 milk = vec3(0.70, 0.76, 0.75) * (light * 0.75 + sky_light(vec3(0.0, 0.3, 0.0)) * PI * 0.5) / PI;
+	col = mix(col, milk, foam * mix(0.8, 0.92, fall));
+	float show = mix(smoothstep(0.0, 0.14, thick), sat(0.18 + white) * smoothstep(1.0, 0.72, COLOR.g + 0.35 * (0.5 - threads)), fall);
+	vec4 air = haze_at(eye, p, 0.0);
+	col = mix(col, air.rgb, air.a);
+	col = mix(textureLod(u_screen, SCREEN_UV, 0.0).rgb, col, show);
+
+	col = mix(col, vec3(luma(col)) * vec3(0.62, 0.66, 0.74), hush_at(p.xz) * 0.92);
+	ALBEDO = vec3(0.0);
+	EMISSION = col + wave_glow(p) * 0.6;
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	ROUGHNESS = mix(0.16, 0.8, foam);
+	SPECULAR = 0.5 * show * (1.0 - air.a);
+	IRRADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
+	RADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
+	v_sun = lit;
+	v_trans = 0.0;
+}
+WBW_LIGHT

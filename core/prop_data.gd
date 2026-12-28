@@ -11,9 +11,18 @@ extends Resource
 @export var marks: Dictionary = {}                   ## name -> Transform3D
 @export var bounds := AABB()
 
+var _firm := false
+
 
 static func of(name: String) -> PropData:
-	return load("res://props/%s.res" % name)
+	var d: PropData = load("res://props/%s.res" % name)
+	if d and not d._firm:
+		# rocks, floes and bridges come as thin shells, some of them inside out: solid from both sides, or one could walk in
+		d._firm = true
+		for s in d.shapes:
+			if s is ConcavePolygonShape3D:
+				s.backface_collision = true
+	return d
 
 
 static func exists(name: String) -> bool:

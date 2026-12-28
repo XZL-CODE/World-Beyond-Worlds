@@ -1,0 +1,190 @@
+extends World
+## World 2, Celadon Valley: lake, pinnacles, terraces and bamboo in a glazed tray.
+
+const BAMBOO: Array[String] = ["celadon_bamboo_0", "celadon_bamboo_1", "celadon_bamboo_2"]
+const TREES: Array[String] = ["celadon_tree_0", "celadon_tree_1", "celadon_tree_2", "celadon_tree_3"]
+const PINES: Array[String] = ["celadon_pine_0", "celadon_pine_1", "celadon_pine_2"]
+const SHRUBS: Array[String] = ["celadon_shrub_0", "celadon_shrub_1"]
+const WILLOWS: Array[String] = ["celadon_willow_0", "celadon_willow_1"]
+const BLOSSOMS: Array[String] = ["celadon_osmanthus", "celadon_plum"]
+const TEA: Array[String] = ["celadon_tea_0", "celadon_tea_1"]
+const FERNS: Array[String] = ["celadon_fern_0", "celadon_fern_1"]
+const RICE: Array[String] = ["celadon_rice_0", "celadon_rice_1"]
+const REEDS: Array[String] = ["celadon_reed_0", "celadon_reed_1"]
+const LOTUS: Array[String] = ["celadon_lotus_0", "celadon_lotus_1"]
+const PILLARS: Array[String] = ["celadon_pillar_0", "celadon_pillar_1", "celadon_pillar_2"]
+const SLABS: Array[String] = ["celadon_slab_0", "celadon_slab_1", "celadon_slab_2"]
+const BOULDERS: Array[String] = ["boulder_0", "boulder_1", "boulder_2", "boulder_3", "boulder_4", "boulder_5"]
+
+
+## ------------------------------------------------------------------ the look
+
+func props() -> Array[String]:
+	return BAMBOO + TREES + PINES + SHRUBS + WILLOWS + BLOSSOMS + TEA + FERNS + RICE + REEDS + LOTUS + PILLARS + SLABS + BOULDERS
+
+
+## Pale limestone with dark stains, greens that lean to grey and blue, soft brown silt by the water.
+func palette() -> Dictionary:
+	return {
+		rock_warm = Vector3(0.400, 0.395, 0.360), rock_cool = Vector3(0.118, 0.140, 0.142), rock_seam = Vector3(0.300, 0.300, 0.262),
+		rock_mix = Vector4(0.55, 0.35, 0.3, 1.05),
+		grass_a = Vector3(0.058, 0.108, 0.058), grass_b = Vector3(0.170, 0.245, 0.122), straw = Vector3(0.268, 0.292, 0.158),
+		path_a = Vector3(0.235, 0.218, 0.180), path_b = Vector3(0.385, 0.365, 0.312),
+		sand_a = Vector3(0.150, 0.140, 0.108), sand_b = Vector3(0.262, 0.248, 0.198),
+		bed_a = Vector3(0.160, 0.190, 0.140), bed_b = Vector3(0.050, 0.082, 0.062),
+	}
+
+
+func stages() -> Array[String]:
+	return ["mist", "rain", "clear", "dusk", "moon"]
+
+
+## The jetty looks north over the lake to the Cloud Terrace. The early sun stands low in the east and rakes the pinnacles from the
+## side; after the rain it has gone to the south-west, behind the traveller; it sets beside the western peaks; the moon stands
+## south-east, high enough to light the mist.
+func hour(h: String) -> Dictionary:
+	match h:
+		"mist": return Hours.make("dawn", {
+			sun = Vector2(112, 15), sun_col = Vector3(2.7, 2.15, 1.6),
+			zenith = Vector3(0.150, 0.270, 0.330), mid = Vector3(0.390, 0.520, 0.520), horizon = Vector3(0.740, 0.740, 0.640), glow = Vector3(0.62, 0.42, 0.22),
+			haze = Vector4(0.0021, 0.0105, 13, 1.2), cloud = Vector3(0.42, 1.4, 2.4), cloud_sun = Vector3(2.2, 1.85, 1.5), cloud_amb = Vector3(0.56, 0.62, 0.62), cirrus = 0.4,
+			amb_up = Vector3(0.70, 0.84, 0.90), amb_side = Vector3(0.62, 0.68, 0.66), amb_down = Vector3(0.25, 0.29, 0.26),
+			sea = Vector4(0.13, 0, 0.03, 0.10), sea_deep = Vector3(0.016, 0.052, 0.046), sea_clear = Vector3(0.75, 0.34, 0.36),
+			wind = 0.10, exposure = 1.08, wet = 0.3, lamps = 0.35, shade = Vector3(0.93, 1.0, 1.06), tint = Vector3(1.03, 1.0, 0.95), saturation = 1.0, bloom = 0.09})
+		"rain": return Hours.make("day", {
+			sun = Vector2(80, 44), sun_col = Vector3(0.62, 0.66, 0.66),
+			zenith = Vector3(0.215, 0.275, 0.290), mid = Vector3(0.320, 0.395, 0.395), horizon = Vector3(0.500, 0.560, 0.530), glow = Vector3(0.05, 0.05, 0.04),
+			haze = Vector4(0.0034, 0.0055, 18, 1.5), cloud = Vector3(0.95, 1.0, 2.6), cloud_sun = Vector3(0.85, 0.90, 0.90), cloud_amb = Vector3(0.36, 0.42, 0.44), cirrus = 0.0,
+			amb_up = Vector3(0.78, 0.92, 0.94), amb_side = Vector3(0.56, 0.66, 0.65), amb_down = Vector3(0.22, 0.27, 0.24),
+			sea = Vector4(0.55, 0, 0.07, 0.14), sea_deep = Vector3(0.013, 0.043, 0.040), sea_clear = Vector3(0.8, 0.40, 0.42),
+			wind = 0.38, exposure = 1.05, wet = 0.8, fall = Vector2(0.8, 0), lamps = 0.45, drift = 0.0, shade = Vector3(0.95, 1.0, 1.04), tint = Vector3(1.0, 1.0, 0.98), saturation = 0.92, bloom = 0.07})
+		"clear": return Hours.make("day", {
+			sun = Vector2(318, 41), sun_col = Vector3(3.9, 3.35, 2.6),
+			zenith = Vector3(0.020, 0.130, 0.360), mid = Vector3(0.150, 0.420, 0.640), horizon = Vector3(0.690, 0.800, 0.720), glow = Vector3(0.50, 0.40, 0.24),
+			haze = Vector4(0.0010, 0.0022, 9, 1), cloud = Vector3(0.56, 1.3, 5.0), cirrus = 0.35,
+			amb_up = Vector3(0.70, 0.93, 1.12), amb_side = Vector3(0.62, 0.75, 0.76), amb_down = Vector3(0.28, 0.33, 0.27),
+			sea = Vector4(0.28, 0, 0.035, 0.12), sea_deep = Vector3(0.010, 0.048, 0.048), sea_clear = Vector3(0.62, 0.24, 0.26),
+			wind = 0.34, wet = 0.22, drift = 0.3, saturation = 1.06})
+		"dusk": return Hours.make("sunset", {
+			sun = Vector2(268, 5.5), sun_col = Vector3(2.8, 1.35, 0.72),
+			zenith = Vector3(0.050, 0.070, 0.190), mid = Vector3(0.250, 0.215, 0.340), horizon = Vector3(0.860, 0.450, 0.300), glow = Vector3(1.5, 0.62, 0.28),
+			haze = Vector4(0.0018, 0.0075, 11, 1.2), cloud = Vector3(0.44, 1.5, 3.2), cloud_sun = Vector3(3.1, 1.35, 0.85), cloud_amb = Vector3(0.30, 0.28, 0.42), cirrus = 0.7,
+			amb_up = Vector3(0.46, 0.48, 0.72), amb_side = Vector3(0.54, 0.44, 0.50), amb_down = Vector3(0.21, 0.19, 0.21),
+			sea = Vector4(0.16, 0, 0.03, 0.10), sea_deep = Vector3(0.010, 0.030, 0.040), sea_clear = Vector3(0.7, 0.30, 0.30),
+			wind = 0.14, exposure = 1.22, lamps = 0.95, saturation = 1.04, bloom = 0.11})
+		"moon", "night": return Hours.make("night", {
+			sun = Vector2(38, 38), sun_col = Vector3(0.27, 0.34, 0.44),
+			zenith = Vector3(0.0026, 0.0075, 0.0220), mid = Vector3(0.0090, 0.0250, 0.0560), horizon = Vector3(0.0420, 0.0740, 0.1050),
+			haze = Vector4(0.0016, 0.0085, 12, 1.2), cloud = Vector3(0.3, 1.5, 2.6),
+			amb_up = Vector3(0.060, 0.100, 0.165), amb_side = Vector3(0.052, 0.084, 0.130), amb_down = Vector3(0.020, 0.030, 0.042),
+			sea = Vector4(0.14, 0, 0.03, 0.10), sea_deep = Vector3(0.004, 0.017, 0.024), sea_clear = Vector3(0.7, 0.30, 0.30), wind = 0.1})
+	return Hours.make(h)
+
+
+func arrival() -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, land.places.arrival.yaw), place("arrival"))
+
+
+## Soft and knee high, cooler than World 1's, with small white and blue flowers on the open slopes.
+func turf() -> Dictionary:
+	return {
+		height = 0.42,                                   # metres, where the ground is lush
+		width = 0.011,
+		lean = 0.38,
+		tip = Vector3(1.40, 1.42, 1.22),                 # what the ends of the blades add to the ground's colour
+		flowers = 0.8,
+		petals = [Vector3(0.80, 0.80, 0.76), Vector3(0.36, 0.42, 0.70), Vector3(0.46, 0.36, 0.62)],
+	}
+
+
+func living() -> Dictionary:
+	return {swallows = 26, cranes_far = 7, dragonflies = 24, koi = 18, fireflies = 140, butterflies = 10, petals = 0.35, leaves = 0.15}
+
+
+## ------------------------------------------------------------------ the place
+
+const Crowd := preload("res://worlds/celadon/crowd.gd")
+const Waters := preload("res://worlds/celadon/waters.gd")
+const MAINS: PackedInt32Array = [0, 4, 8, 12, 16]        ## which of the hill's levels are terrace_1 to terrace_5
+
+var crowd: Crowd
+var fields: ShaderMaterial
+var spills: Array[MeshInstance3D] = []                   ## the thread of water below each sluice
+
+
+func lay() -> void:
+	sea.mat.set_shader_parameter("u_shore", 0.12)
+	_waters()
+	await breathe()
+	scatter.add(land, "pillar", PILLARS, 1300.0, 0.0)
+	scatter.add(land, "blossom", BLOSSOMS, 700.0, 0.15)
+	await breathe()
+	crowd = Crowd.new()
+	add_child(crowd)
+	crowd.add(land, "slab", SLABS, 1300.0, 0.0, true, 64.0, 2)
+	await breathe()
+	crowd.add(land, "tree", TREES, 1300.0, 0.16, true, 32.0, 2)
+	await breathe()
+	crowd.add(land, "pine", PINES, 1300.0, 0.2, true, 64.0, 2)
+	crowd.add(land, "willow", WILLOWS, 900.0, 0.2, true, 64.0, 2)
+	await breathe()
+	crowd.add(land, "bamboo", BAMBOO, 1000.0, 0.45, true, 16.0)
+	await breathe()
+	crowd.add(land, "tea", TEA, 800.0, 0.0, true, 16.0)
+	await breathe()
+	crowd.add(land, "shrub", SHRUBS, 420.0)
+	await breathe()
+	crowd.add(land, "fern", FERNS, 80.0, -1.0, false, 24.0)
+	await breathe()
+	crowd.add(land, "rice", RICE, 72.0, -1.0, false, 16.0)
+	await breathe()
+	crowd.add(land, "reed", REEDS, 340.0, -1.0, false)
+	crowd.add(land, "lotus", LOTUS, 340.0, -1.0, false)
+	await breathe()
+	crowd.add(land, "boulder", BOULDERS, 420.0, 0.0, true, 48.0, 2)
+
+
+func tick(_delta: float) -> void:
+	crowd.follow(get_viewport().get_camera_3d().global_position)
+
+
+## How far the water has come down the terraces: 0 only the first is flooded, 4 all five.
+func fill_terraces(sluices_open: float) -> void:
+	fields.set_shader_parameter("u_fill", sluices_open)
+	for i in spills.size():
+		spills[i].visible = sluices_open > i + 0.05
+
+
+func _waters() -> void:
+	var stream := _water("celadon_river")
+	_show(Waters.river(land, "river"), stream)
+	var thread := _water("celadon_river")
+	thread.set_shader_parameter("u_speed", 2.4)
+	for i in 4:
+		spills.append(_show(Waters.river(land, "spill_%d" % (i + 1)), thread))
+	fields = _water("celadon_paddy")
+	_show(Waters.paddies(land, MAINS), fields)
+	_show(Waters.rim(land), _water("celadon_glaze"))
+	var mist := MultiMeshInstance3D.new()
+	mist.multimesh = Waters.mist(land)
+	mist.material_override = _water("celadon_mist")
+	mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mist.custom_aabb = AABB(Vector3(-600, 0, -600), Vector3(1200, 200, 1200))
+	add_child(mist)
+
+
+func _water(shader: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/%s.gdshader" % shader)
+	m.set_shader_parameter("u_wave_a", load("res://art/wave_a.png"))
+	m.set_shader_parameter("u_wave_b", load("res://art/wave_b.png"))
+	return m
+
+
+func _show(mesh: Mesh, mat: Material) -> MeshInstance3D:
+	var i := MeshInstance3D.new()
+	i.mesh = mesh
+	i.material_override = mat
+	i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(i)
+	return i

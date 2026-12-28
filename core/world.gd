@@ -26,6 +26,8 @@ var glimmers: Glimmers
 var life: Life
 var beyond: Beyond
 var player: Player
+var way: Way
+var _solid: Array[Prop] = []          ## props the way has to go round
 var ground_mat: ShaderMaterial
 var lamps: Dictionary = {}            ## id -> Lamp
 var beacons: Dictionary = {}          ## id -> Beacon
@@ -156,11 +158,17 @@ func raise() -> void:
 	add_child(glimmers)
 	beyond = Beyond.new()
 	add_child(beyond)
+	way = Way.new(land, has_sea())
 	await lay()
 	life = Life.new()
 	life.world = self
 	add_child(life)
 	life.setup(self, living())
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	await way.probe(get_world_3d().direct_space_state, _solid, breathe)
+	_solid.clear()
+	WorkerThreadPool.add_task(way.survey, false, "survey")
 	Game.noted.connect(_on_noted)
 	is_raised = true
 	raised.emit()
@@ -196,10 +204,14 @@ func _process(delta: float) -> void:
 		grass.follow(eye)
 	post.apply(sky.now)
 	if player:
+		var f := player.get_global_transform_interpolated().origin
+		RenderingServer.global_shader_parameter_set("g_feet", Vector4(f.x, f.y, f.z, 0.95))
 		_goal_wait -= delta
 		if _goal_wait <= 0.0:
 			_goal_wait = 0.25
 			show_goal()
+		if Keys.hit("guide") and not player.held:
+			guide()
 	tick(delta)
 
 
@@ -228,6 +240,18 @@ func show_goal() -> void:
 		Ui.goal("")
 		return
 	Ui.goal(g.text, goal_place(g), int(g.have.call()) if g.has("have") else 0, int(g.get("most", 0)))
+
+
+## Sends a wisp along the way to the goal.
+func guide() -> void:
+	var g := current_goal()
+	if g.is_empty() or not Wisp.send(self, goal_end(g)):
+		Ui.toast("ui.toast.no_way")
+
+
+## Where the goal really is: a goal may put its mark on the way there, such as at the foot of rising air.
+func goal_end(g: Dictionary) -> Vector3:
+	return g.to if g.has("to") else goal_place(g)
 
 
 func goal_place(g: Dictionary) -> Vector3:
@@ -287,6 +311,9 @@ func put(prop: String, where: Vector3, yaw := 0.0, size := 1.0, solid := true) -
 	if size != 1.0:
 		p.scale = Vector3.ONE * size
 	add_child(p)
+	var box := p.data.bounds.size * size
+	if solid and box.y > 1.0 and maxf(box.x, box.z) > 1.8:
+		_solid.append(p)
 	return p
 
 
@@ -302,9 +329,11 @@ func lamp(lamp_id: String, where: Vector3, yaw := 0.0) -> Lamp:
 	return l
 
 
-func beacon(beacon_id: String, where: Vector3, yaw := 0.0) -> Beacon:
+## ready: its challenge was met before this visit.
+func beacon(beacon_id: String, where: Vector3, yaw := 0.0, ready := false) -> Beacon:
 	var b := Beacon.new(beacon_id)
 	b.world = self
+	b.ready_to_kindle = ready
 	b.position = where
 	b.rotation.y = yaw
 	add_child(b)
@@ -338,6 +367,8 @@ func updraft(where: Vector3, radius := 3.0, height := 24.0, strength := 9.0) -> 
 	var u := Updraft.new(radius, height, strength)
 	u.position = where
 	add_child(u)
+	if player == null:
+		way.lift(where, height)        # part of the land, not one the traveller called up
 	return u
 
 
@@ -363,6 +394,85 @@ func keepsake(keep_id: String, model: String, where: Vector3, yaw := 0.0, depth 
 	k.rotation.y = yaw
 	add_child(k)
 	return k
+
+
+## ------------------------------------------------------------------ glimmers in rows
+
+## n of them along a path of the land (land.lines), from..to of its length, 0..1.
+func glimmers_on(line: String, n: int, from := 0.0, to := 1.0, up := 1.1) -> void:
+	var p: PackedVector3Array = land.lines.get(line, PackedVector3Array())
+	if p.size() < 2:
+		return
+	for i in n:
+		var k := lerpf(from, to, (i + 0.5) / n) * (p.size() - 1)
+		var q := p[int(k)].lerp(p[mini(int(k) + 1, p.size() - 1)], k - int(k))
+		glimmers.add("%s_%d" % [line, i], at(q.x, q.z, up))
+
+
+## n of them along a smooth curve through these points, ends included: over roofs, up cliffs, through the air.
+func glimmers_along(glimmer_id: String, points: Array[Vector3], n: int) -> void:
+	var c := Warden.path(points, 0.5)
+	for i in n:
+		glimmers.add("%s_%d" % [glimmer_id, i], c.sample_baked(c.get_baked_length() * i / maxf(n - 1, 1.0), true))
+
+
+## A ring of them over the ground round a place.
+func glimmers_round(glimmer_id: String, centre: Vector3, radius: float, n: int, up := 1.1) -> void:
+	for i in n:
+		var a := TAU * i / n
+		var p := centre + Vector3(cos(a), 0, sin(a)) * radius
+		glimmers.add("%s_%d" % [glimmer_id, i], Vector3(p.x, maxf(land.y_at(p.x, p.z), 0.0) + up, p.z))
+
+
+## ------------------------------------------------------------------ telling the story
+
+## Waits until this is true.
+func until(true_now: Callable) -> void:
+	while not true_now.call():
+		await get_tree().process_frame
+
+
+## A card that teaches one key and stays until it has been done. Each is shown once in a journey. The words are text "story.step.<id>".
+func lesson(lesson_id: String, action: String, done: Callable) -> void:
+	if Game.steps.has(lesson_id) or Game.steps.has("all"):
+		return
+	Ui.step(lesson_id, action, "story.step." + lesson_id)
+	while not done.call() and not Game.steps.has("all"):
+		await get_tree().process_frame
+	Game.steps[lesson_id] = true
+	Ui.step_done(lesson_id)
+	await get_tree().create_timer(0.9).timeout
+
+
+## Where to go in a silent place: the nearest shade that is left there, or its middle.
+func shade_in(hush_id: String) -> Vector3:
+	var q: Variant = hush.places.get(hush_id)
+	if q == null:
+		return Vector3.INF
+	var best := Vector3(q.at.x, land.y_at(q.at.x, q.at.y) + 1.0, q.at.y)
+	var close := INF
+	for s: Shade in q.shades:
+		var d := s.global_position.distance_to(player.global_position) if player else 0.0
+		if d < close:
+			close = d
+			best = s.global_position
+	return best
+
+
+## Is the traveller this near?
+func near(p: Vector3, metres: float) -> bool:
+	return player != null and player.global_position.distance_to(p) < metres
+
+
+## The turn about y with which something standing at a looks towards b.
+static func toward(a: Vector3, b: Vector3) -> float:
+	return atan2(a.x - b.x, a.z - b.z)
+
+
+## A camera that stands here and looks there, never under the ground.
+func view(eye: Vector3, look: Vector3) -> Transform3D:
+	eye.y = maxf(eye.y, maxf(land.y_at(eye.x, eye.z), 0.0 if has_sea() else -INF) + 0.5)
+	return Transform3D(Basis(), eye).looking_at(look)
 
 
 ## ------------------------------------------------------------------ asking about a place

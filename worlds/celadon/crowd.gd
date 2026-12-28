@@ -1,0 +1,164 @@
+extends Node3D
+## Draws a scatter list that is too long for one instance each: thousands of culms, hedges and crowns.
+## The land is cut into blocks, each block into small cells. A cell is one MultiMesh per variant and level of detail;
+## a block far from the eye is drawn as a whole in its simplest level. Bodies are shared by a cell too.
+
+const BLOCK := 128.0
+
+var _meshes: Array[RID] = []
+var _drawn: Array[RID] = []
+var _bodies: Array[RID] = []
+var _keep: Array[Resource] = []
+var _blocks: Array[Dictionary] = []     # {at, far (metres), whole: Array[RID], parts: Array[RID], is_far}
+var _dressed: Dictionary = {}           # mesh of a prop -> the same with a crowd's materials
+var _mats: Dictionary = {}
+var _eye := Vector3.INF
+
+
+func _exit_tree() -> void:
+	for r in _drawn + _meshes:
+		RenderingServer.free_rid(r)
+	for b in _bodies:
+		PhysicsServer3D.free_rid(b)
+	_meshes.clear()
+	_drawn.clear()
+	_bodies.clear()
+	_keep.clear()
+	_blocks.clear()
+	_dressed.clear()
+
+
+## cell: metres across the small squares; the finest level is drawn a little further than it asks for by that much.
+## kinds: how many variants one cell may mix; neighbours differ, and each kind costs a draw.
+## solid: a radius for trunks (cylinder), 0 for the prop's own shapes, -1 for nothing to bump into.
+func add(land: LandData, list: String, props: Array, reach := 1200.0, solid := -1.0, shadows := true, cell := 32.0, kinds := 1) -> void:
+	var a: PackedFloat32Array = land.lists.get(list, PackedFloat32Array())
+	var data: Array[PropData] = []
+	for p: String in props:
+		data.append(PropData.of(p))
+		_keep.append(data[-1])
+	var last := data[0].levels.size() - 1
+	var switch := maxf(data[0].from[last], 90.0) + cell
+	var blocks := {}
+	for k in range(0, a.size(), 8):
+		var t := LandData.row(a, k)
+		var b := Vector2i((Vector2(t.origin.x, t.origin.z) / BLOCK).floor())
+		var c := Vector2i((Vector2(t.origin.x, t.origin.z) / cell).floor())
+		var v := (int(a[k + 7]) % kinds + absi(c.x * 7 + c.y * 3) * kinds) % data.size()
+		if not blocks.has(b):
+			blocks[b] = {}
+		if not blocks[b].has(c):
+			blocks[b][c] = {}
+		if not blocks[b][c].has(v):
+			blocks[b][c][v] = [] as Array[Transform3D]
+		blocks[b][c][v].append(t)
+	for b: Vector2i in blocks:
+		var box := AABB()
+		var whole := {}
+		var parts: Array[RID] = []
+		for c: Vector2i in blocks[b]:
+			var body := RID() if solid < 0.0 else _body()
+			for v: int in blocks[b][c]:
+				var ts: Array[Transform3D] = blocks[b][c][v]
+				var d := data[v]
+				for level in d.levels.size():
+					var far := d.from[level + 1] + cell * 0.35 if level < last else maxf(reach, switch * 2.0)
+					var near := 0.0 if level == 0 else d.from[level] + cell * 0.35
+					parts.append(_draw(d, level, ts, near, minf(far, reach), shadows and near < 90.0))
+				if solid >= 0.0:
+					for t in ts:
+						_shape(body, d, t, solid)
+				for t in ts:
+					box = AABB(t.origin, Vector3.ONE) if box.size == Vector3.ZERO else box.expand(t.origin)
+				if not whole.has(v):
+					whole[v] = [] as Array[Transform3D]
+				whole[v].append_array(ts)
+		var all: Array[RID] = []
+		if reach > switch:
+			for v: int in whole:
+				all.append(_draw(data[v], last, whole[v], 0.0, reach + BLOCK, false))
+				RenderingServer.instance_set_visible(all[-1], false)
+			_blocks.append({box = box, far = switch, whole = all, parts = parts, is_far = false})
+
+
+## Chooses between cells and whole blocks. Call it often; it only works when the eye has moved.
+func follow(eye: Vector3) -> void:
+	if eye.distance_squared_to(_eye) < 4.0:
+		return
+	_eye = eye
+	for b in _blocks:
+		var box: AABB = b.box
+		var is_far: bool = eye.distance_to(eye.clamp(box.position, box.end)) > b.far
+		if is_far == b.is_far:
+			continue
+		b.is_far = is_far
+		for r: RID in b.whole:
+			RenderingServer.instance_set_visible(r, is_far)
+		for r: RID in b.parts:
+			RenderingServer.instance_set_visible(r, not is_far)
+
+
+func _draw(d: PropData, level: int, ts: Array[Transform3D], near: float, far: float, shadows: bool) -> RID:
+	var rs := RenderingServer
+	var m := rs.multimesh_create()
+	rs.multimesh_set_mesh(m, _dress(d, level).get_rid())
+	rs.multimesh_allocate_data(m, ts.size(), RenderingServer.MULTIMESH_TRANSFORM_3D)
+	var mid := Vector3.ZERO
+	for t in ts:
+		mid += t.origin / ts.size()
+	var f := PackedFloat32Array()
+	f.resize(ts.size() * 12)
+	var k := 0
+	for t in ts:
+		for q in 3:
+			f[k] = t.basis.x[q]
+			f[k + 1] = t.basis.y[q]
+			f[k + 2] = t.basis.z[q]
+			f[k + 3] = t.origin[q] - mid[q]
+			k += 4
+	rs.multimesh_set_buffer(m, f)
+	var r := rs.instance_create2(m, get_world_3d().scenario)
+	rs.instance_set_transform(r, Transform3D(Basis(), mid))
+	rs.instance_geometry_set_visibility_range(r, near, far, 0.0 if near == 0.0 else 1.0, 1.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
+	if not shadows:
+		rs.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
+	_meshes.append(m)
+	_drawn.append(r)
+	return r
+
+
+func _dress(d: PropData, level: int) -> ArrayMesh:
+	var from := d.levels[level]
+	if not _dressed.has(from):
+		var m: ArrayMesh = from.duplicate()
+		for i in m.get_surface_count():
+			var kind := d.kinds[level][i]
+			if not _mats.has(kind):
+				_mats[kind] = ShaderMaterial.new()
+				_mats[kind].shader = load("res://shaders/celadon_crowd_%s.gdshader" % kind)
+			m.surface_set_material(i, _mats[kind])
+		_dressed[from] = m
+	return _dressed[from]
+
+
+func _body() -> RID:
+	var b := PhysicsServer3D.body_create()
+	PhysicsServer3D.body_set_mode(b, PhysicsServer3D.BODY_MODE_STATIC)
+	PhysicsServer3D.body_set_space(b, get_world_3d().space)
+	PhysicsServer3D.body_set_collision_layer(b, 2)
+	PhysicsServer3D.body_set_collision_mask(b, 0)
+	_bodies.append(b)
+	return b
+
+
+func _shape(body: RID, d: PropData, t: Transform3D, solid: float) -> void:
+	if solid == 0.0:
+		for i in d.shapes.size():
+			PhysicsServer3D.body_add_shape(body, d.shapes[i].get_rid(), t * d.shape_at[i])
+		return
+	var size := t.basis.get_scale().x
+	var c := CylinderShape3D.new()
+	c.radius = solid * size
+	c.height = 6.0 * size
+	_keep.append(c)
+	PhysicsServer3D.body_add_shape(body, c.get_rid(), Transform3D(Basis(), t.origin + Vector3(0, 2.6 * size, 0)))

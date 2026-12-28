@@ -1,0 +1,56 @@
+extends Page
+## Every control, drawn as key caps for both devices.
+
+## action, the note of how it is pressed ("" for plain), text
+const ROWS: Array[Array] = [
+	["move", "move"], ["look", "look"], ["jump", "jump"], ["jump", "glide"], ["sprint", "sprint"], ["use", "use"], ["pulse", "pulse"],
+	["ability", "ability"], ["guide", "guide"], ["map", "map"], ["boon", "boon"], ["help", "help"], ["menu", "menu"],
+]
+
+
+func _init() -> void:
+	super()
+	name = "Help"
+
+
+func _ready() -> void:
+	paper("ui.menu.help")
+	var heads := Control.new()
+	leaf.add_child(heads)
+	for k in 2:
+		var h := Words.make(["ui.help.keys", "ui.help.pad"][k], 21, "text", "faint", 200)
+		h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		h.position = Vector2([640, 1090][k] - 100, 186)
+		leaf.add_child(h)
+	for i in ROWS.size():
+		var y := 228.0 + i * 51.0
+		var action: String = ROWS[i][0]
+		var w := Words.make("ui.help." + ROWS[i][1], 25)
+		w.position = Vector2(152, y)
+		leaf.add_child(w)
+		_caps(action, "keys", Vector2(640, y + 20))
+		_caps(action, "pad", Vector2(1090, y + 20))
+		var r := Rule.make(1300, 0.8, Color(Ink.INK, 0.14))
+		r.position = Vector2(150, y + 40)
+		leaf.add_child(r)
+	foot([["menu", "ui.foot.back"]])
+
+
+func _caps(action: String, device: String, at: Vector2) -> void:
+	var row: Array[KeyCap] = [KeyCap.make(action, 37, device)]
+	if device == "keys" and action == "pulse":
+		row.append(KeyCap.make("click", 37, device))
+	if device == "keys" and action == "map":
+		row.append(KeyCap.make("Tab", 37, device))
+	var wide := 14.0 * (row.size() - 1)
+	for c in row:
+		wide += c.size.x
+	var x := at.x - wide * 0.5
+	for c in row:
+		c.position = Vector2(x, at.y - c.size.y * 0.5)
+		x += c.size.x + 14.0
+		leaf.add_child(c)
+
+
+func accept() -> void:
+	back()
