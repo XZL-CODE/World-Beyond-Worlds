@@ -3,7 +3,7 @@ extends Label
 ## A line of text by its key. Follows the language and the text size by itself.
 ## Tones: "ink" on paper, "faint" on paper, "seal", and "paper" straight on the picture, with a soft ink shadow.
 
-const SHADE: Array[float] = [0.46, 0.27, 0.18, 0.11]
+const SHADE: Array[float] = [0.74, 0.50, 0.30, 0.16]     ## colours are blended as light, so ink over a bright sky has to be this strong
 
 var inked := 0.0: set = _set_inked   ## tone "paper" turns to ink when there is blank paper behind it
 var key := "": set = _set_key

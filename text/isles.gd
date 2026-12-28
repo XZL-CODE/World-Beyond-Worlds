@@ -100,6 +100,13 @@ const LINES := {
 	"li.idle.1": ["有天夜里我抬起头，觉得正有人看着我补瓶子。", "One night I looked up, and I was sure someone was watching me mend a bottle."],
 	"li.idle.2": ["瓶子里还有瓶子。再里头那只，我拿不出来，只能写信。", "There are bottles in the bottles. The one in the middle I can't get out. I write to it."],
 
+	"deng.again.1": ["这盏灯我认得。人……我不敢说。", "I know that lantern. You, I couldn't swear to."],
+	"zhou.again.1": ["潮水送你来过一回吧。我记潮水，不记人。", "The tide has brought you in before, I think. I remember tides, not people."],
+	"man.again.1": ["我梦见过这盏灯。梦里你会飞。", "I dreamt about that lantern. In the dream you could fly."],
+	"yan.again.1": ["我好像画过你。翻遍了，没找着那一张。", "I think I've painted you. I've been through them all and can't find it."],
+	"heng.again.1": ["昨夜多了一颗星，今早你就来了。先不下结论。", "Last night there was one star too many, and this morning there's you. I draw no conclusions."],
+	"li.again.1": ["你这盏灯，瓶子里那封信上提过。", "That lantern of yours was mentioned in a letter. The one in the bottle."],
+
 	"item.oar": ["老舟的桨", "Old Zhou's oar"],
 	"item.kite": ["小满的风筝", "Xiaoman's kite"],
 

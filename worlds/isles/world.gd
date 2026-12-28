@@ -11,6 +11,15 @@ const THINGS: Array[String] = ["maple", "jetty", "house_a", "house_b", "house_c"
 	"hut", "gate", "shrine", "pavilion", "arch_rock", "bridge_red", "whale_ribs", "whale_skull", "wreck", "stone_lamp", "beacon", "skiff", "sampan", "well"]
 const ARCH := Vector3(-288, 0, 204)
 const BERTH := Vector3(-100, 0, 115)
+## The people of this world and how they look.
+const PEOPLE := {
+	deng = {robe = 0x57506A, under = 0xD8CDB6, hair = 0xD8D4CC, hat = "bun", size = 0.93, girth = 1.08, age = 1.0, eyes = "smile", wrinkles = true, brows = "soft", sash = 0x8A6A3C, apron = 0x9A8F78, hold = "lantern"},
+	zhou = {robe = 0x3E5A66, hat = "straw", cut = "short", beard = true, age = 0.8, wrinkles = true, girth = 1.05, legs = 0x4A4438, sash = 0x6B4A34},
+	man = {robe = 0xC8A24A, under = 0xE8E0CC, hat = "buns", size = 0.7, age = 0.0, eyes = "wide", cheeks = 0xE0A08A, freckles = true, cut = "short"},
+	yan = {robe = 0x5D6B5A, hat = "scarf", hold = "brush", pack = "easel", age = 0.6, eyes = "narrow", brows = "thick"},
+	heng = {robe = 0x2E3A55, trim = 0xB8A36A, hat = "topknot", beard = 0.6, age = 0.7, hold = "staff", brows = "worried", size = 1.04},
+	li = {robe = 0x7A5C55, under = 0xE2D8C4, hat = "bun", hair = 0x2A2320, apron = 0x4F5F62, eyes = "droop", age = 0.35},
+}
 
 var jetty: Prop
 var tower: Prop
@@ -280,21 +289,23 @@ func _lights() -> void:
 ## ------------------------------------------------------------------ people
 
 func _people() -> void:
-	var deng := folk("deng", {robe = 0x57506A, under = 0xD8CDB6, hair = 0xD8D4CC, hat = "bun", size = 0.93, girth = 1.08, age = 1.0, eyes = "smile", wrinkles = true, brows = "soft",
-		sash = 0x8A6A3C, apron = 0x9A8F78, hold = "lantern"}, at(9.4, 152.4), toward(at(9.4, 152.4), at(2, 158)))
+	var deng := folk("deng", PEOPLE.deng, at(9.4, 152.4), toward(at(9.4, 152.4), at(2, 158)))
 	deng.on_talk = _talk_deng
-	var zhou := folk("zhou", {robe = 0x3E5A66, hat = "straw", cut = "short", beard = true, age = 0.8, wrinkles = true, girth = 1.05, legs = 0x4A4438, sash = 0x6B4A34}, at(-80, 109.5), toward(at(-80, 109.5), BERTH))
+	var zhou := folk("zhou", PEOPLE.zhou, at(-80, 109.5), toward(at(-80, 109.5), BERTH))
 	zhou.on_talk = _talk_zhou
 	zhou.does = "work"
-	var man := folk("man", {robe = 0xC8A24A, under = 0xE8E0CC, hat = "buns", size = 0.7, age = 0.0, eyes = "wide", cheeks = 0xE0A08A, freckles = true, cut = "short"}, at(37, 81), toward(at(37, 81), at(100, 0)))
+	var man := folk("man", PEOPLE.man, at(37, 81), toward(at(37, 81), at(100, 0)))
 	man.on_talk = _talk_man
-	var yan := folk("yan", {robe = 0x5D6B5A, hat = "scarf", hold = "brush", pack = "easel", age = 0.6, eyes = "narrow", brows = "thick"}, at(96, 3.5), toward(at(96, 3.5), place("maple")))
+	var yan := folk("yan", PEOPLE.yan, at(96, 3.5), toward(at(96, 3.5), place("maple")))
 	yan.on_talk = _talk_yan
 	yan.does = "work"
-	var heng := folk("heng", {robe = 0x2E3A55, trim = 0xB8A36A, hat = "topknot", beard = 0.6, age = 0.7, hold = "staff", brows = "worried", size = 1.04}, at(150, 46.5), toward(at(150, 46.5), at(154, 56)))
+	var heng := folk("heng", PEOPLE.heng, at(150, 46.5), toward(at(150, 46.5), at(154, 56)))
 	heng.on_talk = _talk_heng
-	var li := folk("li", {robe = 0x7A5C55, under = 0xE2D8C4, hat = "bun", hair = 0x2A2320, apron = 0x4F5F62, eyes = "droop", age = 0.35}, at(-171.5, -28.5), toward(at(-171.5, -28.5), at(-164, -30)))
+	var li := folk("li", PEOPLE.li, at(-171.5, -28.5), toward(at(-171.5, -28.5), at(-164, -30)))
 	li.on_talk = _talk_li
+	if Game.cycle > 1:
+		for f: Folk in people.values():
+			_knows(f)
 
 	if not Game.has("item", "oar"):
 		pickup("oar", "oar", "oar", at(-58.4, 106.5, 0.25), 0.9)
@@ -317,6 +328,17 @@ func _marks() -> void:
 	people.yan.wants = not Game.has("folk", "yan")
 	people.heng.wants = mirrors.done and not Game.has("folk", "heng")
 	people.li.wants = not Game.has("folk", "li")
+
+
+## The second time round the ring they know the lantern, but not from where. Each says so once.
+func _knows(f: Folk) -> void:
+	var then := f.on_talk
+	f.on_talk = func() -> void:
+		if not Game.has("story", "knows." + f.id):
+			Game.note("story", "knows." + f.id)
+			await f.say("isles.%s.again." % f.id)
+		if is_inside_tree():
+			await then.call()
 
 
 func _talk_deng() -> void:
