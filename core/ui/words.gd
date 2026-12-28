@@ -11,6 +11,7 @@ var args: Dictionary = {}: set = _set_args
 var points := 26.0: set = _set_points
 var face := "text"
 var most := 0.0                      ## see fit()
+var room := 0.0                      ## how wide it may be at most when it wraps, see even()
 var tone := "ink": set = _set_tone
 
 
@@ -22,6 +23,7 @@ static func make(text_key: String, size_in_points := 26.0, lettering := "text", 
 	w.key = text_key
 	if wide > 0.0:
 		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		w.room = wide
 		w.custom_minimum_size.x = wide
 		w.size.x = wide
 	return w
@@ -78,6 +80,27 @@ func refresh() -> void:
 		var w := s.font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, s.font_size).x
 		if w > most:
 			s.font_size = int(s.font_size * most / w)
+	if room > 0.0 and is_inside_tree() and horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT:
+		even()
+
+
+## A last line of one or two letters looks lost: then the lines above it are made a little shorter.
+func even() -> void:
+	var s := label_settings
+	var p := TextParagraph.new()
+	p.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+	p.width = room
+	p.add_string(text, s.font, s.font_size)
+	var lines := p.get_line_count()
+	var w := room
+	if lines > 1 and lines < 7:
+		while p.get_line_width(lines - 1) < 0.3 * room and w > 0.66 * room:
+			p.width = w - s.font_size * 0.5
+			if p.get_line_count() > lines:
+				break
+			w -= s.font_size * 0.5
+	custom_minimum_size.x = w
+	size.x = w
 
 
 func _set_key(k: String) -> void:

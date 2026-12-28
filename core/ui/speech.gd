@@ -189,7 +189,6 @@ func _process(delta: float) -> void:
 func _lay() -> void:
 	var above := _name.get_combined_minimum_size().y + 8.0 if _name.text != "" else 0.0
 	_line.reset_size()
-	_line.size.x = WIDE - 150
 	var tall := above + maxf(_line.get_combined_minimum_size().y, Ink.size(31) * 2.6)
 	_name.position = Vector2(72, 28)
 	_line.position = Vector2(72, 28 + above)
