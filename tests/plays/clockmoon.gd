@@ -80,6 +80,17 @@ func _chase(bot: Node, w: World, p: Player) -> bool:
 	return true
 
 
+## For the log, when nothing goes on.
+func about(w: World, p: Player) -> String:
+	var out := "floor %s, speed %.1v, boons %s" % [p.is_on_floor(), p.velocity, Game.boons]
+	for i in 6:
+		for x: Node3D in w.works._wheels[i]:
+			var d: Vector3 = p.global_position - x.position
+			if flat(d).length() < x.r + 1.5 and absf(d.y) < 4.0:
+				out += "; wheel of step %d: from its middle %.1v, up %.1f of %.1f, turning %.1f" % [i + 1, d, x.up, x.rise, x.turning]
+	return out
+
+
 func _ride(bot: Node, w: World, p: Player, i: int) -> bool:
 	if i < 0 or i > 5:
 		return false

@@ -18,6 +18,7 @@ var goal_at := Vector3.INF
 
 var _since := 0.0                     ## when this goal came
 var _near := INF                      ## the nearest it has been to it
+var _had: Variant = 0                 ## how many of several it had
 var _calm := 0.0                      ## seconds since it last came nearer
 var _keys: Dictionary = {}            ## action -> seconds until it is let go
 var _rest: Dictionary = {}            ## action -> seconds before it may be pressed again
@@ -120,6 +121,13 @@ func _watch(w: World, p: Player, delta: float) -> void:
 		_calm = 0.0
 		_fresh = 0.0
 	goal_at = w.goal_end(g) if text != "" else Vector3.INF
+	var got: Variant = g.get("have", 0)
+	if got is Callable:
+		got = got.call()
+	if got != _had:                    # one of several is done: the next one begins anew
+		_had = got
+		_near = INF
+		_calm = 0.0
 	var far := p.global_position.distance_to(goal_at) if goal_at.is_finite() else INF
 	_calm += delta
 	if far < _near - 0.5:
@@ -127,6 +135,8 @@ func _watch(w: World, p: Player, delta: float) -> void:
 		_calm = 0.0
 	if _calm > 15.0 and fmod(_calm, 15.0) < delta:
 		say("  ... %s at %.1v, %.1f m from it, %s%s%s" % [goal, p.global_position, far, Player.STATES[p.mode], ", held" if p.held else "", ", offered " + p.spot.label if p.spot else ""])
+		if _riddle and _riddle.has_method("about"):
+			say("      " + _riddle.about(w, p))
 	if _calm > PATIENCE:
 		stuck = "%s: %.0f s without coming nearer than %.1f m; standing at %.1v, goal at %.1v, %s" % [goal, _calm, _near, p.global_position, goal_at, Player.STATES[p.mode]]
 		say("STUCK " + stuck)
