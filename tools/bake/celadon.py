@@ -2,6 +2,8 @@
 
 A winding lake among limestone pinnacles, a river that falls twice on its way to it, rice terraces on the west slope,
 bamboo and tea in the east. All of it lies inside a ring of hills that is a little too smooth: the lip of the tray."""
+import heapq
+
 import numpy as np
 from numba import njit, prange
 from scipy import ndimage
@@ -357,8 +359,12 @@ L.trail([(-122, -176), (-145, -183), (-168, -190)], 3.4, name="ford", wear=0.6, 
 L.trail([(-168, -190), (-174, -184), mill], way, name="ford_b", ends=(ford + 0.5, None))
 L.h = np.where(D < half, np.minimum(L.h, ys - 0.30), L.h).astype(F)     # shallow enough to wade
 L.trail([mill, (-176, -132), (-164, -88), (-170, -36), (-196, 14), (-214, 62), (-222, 100), village], way, name="village")
-L.trail([village, (-226, 176), (-226, 222), (-232, 270), (-238, 310), mender], way, name="mender")
-L.trail([mender, (-196, 372), (-150, 380), (-100, 376), (-50, 386), arrival], way, name="shore")
+yard = (-229.5, 333.5), (-218, 352.5)            # both ways are down before they come to the mender's house, or they lift the ground through her floor
+L.trail([village, (-226, 176), (-226, 222), (-232, 270), (-238, 310), yard[0]], way, grade=0.5, ends=(None, 2.7), name="mender")
+L.trail([yard[1], (-196, 372), (-150, 380), (-100, 376), (-50, 386), arrival], way, grade=0.5, ends=(2.7, None), name="shore")
+for n, a, b in (("mender", yard[0], mender), ("shore", mender, yard[1])):
+    L.trail([a, b], way, soft=3, ends=(2.7, 2.7), name="yard")
+    L.lines[n] = L.lines[n] + L.lines.pop("yard")[1:] if n == "mender" else L.lines.pop("yard")[:-1] + L.lines[n]
 L.trail([(-104, -146), (-88, -186), (-90, -236), (-98, -272), falls], way, name="falls")
 climb = [mill, on_hill(edges[-1] + 8, 0.10)]
 stands = []
@@ -402,6 +408,33 @@ for j, q in enumerate([-50, -44, -39, -34, -29, -24, -19, -14, -10, -7, -5, -3.5
         y = tall + 0.6 - 0.09 * min(q, 8) ** 2 - max(q - 8, 0) * 5.5
     rows += [(np.cos(a) * w, h, np.sin(a) * w, j) for a, w, h in zip(around, ring, y)]
 curve("rim", rows)
+
+
+
+# ---- clefts: nobody may fall into one that neither walking nor jumping leads out of
+@njit
+def _spill(h, dry):
+    """how high water would stand if it ran off to the lake and nowhere else"""
+    n = h.shape[0]
+    out, seen = h.copy(), ~dry
+    seen[0], seen[-1], seen[:, 0], seen[:, -1] = True, True, True, True
+    q = [(h[j, i], j, i) for j in range(n) for i in range(n) if seen[j, i]]
+    heapq.heapify(q)
+    while len(q):
+        y, j, i = heapq.heappop(q)
+        for a, b in ((j - 1, i), (j + 1, i), (j, i - 1), (j, i + 1)):
+            if 0 <= a < n and 0 <= b < n and not seen[a, b]:
+                seen[a, b] = True
+                out[a, b] = max(h[a, b], y)
+                heapq.heappush(q, (out[a, b], a, b))
+    return out
+
+
+full = _spill(L.h, L.h > 0.3)
+label, n = ndimage.label(full - L.h > 0.8)
+small = np.append(False, ndimage.sum(np.ones_like(L.h), label, np.arange(1, n + 1)) < 250)      # a wide hollow has a way out, and is meant
+L.h = np.where(small[label] & (D_river > half + 2) & (r < 545), np.maximum(L.h, full - 0.8), L.h).astype(F)
+L.log("clefts")
 
 # ---- what covers the ground
 s = ndimage.gaussian_filter(L.slope(), 0.8)

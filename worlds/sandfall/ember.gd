@@ -1,6 +1,7 @@
 extends Node3D
 ## The ember road. A live coal has to be carried from shelter to shelter over the dunes; every nine seconds a wall of sand comes
-## down the wind. It is heard, then seen, then felt. Behind a stone it only sings; in the open it eats at the coal.
+## down the wind. It is heard, then seen, then felt. Behind a stone it only sings; in the open it eats at the coal. Whoever has lost
+## two coals at the same place is bitten half as hard.
 
 signal reached(i: int)                ## the brazier of a shelter burns
 signal arrived                        ## the coal is at the beacon
@@ -11,6 +12,7 @@ const EVERY := 9.0
 const FAR := 118.0                    ## metres up the wind where the wall begins
 const PACE := 32.0
 const BITE := 0.42                    ## what one gust takes of the coal
+const CARRIED := 12.0                 ## metres in one step: no legs did that
 const QUIET := 58.0                   ## round the beacon the rock keeps the wind off
 
 var world: World
@@ -36,6 +38,8 @@ var _safe := false
 var _blown := 0.0
 var _sting := 0.0
 var _out := false
+var _outs := 0                        ## how often it has gone out since the last new brazier
+var _was := Vector3.INF               ## where the traveller was a step ago
 
 
 ## stones: [prop, place, yaw, size] to hide behind between the shelters.
@@ -64,10 +68,12 @@ func setup(w: World, stones: Array, far_as: int, over: bool) -> void:
 		_takes.append(take)
 	for q: Array in stones:
 		w.put(q[0], q[1], q[2], q[3])
-		_lee.append(q[1] + WIND * 1.7)
+		var p: Vector3 = q[1] + WIND * 1.7
+		_lee.append(w.land.ground(p.x, p.z))
 	_make_coal()
 	_make_wall()
 	_offer()
+	w.hush.cleared.connect(func(_id: String) -> void: _offer())
 
 
 func hearth(i: int) -> Vector3:
@@ -147,7 +153,7 @@ func _make_wall() -> void:
 
 func _offer() -> void:
 	for i in 6:
-		_takes[i].enabled = i <= last and not carrying and not done and not world.hush.places.has("ember")
+		_takes[i].enabled = i <= last and not carrying and not done and Game.has("hush", "ember")
 
 
 func _take(i: int) -> void:
@@ -177,6 +183,8 @@ func step(dt: float) -> void:
 	var at := p.global_position
 	var there := carrying or _near_road(at)
 	_blow(dt, at, there)
+	var carried := _was.is_finite() and at.distance_to(_was) > CARRIED
+	_was = at
 	if not carrying:
 		return
 	var hand := p.figure.point("right")
@@ -193,7 +201,10 @@ func step(dt: float) -> void:
 	if at.distance_to(_end) < 9.0:
 		_arrive()
 	elif not _near_road(at) or p.mode == Player.Mode.SWIM:
-		_go_out()
+		if carried:
+			_lay_down()
+		else:
+			_go_out()
 
 
 func _near_road(at: Vector3) -> bool:
@@ -255,7 +266,7 @@ func _blow(dt: float, at: Vector3, there: bool) -> void:
 
 
 func _lose() -> void:
-	heat = maxf(0.0, heat - BITE)
+	heat = maxf(0.0, heat - BITE * (0.5 if _outs > 1 else 1.0))
 	_ember.set_amount(0.25 + 0.75 * heat, 0.3)
 	Sound.play("hurt", world.player.global_position, -6.0, 0.8)
 	Fx.burst("sparks", _coal.global_position, {dir = WIND, speed = 2.0, size = 0.7})
@@ -263,11 +274,20 @@ func _lose() -> void:
 		_go_out()
 
 
+## Taken away to a lamp, with the coal in hand: it stays behind, and the traveller stays where they are.
+func _lay_down() -> void:
+	carrying = false
+	_coal.visible = false
+	_offer()
+	Ui.toast("sandfall.toast.out")
+
+
 ## Out. A breath of blank paper, and one stands at the last brazier with the next coal in reach.
 func _go_out() -> void:
 	if _out:
 		return
 	_out = true
+	_outs += 1
 	var p := world.player
 	heat = 0.0
 	_ember.set_amount(0.0, 0.3)
@@ -289,7 +309,7 @@ func _go_out() -> void:
 		return
 	p.hold(false)
 	_out = false
-	Ui.toast("sandfall.toast.out")
+	Ui.toast("sandfall.toast.eased" if _outs == 2 else "sandfall.toast.out")
 
 
 func _paper(to: float, seconds: float) -> void:
@@ -300,6 +320,7 @@ func _paper(to: float, seconds: float) -> void:
 
 func _light(i: int) -> void:
 	last = i
+	_outs = 0
 	_fires[i].set_amount(1.0, 0.9)
 	Sound.note("n_bell", i * 2, _hearth[i])
 	Fx.burst("sparks", _hearth[i], {size = 1.2})

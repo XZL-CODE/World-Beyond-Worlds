@@ -1,5 +1,5 @@
 shader_type spatial;
-// laid over somebody who is only half here: lamplight in the edges, pale paper in the middle
+// laid over somebody who is only half here: lamplight in the edges, a breath of evening over their own colours
 render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
 
 void vertex() {
@@ -10,5 +10,5 @@ void vertex() {
 void fragment() {
 	float rim = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 2.4);
 	ALBEDO = mix(vec3(0.115, 0.135, 0.185), vec3(0.42, 0.34, 0.26), rim) * (0.94 + 0.06 * sin(TIME * 0.9));
-	ALPHA = 0.42 + 0.34 * rim;
+	ALPHA = 0.13 + 0.40 * rim;
 }

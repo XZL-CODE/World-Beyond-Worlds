@@ -1,7 +1,8 @@
 extends Node3D
 ## The gear slope: seven flat steps in the mountain, and between them machines that carry one up. Three blocks of ice hold them still.
 ## Melt one and its group turns, and its sound joins the others: a lift on a screw; a stair of wheels and two lifts; a jet of steam
-## and the great wheel. The trail goes the long way round, so nobody can be left behind.
+## and the great wheel. The trail goes the long way round, so nobody can be left behind; and who has fallen twice from the same step
+## finds steam rising there that carries an umbrella up.
 
 signal freed(group: int)
 signal started                       ## the lever at the top has been pulled
@@ -13,6 +14,7 @@ const TO: Array[Vector2] = [Vector2(216.8, -79), Vector2(248.4, -102), Vector2(2
 const GROUP: Array[int] = [0, 1, 1, 1, 2, 2]         ## which ice holds the machine above each step
 const LOCK: Array[Vector2] = [Vector2(199.5, -78.5), Vector2(231.5, -75.5), Vector2(296.6, -89.8)]
 const LOCK_STEP: Array[int] = [0, 1, 3]              ## the step each ice stands on
+const BACK: Array[Vector2] = [Vector2(199, -87.5), Vector2(230.6, -77.6), Vector2(262, -104), Vector2.ZERO, Vector2(331, -121.8), Vector2(363.4, -106.4)]     ## where one gets up onto each step from its cutting
 const TREAD := 0.26                  ## top of a wheel above its middle
 const BEAT := 0.5
 const NEAR := 120.0                  ## metres within which the works can be heard
@@ -30,6 +32,7 @@ class Wheel extends AnimatableBody3D:
 	var wait := 0.0
 	var angle := 0.0
 	var turning := 0.0                 ## 0 still, 1 at its pace
+	var over := false                  ## it hangs over somebody: it comes down round them and takes them along
 
 	func _init(at: Vector3, big: bool, way: float) -> void:
 		home = at
@@ -56,12 +59,17 @@ class Wheel extends AnimatableBody3D:
 		var fast := 1.0
 		if rise > 0.0:
 			var d := who.global_position - position
-			var aboard := Vector2(d.x, d.z).length() < r + 0.2 and d.y > -0.4 and d.y < 2.5
+			var off := Vector2(d.x, d.z).length()
+			var aboard := off < r + 0.2 and d.y > 0.0 and d.y < 2.5
 			wait = 0.0 if aboard else wait + delta
 			var to := rise if aboard else (up if wait < 4.0 else 0.0)
 			var was := up
 			up = move_toward(up, to, delta * turning * 2.6 * clampf(minf(absf(up - to), minf(up, rise - up) + 0.25) * 0.9, 0.12, 1.0))
 			fast = 1.0 + absf(up - was) / delta * 0.35
+			if over and up <= 0.0 and off < r and d.y < TREAD:
+				who.global_position.y = home.y + TREAD + 0.02
+			over = up > 0.0 and to < up and off < r + 0.3 and d.y < 0.1 and d.y > -up - 1.0
+			collision_layer = 0 if over else 2
 		angle = fmod(angle + spin * fast * turning * delta, TAU)
 		transform = Transform3D(Basis(Vector3.UP, angle), home + Vector3.UP * up)
 
@@ -78,6 +86,10 @@ var _tick := 0.0
 var _drive: Array[Prop] = []         ## the standing wheel each ice holds
 var _drive_turn := PackedFloat32Array([0, 0, 0])
 var _steam: Updraft
+var _air: Array[Updraft] = [null, null, null, null, null, null]     ## steam that helps, per step
+var _falls := PackedInt32Array([0, 0, 0, 0, 0, 0])
+var _stood := -1                     ## the step somebody stood on last
+var _climbing := false               ## and is on the way up from it
 var _great: Node3D
 var _boards: Array[AnimatableBody3D] = []
 var _hub := Vector3.ZERO
@@ -105,8 +117,10 @@ func setup(w: World, free: Array[bool], lever_pulled: bool) -> void:
 	_lift(2, 10.8, 2.7, true, 7.8, 8.6)
 	_vent(3)
 	_way_out(3, Vector3(289.6, 64.3, -95.0))
+	_way_out(3, Vector3(308.6, 59.7, -94.6))
 	_lift(4, 4.6, 0.0, true, 0.0, 16.0)
 	_great_wheel(5)
+	_base(Vector3(377.4, _step_y[5] - 2.7, -109.0), 3.4)      # over a cleft too steep to climb out of
 	for g in 3:
 		_lock(g, free[g])
 	for g in 3:
@@ -127,7 +141,7 @@ func all_going() -> bool:
 func step_of(p: Vector3) -> int:
 	for i in range(6, -1, -1):
 		var edge := TO[i - 1].x if i > 0 else 180.0
-		if p.x > edge - 3.5 and p.y > _step_y[i] - (10.0 if p.x > edge + 2.0 else 1.6):
+		if p.x > edge - 3.5 and p.y > _step_y[i] - (14.0 if p.x > edge + 2.0 else 1.6):
 			return i
 	return -1
 
@@ -151,10 +165,26 @@ func next_ice() -> int:
 
 ## What carries one up from step i: where to stand first.
 func foot(i: int) -> Vector3:
+	if _air[i]:
+		return _air[i].position
 	match i:
 		3: return Vector3(_steam.position.x, _step_y[3], _steam.position.z)
 		5: return _board_home(0)
 	return _wheels[i][0].home + Vector3.UP * TREAD
+
+
+## Where somebody gets back up onto step i from the cutting through it: over the snow, or on the nearer of the wheels that lie there.
+func way_back(i: int, from: Vector3) -> Vector3:
+	if i != 3:
+		return Vector3(BACK[i].x, _step_y[i], BACK[i].y)
+	var a: Vector3 = _wheels[3][0].position
+	var b: Vector3 = _wheels[3][1].position
+	return (a if from.distance_to(a) < from.distance_to(b) else b) + Vector3.UP * TREAD
+
+
+## Does steam help up from step i?
+func helped(i: int) -> bool:
+	return _air[i] != null
 
 
 ## ------------------------------------------------------------------ building
@@ -190,8 +220,8 @@ func _lift(i: int, far: float, aside: float, big: bool, from: float, rise: float
 	var at := _along(i, far, aside) + Vector3.UP * (from + 0.05)
 	var w := _add_wheel(i, at, big, 0.30 if big else -0.42)
 	w.rise = rise
-	if i == 0:
-		_base(at + Vector3.DOWN * 0.34, w.r - 0.5)
+	if from == 0.0:
+		_base(at + Vector3.DOWN * 0.34, w.r)
 	_axle(at + Vector3.UP * (rise + 0.8), rise + from + 6.0)
 
 
@@ -381,6 +411,39 @@ func _free(g: int) -> void:
 	freed.emit(g)
 
 
+## ------------------------------------------------------------------ falling
+
+## Counts who was on the way up from a step and stands on it again, or in the cutting through it.
+func _mind(p: Player) -> void:
+	if not p.is_on_floor():
+		return
+	var y := p.global_position.y
+	var i := step_of(p.global_position)
+	if i >= 0 and i == _stood and i < 6 and _on[GROUP[i]]:
+		if y > _step_y[i] + 2.0:
+			_climbing = true
+		elif y < _step_y[i] - 1.5 or _climbing and y < _step_y[i] + 1.0:
+			_climbing = false
+			_stood = -1
+			_falls[i] += 1
+			if _falls[i] == 2 and i != 3:
+				_help(i)
+	elif i >= 0 and absf(y - _step_y[i]) < 1.0:
+		_climbing = false
+		_stood = i
+
+
+## Steam finds a way through the snow behind the machine, and carries one past it.
+func _help(i: int) -> void:
+	var at := _along(i, -3.5)
+	at.y = _world.land.y_at(at.x, at.z)
+	_air[i] = _world.updraft(at, 2.6, 27.0, 12.0)
+	_air[i].tint = _steam.tint
+	Sound.play("gale", at)
+	Fx.burst("mist", at)
+	Ui.toast("clockmoon.toast.steam")
+
+
 ## ------------------------------------------------------------------ turning
 
 ## Where board k hangs now, or at its rest at the bottom.
@@ -405,9 +468,10 @@ func _physics_process(delta: float) -> void:
 	var far := p.global_position.distance_to(_along(2, 0.0))
 	if far > 420.0:
 		return
+	_mind(p)
 	for i in 6:
 		for w: Wheel in _wheels[i]:
-			w.step(delta, _on[GROUP[i]], p)
+			w.step(delta, _on[GROUP[i]] or i == 3, p)      # the way out of a cutting is never frozen
 		_bridges[i].step(delta, _on[0 if i < 1 else (1 if i < 3 else 2)], p)
 	for g in 3:
 		_drive_turn[g] = move_toward(_drive_turn[g], 1.0 if _on[g] else 0.0, delta * 0.4)
@@ -416,7 +480,6 @@ func _physics_process(delta: float) -> void:
 	if _on[2]:
 		# like a clock: a step, and a rest
 		_clock(delta)
-
 
 
 func _clock(delta: float) -> void:

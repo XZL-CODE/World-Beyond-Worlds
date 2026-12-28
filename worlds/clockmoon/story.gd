@@ -44,6 +44,7 @@ var _filming := false
 var _awake := false
 var _up := false                      ## on the moth's back
 var _step := -1                      ## of the gear slope one stood on last
+var _low := false                    ## in the cutting through it, not on it
 var _upward := 150.0                 ## seconds until the snow falls upward again
 
 
@@ -130,7 +131,7 @@ func _village() -> void:
 			post.position = Vector3(foot.x, land.y_at(foot.x, foot.z) + 2.1, foot.z)
 			add_child(post)
 		_lines.append(l)
-	_light_square(1.0 if Game.has("beacon", "lantern") else 0.0)
+	_light_square(1.0 if _done("rabbit.3") else 0.0)
 	put("snowman", at(-30.5, 188.5), 0.5)
 	for q: Array in [[-14, 187, 0.0], [-36, 202, 1.0], [2, 188, 0.5], [46, 191, 0.2], [-52, 242, 0.4], [-4, 241, 0.0], [22, 242, 1.0], [-14, 136, 0.2], [34, 137, 0.6], [2, 152, 0.0]]:
 		put("stone_lantern_snow", at(q[0], q[1]), q[2])
@@ -337,7 +338,7 @@ func _people() -> void:
 		_dog.position = at(-379.5, 147.5)
 		_dog.rotation.y = -1.1
 		add_child(_dog)
-	if Game.has("beacon", "lantern"):
+	if _done("rabbit.3"):
 		_children_play()
 	_marks()
 
@@ -503,7 +504,7 @@ func _owed() -> int:
 
 
 func _paid() -> bool:
-	return Game.count("glimmer") >= _owed() and not Game.has("folk", "fox")
+	return (Game.count("glimmer") >= _owed() or glimmers.left(Vector3.ZERO, 2000.0) == 0) and not Game.has("folk", "fox")
 
 
 func _talk_fox() -> void:
@@ -600,7 +601,7 @@ func _on_rang(right: bool) -> void:
 		_note("chime.%d" % chimes.free, 10)
 	else:
 		_note("chime_early")
-		Ui.toast("clockmoon.toast.early")
+		Ui.toast("clockmoon.toast.early" if chimes.early != 2 else "clockmoon.toast.marked")
 
 
 ## All five sound together, and the ice over the brazier in the middle lets go.
@@ -649,9 +650,12 @@ func _pull_lever() -> void:
 		beacons.gears.open()
 
 
-## Pictures one after the other while nobody holds the hands; then the traveller again.
+## Pictures one after the other, once nobody else holds the hands; then the traveller again.
 func _picture(shots: Array) -> void:
 	_filming = true
+	await until(func() -> bool: return not is_inside_tree() or not player.held)
+	if not is_inside_tree():
+		return
 	player.hold(true)
 	Ui.quiet(true)
 	for s: Array in shots:
@@ -778,7 +782,7 @@ func _beacon_goal() -> Dictionary:
 				return {text = "clockmoon.goal.lake.first", at = chimes.ice[i].global_position + Vector3.UP}
 			if not _done("rope"):
 				return {text = "clockmoon.goal.lake.rope", at = _tower.global_position + Vector3.UP * 1.0}
-			return {text = "clockmoon.goal.lake.order", at = place("lake_mid") + Vector3.UP * 3.0, to = chimes.ice[chimes.next()].global_position}
+			return {text = "clockmoon.goal.lake.order", at = place("lake_mid") + Vector3.UP * 3.0 if chimes.early < 2 else chimes.ice[chimes.next()].global_position + Vector3.UP, to = chimes.ice[chimes.next()].global_position}
 		"gears":
 			return _works_goal()
 	return {}
@@ -796,6 +800,7 @@ func _nearest_chime() -> int:
 func _works_step() -> int:
 	if player.is_on_floor():
 		_step = works.step_of(player.global_position)
+		_low = _step in [1, 2, 3, 4, 5] and player.global_position.y < works.step_at(_step).y - 1.5
 	return _step
 
 
@@ -805,13 +810,14 @@ func _works_goal() -> Dictionary:
 	var g := works.next_ice()
 	if step < 0 and g == 0:
 		return {text = "clockmoon.goal.gears.way", at = works.ice[0].global_position + Vector3.UP}
+	if _low:
+		return {text = "clockmoon.goal.gears.back.%d" % (2 if step == 3 else 1), at = works.way_back(step, player.global_position) + Vector3.UP * 0.5}
 	if g >= 0 and Works.LOCK_STEP[g] <= maxi(step, 0):
 		return {text = "clockmoon.goal.gears.ice", at = works.ice[g].global_position + Vector3.UP}
 	if step >= 6:
 		return {text = "clockmoon.goal.gears.kindle", at = beacons.gears.global_position} if works.pulled else {text = "clockmoon.goal.gears.lever", at = _lever_at()}
 	step = maxi(step, 0)
-	var pad := place("gears_%d" % (step + 1))
-	return {text = "clockmoon.goal.gears.ride.%d" % (step + 1), at = works.foot(step) + Vector3.UP * 0.5, to = pad if player.global_position.y < works.step_at(step).y - 1.0 and not near(pad, 4.0) else works.foot(step) + Vector3.UP * 0.5}
+	return {text = "clockmoon.goal.gears.ride.%d" % (4 if works.helped(step) else step + 1), at = works.foot(step) + Vector3.UP * 0.5}
 
 
 func tick(delta: float) -> void:
@@ -849,7 +855,7 @@ func _on_story(kind: String, what: String) -> void:
 func _moon_moves() -> void:
 	var n := mini(Game.count("beacon"), 3)
 	await _pause(3.2)
-	await until(func() -> bool: return not is_inside_tree() or (not _filming and not Ui.speech.busy()))
+	await until(func() -> bool: return not is_inside_tree() or (not _filming and not player.held and not Ui.speech.busy()))
 	if not is_inside_tree():
 		return
 	_look_up(9.0 if n < 3 else 40.0)
@@ -888,7 +894,7 @@ func warden() -> void:
 	var again := _done("strikes")
 	if not again and not Game.has("story", "warden"):
 		await _pause(10.5)
-		await until(func() -> bool: return not is_inside_tree() or (not player.held and not Ui.speech.busy()))
+		await until(func() -> bool: return not is_inside_tree() or (not player.held and player.is_on_floor() and not Ui.speech.busy()))
 		if not is_inside_tree():
 			return
 		await _twelve()

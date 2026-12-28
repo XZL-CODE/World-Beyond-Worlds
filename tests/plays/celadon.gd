@@ -2,7 +2,9 @@ extends RefCounted
 ## What takes thought or nimble feet in World 2: leaping from stone to stone and from cushion to cushion, and answering the bells.
 
 const Cloud := preload("res://worlds/celadon/cloud.gd")
+const Wings := preload("res://tests/plays/candlestar.gd")
 
+var _wings := Wings.new()
 var _wind := 0.0                      ## when it last tried a jump against something
 
 
@@ -13,6 +15,9 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 	if _round_the_mill(bot, w, p):
 		return true
 	match goal:
+		"celadon.goal.cloud.fly":
+			_wings.fly(bot, w, p, w.place("cloud_top"))
+			return true
 		"celadon.goal.temple.way", "celadon.goal.mill.way":
 			return _off_the_top(bot, w, p)
 		"celadon.goal.leap":
@@ -180,20 +185,22 @@ func _off_the_top(bot: Node, w: World, p: Player) -> bool:
 	return true
 
 
-## Hung up on the steep foot of the pinnacle after a fall: straight away from it and down.
+## Hung up on the steep foot of the pinnacle after a fall: away from it and down, now more to the left, now more to the right.
 func _off_the_wall(bot: Node, w: World, p: Player) -> bool:
 	var out := p.global_position - w.place("cloud_top")
 	out.y = 0.0
-	if out.length() > 58.0 or p.global_position.y < 16.0 or p.global_position.y > 84.0:
+	var mist: Vector3 = w.cloud.foot(p.global_position) - p.global_position
+	var wide := 75.0 if p.global_position.y > 26.0 else (50.0 if p.is_on_floor() else 62.0)
+	if out.length() > wide or p.global_position.y < 16.0 or p.global_position.y > 84.0 or Vector2(mist.x, mist.z).length() < 7.0:
 		return false
-	bot.turn(p, out, 0.3)
+	bot.turn(p, out.rotated(Vector3.UP, [0.0, 0.9, -0.9, 1.8, -1.8][int(bot.clock / 2.5) % 5]), 0.5)
 	Keys.bot_move = Vector2(0, 1)
 	bot.press("jump", 0.3, 0.3)
 	return true
 
 
 func _ride_up(bot: Node, w: World, p: Player) -> bool:
-	var foot: Vector3 = w.cloud.returning.global_position
+	var foot: Vector3 = w.cloud.foot(p.global_position)
 	var d := foot - p.global_position
 	if Vector2(d.x, d.z).length() > 3.2 and p.is_on_floor():
 		bot.go(p, w, foot, 1.0 / 60.0)

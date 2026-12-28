@@ -160,8 +160,9 @@ const LINES := {
 	"map.round": ["第 {n} 轮", "Round {n}"],
 	"map.depth": ["芥子界，最深到过第 {n} 重", "Mote worlds: {n} deep at most"],
 
-	"boon.waiting": ["又升了一级，挑一样", "A boon is waiting"],
+	"boon.waiting": ["升了一级，挑一样本领", "New level: choose a boon"],
 	"boon.choose": ["挑一样带上", "Take one with you"],
+	"boon.why": ["光攒够了，你升了一级。每升一级都能挑一样，挑了就一直管用。", "You gathered enough light to gain a level. Each level lets you choose one of these, and it is yours for good."],
 	"boon.stride": ["健步", "Stride"],
 	"boon.stride.sign": ["步", "步"],
 	"boon.stride.line": ["走得快，跑得也快", "You walk and run faster"],

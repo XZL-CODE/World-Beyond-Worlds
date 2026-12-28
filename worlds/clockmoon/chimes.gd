@@ -16,6 +16,7 @@ var ice: Array[Thaw] = []
 var free := 0                        ## how many are free, from the lowest
 var done := false
 var playing := false                 ## the tower is asking them now
+var early := 0                       ## how often one has come too soon in this visit
 
 var _props: Array[Prop] = []
 var _light: Array[MeshInstance3D] = []
@@ -78,6 +79,7 @@ func _sound(i: int) -> void:
 			if is_inside_tree():
 				solved.emit()
 		return
+	early += 1
 	rang.emit(false)
 	await get_tree().create_timer(1.6, false).timeout
 	if is_inside_tree():

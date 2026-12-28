@@ -26,7 +26,7 @@ func _hide(bot: Node, w: World, p: Player) -> bool:
 	var secs: float = w.ember.comes_in(here)
 	var lee: Vector3 = w.ember.lee_near(here)
 	var far := here.distance_to(lee)
-	if far > 11.0 or secs > 6.4 or (far > 3.0 and secs > 2.6):
+	if far > 11.0 or secs > 5.0 or (far > 3.0 and secs > 2.6):
 		return false
 	if far > 1.0:
 		bot.go(p, w, lee, 1.0 / 60.0)
@@ -66,7 +66,10 @@ func _cross(bot: Node, w: World, p: Player) -> bool:
 			if _flat(s[k] - here).length() < _flat(s[at] - here).length():
 				at = k
 		if at == s.size() - 1:
-			return false
+			# across: away from the edge before it runs again
+			bot.turn(p, _flat(w.canyon.bank(i + 1) - here), 0.5)
+			Keys.bot_move = Vector2(0, 1)
+			return true
 		var way := _flat(s[at + 1] - s[at])
 		var past := _flat(here - s[at]).dot(way.normalized())
 		_to = s[at + 1] if past > -1.0 else s[at]

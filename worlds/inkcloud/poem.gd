@@ -11,6 +11,7 @@ const NEAR := 1.7
 const INK := Color(0.035, 0.036, 0.045)
 const PAPER := Color(0.93, 0.90, 0.83)
 const FISH := 7
+const CLEAR: Array[float] = [0.10, -0.12, 0.0]   ## how far a line in English stands off the middle of its gap, clear of the next one's
 
 class Word:
 	var sign: Label3D
@@ -29,6 +30,7 @@ var _rock: Prop
 var _words: Array[Word] = []
 var _written: Array[Node] = []        ## what stands on the rock
 var _spot: Spot
+var _ask: Label3D                     ## stands in the gap that is to be filled now
 var _lang := ""
 var _busy := false
 var _fish: Array[Prop] = []
@@ -103,6 +105,12 @@ func _label(text: String, high: float, font := "brush") -> Label3D:
 func _on_rock(text: String, across: float, up: float, high: float, align := HORIZONTAL_ALIGNMENT_CENTER, font := "brush") -> Label3D:
 	var l := _label(text, high, font)
 	l.horizontal_alignment = align
+	# the rock is dark in most hours: ink needs a pale edge there, and small letters have to be pale themselves
+	l.outline_size = 12
+	l.outline_modulate = Color(PAPER, 0.75)
+	if font != "brush":
+		l.modulate = PAPER
+		l.outline_modulate = Color(INK, 0.6)
 	var face := _rock.at("gap_1").origin
 	var local := _rock.global_transform.affine_inverse() * face
 	_rock.add_child(l)
@@ -167,9 +175,9 @@ func _across(row: String, up: float, missing: int) -> void:
 	var g := _gap_at(missing)
 	var parts := row.split("_")
 	if parts[0].strip_edges() != "":
-		_on_rock(parts[0].strip_edges(), g.x - 0.40, g.y, 0.285, HORIZONTAL_ALIGNMENT_RIGHT, "text")
+		_on_rock(parts[0].strip_edges(), g.x - 0.40, g.y + CLEAR[missing], 0.285, HORIZONTAL_ALIGNMENT_RIGHT, "text")
 	if parts[1].strip_edges() != "":
-		_on_rock(parts[1].strip_edges(), g.x + 0.40, g.y, 0.285, HORIZONTAL_ALIGNMENT_LEFT, "text")
+		_on_rock(parts[1].strip_edges(), g.x + 0.40, g.y + CLEAR[missing], 0.285, HORIZONTAL_ALIGNMENT_LEFT, "text")
 
 
 func _fill(i: int) -> Label3D:
@@ -183,8 +191,15 @@ func _let_swim() -> void:
 	for w in _words:
 		w.sign.queue_free()
 	_words.clear()
+	if _ask:
+		_ask.queue_free()
+		_ask = null
 	if gap >= 3:
 		return
+	var g := _gap_at(gap)
+	_ask = _on_rock(Text.t("inkcloud.poem.ask"), g.x, g.y, 0.52)
+	_ask.modulate = Color(Ink.SEAL)
+	_written.erase(_ask)
 	var keys := Text.keys("inkcloud.poem.gap.%d" % (gap + 1))
 	for i in keys.size():
 		var w := Word.new()
@@ -214,6 +229,8 @@ func _process(delta: float) -> void:
 	for i in _fish.size():
 		if _fish[i].visible:
 			_glide(_fish[i], i)
+	if _ask:
+		_ask.scale = Vector3.ONE * (1.0 + 0.12 * sin(_t * 3.0))
 	for w in _words:
 		w.show = minf(1.0, w.show + delta * 1.2)
 		w.sign.modulate.a = w.show

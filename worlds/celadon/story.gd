@@ -16,7 +16,7 @@ const PEOPLE := {
 	su = {robe = 0x5C7A84, under = 0xE4DFD0, hair = 0xBDB8B0, hat = "bun", age = 0.9, apron = 0xD9D3C4, hold = "brush", eyes = "narrow", wrinkles = true, size = 0.92, brows = "worried"},
 }
 const DAFU := {beast = "buffalo", size = 1.5}
-const THINGS: Array[String] = ["float_post", "glass_float", "landing", "ferry", "pier_small", "rock_step", "bamboo_house_a", "bamboo_house_b", "mill", "mill_wheel", "sluice", "sluice_gate",
+const THINGS: Array[String] = ["float_post", "glass_float", "landing", "ferry", "pier_small", "lake_step", "bamboo_house_a", "bamboo_house_b", "mill", "mill_wheel", "sluice", "sluice_gate",
 	"sluice_wheel", "flume", "temple", "bronze_bell", "moon_gate", "tea_pavilion", "mender_house", "buffalo", "buffalo_up", "buffalo_head", "buffalo_tail", "lotus", "glaze_shard", "cloud_pad",
 	"cloud_terrace", "scarecrow", "fish_trap", "stone_lamp", "beacon", "bell", "lantern_post", "bench", "basket", "signpost", "sampan", "crane", "teacup", "shell", "bottle", "music_box"]
 
@@ -96,8 +96,7 @@ func _landings() -> void:
 	near_landing = put("landing", Vector3(89, 0, 318), PI * 0.5)
 	way.bridge(Vector3(91, 1.12, 318), Vector3(78, 1.12, 318), 1.0)
 	for x: float in [69.6, 61.4]:
-		for deep: float in [0.0, 1.9]:
-			put("rock_step", Vector3(x, 0.8 - deep, 318.0), x + deep, 1.12)
+		put("lake_step", Vector3(x, 0.8, 318.0), x)
 	put("pier_small", stage_at + Vector3.UP * 0.3, -PI * 0.5)
 	put("fish_trap", at(93.5, 322.5), 0.5)
 	put("basket", at(94.5, 323.6))
@@ -151,6 +150,7 @@ func _temple() -> void:
 	bells.setup(temple, given >= 3, mini(given, 2))
 	bells.answered.connect(_on_phrase)
 	bells.solved.connect(_on_bells)
+	bells.shining.connect(Ui.toast.bind("celadon.toast.shines"))
 	beacon("temple", temple.at("beacon").origin, temple.rotation.y, given >= 3)
 	put("moon_gate", at(262, -119), 0.45)
 
@@ -161,6 +161,7 @@ func _pinnacle() -> void:
 	cloud.setup(self)
 	cloud.shoulder.connect(_on_shoulder)
 	cloud.top.connect(_on_summit)
+	cloud.helped.connect(_on_help)
 	var terrace := put("cloud_terrace", place("cloud_top"), land.places.cloud_top.yaw)
 	beacon("cloud", terrace.at("beacon").origin, terrace.rotation.y, Game.has("story", "celadon.cloud.3"))
 
@@ -414,10 +415,11 @@ func _talk_aniu() -> void:
 	if Game.has("folk", "aniu"):
 		await _again(f)
 		await small_talk(f, 3)
-	elif Game.bag.get("lotus", 0) >= 3 and Game.give("lotus", 3):
+	elif Game.bag.get("lotus", 0) >= 3:
 		_dafu_rises()
 		f.figure.play("cheer")
 		await f.say("celadon.aniu.thanks.")
+		Game.give("lotus", 3)                # only now: whoever closes the game in the middle still has them
 		f.thank()
 		_days()
 	else:
@@ -480,10 +482,11 @@ func _talk_su() -> void:
 	if Game.has("folk", "su"):
 		await _again(f)
 		await small_talk(f, 3)
-	elif Game.bag.get("shard", 0) >= 5 and Game.give("shard", 5):
+	elif Game.bag.get("shard", 0) >= 5:
 		await f.say("celadon.su.all.")
 		await _mend_the_sky()
 		await f.say("celadon.su.thanks.")
+		Game.give("shard", 5)
 		f.thank()
 	else:
 		await f.say("celadon.su.wait." if done("su") else "celadon.su.hello.")
@@ -557,9 +560,10 @@ func _flowers_open() -> void:
 	Sound.play("favour", place("terrace_3"))
 
 
+## The second leap: at the stones, or below the first cushion for those who came round the lake on foot.
 func _teach() -> void:
-	await until(func() -> bool: return Game.can("leap2") and not player.held and near(Vector3(78, 1, 318), 9.0) or done("crossed"))
-	await lesson("leap2", "jump", func() -> bool: return player._leapt or done("crossed"))
+	await until(func() -> bool: return Game.can("leap2") and not player.held and (near(Vector3(78, 1, 318), 9.0) or near(cloud.at[0], 12.0)))
+	await lesson("leap2", "jump", func() -> bool: return player._leapt)
 
 
 func _on_landed(which: int) -> void:
@@ -602,8 +606,8 @@ func _on_bells() -> void:
 	var mid := temple.global_position
 	var ahead := -temple.global_basis.z.normalized()
 	var side := ahead.cross(Vector3.UP)
-	var a := view(mid + ahead * 13.0 - side * 9.0 + Vector3.UP * 3.6, mid + Vector3.UP * 4.6)
-	var b := view(mid + ahead * 25.0 - side * 14.0 + Vector3.UP * 10.0, mid + Vector3.UP * 3.6)
+	var a := view(mid + ahead * 12.5 - side * 1.5 + Vector3.UP * 2.6, mid + Vector3.UP * 4.0)
+	var b := view(mid + ahead * 23.0 - side * 1.5 + Vector3.UP * 7.0, mid + Vector3.UP * 4.4)
 	player.cam.shot(a, a, 0.0, 52.0)
 	bells.ring_all(2)
 	player.cam.shot(a, b, 5.4, 52.0)
@@ -624,6 +628,12 @@ func _on_shoulder(n: int) -> void:
 	if not done("cloud.%d" % n):
 		note("cloud.%d" % n, 15)
 		Ui.toast("celadon.toast.west" if n == 1 else "celadon.toast.east")
+
+
+func _on_help(how: String) -> void:
+	if how == "mist":
+		note("cloud.mist")
+	Ui.toast("celadon.toast." + how)
 
 
 ## Up here the picture turns once over everything there is.
@@ -722,9 +732,12 @@ func _cloud_goal() -> Dictionary:
 		return {text = "celadon.goal.cloud.hush" if near(at(63, -47), 60.0) else "celadon.goal.cloud.way", at = shade_in("cloud")}
 	if p.y > place("cloud_top").y - 4.0 and near(place("cloud_top"), 16.0) and beacons.cloud.ready_to_kindle:
 		return {text = "celadon.goal.cloud.kindle", at = summit}
+	if Game.can("fly"):
+		return {text = "celadon.goal.cloud.fly", at = place("cloud_top") + Vector3.UP * 2.0}
 	if cloud.reached < 0:
-		if cloud.returning.on and p.y < 112.0:
-			return {text = "celadon.goal.cloud.back", at = cloud.returning.global_position + Vector3.UP, to = cloud.at[Cloud.WEST]}
+		if cloud.rises() and p.y < 112.0:
+			var ledge: Vector3 = cloud.at[Cloud.WEST]
+			return {text = "celadon.goal.cloud.back", at = ledge if p.y > ledge.y + 3.0 else cloud.foot(p) + Vector3.UP}
 		return {text = "celadon.goal.cloud.foot" if near(cloud.at[0], 30.0) else "celadon.goal.cloud.way", at = cloud.at[0] + Vector3.UP}
 	var k := cloud.next()
 	return {text = "celadon.goal.cloud.wind" if Cloud.STEPS[k][3] == Cloud.MIST else "celadon.goal.cloud.climb", at = cloud.at[k] + Vector3.UP}
@@ -795,7 +808,7 @@ func warden() -> void:
 	_moonlight(berth)
 	if not again:
 		await _pause(5.0)
-		await until(func() -> bool: return not player.held and not Ui.speech.busy() and player.mode != Player.Mode.RIDE)
+		await until(func() -> bool: return not player.held and not Ui.speech.busy() and player.mode in [Player.Mode.WALK, Player.Mode.SWIM])
 		Sound.music("warden", 4.0)
 		Ui.toast("celadon.toast.bells")
 		_all_bells()

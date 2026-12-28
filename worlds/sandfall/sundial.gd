@@ -106,7 +106,7 @@ func _look(az: float) -> Dictionary:
 	return h
 
 
-## Both hands on the ring: left and right walk it round, until E lets it go or the three are lit.
+## Both hands on the ring: left and right walk it round, until E or a jump lets it go or the three are lit.
 func _grip() -> void:
 	var p := world.player
 	turning = true
@@ -132,7 +132,7 @@ func _grip() -> void:
 			continue
 		var dt := get_process_delta_time()
 		_turn(dt)
-		if Keys.hit("use"):
+		if Keys.hit("use") or Keys.hit("jump"):
 			break
 	if not is_inside_tree():
 		return

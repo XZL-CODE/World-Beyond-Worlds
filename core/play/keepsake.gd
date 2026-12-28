@@ -2,6 +2,7 @@ class_name Keepsake
 extends Node3D
 ## A bottle, shell or teacup with a small world inside. E steps into it.
 
+const NEAR := 14.0                   ## metres at which it is told what this is
 const GLOW := Color(1.0, 0.72, 0.42)
 const ROOM := {bottle = 1.25, shell = 0.8, teacup = 1.55, music_box = 1.0}     ## how wide the land inside may be
 
@@ -58,6 +59,8 @@ func _process(delta: float) -> void:
 	_tiny.rotation.y += delta * 0.12
 	if not _done:
 		_light.light_energy = 0.22 + 0.14 * sin(Sky3D.clock * 1.4)
+		if world and world.player and not world.player.held and world.near(global_position, NEAR):
+			world.tip("keep")
 
 
 ## Down into it. Without a world to enter the camera comes back.

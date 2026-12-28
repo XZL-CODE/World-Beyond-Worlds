@@ -1,21 +1,26 @@
 extends Node3D
 ## The five bells of the bamboo temple. The wind plays a phrase on them, they swing and throw rings of light, and it wants to hear it
-## back: three notes, then four, then five. A wrong bell only makes the wind sigh and play it once more. Ringing them for no reason is fine too.
+## back: three notes, then four, then five. A wrong bell only makes the wind sigh and play it once more; after two of them the bell that
+## comes next shines by itself. Ringing them for no reason is fine too.
 
 signal answered(phrase: int)         ## that many phrases have been given back
 signal solved
+signal shining                       ## from now on the next bell shows itself
 
 const PHRASES: Array = [[2, 3, 1], [0, 2, 4, 3], [4, 2, 3, 1, 0]]       ## bells from left to right, as one comes in
 const ALL_OF_IT: Array[int] = [0, 1, 2, 3, 4, 2, 3, 1, 0, 2, 4]
 const BEAT := 0.82                    ## seconds from note to note
 const NEAR := 11.0                    ## metres from the middle at which the wind takes notice
 const PATIENCE := 11.0                ## seconds until it plays the phrase again
+const EYE := Vector3(3.6, 3.0, -1.5)  ## from here, seen from the temple's middle, neither post nor stair hides a bell
+const LOOK := Vector3(1.26, 2.7, 2.92)
 
 var done := false
 var part := 0                        ## the phrase that is asked for
 var given := 0                        ## how much of it has come back
 var playing := false                  ## the wind has its turn
 var awake := false                    ## the silence below the temple is gone
+var wrongs := 0                       ## in this phrase
 
 var _at: Array[Vector3] = []
 var _hang: Array[Node3D] = []
@@ -29,6 +34,8 @@ var _glow := PackedFloat32Array()
 var _since := PackedFloat32Array()
 var _hard := PackedFloat32Array()
 var _middle := Vector3.ZERO
+var _temple: Prop
+var _shown := -1                      ## the phrase that has been shown in a picture of its own
 var _wait := 1.6
 var _turn := 0                        ## counts what is played, so that an old phrase stops when a new one begins
 
@@ -36,6 +43,7 @@ var _turn := 0                        ## counts what is played, so that an old p
 func setup(temple: Prop, already: bool, given_before: int) -> void:
 	done = already
 	part = given_before
+	_temple = temple
 	_middle = temple.global_position + Vector3.UP
 	for i in 5:
 		var m := temple.at("bell_%d" % (i + 1))
@@ -120,6 +128,7 @@ func _touch(i: int) -> void:
 	if given < PHRASES[part].size():
 		return
 	given = 0
+	wrongs = 0
 	part += 1
 	answered.emit(part)
 	playing = true
@@ -140,6 +149,8 @@ func _touch(i: int) -> void:
 func _wrong() -> void:
 	given = 0
 	playing = true
+	wrongs += 1
+	_shown = -1
 	Ui.toast("celadon.toast.sigh")
 	for k in 5:
 		_keep[k] = 0.0
@@ -150,7 +161,9 @@ func _wrong() -> void:
 		_speed[k] += randf_range(-0.5, 0.5)
 	await _pause(1.0)
 	playing = false
-	_play()
+	await _play()
+	if wrongs == 2:
+		shining.emit()
 
 
 ## The wind plays the phrase.
@@ -161,21 +174,39 @@ func _play() -> void:
 	var mine := _turn
 	playing = true
 	given = 0
+	for k in 5:
+		_keep[k] = 0.0
+	var p := World.current.player
+	var film := _shown != part and not p.held and p.is_on_floor() and _near(p)
+	if film:
+		_shown = part
+		p.hold(true)
+		var eye := Transform3D(Basis(), _temple.global_transform * EYE).looking_at(_temple.global_transform * LOOK)
+		await p.cam.shot(p.cam.global_transform, eye, 0.9, 66.0)
 	for i: int in PHRASES[part]:
 		if not is_inside_tree() or done or mine != _turn:
-			return
+			break
 		Fx.burst("leaves", _at[i] - Vector3.UP * 0.6, {amount = 0.15, color = Color(0.36, 0.44, 0.22)})
 		strike(i, 0.8, -1.0)
 		await _pause(BEAT)
+	if film and is_instance_valid(p):
+		p.cam.release(0.9)
+		p.hold(false)
+	if mine != _turn:
+		return
 	playing = false
 	_wait = PATIENCE
+
+
+func _near(p: Player) -> bool:
+	return Vector2(p.global_position.x - _middle.x, p.global_position.z - _middle.z).length() < NEAR
 
 
 func _process(delta: float) -> void:
 	var busy := false
 	var p := World.current.player if World.current else null
-	var near := p != null and Vector2(p.global_position.x - _middle.x, p.global_position.z - _middle.z).length() < NEAR
-	if near and awake and not done and not playing and not p.held:
+	var shines := wanted() if wrongs > 1 else -1
+	if p != null and _near(p) and awake and not done and not playing and not p.held:
 		_wait -= delta
 		if _wait < 0.0:
 			_play()
@@ -183,7 +214,7 @@ func _process(delta: float) -> void:
 		_speed[i] += (-_swing[i] * 9.5 - _speed[i] * 0.55) * delta
 		_swing[i] += _speed[i] * delta
 		_since[i] += delta
-		_glow[i] = lerpf(_glow[i], _keep[i], 1.0 - exp(-delta * 4.0))
+		_glow[i] = lerpf(_glow[i], _keep[i] if i != shines else 1.6 + 0.6 * sin(Sky3D.clock * 4.0), 1.0 - exp(-delta * 4.0))
 		busy = busy or absf(_swing[i]) + absf(_speed[i]) > 0.01 or _since[i] < 4.0 or _glow[i] > 0.01
 	if busy:
 		_draw()

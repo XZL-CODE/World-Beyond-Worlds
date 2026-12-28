@@ -7,13 +7,13 @@ const LINES := {
 	"goal.top.stones": ["踏着悬石，上到最高处", "Climb the hanging stones to the light at the top"],
 	"goal.top.drums": ["踩着鼓面，一跃一层", "Leap from drum to drum, up to the light"],
 	"goal.top.air": ["撑伞乘风，落在悬石上", "Ride the rising air and land on the hanging stone"],
-	"goal.shades": ["照散潜进来的影子", "Clear the shades that got in"],
+	"goal.shades": ["照散潜进来的影子", "Clear the shadows that got in"],
 	"goal.rings": ["沿着小路，穿过光环", "Run the path and pass through the rings"],
 	"goal.rings.air": ["乘风而起，滑过光环", "Rise on the wind and glide through the rings"],
-	"goal.lamps": ["看清小灯明灭的次序，照样点亮", "Watch the order in which the lamps blink, then kindle them so"],
+	"goal.lamps": ["看清小灯明灭的次序，照样点亮", "Watch the order in which the lamps blink, then kindle them in the same order"],
 	"goal.colour": ["找到还留着颜色的地方", "Find the places that still have their colour"],
 	"goal.bird": ["跟上那只鸟", "Follow the bird"],
-	"goal.on": ["再深一重，或循光而返", "One step deeper, or home by the thread of light"],
+	"goal.on": ["走进新的一件，再深一重，光也更多；走进光柱，就回去了", "Step into the new keepsake for more light, or into the pillar of light to go back"],
 
 	"use.out": ["循光而返", "Leave by the light"],
 
@@ -29,7 +29,7 @@ const LINES := {
 	"twist.wind": ["这里的风停不下来", "The wind here cannot sit still"],
 	"twist.night": ["这里只有你的一盏灯", "Yours is the only lamp here"],
 	"twist.mist": ["这里的雾没有人收", "Nobody has come to take in the mist"],
-	"twist.shades": ["影子先到了一步", "The shades got here first"],
+	"twist.shades": ["影子先到了一步", "The shadows got here first"],
 	"twist.giant": ["这里的草木比你大一倍", "Everything here grew twice as tall as you remember"],
 
 	"bottle.1": ["瓶中有海，海上没有瓶。", "A sea in a bottle, and no bottle on the sea."],

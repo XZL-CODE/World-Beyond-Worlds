@@ -66,13 +66,13 @@ func hour(h: String) -> Dictionary:
 			zenith = Vector3(0.028, 0.055, 0.190), mid = Vector3(0.260, 0.190, 0.330), horizon = Vector3(1.050, 0.400, 0.190),
 			glow = Vector3(1.90, 0.62, 0.20), haze = Vector4(0.0012, 0.0045, 8, 1.2),
 			cloud = Vector3(0.34, 1.7, 2.9), cirrus = 0.85,
-			amb_up = Vector3(0.40, 0.40, 0.70), amb_side = Vector3(0.52, 0.38, 0.48), amb_down = Vector3(0.32, 0.19, 0.19),
-			wind = 0.45, exposure = 1.18, shade = Vector3(0.97, 0.92, 1.18)})
+			amb_up = Vector3(0.42, 0.50, 0.92), amb_side = Vector3(0.48, 0.44, 0.70), amb_down = Vector3(0.30, 0.21, 0.28),
+			wind = 0.45, exposure = 1.18, saturation = 1.0, shade = Vector3(0.97, 0.92, 1.18)})
 		"stars": return Hours.make("night", {
-			sun = Vector2(308, 38), sun_col = Vector3(0.20, 0.25, 0.36),
+			sun = Vector2(308, 38), sun_col = Vector3(0.36, 0.45, 0.64),
 			zenith = Vector3(0.0022, 0.0040, 0.0165), mid = Vector3(0.0085, 0.0145, 0.0480), horizon = Vector3(0.0420, 0.0480, 0.0900),
 			glow = Vector3(0.020, 0.018, 0.030), haze = Vector4(0.0007, 0.0024, 8, 1.1), cloud = Vector3(0.08, 1.9, 2.4), cirrus = 0.10,
-			amb_up = Vector3(0.060, 0.086, 0.165), amb_side = Vector3(0.056, 0.070, 0.130), amb_down = Vector3(0.034, 0.030, 0.042),
+			amb_up = Vector3(0.056, 0.096, 0.215), amb_side = Vector3(0.050, 0.076, 0.170), amb_down = Vector3(0.034, 0.034, 0.056),
 			wind = 0.16, wet = 0.0, exposure = 2.7, bloom = 0.13})
 		"dawn": return Hours.make("dawn", {
 			sun = Vector2(78, 11), sun_col = Vector3(3.6, 2.05, 1.30),

@@ -2,6 +2,8 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled, ambient_light_disabled;
 #include "lib/air.gdshaderinc"
+global uniform vec4 g_rock_mix;  // z: whether this world lies in a sea
+global uniform vec3 g_sea_deep;
 uniform float u_band = 1.0;     // the river of stars
 varying vec3 v_dir;
 
@@ -54,7 +56,9 @@ void fragment() {
 	}
 	vec4 cl = clouds(d);
 	c = cl.rgb + cl.a * c;
-	// under the horizon the sea takes over; keep it calm where the water has not been drawn
-	c = mix(c, haze_col(d) * 0.92, smoothstep(0.0, -0.05, d.y));
+	// under the horizon the sea takes over; keep it calm where the water has not been drawn. Behind the glass lies the sea of the next world
+	vec3 below = haze_col(d) * 0.92;
+	c = mix(c, below, smoothstep(0.0, -0.05, d.y));
+	if (d.y < 0.0) c = mix(c, below * 0.35 + g_mid * 0.30 + g_sea_deep, g_rock_mix.z * 0.55 * smoothstep(0.0, -0.006, d.y));
 	ALBEDO = c;
 }

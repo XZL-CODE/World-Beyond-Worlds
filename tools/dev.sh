@@ -14,7 +14,9 @@ set -u
 cd "$(dirname "$0")/.."
 LOCK=${TMPDIR:-/tmp}/wbw-locks; mkdir -p "$LOCK"
 GODOT=${GODOT:-godot}
-NOTICE='NEWS (28 Dec, 17:30): the last round. Two pictures are drawn at a time, the rest wait: few runs, several moments in each.'
+NOTICE='NEWS (28 Dec, 17:56): core/sky.gd paints the shade of the hills by itself now (it never had before: found by "look"). At low sun whole slopes
+lie in shade: look at what matters in your story in such an hour, and take hand-painting of g_shade out of your scripts. look: judge the hours again
+with it; nothing that matters may stand in black. Two pictures are drawn at a time, the rest wait: few runs, several moments in each.'
 quiet() { grep -vE '^$|^Godot Engine|^Vulkan|ALSA|godot-cpu-note|audio driver|^\s+at: init_' ; }
 export VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}
 export LP_NUM_THREADS=${LP_NUM_THREADS:-3}

@@ -34,6 +34,7 @@ const LINES := {
 
 	"use.lantern": ["看灯里", "Look inside"],
 	"use.sit": ["坐一会儿", "Sit a while"],
+	"use.out": ["下船", "Get out"],
 
 	"diniang.name": ["荻娘", "Diniang"],
 	"diniang.dark.1": ["先把灯点上，它等得比你久。", "Light that first. It's been waiting longer than you've been walking."],
@@ -94,6 +95,7 @@ const LINES := {
 	"up.2": ["天有个口。风从那儿进来，有松针味。", "The sky has a mouth. The wind comes in there, and it smells of pine."],
 
 	"toast.loose": ["线松了。回到还亮着的那颗，接着来", "The thread came loose. Go on from the last star still lit"],
+	"toast.patient": ["线又松了。这回它肯多等一会儿", "The thread came loose again. It will wait a little longer now"],
 	"toast.settled": ["它到家了", "It has found its door"],
 
 	"item.lantern": ["走失的灯", "The lantern that strayed"],

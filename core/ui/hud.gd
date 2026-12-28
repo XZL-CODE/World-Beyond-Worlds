@@ -60,7 +60,6 @@ func _ready() -> void:
 	_toasts = VBoxContainer.new()
 	_toasts.add_theme_constant_override("separation", 12)
 	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toasts.process_mode = Node.PROCESS_MODE_PAUSABLE       # what nobody can see now waits
 	add_child(_toasts)
 	Game.light_changed.connect(_on_light)
 	Game.levelled.connect(_on_level)
@@ -87,13 +86,13 @@ func _lay() -> void:
 	_place_hint()
 	_toasts.position = Vector2(size.x - EDGE - 520, size.y * 0.3)
 	_toasts.size = Vector2(520, 0)
-	if _step:
-		_lay_step()
+	_lay_step()
 
 
 func _process(delta: float) -> void:
 	_burn(delta)
 	_goal_awake = maxf(0.0, _goal_awake - delta)
+	_toasts.process_mode = Node.PROCESS_MODE_PAUSABLE if is_visible_in_tree() else Node.PROCESS_MODE_DISABLED
 	_goal_text.self_modulate.a = move_toward(_goal_text.self_modulate.a, 1.0 if _goal_awake > 0.0 else 0.8, delta * 0.6)
 	var far := int(marker.metres())
 	if far != _metres:
@@ -118,16 +117,16 @@ func _make_flame() -> void:
 	_light.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_light.draw.connect(_draw_light)
 	add_child(_light)
-	_level = Words.make("", 22, "text", "paper")
+	_level = Words.make("", 25, "text", "paper")
 	_light.add_child(_level)
-	_gained = Words.make("", 22, "text", "paper")
+	_gained = Words.make("", 25, "text", "paper")
 	_gained.modulate.a = 0.0
 	_light.add_child(_gained)
 	_boon = HBoxContainer.new()
 	_boon.add_theme_constant_override("separation", 12)
 	_boon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boon.add_child(KeyCap.make("boon", 34))
-	_boon.add_child(Words.make("ui.boon.waiting", 23, "text", "paper"))
+	_boon.add_child(Words.make("ui.boon.waiting", 26, "text", "paper"))
 	_boon.position = Vector2(EDGE, EDGE + 96)
 	_boon.draw.connect(func() -> void: Ink.wash(_boon, Rect2(Vector2.ZERO, _boon.size), WASH))
 	_boon.visible = false
@@ -215,7 +214,7 @@ func _make_goal() -> void:
 	_goal.visible = false
 	_goal.draw.connect(_wash_goal)
 	add_child(_goal)
-	_goal_text = Words.make("", 27, "text", "paper", 620)
+	_goal_text = Words.make("", 29, "text", "paper", 620)
 	_goal_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_goal.add_child(_goal_text)
 	_goal_under = Control.new()
@@ -223,7 +222,7 @@ func _make_goal() -> void:
 	_goal_under.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_goal_under.draw.connect(_draw_goal)
 	_goal.add_child(_goal_under)
-	_goal_far = Words.make("", 21, "text", "paper", 620)
+	_goal_far = Words.make("", 24, "text", "paper", 620)
 	_goal_far.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_goal_under.add_child(_goal_far)
 
@@ -252,7 +251,7 @@ func goal(key: String, at: Vector3, have: int, most: int) -> void:
 func _wash_goal() -> void:
 	var box := _goal_text.filled()
 	box.position.x -= 620.0
-	box.size.y += 34.0          # the line with the way still to go
+	box.size.y += 38.0          # the line with the way still to go
 	Ink.wash(_goal, box, WASH)
 
 
@@ -267,12 +266,12 @@ func _draw_goal() -> void:
 		var s := "%d / %d" % [_have, _most]
 		var f := _goal_far.label_settings
 		var w := f.font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, f.font_size).x
-		Ink.lantern(_goal_under, Vector2(right - gap - w - 18, 17), 9.0, 1.0, Ink.light)
+		Ink.lantern(_goal_under, Vector2(right - gap - w - 18, 19), 9.0, 1.0, Ink.light)
 		_goal_under.draw_string_outline(f.font, Vector2(right - gap - w, 25), s, HORIZONTAL_ALIGNMENT_LEFT, -1, f.font_size, 5, Color(Ink.dark, 0.25))
 		_goal_under.draw_string(f.font, Vector2(right - gap - w, 25), s, HORIZONTAL_ALIGNMENT_LEFT, -1, f.font_size, Ink.light)
 		return
 	for i in _most:
-		var c := Vector2(right - gap - 10 - (_most - 1 - i) * 26.0, 17)
+		var c := Vector2(right - gap - 10 - (_most - 1 - i) * 26.0, 19)
 		Ink.disc(_goal_under, c, 12.0, Color(Ink.dark, 0.14))
 		Ink.lantern(_goal_under, c, 9.0, 1.0 if i < _have else 0.0, Ink.light)
 
@@ -312,12 +311,14 @@ func _place_hint() -> void:
 
 func toast(key: String, args: Dictionary) -> void:
 	var row := Control.new()
-	var w := Words.make(key, 25, "text", "paper", 480)
+	var w := Words.make(key, 27, "text", "paper", 480)
 	w.args = args
 	w.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(w)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.custom_minimum_size = Vector2(520, w.get_combined_minimum_size().y)
+	var fit := func() -> void: row.custom_minimum_size = Vector2(520, w.get_combined_minimum_size().y)
+	w.minimum_size_changed.connect(fit)
+	fit.call()
 	row.draw.connect(func() -> void:
 		Ink.wash(row, w.filled(), WASH)
 		Ink.fill(row, Ink.diamond(Vector2(508, w.get_line_height() * 0.5), 5.0), Ink.SEAL))
@@ -393,13 +394,14 @@ func step(id: String, action: String, key: String) -> void:
 	_step.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var cap := KeyCap.make(action, 46)
 	cap.name = "cap"
-	var line := Words.make(key, 25, "text", "ink", 230.0)
+	var line := Words.make(key, 28, "text", "ink", 230.0)
 	line.name = "line"
+	line.minimum_size_changed.connect(func() -> void: _lay_step.call_deferred())     # it is only known later how many lines it takes
 	var skip := HBoxContainer.new()
 	skip.name = "skip"
 	skip.add_theme_constant_override("separation", 8)
-	skip.add_child(KeyCap.make("help", 25))
-	skip.add_child(Words.make("ui.step.skip", 18, "text", "faint"))
+	skip.add_child(KeyCap.make("help", 28))
+	skip.add_child(Words.make("ui.step.skip", 21, "text", "faint"))
 	skip.mouse_filter = Control.MOUSE_FILTER_STOP
 	skip.gui_input.connect(func(e: InputEvent) -> void: if e is InputEventMouseButton and e.pressed: skip_steps())
 	var sheet := Sheet.make(Vector4(0.6, 1, 1, 1))
@@ -421,9 +423,11 @@ func step(id: String, action: String, key: String) -> void:
 
 ## Again whenever the language, the size of the text or the device changes.
 func _lay_step() -> void:
+	if _step == null:
+		return
 	var cap: KeyCap = _step.get_node("cap")
 	var line: Words = _step.get_node("line")
-	var wide := clampf(Words.width(line.key, 25) + 4.0, 230.0 * Ink.text_size, 340.0 * Ink.text_size)
+	var wide := clampf(Words.width(line.key, 28) + 4.0, 230.0 * Ink.text_size, 380.0 * Ink.text_size)
 	line.custom_minimum_size.x = wide
 	line.size = Vector2(wide, 0)
 	var x := 34.0 + maxf(cap.size.x, 58.0) + 22.0
@@ -431,7 +435,7 @@ func _lay_step() -> void:
 	cap.position = Vector2(34.0 + (maxf(cap.size.x, 58.0) - cap.size.x) * 0.5, 28 + (tall - cap.size.y) * 0.5)
 	line.position = Vector2(x, 28 + (tall - line.get_combined_minimum_size().y) * 0.5)
 	_step.get_node("skip").position = Vector2(x, 28 + tall + 12)
-	var box := Vector2(x + wide + 40, 28 + tall + 12 + 32 + 16)
+	var box := Vector2(x + wide + 40, 28 + tall + 12 + 36 + 16)
 	(_step.get_node("sheet") as Sheet).cover(Rect2(Vector2.ZERO, box))
 	_step.get_node("tick").position = Vector2(box.x - 62, box.y - 58)
 	Ink.rest(_step, Vector2(EDGE - 18, size.y * 0.44))

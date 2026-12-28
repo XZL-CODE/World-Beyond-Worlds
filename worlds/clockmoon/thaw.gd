@@ -14,6 +14,7 @@ var _ice: Prop
 var _shape: Array = []
 var _size := 1.0
 var _k := 1.0                        ## how much of it stands: 1 whole, 0 water
+var _turn: Tween                     ## on its way from one to the other
 
 
 func freeze_in(model: String, size: float, already: bool, solid := true) -> void:
@@ -48,8 +49,7 @@ func melt() -> void:
 	Fx.burst("splash", global_position + Vector3.UP * 0.7 * _size, {amount = 0.7})
 	_solid(false)
 	melted.emit()
-	var t := create_tween()
-	t.tween_method(_set_k, _k, 0.0, 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_change().tween_method(_set_k, _k, 0.0, 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 
 ## The cold comes back, gently.
@@ -59,10 +59,25 @@ func freeze(seconds := 2.2) -> void:
 	gone = false
 	Sound.play("ice_crack", global_position, -8.0, 0.7)
 	Fx.burst("snow", global_position + Vector3.UP, {amount = 0.6})
-	var t := create_tween()
-	t.tween_method(_set_k, _k, 1.0, seconds).set_trans(Tween.TRANS_SINE)
-	await t.finished
+	_change().tween_method(_set_k, _k, 1.0, seconds).set_trans(Tween.TRANS_SINE)
+	await _turn.finished
+	while not gone and _holds_somebody():
+		await World.frame(true)
+		if not is_inside_tree():
+			return
 	_solid(not gone)
+
+
+## The ice closes round nobody: it is only cold air until they have stepped out of it.
+func _holds_somebody() -> bool:
+	return World.current.player and World.current.player.global_position.distance_to(global_position) < wide + 0.4
+
+
+func _change() -> Tween:
+	if _turn:
+		_turn.kill()
+	_turn = create_tween()
+	return _turn
 
 
 func _set_k(k: float) -> void:

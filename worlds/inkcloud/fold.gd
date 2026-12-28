@@ -72,8 +72,8 @@ func _cross() -> void:
 	Sound.play("boat_creak", _boat.position)
 	Sound.loop("boat_water", 0.6, _boat)
 	var from: Transform3D = berths[lies][0]
-	var eye := world.view(from * Vector3(5.5, 3.2, 8.5), from * Vector3(0, 1.2, -6.0))
-	var last := world.view(from * Vector3(3.6, 4.4, 5.0), from * Vector3(0, 0.6, -OUT))
+	var eye := world.view(from * Vector3(-5.5, 3.2, 8.5), from * Vector3(0, 1.2, -6.0))
+	var last := world.view(from * Vector3(-3.6, 4.4, 5.0), from * Vector3(0, 0.6, -OUT))
 	p.cam.shot(eye, last, 7.0, 46.0)
 	Ui.quiet(true)
 	var words: Array[String] = ["inkcloud.fold.1", "inkcloud.fold.2"]

@@ -58,7 +58,7 @@ func give(id: String) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	row.add_child(KeyCap.make(KEY_OF.get(id, "ability"), 46))
-	row.add_child(Words.make("ui.ability.%s.key" % id, 25, "text", "faint"))
+	row.add_child(Words.make("ui.ability.%s.key" % id, 28, "text", "faint"))
 	_box.add_child(row)
 	row.reset_size()
 	row.position = Vector2(-row.get_combined_minimum_size().x * 0.5, 262)

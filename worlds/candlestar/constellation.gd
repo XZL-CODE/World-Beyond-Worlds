@@ -37,6 +37,7 @@ var _call: MeshInstance3D             ## the light round the star that comes nex
 var _pearl := Vector3.ZERO
 var _pearl_at := 0                    ## the star the pearl sits at
 var _left := 0.0                      ## seconds the thread still holds
+var _slips := 0                       ## how often it has come loose: each time it is more patient
 var _flown := 0.0                     ## the first star's way up
 var _was := Vector3.INF
 var _open := false
@@ -131,7 +132,7 @@ func _process(delta: float) -> void:
 	_was = me
 	if not p.held and (_flown == 0.0 or _flown >= 1.0):
 		var near := Geometry3D.get_closest_point_to_segment(mark(), from, me).distance_to(mark())
-		if near < (3.0 if not awake else CATCH if not (kind == "dragon" and got < most - 1) else 0.0):
+		if near < (3.0 if not awake else CATCH + _slips if not (kind == "dragon" and got < most - 1) else 0.0):
 			_touch()
 	_draw()
 
@@ -153,7 +154,7 @@ func _take() -> void:
 	var i := got
 	var at := _now[i]
 	got += 1
-	_left = HOLD
+	_left = _holds()
 	_ring(i, at)
 	if kind != "crane" or got % KNOT == 0 or got == most:
 		Game.note("star", "%s_%d" % [kind, i], at, 5)
@@ -197,7 +198,7 @@ func _rise(delta: float) -> void:
 ## The crane's thread wears thin; then it is gone back to the last knot.
 func _loosen(delta: float) -> void:
 	if got % KNOT == 0:
-		_left = HOLD
+		_left = _holds()
 		return
 	_left -= delta
 	if _left > 0.0:
@@ -206,10 +207,15 @@ func _loosen(delta: float) -> void:
 	for i in range(back, got):
 		Fx.burst("feathers", _now[i], {amount = 0.5})
 	got = back
-	_left = HOLD
+	_slips = mini(_slips + 1, 4)
+	_left = _holds()
 	Sound.note("n_pluck", 0)
 	Sound.note("n_pluck", 2, Vector3.INF, -6.0)
-	Ui.toast("candlestar.toast.loose")
+	Ui.toast("candlestar.toast.loose" if _slips < 2 else "candlestar.toast.patient")
+
+
+func _holds() -> float:
+	return HOLD * (1.0 + 0.5 * _slips)
 
 
 ## The pearl sits at a star until somebody comes near, then it is at the next. What it has left behind is joined.

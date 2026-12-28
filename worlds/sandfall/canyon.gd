@@ -10,6 +10,7 @@ const BANK := 17.0                    ## metres of firm ground on either side of
 const SILL := 141.0                   ## the first stream begins above the step at the canyon's mouth
 const DEEP := 1.25                    ## of the running sand
 const HALF := 6.4                     ## half its width; the walls hide the rest
+const KNEE := 0.6                     ## sand one can still wade out of; deeper, it takes one along
 const OVER := 0.32                    ## how far a slab stands above the sand
 const SLAB := Vector3(3.2, 0.55, 2.4)
 const HOLDS := 1.0
@@ -276,7 +277,7 @@ func _physics_process(dt: float) -> void:
 			_ring(i)
 	if _here >= 0 and p.mode != Player.Mode.RIDE and not p.held:
 		var s := _line.get_closest_offset(Vector3(at.x, 20, at.z))
-		if _depth(_here, s) > 0.35 and at.y < _line.sample_baked(s).y + _depth(_here, s) + 0.02 and at.y > _line.sample_baked(s).y - 3.0:
+		if _depth(_here, s) > KNEE and at.y < _line.sample_baked(s).y + _depth(_here, s) + 0.02 and at.y > _line.sample_baked(s).y - 3.0:
 			_sweep(p, _here, s)
 
 

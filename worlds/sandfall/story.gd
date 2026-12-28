@@ -133,7 +133,7 @@ func _sundial() -> void:
 	var found := 0
 	while found < 3 and Game.has("story", "sandfall.sign_%d" % (found + 1)):
 		found += 1
-	sundial.setup(self, floor_, yaw, found, Game.has("story", "sandfall.sundial") or Game.has("beacon", "sundial"))
+	sundial.setup(self, floor_, yaw, found, found >= 3 or Game.has("story", "sandfall.sundial") or Game.has("beacon", "sundial"))
 	sundial.read = Game.has("story", "sandfall.plinth")
 	sundial.solved.connect(_on_sundial)
 	_plinth = floor_.at("read").origin
@@ -460,7 +460,6 @@ func _marks() -> void:
 	people.tuoling.wants = Game.can("dash") and not Game.has("folk", "tuoling")
 	people.jing.wants = Game.can("dash") and not Game.has("folk", "jing")
 	people.liu.wants = Game.can("dash") and not Game.has("folk", "liu")
-	people.laotuo.wants = Game.has("story", "sandfall.tuoling") and not Game.has("folk", "laotuo") and not near_folk("laotuo", "tuoling")
 
 
 ## Is the one within earshot of the other?
@@ -495,12 +494,13 @@ func _talk_shasha() -> void:
 		await gift("dash")
 		await f.say("sandfall.shasha.after.")
 		_draw_again()
-	elif not Game.has("folk", "shasha") and Game.give("map_stone", 3):
+	elif not Game.has("folk", "shasha") and Game.bag.get("map_stone", 0) >= 3:
 		_weigh_down()
 		Sound.play("step_rock_1", _map_at)
 		create_tween().tween_method(_worn, _wind, 0.0, 1.2)
 		await f.say("sandfall.shasha.thanks.")
 		f.figure.play("cheer")
+		Game.give("map_stone", 3)
 		f.thank()
 	elif await _said_already(f):
 		pass
@@ -537,11 +537,12 @@ func _talk_tuoling() -> void:
 	if Game.has("folk", "tuoling"):
 		if not await _said_already(f):
 			await small_talk(f, 3)
-	elif Game.give("camel_bell"):
+	elif Game.bag.has("camel_bell"):
 		Sound.note("n_bell", 7, people.laotuo.global_position)
 		Sound.play("camel", people.laotuo.global_position)
 		people.laotuo.figure.play("cheer")
 		await f.say("sandfall.tuoling.thanks.")
+		Game.give("camel_bell")
 		f.thank()
 	else:
 		if not Game.has("story", "sandfall.tuoling") and Game.cycle > 1:
@@ -573,9 +574,10 @@ func _talk_jing() -> void:
 	if Game.has("folk", "jing"):
 		if not await _said_already(f):
 			await small_talk(f, 3)
-	elif Game.give("bucket"):
+	elif Game.bag.has("bucket"):
 		await f.say("sandfall.jing.thanks.")
 		Sound.play("cave", f.global_position, -10.0)
+		Game.give("bucket")
 		f.thank()
 	else:
 		if not Game.has("story", "sandfall.jing") and Game.cycle > 1:
@@ -642,6 +644,7 @@ func tick(delta: float) -> void:
 		return
 	ember.step(delta)
 	canyon.step(delta)
+	people.laotuo.wants = Game.has("story", "sandfall.tuoling") and not Game.has("folk", "laotuo") and not near_folk("laotuo", "tuoling")
 	if _tolls > 0.01:
 		_tolls *= exp(-delta * 0.7)
 		_bell.rotation.x = sin(Sky3D.clock * 4.4) * 0.45 * _tolls
@@ -689,7 +692,7 @@ func _silent(which: String, name_of: String) -> Dictionary:
 
 func _sundial_goal() -> Dictionary:
 	if not sundial.done:
-		if not Game.has("hush", "court"):
+		if not Game.has("hush", "court") and not sundial.turning:
 			return _silent("court", "sundial")
 		if sundial.turning:
 			return {text = "sandfall.goal.sundial.sign_%d" % mini(sundial.found + 1, 3), at = sundial.place_of(sundial.found) + Vector3.UP * 0.4, have = func() -> int: return sundial.found}

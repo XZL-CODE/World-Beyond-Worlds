@@ -251,6 +251,9 @@ func _ground() -> void:
 	ground_mat.shader = load("res://shaders/%s.gdshader" % mood.ground)
 	ground_mat.set_shader_parameter("u_flow", 0.0)
 	ground_mat.set_shader_parameter("u_wick", Vector3(9000, 9000, 1))
+	if mood.look == "inkcloud":
+		InkSheet.brush(ground_mat, grass)
+		add_child(InkSheet.contour())
 	if mood.has("heavens"):
 		heavens = Heavens.new(land)
 		add_child(heavens)
@@ -376,6 +379,7 @@ func begin(_first: bool) -> void:
 	p.cam.release(1.2)
 	p.hold(false)
 	Ui.quiet(false)
+	tip("mote")
 	for t in twists:
 		await get_tree().create_timer(1.8, false).timeout
 		Ui.toast("mote.twist." + t)

@@ -11,6 +11,7 @@ var _spot: Spot
 var _home: Transform3D
 var _way: Curve3D
 var _t := -1.0                        ## 0..1 on the way, -1 at rest
+var _told := false                    ## it has been said how one gets out
 
 
 func setup(world: World, at: Vector3, yaw: float) -> void:
@@ -24,7 +25,7 @@ func setup(world: World, at: Vector3, yaw: float) -> void:
 	add_child(_seat)
 	transform = _home
 	_seat.transform = Transform3D(Basis(), _boat.data.marks.seat.origin)
-	_spot = Spot.new("candlestar.use.sit", 2.8, _sit)
+	_spot = Spot.new("candlestar.use.sit", 3.4, _sit)
 	add_child(_spot)
 	var ahead := -_home.basis.z
 	var side := ahead.cross(Vector3.UP)
@@ -39,6 +40,7 @@ func _sit() -> void:
 	Sound.play("boat_creak", global_position, -6.0)
 	Sound.note("n_chime", 4, global_position)
 	_t = 0.0
+	_told = false
 
 
 func _process(delta: float) -> void:
@@ -57,7 +59,10 @@ func _process(delta: float) -> void:
 	transform = Transform3D(turned * rock, p + Vector3.UP * 0.25 * sin(clock * 0.5) * smoothstep(0.0, 0.1, _t) * smoothstep(1.0, 0.9, _t))
 	var who := _world.player
 	var sits := who != null and who.mode == Player.Mode.RIDE and who.seat == _seat
-	if sits and _t > 0.03 and Keys.hit("jump"):
+	if sits and _t > 0.03 and not _told:
+		_told = true
+		Ui.hint("candlestar.use.out")
+	if sits and _told and (Keys.hit("use") or Keys.hit("jump")):
 		_get_out(who)
 	if _t >= 1.0:
 		if sits:

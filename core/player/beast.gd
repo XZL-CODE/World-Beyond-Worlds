@@ -12,6 +12,7 @@ const LASTS := {nod = 0.9, talk = 1.2, bow = 1.9, wave = 1.5, cheer = 1.1, pick 
 var beast := ""
 
 var _trunk: Prop
+var _hull: StaticBody3D              ## what one bumps into: it stands still while the animal breathes, a body may not be stretched
 var _neck: Node3D
 var _skull: Prop
 var _tail: Node3D
@@ -44,13 +45,17 @@ func become(pose: String) -> void:
 
 func _wear(pose: String) -> void:
 	beast = pose
-	for n: Node3D in [_trunk, _neck, _tail]:
+	for n: Node3D in [_trunk, _hull, _neck, _tail]:
 		if n:
 			n.queue_free()
 	_neck = null
 	_tail = null
 	_skull = null
 	_trunk = Prop.make(pose)
+	_hull = _trunk.body
+	if _hull:
+		_trunk.remove_child(_hull)
+		add_child(_hull)
 	_rig.add_child(_trunk)
 	var kin := pose.get_slice("_", 0)
 	for part: String in ["head", "tail"]:

@@ -8,11 +8,13 @@ const SIZE := 1.9
 const TOP := 0.06                     ## the height of its back over its origin
 
 var next := 0                         ## the first cloud that has not been stepped on
+var peak := Vector3.ZERO              ## where one gets off after the last
 
 var _clouds: Array[Prop] = []
 var _at: Array[Vector3] = []
 var _sink: PackedFloat32Array = []
 var _foot := Vector3.ZERO
+var _winds := {}                      ## the clouds that have one under them
 var _t := 0.0
 
 
@@ -30,7 +32,12 @@ func setup(foot: Vector3, at: Array[Vector3], been: int) -> void:
 		add_child(c)
 		_clouds.append(c)
 	for i in been:
-		_leave_wind(i)
+		leave_wind(i)
+
+
+## Where one stands to call the wind for this cloud; the one after the last is the peak.
+func below(i: int) -> Vector3:
+	return _foot if i == 0 else top_of(i - 1)
 
 
 ## The lowest cloud whose back is higher than y; as many as there are when none is.
@@ -65,16 +72,20 @@ func _physics_process(delta: float) -> void:
 		_clouds[i].position.y = _at[i].y - 0.42 * _sink[i] + 0.07 * sin(_t * 0.9 + i * 1.7)
 	if on >= next:
 		for i in range(next, on + 1):
-			_leave_wind(i)
+			leave_wind(i)
 		next = on + 1
 		Sound.note("n_bell", on * 2 % 11, top_of(on), -3.0)
 		Fx.burst("mist", top_of(on), {size = 2.0})
 		reached.emit(on)
 
 
-func _leave_wind(i: int) -> void:
-	var from := _foot if i == 0 else top_of(i - 1)
-	var to := top_of(i)
+## The wind stays under this cloud.
+func leave_wind(i: int) -> void:
+	if _winds.has(i):
+		return
+	_winds[i] = true
+	var from := below(i)
+	var to := top_of(i) if i < _at.size() else peak
 	# beside the cloud above, so that one comes up past its edge and not against its belly
 	var out := Vector3(from.x - to.x, 0, from.z - to.z).normalized()
 	var at := from + (to - from) * Vector3(0.30, 0, 0.30) + out * 0.2

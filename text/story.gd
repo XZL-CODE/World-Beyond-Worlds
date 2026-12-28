@@ -29,7 +29,10 @@ const LINES := {
 	"goal.out": ["这一界的事都做完了。翻开地图，可以去外面那一界", "All is done here. The map leads on to the world outside"],
 	"tip.help": ["忘了怎么做，随时按 {key}", "Press {key} any time to see the controls"],
 	"tip.vista": ["前头地上有块带光的圆石。站上去看看", "There is a round stone ahead with a ring of light. Stand on it and look"],
-	"tip.faint": ["你在上一盏灯旁醒来，什么也没丢", "You woke at your last lamp. Nothing is lost"],
+	"tip.faint": ["灯焰灭了，你在上一盏灯旁醒来。什么也没丢", "Your flame went out, and you woke at your last lamp. Nothing is lost"],
+	"tip.keep": ["前头那件小东西里装着一个小世界。走到跟前，就能进去", "The little thing ahead has a whole small world inside. Go up to it and you can step in"],
+	"tip.mote": ["做成这里的一件事，能得许多光。想走时，走进那道光柱就回去了", "Do the one thing asked of you here and you gain a lot of light. The pillar of light takes you back whenever you like"],
+	"tip.astray": ["不知道往哪走？按 {key}，会有一点光带路", "Not sure where to go? Press {key} and a wisp will show you the way"],
 
 	"end.1": ["向外，界外有界。", "Outward, there is always another world."],
 	"end.2": ["向内，界中有界。", "Inward, there is always another world."],

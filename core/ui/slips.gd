@@ -15,6 +15,7 @@ var _at := 1
 var _ready_in := 0.0
 var _veil: ColorRect
 var _title: Words
+var _why: Words                       ## what this is about, the first time
 
 
 func _init() -> void:
@@ -32,6 +33,8 @@ func _ready() -> void:
 	add_child(_veil)
 	_title = Words.make("ui.boon.choose", 54, "brush", "paper")
 	add_child(_title)
+	_why = Words.make("ui.boon.why", 27, "text", "paper")
+	add_child(_why)
 	resized.connect(_lay)
 	Keys.device_changed.connect(_on_device)
 
@@ -49,6 +52,7 @@ func offer(ids: Array[String]) -> String:
 		add_child(s)
 		_slips.append(s)
 	_at = mini(1, ids.size() - 1)
+	_why.visible = Game.boons.is_empty()
 	_ready_in = 0.55
 	_lay()
 	Ink.fade(self, true, 0.3)
@@ -80,6 +84,8 @@ func _lay() -> void:
 		_slips[i].position = Vector2((size.x - wide) * 0.5 + i * (BOX.x + GAP), (size.y - BOX.y) * 0.5 + 44)
 	_title.reset_size()
 	_title.position = Vector2((size.x - _title.get_combined_minimum_size().x) * 0.5, (size.y - BOX.y) * 0.5 - 68)
+	_why.fit(size.x * 0.9).reset_size()
+	_why.position = Vector2((size.x - _why.get_combined_minimum_size().x) * 0.5, (size.y + BOX.y) * 0.5 + 72)
 
 
 func _slip(id: String, number: String) -> Control:
@@ -92,7 +98,7 @@ func _slip(id: String, number: String) -> Control:
 	c.add_child(sheet)
 	var big := Words.make("ui.boon.%s.sign" % id, 190, "brush")
 	var latin := Words.make("ui.boon.%s" % id, 30, "soft")
-	var line := Words.make("ui.boon.%s.line" % id, 24, "text", "ink", BOX.x - 60)
+	var line := Words.make("ui.boon.%s.line" % id, 26, "text", "ink", BOX.x - 60)
 	for w: Words in [big, latin, line]:
 		w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		w.size.x = BOX.x - 60
@@ -152,7 +158,7 @@ func _numbers(id: String) -> Control:
 		c.draw_string(f, Vector2(34, 12), b, HORIZONTAL_ALIGNMENT_LEFT, -1, s, Ink.INK)
 		Ink.line(c, Vector2(-19, 1), Vector2(18, 1), 1.8, Ink.INK)
 		Ink.stroke(c, PackedVector2Array([Vector2(10, -6), Vector2(19, 1), Vector2(10, 8)]), 1.8, Ink.INK))
-	var unit := Words.make("ui.boon.%s.unit" % id, 19, "text", "faint", BOX.x - 60)
+	var unit := Words.make("ui.boon.%s.unit" % id, 22, "text", "faint", BOX.x - 60)
 	unit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	unit.position = Vector2(-(BOX.x - 60) * 0.5, 24)
 	c.add_child(unit)

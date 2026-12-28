@@ -197,6 +197,7 @@ func go(p: Player, w: World, to: Vector3, delta: float) -> void:
 		_at = 0
 		_fresh = 4.0
 	if _path.is_empty():
+		_walk_towards(p, to, delta)        # no way is known: straight on, as a person would
 		return
 	if p.mode in [Player.Mode.GLIDE, Player.Mode.FLY, Player.Mode.AIR] and p.global_position.y > to.y + 0.5 and to.y > w.way.floor_at(to.x, to.z) + Way.HIGH:
 		_float_to(p, to)
@@ -207,7 +208,8 @@ func go(p: Player, w: World, to: Vector3, delta: float) -> void:
 		return
 	while _at < _path.size() - 1 and _flat(_path[_at] - p.global_position).length() < 1.3 and _path[_at].y - p.global_position.y < 3.0:
 		_at += 1
-	_walk_towards(p, _path[_at], delta)
+	var over_there := _flat(_path[_at] - p.global_position).length() < 0.8 and _flat(to - p.global_position).length() > 2.0
+	_walk_towards(p, to if _at == _path.size() - 1 and over_there else _path[_at], delta)
 
 
 func _stairs(w: World, to: Vector3) -> bool:

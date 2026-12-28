@@ -8,6 +8,9 @@ extends Node3D
 ##   zhou.routine = [{at = a, wait = 12.0, does = "sit", yaw = 1.2}, {at = b, wait = 6.0, does = "work"}]
 
 const NEAR := 6.0                    ## metres at which they look up
+const HEARD := 5.5                   ## seconds a line in passing is left alone before somebody else speaks
+
+static var _spoken := -INF           ## when the last one was said, in Game.seconds
 
 var id := ""
 var world: World
@@ -187,11 +190,12 @@ func _attend(p: Player, off: Vector3, far: float, step: float) -> void:
 		var turns := does == "stand" or does == "work"
 		if step == 0.0 and turns and (talking or far < NEAR * 0.55 or ahead > 1.1):
 			_face = atan2(-off.x, -off.z)
-		if not _greeted and not talking and step == 0.0 and far < NEAR * 0.8:
+		if not _greeted and not talking and step == 0.0 and far < NEAR * 0.8 and absf(Game.seconds - _spoken) > HEARD:
 			_greeted = true
 			figure.play("wave")
 			var lines := Text.keys("%s.%s.pass." % [world.id, id])
 			if not lines.is_empty():
+				_spoken = Game.seconds
 				Ui.toast(lines.pick_random())
 	else:
 		figure.gaze = Vector3.INF

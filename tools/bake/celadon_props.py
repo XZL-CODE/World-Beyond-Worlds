@@ -2261,6 +2261,27 @@ def glaze_shard():
     return m.save(rays=32, far=0.2, floor=None)
 
 
+def lake_step():
+    """a pier of an old footbridge, three drums of stone that stand in the lake, 2.7 m across. One stands on y = 0; the water is 0.8 m below"""
+    m, rng, h = build("lake_step", 71)
+    for i, (y0, y1, r, dx, dz) in enumerate(((-0.52, 0.0, 1.35, 0.0, 0.0), (-1.16, -0.53, 1.30, 0.05, -0.04), (-4.2, -1.17, 1.38, -0.03, 0.05))):
+        e = 0.05
+        rows = [(0.0, y1), (r * 0.5, y1 + 0.004), (r - e * 1.6, y1), (r - e * 0.4, y1 - e * 0.5), (r, y1 - e * 1.6)]
+        rows += [(r + 0.015 * np.sin(k * 5 + i), y) for k, y in enumerate(np.linspace(y1 - 0.2, y0 + 0.2, 4 if i < 2 else 7))] + [(r, y0 + e), (r - e, y0), (0.0, y0)]
+        p = lathe(rows[::-1], 36, 1.0)
+
+        def look(q, i=i):
+            wet = ease(-0.42, -0.86, q[:, 1:2])
+            col = dapple(W.stone_light * (1.08 if i == 0 else 0.92), 0.30, 0.9, i * 3.0, W.moss)(q)
+            return col * (1 - 0.52 * wet) + W.moss_deep * 0.42 * wet
+        h.add(worn(p, 0.030, 1.3, i + 5).rot_y(rng.uniform(0, TAU)).move(dx, 0, dz), "stone", look)
+    for a, n in ((0.5, 13), (2.4, 9), (4.4, 15)):       # grass that has found the joint
+        tuft(h, (np.cos(a) * 1.29, -0.55, np.sin(a) * 1.29), 0.26, n, rng, W.reed, 0.8, 0.009)
+    c = np.arange(16) / 16 * TAU
+    m.solid_hull([(np.cos(t) * r, y, np.sin(t) * r) for t in c for r, y in ((1.35, 0.0), (1.35, -3.2))])
+    return m.save(rays=32, far=1.0, floor=None)
+
+
 def cloud_pad():
     """a cushion of pine on a wisp of cloud, 3 m across, soft to land on. y 0 is the top; it hangs in the air"""
     m = Model("cloud_pad")
@@ -2557,7 +2578,7 @@ def fish_trap():
 
 
 MAKERS = [float_post, landing, ferry, bamboo_house_a, bamboo_house_b, mill, mill_wheel, sluice, sluice_gate, sluice_wheel, flume, temple, bronze_bell, moon_gate, tea_pavilion, mender_house,
-          buffalo, buffalo_up, buffalo_head, buffalo_tail, buffalo_up_tail, lotus, glaze_shard, cloud_pad, cloud_terrace, scarecrow, fish_trap]
+          buffalo, buffalo_up, buffalo_head, buffalo_tail, buffalo_up_tail, lotus, glaze_shard, lake_step, cloud_pad, cloud_terrace, scarecrow, fish_trap]
 
 if __name__ == "__main__":
     want = sys.argv[1:]

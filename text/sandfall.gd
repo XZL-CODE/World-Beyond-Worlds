@@ -35,7 +35,7 @@ const LINES := {
 	"use.bell": ["敲钟", "Ring the bell"],
 	"use.touch": ["摸一摸落沙", "Touch the falling sand"],
 
-	"step.ring": ["左右推动铜环，对准了就松手", "Push the ring left or right, and let go when it fits"],
+	"step.ring": ["左右推动铜环，影子对准了就停手", "Push the ring left or right, and stop when the shadow is on the sign"],
 	"step.slide": ["左右倾身，跳一下就停", "Lean left and right. Jump to get off"],
 
 	"plinth.1": ["早晨的影子，借给水波。", "Morning's shadow I lend to the wave."],
@@ -153,6 +153,7 @@ const LINES := {
 	"toast.sundial": ["日晷醒了", "The sundial is awake"],
 	"toast.brazier": ["火盆亮了，炭又红了", "The brazier burns. The coal is whole again"],
 	"toast.out": ["炭灭了。火盆里还有", "The coal is out. There are more in the brazier"],
+	"toast.eased": ["风小了些。一听见风声，就躲到石头后面", "The wind has eased a little. When you hear it coming, get behind a stone"],
 	"toast.bells": ["钟响了：{n} / 5", "Bells rung: {n} / 5"],
 	"toast.slabs": ["沙子在宽处又顶起了几块石板", "The sand has pushed up a stone in each of the wide gaps"],
 	"toast.hall": ["石殿听见了", "The hall has heard"],

@@ -16,7 +16,11 @@ the code in this repository; nothing was downloaded, except the typefaces.
 
 ## 开始玩 · Play
 
-1. 装 Godot 4.8 或更新的版本。 Install Godot 4.8 or newer.
+1. 装 Godot 4.8 或更新的版本：到 [godotengine.org/download/macos](https://godotengine.org/download/macos) 下载（普通版，不用 .NET 版），
+   解开后把 Godot 拖进「应用程序」。装了 Homebrew 的话，一行也行。
+
+   Install Godot 4.8 or newer: download it from [godotengine.org/download/macos](https://godotengine.org/download/macos) (the plain
+   version, not the .NET one), unzip it and drag Godot into Applications. If you have Homebrew, one line does it:
 
    ```bash
    brew install --cask godot
@@ -28,13 +32,18 @@ the code in this repository; nothing was downloaded, except the typefaces.
    ./play.command
    ```
 
-   从网上下载的压缩包，macOS 头一次会拦下它：到「系统设置 → 隐私与安全性」点「仍要打开」。
-   A copy downloaded as a zip is stopped by macOS the first time: System Settings → Privacy & Security → Open Anyway.
+   从网上下载的压缩包，macOS 头一次会拦下 `play.command`：点「完成」，到「系统设置 → 隐私与安全性」，往下拉，点「仍要打开」，再输一次密码。
+   以后就不再问了。
 
-第一次打开要准备贴图和声音，约一分钟。语言跟着系统走，标题页上随时能换。进度自动保存。
+   In a copy downloaded as a zip, macOS stops `play.command` the first time: click Done, go to System Settings → Privacy & Security,
+   scroll down, choose Open Anyway and enter your password. It does not ask again.
 
-The first start takes about a minute to get pictures and sounds ready. The language follows the system and can be changed on the
-title page. The journey saves itself.
+第一次打开要准备贴图和声音，约一分钟；接着显卡要为这台机器备好画法，画面可能停在白纸上几分钟，等它就好。两样都只有第一次。
+语言跟着系统走，标题页上随时能换。进度自动保存。
+
+The first start takes about a minute to get pictures and sounds ready. After that the graphics chip prepares itself for the game, and
+the page may stay blank for a few minutes: just let it work. Both happen only once. The language follows the system and can be changed on
+the title page. The journey saves itself.
 
 | | 键盘与鼠标 Keyboard and mouse | 手柄 Gamepad |
 |---|---|---|
@@ -71,26 +80,34 @@ sixth world the road leads back to the first: what you have become stays, but th
 
 ## 打包成 Mac 应用 · Make a Mac app
 
-在 Godot 里装好导出模板（编辑器 → 管理导出模板），然后：
-With the export templates installed (Editor → Manage Export Templates):
+先装导出模板：打开 Godot，导入这个文件夹里的 `project.godot`，在菜单「编辑器 → 管理导出模板」里点「下载并安装」。然后打开终端，
+输入 `cd `（后面有个空格），把这个文件夹拖进去，按回车，再运行：
+
+First install the export templates: open Godot, import the `project.godot` of this folder, and choose Editor → Manage Export
+Templates → Download and Install. Then open Terminal, type `cd ` with a space after it, drag this folder in, press Return, and run:
 
 ```bash
 mkdir -p export && godot --headless --path . --export-release macOS
 ```
 
+不是用 Homebrew 装的，就把 `godot` 换成 `/Applications/Godot.app/Contents/MacOS/Godot`。
+If Godot did not come from Homebrew, write `/Applications/Godot.app/Contents/MacOS/Godot` in place of `godot`.
+
 得到 `export/World Beyond Worlds.zip`，解开就是应用（Apple 芯片）。自己打包的可以直接打开。它没有经过 Apple 公证，所以从网上
-下载来的第一次会被拦下：到「系统设置 → 隐私与安全性」里点「仍要打开」。
+下载来的第一次会被拦下：先双击一次，再到「系统设置 → 隐私与安全性」最下面点「仍要打开」。应用头一次打开，也会在白纸上停几分钟。
 
 This makes `export/World Beyond Worlds.zip` with the app for Apple silicon. One you made yourself simply opens. It is not notarised
-by Apple, so a copy that was downloaded is stopped the first time: go to System Settings → Privacy & Security and choose Open Anyway.
+by Apple, so a copy that was downloaded is stopped the first time: double-click it once, then go to System Settings → Privacy &
+Security and choose Open Anyway at the bottom. The app, too, may show a blank page for a few minutes the first time.
 
 ## 画面太慢或太糊 · Too slow or too soft
 
-「自动」会在每个世界打开时量一下这台机器，再决定画多细；一直慢，就自己降一档。也可以在设置里指定省力、适中或精细。
+「自动」会在每个世界打开时量一下这台机器，再决定画多细；一直慢，就自己降一档，顺了再升回来。也可以在设置里指定省力、适中或精细。
 打开「显示性能」能看到帧数和每帧耗时。
 
-"Automatic" tries out the machine whenever a world opens and decides how finely to draw it, and steps down by itself if the picture
-stays slow. You can also choose Low, Medium or High in the settings. "Performance readout" shows frames a second and the time each takes.
+"Automatic" tries out the machine whenever a world opens and decides how finely to draw it. It steps down by itself if the
+picture stays slow, and back up when that is over. You can also choose Low, Medium or High in the settings. "Performance readout"
+shows frames a second and the time each takes.
 
 ## 想改点什么 · To change something
 

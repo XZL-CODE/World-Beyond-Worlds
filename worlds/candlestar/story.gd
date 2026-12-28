@@ -11,15 +11,6 @@ const PEOPLE := {
 	diniang = {robe = 0x4E6A62, under = 0xD8D2BE, hair = 0xB9B6AE, hat = "scarf", hat_col = 0x7E8F86, sash = 0x8A7A52, trim = 0x2F4640, age = 0.78, eyes = "smile", wrinkles = true, brows = "soft", size = 0.98, sleeve = 0.07},
 	chu = {robe = 0xB9B2A2, under = 0xE6E0D0, trim = 0x8C8676, sash = 0x6E6552, hair = 0xE4E0D6, hat = "buns", size = 0.70, age = 0.15, eyes = "droop", eye_gap = 0.060, wrinkles = true, brows = "soft", hold = "lantern", cut = "short", legs = 0x7C766A},
 }
-## World 1 has its people in its own place; this is how they look.
-const OF_ISLES := {
-	deng = {robe = 0x57506A, under = 0xD8CDB6, hair = 0xD8D4CC, hat = "bun", size = 0.93, girth = 1.08, age = 1.0, eyes = "smile", wrinkles = true, brows = "soft", sash = 0x8A6A3C, apron = 0x9A8F78, hold = "lantern"},
-	zhou = {robe = 0x3E5A66, hat = "straw", cut = "short", beard = true, age = 0.8, wrinkles = true, girth = 1.05, legs = 0x4A4438, sash = 0x6B4A34},
-	man = {robe = 0xC8A24A, under = 0xE8E0CC, hat = "buns", size = 0.7, age = 0.0, eyes = "wide", cheeks = 0xE0A08A, freckles = true, cut = "short"},
-	yan = {robe = 0x5D6B5A, hat = "scarf", hold = "brush", pack = "easel", age = 0.6, eyes = "narrow", brows = "thick"},
-	heng = {robe = 0x2E3A55, trim = 0xB8A36A, hat = "topknot", beard = 0.6, age = 0.7, hold = "staff", brows = "worried", size = 1.04},
-	li = {robe = 0x7A5C55, under = 0xE2D8C4, hat = "bun", hair = 0x2A2320, apron = 0x4F5F62, eyes = "droop", age = 0.35},
-}
 const FIGURES: Array[String] = ["whale", "crane", "dragon"]
 const STRAY := Vector3(-9, 15.0, 440)          ## where the lantern hangs that went up
 const STAND := Vector3(-5.6, 0, 478.6)         ## the low table with the painting
@@ -41,6 +32,23 @@ var _lamp_fire: Flame
 var _look_in: Spot
 var _awake := false
 var _step := 22.0                              ## seconds to the next footfall of whoever carries this world
+var _wet := 0.0                                ## seconds since the traveller swam, counted down
+
+
+## Whoever can fly needs no road: the guide goes straight there, over whatever stands between.
+class AirWay extends Way:
+	func find(from: Vector3, to: Vector3) -> PackedVector3Array:
+		var high := to.y - maxf(floor_at(to.x, to.z), 0.0) > HIGH or absf(to.y - from.y) > 12.0
+		if not Game.can("fly") or not high and from.distance_to(to) < 60.0:
+			return super(from, to)
+		var out := PackedVector3Array()
+		var n := maxi(2, int(from.distance_to(to) / 4.0))
+		for i in n:
+			var p := from.lerp(to, float(i) / n)
+			var q := from.lerp(to, float(i + 2) / n)
+			out.append(Vector3(p.x, maxf(p.y, maxf(maxf(floor_at(p.x, p.z), floor_at(q.x, q.z)), 0.0) + 1.0), p.z))
+		out.append(to)
+		return out
 
 
 func props() -> Array[String]:
@@ -65,6 +73,7 @@ func cradle() -> Dictionary:
 
 
 func lay() -> void:
+	way = AirWay.new(land)
 	await super()
 	await breathe()
 	_shore()
@@ -81,7 +90,7 @@ func lay() -> void:
 	_people()
 	homes = Homes.new()
 	add_child(homes)
-	await homes.setup(self, _street(), OF_ISLES)
+	await homes.setup(self, _street())
 	candle = Candle.new()
 	add_child(candle)
 	candle.setup(self)
@@ -302,8 +311,9 @@ func _talk_diniang() -> void:
 	var f: Folk = people.diniang
 	if Game.count("lamp") == 0:
 		await f.say("candlestar.diniang.dark.")
-	elif Game.give("lantern"):
+	elif Game.bag.has("lantern"):
 		await f.say("candlestar.diniang.gift.")
+		Game.give("lantern")
 		f.thank()
 		_let_go()
 	elif not Game.has("story", "diniang"):
@@ -353,7 +363,18 @@ func _talk_chu() -> void:
 		await _hand_on_the_light(f)
 		await f.say("candlestar.chu.thanks.")
 		f.thank()
+		_take_seat(f)
 	_marks()
+
+
+## He has stood long enough.
+func _take_seat(f: Folk) -> void:
+	var seat := _table.at("seat")
+	await _pause(2.0)
+	await f.walk_to(seat.origin, 0.9)
+	f.does = "sit"
+	f._home_yaw = seat.basis.get_euler().y
+	create_tween().tween_property(f, "global_position", seat.origin, 0.5)
 
 
 ## Two lanterns held together, then three lights: his, and the first lamp of all.
@@ -434,7 +455,7 @@ func goals() -> Array[Dictionary]:
 			g.merge({have = Game.count.bind("beacon"), most = 3})
 		g.done = never
 		out.append(g)
-	elif not Game.finished():
+	elif not Game.finished() and (whale == null or player.seat == null):
 		if whale == null and not Game.has("story", "candle"):
 			var on := near(place("wick_top"), 12.0)
 			out.append({text = "candlestar.goal.look" if on else "candlestar.goal.wick", at = place("wick_top", 1.0), done = never})
@@ -545,10 +566,19 @@ func tick(delta: float) -> void:
 			stars[f].open()
 	if _stray:
 		_drift(delta)
+	_leave_water(delta)
 	if whale == null and not Ui.speech.busy():
 		_step -= delta
 		if _step < 0.0:
 			_footfall()
+
+
+## Out of deep water a jump is too low for the wings to open: with the key held it carries higher.
+func _leave_water(delta: float) -> void:
+	_wet = 0.2 if player.mode == Player.Mode.SWIM else _wet - delta
+	if _wet > 0.0 and player.mode == Player.Mode.AIR and Game.can("fly") and Keys.down("jump") and not player.held:
+		_wet = 0.0
+		player.push(Vector3.UP * maxf(0.0, 11.0 - player.velocity.y))
 
 
 ## Somebody carries this world: now and then a step can be felt.
@@ -721,8 +751,8 @@ func warden() -> void:
 		candle.come(0.0)
 	else:
 		if not Game.has("story", "candle"):
-			await _pause(6.0)
-			await until(func() -> bool: return free.call() and player.is_on_floor())
+			await _pause(3.0)
+			await until(free)
 			await _flame_comes()
 			await until(func() -> bool: return Game.has("story", "candle"))
 		else:
@@ -741,12 +771,15 @@ func warden() -> void:
 	await _ride()
 
 
-## Out of the painted sky and over the wick-stone: the last hour of this world.
+## Out of the painted sky and over the wick-stone: the last hour of this world. Whoever is in the air sees it from there.
 func _flame_comes() -> void:
-	player.hold(true)
-	Ui.quiet(true)
 	Sound.music("warden", 5.0)
 	candle.come(9.0)
+	if not player.is_on_floor():
+		player.cam.face(Vector3(0, 74, 0), 1.6)
+		return
+	player.hold(true)
+	Ui.quiet(true)
 	var a := view(Vector3(-96, 5, 330), Vector3(0, 62, 0))
 	var b := view(Vector3(-60, 9, 296), Vector3(0, 74, 0))
 	await player.cam.shot(a, b, 9.0, 56.0)
@@ -842,6 +875,23 @@ func _film_the_round(peng: Peng) -> void:
 	await chase(peng, Vector3(-20, 9, 42), Vector3(-8, 11, 54), Vector3(14, 5, -30), Vector3(20, 6, -44), 12.0, 60.0)
 
 
+## The morning that waits over the open mouth.
+func _open_the_sky() -> void:
+	var ball := SphereMesh.new()
+	ball.radius = 181.0
+	ball.height = 181.0
+	ball.is_hemisphere = true
+	var look := ShaderMaterial.new()
+	look.shader = load("res://shaders/candlestar_story_morning.gdshader")
+	var bowl := MeshInstance3D.new()
+	bowl.mesh = ball
+	bowl.material_override = look
+	bowl.position.y = MOUTH - 14.0
+	bowl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(bowl)
+	create_tween().tween_method(func(k: float) -> void: look.set_shader_parameter("u_show", k), 0.0, 1.0, 26.0)
+
+
 ## Close round the flame, and up the inside of the lantern to its mouth, where it is morning.
 func _out(peng: Peng) -> void:
 	var from := peng.global_position
@@ -866,6 +916,7 @@ func _out(peng: Peng) -> void:
 	add_child(puffs)
 	puffs.along(curve, 60, 130.0)
 	puffs.come(16.0)
+	_open_the_sky()
 	await break_out(curve, null, [
 		[Vector3(-14, 14, 46), Vector3(-26, 12, 36), Vector3(18, 4, -26), Vector3(24, 4, 12), 5.0, 60.0],
 		# black against the flame, then the one who rides, and the whole sea

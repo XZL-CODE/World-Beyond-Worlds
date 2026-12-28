@@ -81,10 +81,10 @@ func hour(h: String) -> Dictionary:
 			sea = Vector4(0.16, 0, 0.03, 0.10), sea_deep = Vector3(0.010, 0.030, 0.040), sea_clear = Vector3(0.7, 0.30, 0.30),
 			wind = 0.14, exposure = 1.22, lamps = 0.95, saturation = 1.04, bloom = 0.11})
 		"moon", "night": return Hours.make("night", {
-			sun = Vector2(38, 38), sun_col = Vector3(0.27, 0.34, 0.44),
+			sun = Vector2(38, 38), sun_col = Vector3(0.42, 0.52, 0.66),
 			zenith = Vector3(0.0026, 0.0075, 0.0220), mid = Vector3(0.0090, 0.0250, 0.0560), horizon = Vector3(0.0420, 0.0740, 0.1050),
-			haze = Vector4(0.0016, 0.0085, 12, 1.2), cloud = Vector3(0.3, 1.5, 2.6),
-			amb_up = Vector3(0.060, 0.100, 0.165), amb_side = Vector3(0.052, 0.084, 0.130), amb_down = Vector3(0.020, 0.030, 0.042),
+			haze = Vector4(0.0016, 0.0085, 12, 1.2), cloud = Vector3(0.3, 1.5, 2.6), cloud_sun = Vector3(0.075, 0.100, 0.145), cloud_amb = Vector3(0.022, 0.036, 0.062), cirrus = 0.12,
+			amb_up = Vector3(0.095, 0.150, 0.235), amb_side = Vector3(0.080, 0.126, 0.186), amb_down = Vector3(0.036, 0.052, 0.068),
 			sea = Vector4(0.14, 0, 0.03, 0.10), sea_deep = Vector3(0.004, 0.017, 0.024), sea_clear = Vector3(0.7, 0.30, 0.30), wind = 0.1})
 	return Hours.make(h)
 

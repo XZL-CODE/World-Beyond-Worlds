@@ -39,8 +39,14 @@ var is_raised := false
 var paper := 0.0                      ## how much of this world is blank paper now: above a half, what is written over it is ink
 var edge := 560.0                     ## metres from the middle where the air thickens before the glass
 
+const ASTRAY := 100.0
+
 var _slice := 0
 var _goal_wait := 0.0
+var _astray_from := ""                ## the goal that _nearest belongs to
+var _nearest := INF                   ## metres one has come up to it so far
+var _astray := 0.0                    ## seconds since one last came nearer
+var _patience := ASTRAY               ## seconds until the wisp is spoken of, longer every time
 var _keep: Array[Resource] = []
 
 
@@ -239,7 +245,9 @@ func _process(delta: float) -> void:
 		if _goal_wait <= 0.0:
 			_goal_wait = 0.25
 			show_goal()
+			_mind_strays(0.25)
 		if Keys.hit("guide") and not player.held:
+			_astray = 0.0
 			guide()
 	tick(delta)
 
@@ -269,6 +277,24 @@ func show_goal() -> void:
 		Ui.goal("")
 		return
 	Ui.goal(g.text, goal_place(g), int(g.have.call()) if g.has("have") else 0, int(g.get("most", 0)))
+
+
+## Who comes no nearer to the goal for a long time is told of the wisp.
+func _mind_strays(seconds: float) -> void:
+	var g := current_goal()
+	var at := goal_place(g)
+	if not at.is_finite() or player.held:
+		return
+	var far := player.global_position.distance_to(at)
+	if g.text != _astray_from or far < _nearest - 5.0:
+		_astray_from = g.text
+		_nearest = far
+		_astray = 0.0
+	_astray += seconds
+	if _astray > _patience and far > 25.0:
+		_astray = 0.0
+		_patience *= 2.0
+		Ui.toast("story.tip.astray", {key = Keys.cap("guide")})
 
 
 ## The beacons one may choose between on the map, each with what there is to do for it. None while something else comes first.

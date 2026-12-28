@@ -6,6 +6,8 @@ const WHO := {
 	isles = ["deng", "zhou", "man", "yan", "heng", "li"], celadon = ["weiniang", "chabo", "aniu", "yisheng", "su"],
 	sandfall = ["shasha", "tuoling", "laotuo", "jing", "liu"], clockmoon = ["geng", "xiaohan", "dahan", "lichun", "macaque", "aqiao", "fox"],
 	inkcloud = ["diandian", "shiju", "yangui", "liubai"]}
+const SIT: Array[String] = ["deng", "yisheng", "tuoling", "geng", "liubai"]      ## the old ones, and those who sit at home, too
+const KNEEL: Array[String] = ["yan", "su", "shasha", "liu", "xiaohan"]           ## over something on the ground
 const NEAR := 46.0                    ## metres at which they breathe and look up
 const SEEN := 150.0
 
@@ -29,18 +31,16 @@ class Named extends RefCounted:
 
 
 ## Where they stand: along the street, by turns to its left and right. [[place, yaw], ...]
-func setup(world: World, places: Array[Transform3D], isles: Dictionary) -> void:
+func setup(world: World, places: Array[Transform3D]) -> void:
 	_world = world
 	name = "Homes"
 	var veil := ShaderMaterial.new()
 	veil.shader = load("res://shaders/candlestar_story_veil.gdshader")
 	for w: String in WHO:
-		var looks := isles
 		var book: Dictionary = Game.books.get(w, {}).get("folk", {})
 		if book.is_empty():
 			continue
-		if w != "isles":
-			looks = looks_of(w)
+		var looks := looks_of(w)
 		var of := Named.new()
 		of.id = w
 		for f: String in WHO[w]:
@@ -54,11 +54,9 @@ func setup(world: World, places: Array[Transform3D], isles: Dictionary) -> void:
 	most = _all.size()
 
 
-## The people of another world as its story describes them; empty while there is no story.
+## The people of another world as it describes them itself; World 1 has no story beside its place.
 static func looks_of(w: String) -> Dictionary:
-	var path := "res://worlds/%s/story.gd" % w
-	if not ResourceLoader.exists(path):
-		return {}
+	var path := "res://worlds/%s/%s.gd" % [w, "world" if w == "isles" else "story"]
 	var script: GDScript = load(path)
 	return script.get_script_constant_map().get("PEOPLE", {}) if script else {}
 
@@ -76,7 +74,7 @@ func _settle(of: Named, who: String, look: Dictionary, at: Transform3D, veil: Ma
 		(m as MeshInstance3D).material_overlay = veil
 		(m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if not look.has("beast"):
-		h.figure.state = ["walk", "sit", "walk", "kneel"][_all.size() % 4]
+		h.figure.state = "sit" if who in SIT else "kneel" if who in KNEEL else "walk"
 	h.light = Prop.make("float_lantern", false)
 	h.light.position = Vector3(1.15, 0.8, -0.25)
 	for g in h.light.glows:

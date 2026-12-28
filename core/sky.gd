@@ -202,7 +202,7 @@ func apply() -> void:
 		light.look_at_from_position(Vector3.ZERO, -sun, Vector3.UP if absf(sun.y) < 0.99 else Vector3.RIGHT)
 	_sky_mat.set_shader_parameter("u_band", band)
 	env.glow_mix = clampf(now.bloom * 2.2, 0.0, 0.5)
-	if sun.angle_to(_shade_for) > 0.004:
+	if _shade_for == Vector3.ZERO or sun.angle_to(_shade_for) > 0.004:     # the angle to ZERO is 0
 		_shade_for = sun
 		_shade_mat.set_shader_parameter("u_dir", sun)
 		_shade_view.render_target_update_mode = SubViewport.UPDATE_ONCE
