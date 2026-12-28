@@ -4,6 +4,8 @@ extends Node3D
 
 const SHADE := Vector2(200.0, 80.0)   ## metres after which trees and rocks throw no shadow, and low plants
 
+var big: Array[Array] = []           ## rocks one has to walk round: [the room it takes up, hollow to the physics]
+
 var _rids: Array[RID] = []
 var _keep: Array[Resource] = []
 var _bodies: Array[RID] = []
@@ -20,6 +22,7 @@ func clear() -> void:
 		PhysicsServer3D.free_rid(b)
 	_rids.clear()
 	_bodies.clear()
+	big.clear()
 	_keep.clear()
 
 
@@ -83,4 +86,7 @@ func put(d: PropData, t: Transform3D, reach := 1200.0, solid := -1.0, shadows :=
 		for i in d.shapes.size():
 			PhysicsServer3D.body_add_shape(b, d.shapes[i].get_rid(), d.shape_at[i])
 		PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM, t)
+		var room := t * d.bounds
+		if maxf(room.size.x, room.size.z) > 2.8:
+			big.append([room, not d.shapes[0] is ConvexPolygonShape3D])
 	_bodies.append(b)

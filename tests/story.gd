@@ -1,10 +1,11 @@
 extends Node
 ## Plays a world from its beginning with the bot and says how long each goal took. Exit code 1 when it gets stuck or the engine
 ## has reported an error.
-##   godot --headless --path . --fixed-fps 60 res://tests/story.tscn -- isles [most minutes] [again] [round2] ["do:expression" ...]
+##   godot --headless --path . --fixed-fps 60 res://tests/story.tscn -- isles [most minutes] [again] [round2] [clumsy] [keyboard] ["do:expression" ...]
 ## again: every now and then the game is closed and opened again, as people do; everything must be as it was.
 ## Never twice at the same goal: someone who always leaves in the middle of a climb never gets up.
 ## round2: the second time round the ring, with all that has been learned, and nothing done yet in this world.
+## clumsy: with the hands of a person instead of a machine, see bot.gd. keyboard: and without a mouse.
 
 const Bot := preload("res://tests/bot.gd")
 const Ear := preload("res://tests/careless.gd").Ear
@@ -47,6 +48,8 @@ func _run() -> void:
 				e.execute([main.world, main.player, Game], main.world)
 	bot = Bot.new()
 	bot.main = main
+	bot.clumsy = 0.2 if a.has("clumsy") or a.has("keyboard") else 0.0
+	bot.mouse = not a.has("keyboard")
 	add_child(bot)
 	if a.has("again"):
 		bot.goal_met.connect(func(_text: String, _secs: float) -> void: met += 1)

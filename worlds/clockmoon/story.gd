@@ -20,6 +20,7 @@ const PEOPLE := {
 const LAMPS: Array[String] = ["terrace", "stair", "upper", "plum", "roofs", "lower", "shore", "tree", "springs", "works", "tower", "pass"]
 const HANDS: Array[float] = [715.0, 716.6, 718.3, 720.0]    ## what the moon says after so many beacons
 const GLASS := 800.0                 ## the ball this world lies in, round (0, 30, 0)
+const HOURGLASS := Vector3(40, 66.59, 375)
 const BATH := Vector3(190.6, 0, 117.6)     ## where one sits in the hot water
 const LETTER := Vector3(17, 0, -315)
 
@@ -55,7 +56,15 @@ func props() -> Array[String]:
 
 
 func cradle() -> Dictionary:
-	return {world = "sandfall", prop = "hourglass", at = Vector3(40, 66.59, 375), yaw = 0.844, size = 1.0, inside = Vector3(0, 0.345, 0), radius = 0.40}
+	return {world = "sandfall", prop = "hourglass", at = HOURGLASS, yaw = 0.844, size = 1.0, inside = Vector3(0, 0.345, 0), radius = 0.40}
+
+
+## Close enough to the hourglass to know it again for the world one has come from.
+func arrival() -> Transform3D:
+	var t := super()
+	var to := (t.origin - HOURGLASS) * Vector3(1, 0, 1)
+	t.origin = Vector3(HOURGLASS.x, t.origin.y, HOURGLASS.z) + to.normalized() * 4.2
+	return t
 
 
 func lay() -> void:

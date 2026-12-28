@@ -60,7 +60,7 @@ the title page. The journey saves itself.
 | 按住跑 Hold to run | Shift | LB |
 | 说话、点灯、拾起 Talk, kindle, take | E | X |
 | 放光，按久些更远 Pulse of light, hold for more | F 或左键 F or click | RB |
-| 冲刺（第三界学会）Dash (learned in the third world) | Shift 点一下 Tap Shift | LB |
+| 疾行（第三界学会）Dash (learned in the third world) | Shift 点一下 Tap Shift | LB |
 | 唤风（第五界学会）Call the wind (learned in the fifth) | R | Y |
 | 请一点光带路 Ask a wisp for the way | Q | ↑ |
 | 升级以后选一样心得 Choose a boon after a level | B | B |

@@ -50,7 +50,10 @@ func _along_the_way() -> void:
 
 
 ## Up in rising air, then down in a wide bow over the land, never lower than the trees. False when the land is too high for that.
+## The bow goes down as the traveller's own umbrella does, so that one has only to steer; what one gains by it is for a turn too wide.
 func _through_the_air() -> bool:
+	var sinks := Game.sink_speed() / Game.glide_speed()
+	var step := minf(APART * sinks * 1.1, 2.6)
 	var spots := world.spots.duplicate()
 	spots.push_front(world.place("open"))
 	var turn := 1.0 if world.rng.randf() < 0.5 else -1.0
@@ -68,17 +71,18 @@ func _through_the_air() -> bool:
 				var p := (points[i - 1] if i else out).lerp(points[i], k / 6.0)
 				for side: float in [-2.0, 0.0, 2.0]:
 					var q := p + p.normalized() * side
-					high = maxf(high, world.land.y_at(q.x, q.z) + 6.0 + maxf(i - 1 + k / 6.0, 0.0) * 2.2)
+					high = maxf(high, world.land.y_at(q.x, q.z) + 6.0 + maxf(i - 1 + k / 6.0, 0.0) * step)
 		if high - s.y > 34.0:
 			continue
 		var at: Array[Transform3D] = []
 		for i in 7:
-			points[i].y = high - i * 2.2
+			points[i].y = high - i * step
 		for i in 7:
 			var to := points[i + 1] - points[i] if i < 6 else points[6] - points[5]
 			at.append(Transform3D(Basis.looking_at(to), points[i]))
 		foot = s
-		world.updraft(foot, 4.0, high - s.y + 5.0, 9.5)
+		# it lifts to 0.965 of its height: a little above the first ring, at the height one loses on the way there
+		world.updraft(foot, 4.0, (high - s.y + 0.8 + 9.0 * sinks) / 0.965, 9.5)
 		rings.lay(at, 3.2)
 		rings.time_limit = 34.0
 		_most = at.size()

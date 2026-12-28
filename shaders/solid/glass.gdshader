@@ -19,9 +19,11 @@ void fragment() {
 	vec3 rd = normalize(v_pos - CAMERA_POSITION_WORLD);
 	vec3 n = normalize(v_n);
 	if (dot(n, rd) > 0.0) n = -n;
-	// hand-blown: the surface is never quite even
+	// hand-blown: the surface is never quite even. On the wall of a whole world that would break the sun's highlight into flames
+	float d = distance(v_pos, CAMERA_POSITION_WORLD);
+	float vast = smoothstep(35.0, 90.0, d);
 	vec3 uneven = textureLod(g_noise, UV * 0.55, 1.0).rgb - 0.5;
-	n = normalize(n + uneven * 0.22);
+	n = normalize(n + uneven * mix(0.22, 0.05, vast));
 	float nv = sat(-dot(n, rd));
 	float rim = pow(max(1.0 - nv, 0.0), 3.2);
 	float F = 0.035 + 0.75 * rim;
@@ -29,7 +31,8 @@ void fragment() {
 	vec3 r = reflect(rd, n);
 	vec3 sky = mix(g_amb_down * 0.35, sky_seen(r, 0.25), smoothstep(-0.25, 0.2, r.y));
 	vec3 h = normalize(g_sun_dir - rd);
-	float shine = pow(sat(dot(n, h)), 420.0) * 5.0 + pow(sat(dot(n, h)), 40.0) * 0.10;
+	// right before the lens the glint of the moon would be a white cloud
+	float shine = pow(sat(dot(n, h)), 420.0) * mix(5.0, 0.5, vast) * smoothstep(0.4, 2.4, d) + pow(sat(dot(n, h)), 40.0) * 0.10 * smoothstep(0.0, 1.0, d);
 	// light that has wandered inside the wall of the glass comes out green
 	vec3 body = tint * (sky_light(n) * 3.0 + g_sun_col * 0.10);
 	float thick = 0.045 + 0.30 * rim + 0.35 * v_milk;

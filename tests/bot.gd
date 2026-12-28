@@ -2,6 +2,9 @@ extends Node
 ## Plays the real game with its own keys and knows only what a newcomer sees: the goal on screen, the cards, the prompts,
 ## and the way the wisp would show. Riddles that take thought are solved by tests/plays/<world>.gd.
 ##   var bot := Bot.new();  bot.main = main;  add_child(bot)      then read bot.log, bot.stuck and bot.clock
+## bot.clumsy = 0.2 gives it human hands: all it does comes so many seconds late, the mouse has its pace and never rests quite on the
+## mark, and a key of the keyboard is either down or up. What only works for a perfect player comes to light that way.
+## bot.mouse = false: such a person has no mouse at hand and looks about with the arrow keys.
 
 signal goal_met(text: String, seconds: float)
 
@@ -15,6 +18,8 @@ var stuck := ""                       ## why it gave up, "" while all is well
 var talk := true                      ## print as it goes
 var goal := ""
 var goal_at := Vector3.INF
+var clumsy := 0.0
+var mouse := true
 
 var _since := 0.0                     ## when this goal came
 var _near := INF                      ## the nearest it has been to it
@@ -35,6 +40,9 @@ var _talked := 0.0
 var _who: Player
 var _riddle: Object
 var _riddle_of := ""
+var _aim := INF                       ## where the eyes want the camera to look, for clumsy hands
+var _late: Array[Array] = []          ## [when, move, aim]: what the hands have been told and not yet done
+var _late_keys: Array[Array] = []     ## [when, action, down]
 
 
 func _ready() -> void:
@@ -47,13 +55,14 @@ func _ready() -> void:
 func press(action: String, secs := 0.05, again := 0.3) -> void:
 	if _keys.has(action) or _rest.has(action):
 		return
-	Input.action_press(action)
+	_finger(action, true)
 	_keys[action] = secs
 	_rest[action] = secs + again
 
 
 func hold(action: String) -> void:
-	Input.action_press(action)
+	if not (clumsy > 0.0 and _keys.has(action)):
+		_finger(action, true)
 	_keys[action] = 0.05
 	_rest[action] = 0.1
 
@@ -64,7 +73,46 @@ func say(line: String) -> void:
 		print(log[-1])
 
 
+func _finger(action: String, down: bool) -> void:
+	if clumsy > 0.0:
+		_late_keys.append([clock + clumsy, action, down])
+	elif down:
+		Input.action_press(action)
+	else:
+		Input.action_release(action)
+
+
 func _physics_process(delta: float) -> void:
+	if clumsy <= 0.0:
+		_think(delta)
+		return
+	_aim = INF
+	_think(delta)
+	_late.append([clock + clumsy, Keys.bot_move, _aim])
+	while _late_keys.size() and _late_keys[0][0] <= clock:
+		var k: Array = _late_keys.pop_front()
+		if k[2]:
+			Input.action_press(k[1])
+		else:
+			Input.action_release(k[1])
+	while _late.size() > 1 and _late[1][0] <= clock:
+		_late.pop_front()
+	var p := main.player
+	if _late[0][0] > clock or p == null:
+		Keys.bot_move = Vector2.ZERO
+		return
+	var v: Vector2 = _late[0][1]
+	var beat := fmod(clock, 0.4) / 0.4       # slowly is a key tapped again and again
+	Keys.bot_move = Vector2(signf(v.x) if absf(v.x) > beat + 0.02 else 0.0, signf(v.y) if absf(v.y) > beat + 0.02 else 0.0).limit_length(1.0)
+	if is_finite(_late[0][2]):
+		var off := angle_difference(p.cam.yaw, _late[0][2] + 0.05 * sin(clock * 1.7) + 0.03 * sin(clock * 4.1))
+		if mouse:
+			p.cam.yaw += clampf(off * 8.0, -6.0, 6.0) * delta
+		elif absf(off) > 0.1:
+			p.cam.yaw += signf(off) * 2.2 * delta
+
+
+func _think(delta: float) -> void:
 	clock += delta
 	if OS.has_environment("WBW_TICK") and fmod(clock, 1.0) < delta:
 		print("%.0f s played, %d ms real, objects %d, nodes %d, physics %.1f ms, process %.1f ms" % [clock, Time.get_ticks_msec(), Performance.get_monitor(Performance.OBJECT_COUNT),
@@ -72,7 +120,7 @@ func _physics_process(delta: float) -> void:
 	for a: String in _keys.keys():
 		_keys[a] -= delta
 		if _keys[a] <= 0.0:
-			Input.action_release(a)
+			_finger(a, false)
 			_keys.erase(a)
 	for a: String in _rest.keys():
 		_rest[a] -= delta
@@ -229,6 +277,9 @@ static func _flat(v: Vector3) -> Vector3:
 
 
 func turn(p: Player, way: Vector3, quick := 0.18) -> void:
+	if clumsy > 0.0:
+		_aim = atan2(-way.x, -way.z)
+		return
 	p.cam.yaw = lerp_angle(p.cam.yaw, atan2(-way.x, -way.z), quick)
 
 

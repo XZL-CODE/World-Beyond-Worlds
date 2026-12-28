@@ -55,9 +55,9 @@ func props() -> Array[String]:
 	return super() + THINGS
 
 
+## On the table of the rock, which is turned to where one arrives: the rock itself is only what stands behind it.
 func cradle() -> Dictionary:
-	var r := at(-3.6, 396.4)
-	return {world = "clockmoon", prop = "snow_globe", at = r + Vector3(0, 1.02, -0.55), yaw = 0.0, size = 1.0, inside = Vector3(0, 0.68, 0), radius = 0.52, ball = 0.6, reach = 3.4}
+	return {world = "clockmoon", prop = "snow_globe", at = _rock() * Vector3(0, 1.02, -0.55), yaw = 0.0, size = 1.0, inside = Vector3(0, 0.68, 0), radius = 0.52, ball = 0.6, reach = 3.4}
 
 
 ## The painting climbs without a stair here: what the land has of one is taken out of it.
@@ -102,8 +102,15 @@ func lay() -> void:
 
 ## ------------------------------------------------------------------ what stands where
 
+func _rock() -> Transform3D:
+	var here := at(-3.6, 396.4)
+	var to := place("arrival") - here
+	return Transform3D(Basis(Vector3.UP, atan2(-to.x, -to.z)), here)
+
+
 func _arrival() -> void:
-	put("scholar_rock", at(-3.6, 396.4), 0.0)
+	var rock := _rock()
+	put("scholar_rock", rock.origin, rock.basis.get_euler().y)
 	var cloud := put("small_cloud", HAT, 0.4, 1.5)
 	cloud.name = "HatCloud"
 	put("seal_stone", at(-24, 398), 1.9)

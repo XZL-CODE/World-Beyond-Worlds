@@ -20,7 +20,8 @@ var _water := AStarGrid2D.new()       ## the same land for a boat
 var _n := 0
 var _deck: Dictionary = {}            ## cells with something to walk on above the land -> its height
 var _open: Array = []                 ## bridges: [from, to, half width]
-var _shut: Dictionary = {}            ## cells where something stands in the way
+var _shut: Dictionary = {}            ## cells where a house or the like stands in the way
+var _rocks: Dictionary = {}           ## and where a rock does; a boat sees to that by itself
 var _climbs: Array[PackedVector3Array] = []
 var _lifts: Array = []                ## [foot, height]
 
@@ -49,47 +50,55 @@ func lift(foot: Vector3, height: float) -> void:
 
 
 ## Marks where houses, rocks and walls stand. Call it on the main thread, once their bodies are in the physics world.
-## breathe: awaited after every prop, so the picture never stops for it.
-func probe(space: PhysicsDirectSpaceState3D, props: Array[Prop], breathe: Callable) -> void:
+## rocks: see Scatter.big. breathe: awaited after each of them, so the picture never stops for it.
+func probe(space: PhysicsDirectSpaceState3D, props: Array[Prop], rocks: Array[Array], breathe: Callable) -> void:
 	var ball := SphereShape3D.new()
 	ball.radius = 0.6
 	var ask := PhysicsShapeQueryParameters3D.new()
 	ask.shape = ball
 	ask.collision_mask = 2
 	for p in props:
-		var box := (p.global_transform * p.data.bounds).grow(1.0)
-		var a := Vector2i(floori((box.position.x + reach) / cell) - 1, floori((box.position.z + reach) / cell) - 1)
-		var b := Vector2i(floori((box.end.x + reach) / cell) + 1, floori((box.end.z + reach) / cell) + 1)
-		var free := {}                    # cells with room to stand -> the point tried
-		var edge: Array[Vector2i] = []
-		for j in range(a.y, b.y + 1):
-			for i in range(a.x, b.x + 1):
-				var x := (i + 0.5) * cell - reach
-				var z := (j + 0.5) * cell - reach
-				var at := Vector3(x, maxf(_land.y_at(x, z), 0.0 if _sea else -INF) + 1.1, z)
-				var rim := i == a.x or j == a.y or i == b.x or j == b.y
-				ask.transform.origin = at
-				if rim or space.intersect_shape(ask, 1).is_empty():
-					free[Vector2i(i, j)] = at
-					if rim:
-						edge.append(Vector2i(i, j))
-				else:
-					_shut[Vector2i(i, j)] = true
-		# rocks and houses are hollow to the physics: what cannot be reached from outside is the inside of one
-		var reached := {}
-		for c in edge:
-			reached[c] = true
-		while edge.size():
-			var c: Vector2i = edge.pop_back()
-			for o: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-				var q := c + o
-				if free.has(q) and not reached.has(q) and space.intersect_ray(PhysicsRayQueryParameters3D.create(free[c], free[q], 2)).is_empty():
-					reached[q] = true
-					edge.append(q)
-		for c: Vector2i in free:
-			if not reached.has(c):
-				_shut[c] = true
+		_look_round(space, ask, (p.global_transform * p.data.bounds).grow(1.0), true, _shut)
 		await breathe.call()
+	for r in rocks:
+		_look_round(space, ask, (r[0] as AABB).grow(0.4), r[1], _rocks)
+		await breathe.call()
+
+
+func _look_round(space: PhysicsDirectSpaceState3D, ask: PhysicsShapeQueryParameters3D, box: AABB, hollow: bool, into: Dictionary) -> void:
+	var a := Vector2i(floori((box.position.x + reach) / cell) - 1, floori((box.position.z + reach) / cell) - 1)
+	var b := Vector2i(floori((box.end.x + reach) / cell) + 1, floori((box.end.z + reach) / cell) + 1)
+	var free := {}                        # cells with room to stand -> the point tried
+	var edge: Array[Vector2i] = []
+	for j in range(a.y, b.y + 1):
+		for i in range(a.x, b.x + 1):
+			var x := (i + 0.5) * cell - reach
+			var z := (j + 0.5) * cell - reach
+			var at := Vector3(x, maxf(_land.y_at(x, z), 0.0 if _sea else -INF) + 1.1, z)
+			var rim := i == a.x or j == a.y or i == b.x or j == b.y
+			ask.transform.origin = at
+			if rim or at.y < box.position.y or at.y > box.end.y or space.intersect_shape(ask, 1).is_empty():
+				free[Vector2i(i, j)] = at
+				if rim:
+					edge.append(Vector2i(i, j))
+			else:
+				into[Vector2i(i, j)] = true
+	if not hollow:
+		return
+	# houses and some rocks are hollow to the physics: what cannot be reached from outside is the inside of one
+	var reached := {}
+	for c in edge:
+		reached[c] = true
+	while edge.size():
+		var c: Vector2i = edge.pop_back()
+		for o: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var q := c + o
+			if free.has(q) and not reached.has(q) and space.intersect_ray(PhysicsRayQueryParameters3D.create(free[c], free[q], 2)).is_empty():
+				reached[q] = true
+				edge.append(q)
+	for c: Vector2i in free:
+		if not reached.has(c):
+			into[c] = true
 
 
 ## Reads the whole land. Takes a second or two, so do it on a thread.
@@ -143,6 +152,9 @@ func survey() -> void:
 				var q := c + Vector2i(o % 3 - 1, o / 3 - 1)
 				if _water.is_in_boundsv(q):
 					_water.set_point_solid(q)
+	for c: Vector2i in _rocks:
+		if _grid.is_in_boundsv(c):
+			_grid.set_point_solid(c)
 	# a path of the land can always be walked, however steep the ground beside it
 	for line: PackedVector3Array in _land.lines.values():
 		for i in range(1, line.size()):

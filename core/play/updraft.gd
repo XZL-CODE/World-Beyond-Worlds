@@ -1,6 +1,6 @@
 class_name Updraft
 extends Node3D
-## A column of rising air: an open umbrella is lifted in it.
+## A column of rising air: an open umbrella is lifted in it, and kept in it until its owner pushes forward.
 
 const STROKES := 44
 const ALONG := 26
@@ -58,7 +58,7 @@ func _physics_process(delta: float) -> void:
 	var lift := pull(p.global_position)
 	if lift <= 0.0:
 		return
-	p.lift(lift)
+	p.lift(lift, Vector3(global_position.x - p.global_position.x, 0, global_position.z - p.global_position.z))
 	if p.mode == Player.Mode.GLIDE:
 		# rising air carries the umbrella instead of its own speed, so one can circle in it; pushing forward leads out
 		var slow := exp(-delta * (0.6 if Keys.move().y > 0.5 else 2.0))

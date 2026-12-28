@@ -661,7 +661,13 @@ func _hung(a: Vector3, b: Vector3, side: Vector3, u: Vector3, i: int, part: int)
 
 
 func _frame(d: Vector3, side: Vector3, u: Vector3) -> Basis:
+	var n := d.normalized()
+	var along := absf(n.dot(side))
+	if along > 0.9:
+		# blown out sideways: the breadth of the cloth turns with it
+		var across := n.cross(u) * signf(side.dot(u.cross(Vector3.UP)))
+		side = side.lerp(across, smoothstep(0.9, 1.0, along)).normalized()
 	var z := side.cross(d).normalized()
-	if z.dot(u) < 0.0 and absf(d.normalized().dot(u)) < 0.9:
+	if z.dot(u) < 0.0 and absf(n.dot(u)) < 0.9:
 		z = -z
 	return Basis(side, d, z)

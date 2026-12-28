@@ -60,6 +60,7 @@ var _climb_from := Vector3.ZERO
 var _climb_to := Vector3.ZERO
 var _climb_secs := 0.4
 var _lift := 0.0                     ## rising air told of since the last frame
+var _middle := Vector3.ZERO          ## and what way its middle lies
 var _surface := -INF
 var _depth := 0.0
 var _stroke := 0.0
@@ -453,10 +454,13 @@ func _glide(delta: float, m: Vector2, hands: bool) -> void:
 		up = _lift - sink * 0.5
 	velocity.y = lerpf(velocity.y, up, 1.0 - exp(-delta * (3.5 if _lift > 0.0 else 5.0)))
 	var ahead := facing()
-	velocity.x = ahead.x * fast
-	velocity.z = ahead.z * fast
+	# rising air holds its guest: one need only hold on, all the way up. Whoever pushes forward is let go
+	var hold := (_middle * 1.5).limit_length(5.0) if _lift > 0.0 and m.y < 0.2 else Vector3.ZERO
+	velocity.x = ahead.x * fast + hold.x
+	velocity.z = ahead.z * fast + hold.z
 	_fall = -velocity.y
 	move_and_slide()
+	velocity -= hold
 	if is_on_wall() and ahead.dot(-get_wall_normal()) > 0.35 and _try_ledge(ahead, LEDGE, 0.42):
 		Sound.play("umbrella_close", global_position)
 	elif is_on_floor():
@@ -467,8 +471,9 @@ func _glide(delta: float, m: Vector2, hands: bool) -> void:
 
 
 ## Called every physics frame by rising air while the traveller is in it.
-func lift(strength: float) -> void:
+func lift(strength: float, middle: Vector3) -> void:
 	_lift = maxf(_lift, strength)
+	_middle = middle
 
 
 func _fly(delta: float, m: Vector2, hands: bool) -> void:

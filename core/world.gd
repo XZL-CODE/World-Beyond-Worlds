@@ -203,7 +203,7 @@ func raise() -> void:
 	life.setup(self, living())
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	await way.probe(get_world_3d().direct_space_state, _solid, breathe)
+	await way.probe(get_world_3d().direct_space_state, _solid, scatter.big, breathe)
 	_solid.clear()
 	_survey = WorkerThreadPool.add_task(way.survey, false, "survey")
 	Game.noted.connect(_on_noted)

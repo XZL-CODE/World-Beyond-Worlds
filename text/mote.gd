@@ -28,7 +28,7 @@ const LINES := {
 
 	"twist.light": ["这里的东西都很轻", "Things weigh little here"],
 	"twist.wind": ["这里的风停不下来", "The wind here cannot sit still"],
-	"twist.night": ["这里只有你这一盏灯", "Yours is the only lamp here"],
+	"twist.night": ["这里天亮得晚", "Morning comes late here"],
 	"twist.mist": ["这里的雾没有人收", "Nobody has come to take in the mist"],
 	"twist.shades": ["影子先到了一步", "The shadows got here first"],
 	"twist.giant": ["这里的草木都大了一倍", "Everything here grew twice as tall as you remember"],

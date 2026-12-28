@@ -1,7 +1,7 @@
 extends Node
 ## Tries out the mote worlds. Exit code 1 when something is wrong.
 ##   godot --headless --path . --fixed-fps 60 res://tests/mote.tscn -- lands 200                 only makes lands and looks them over
-##   godot --headless --path . --fixed-fps 60 res://tests/mote.tscn -- play 36 [from] [as=celadon] [shape=bay] [task=rings] [top=air] [twists=wind+giant] [talk=1] ...
+##   godot --headless --path . --fixed-fps 60 res://tests/mote.tscn -- play 36 [from] [as=celadon] [shape=bay] [task=rings] [top=air] [twists=wind+giant] [talk=1] [clumsy=1] ...
 ## play: a bot goes from one mote into the next, through every shape, every task and every mood in turn, [from] being the first of the row.
 ##   godot --headless --path . --fixed-fps 60 res://tests/mote.tscn -- way [isles]                into a keepsake of a big world, one deeper, and out again
 ## as: the world the traveller has come to. What else is named stays the same in all of them, see Game.mote.ask in worlds/mote/world.gd.
@@ -124,6 +124,7 @@ func _play(n: int, a: Array) -> void:
 	var bot := Bot.new()
 	bot.main = main
 	bot.talk = fixed.has("talk")
+	bot.clumsy = 0.2 if fixed.has("clumsy") else 0.0
 	add_child(bot)
 	for i in range(from, from + n):
 		var w := main.world as Mote
