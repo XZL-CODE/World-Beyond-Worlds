@@ -18,6 +18,7 @@ var _skin: MeshInstance3D
 var _arrays := []
 var _marks: Array = []                ## [prop, transform]
 var _lights: Array[Vector3] = []
+var _job := -1                        ## the thread that reads the land
 
 
 func _init(world_id := "isles", metres := 1.0, ball_metres := 0.0) -> void:
@@ -29,10 +30,10 @@ func _init(world_id := "isles", metres := 1.0, ball_metres := 0.0) -> void:
 
 ## Reads the land on a thread, then shows it. Await it, or let it come when it comes.
 func make() -> void:
-	var job := WorkerThreadPool.add_task(_read)
-	while not WorkerThreadPool.is_task_completed(job):
+	_job = WorkerThreadPool.add_task(_read)
+	while _job >= 0 and not WorkerThreadPool.is_task_completed(_job):
 		await get_tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(job)
+	_wait_for_job()
 	if _arrays.is_empty() or not is_inside_tree():
 		return
 	var m := ArrayMesh.new()
@@ -58,6 +59,17 @@ func make() -> void:
 		add_child(s)
 		sparks.append(s)
 	_arrays.clear()
+
+
+## Nobody may take it away while the thread still writes into it.
+func _exit_tree() -> void:
+	_wait_for_job()
+
+
+func _wait_for_job() -> void:
+	if _job >= 0:
+		WorkerThreadPool.wait_for_task_completion(_job)
+		_job = -1
 
 
 ## How much of its own daylight it has, 0..1.

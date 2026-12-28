@@ -43,7 +43,9 @@ title page. The journey saves itself.
 | 放光，按久些更远 Pulse of light, hold for more | F 或左键 F or click | RB |
 | 用学会的本事 Use what you have learned | R | Y |
 | 请一点光带路 Ask a wisp for the way | Q | ↑ |
+| 升级以后选一样心得 Choose a boon after a level | B | B |
 | 地图与界图 Map and nest | M | ⧉ |
+| 留影：镜头随你飞，照片存进「图片」文件夹 Take a picture: fly the camera, it is saved in your Pictures folder | P | 菜单里 In the menu |
 | 所有操作 All controls | H | ↓ |
 
 不知道该做什么的时候：屏幕右上角永远写着下一件事，**Q** 会放出一点光，沿着路飞给你看。
@@ -73,10 +75,11 @@ With the export templates installed (Editor → Manage Export Templates):
 mkdir -p export && godot --headless --path . --export-release macOS
 ```
 
-得到 `export/World Beyond Worlds.zip`，解开就是应用（Apple 芯片）。它没有经过 Apple 公证，第一次要右键 → 打开。
+得到 `export/World Beyond Worlds.zip`，解开就是应用（Apple 芯片）。自己打包的可以直接打开。它没有经过 Apple 公证，所以从网上
+下载来的第一次会被拦下：到「系统设置 → 隐私与安全性」里点「仍要打开」。
 
-This makes `export/World Beyond Worlds.zip` with the app for Apple silicon. It is not notarised by Apple, so open it the first time
-with a right click → Open.
+This makes `export/World Beyond Worlds.zip` with the app for Apple silicon. One you made yourself simply opens. It is not notarised
+by Apple, so a copy that was downloaded is stopped the first time: go to System Settings → Privacy & Security and choose Open Anyway.
 
 ## 画面太慢或太糊 · Too slow or too soft
 

@@ -191,7 +191,7 @@ func wait_for_rider() -> void:
 	_spot.on_use = func() -> void: await _climb_on(p)
 	while p.mode != Player.Mode.RIDE and is_inside_tree():
 		_offer_wing(p)
-		await get_tree().process_frame
+		await frame()
 	_spot.queue_free()
 	_was_far = p.cam.ride_distance
 	p.cam.ride_distance = 21.0
@@ -256,7 +256,7 @@ func _along(curve: Curve3D, seconds: float, from: float, to: float) -> void:
 	var lean := bank
 	var t := 0.0
 	while t < 1.0 and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		var dt := get_process_delta_time()
 		if dt <= 0.0:
 			continue
@@ -348,7 +348,7 @@ func _alight(at: Vector3, yaw: float, seconds: float) -> void:
 	gaze = at - level.z * 6.0
 	var t := 0.0
 	while t < 1.0 and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		var dt := get_process_delta_time()
 		t = minf(1.0, t + dt / seconds)
 		_rate = lerpf(0.95, 1.2, t)
@@ -401,7 +401,7 @@ func _walk(ahead: Vector3, steps: int, pace: float, seconds: float) -> void:
 		_step(leg, _beside(from + ahead * pace * (i + 1.0), level, leg, 0.25 if i < steps - 1 else 0.0), seconds * 0.72, 1.0)
 		var u := 0.0
 		while u < 1.0 and is_inside_tree():
-			await get_tree().process_frame
+			await frame()
 			var dt := get_process_delta_time()
 			u = minf(1.0, u + dt / seconds)
 			t += dt
@@ -429,7 +429,7 @@ func _kneel(seconds: float) -> void:
 	end.y = _ground(end) + LOW
 	var t := 0.0
 	while t < 1.0 and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		t = minf(1.0, t + get_process_delta_time() / seconds)
 		var k := smoothstep(0.0, 1.0, t)
 		global_position = from.lerp(end, k)
@@ -457,7 +457,7 @@ func _take_off(seconds: float) -> float:
 	hold = "walk"
 	var t := 0.0
 	while t < rise and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		t += get_process_delta_time()
 		var k := smoothstep(0.0, 1.0, t / rise)
 		var p := from + ahead * 0.5 * k * k
@@ -475,7 +475,7 @@ func _take_off(seconds: float) -> float:
 	var u := 0.0
 	t = 0.0
 	while t < run and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		var dt := get_process_delta_time()
 		t += dt
 		u = minf(1.0, t / run)
@@ -541,7 +541,7 @@ func _climb_on(p: Player) -> void:
 	var side := 0 if _laid_to[0] > 0.5 else 1
 	var t := 0.0
 	while t < 1.0 and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		t = minf(1.0, t + get_process_delta_time() / 1.15)
 		var on := global_transform * _mesh.transform
 		var foot := on * (_bones[21 + side * 3] * Vector3(2.7 if side == 0 else -2.7, 1.05, -1.0))
@@ -877,7 +877,7 @@ func _call_later(seconds: float) -> void:
 func _wait(seconds: float) -> void:
 	var t := 0.0
 	while t < seconds and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		t += get_process_delta_time()
 
 

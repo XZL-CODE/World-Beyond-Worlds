@@ -30,6 +30,7 @@ func setup(w: World, already: int) -> void:
 	open = already
 	house = w.put("mill", w.place("mill"), w.land.places.mill.yaw)
 	wheel = _part("mill_wheel", house.at("axle"))
+	_fence()
 	for i in 4:
 		var at: Dictionary = w.land.places["sluice_%d" % (i + 1)]
 		var s := w.put("sluice", at.p, at.yaw)
@@ -49,6 +50,20 @@ func setup(w: World, already: int) -> void:
 	if open >= 4:
 		_pace = MILL_TURN
 		_stream.set_instance_shader_parameter("i_run", 1.0)
+
+
+## Nobody gets between the wheel and the wall.
+func _fence() -> void:
+	var b := StaticBody3D.new()
+	b.collision_layer = 2
+	b.collision_mask = 0
+	var c := CollisionShape3D.new()
+	var k := BoxShape3D.new()
+	k.size = Vector3(4.6, 3.4, 6.2)
+	c.shape = k
+	b.add_child(c)
+	b.transform = house.transform * Transform3D(Basis(), Vector3(-2.0, 1.4, 0.0))
+	add_child(b)
 
 
 func _part(prop: String, at: Transform3D) -> Node3D:

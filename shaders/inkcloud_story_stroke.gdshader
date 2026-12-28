@@ -41,10 +41,11 @@ void fragment() {
 		vec2 g = i == 0 ? u_lifts.xy : u_lifts.zw;
 		if (g.x > 0.0) lift = max(lift, min(s - g.x - 0.55 * run, g.y - s - 0.55 * grain));
 	}
-	if (lift > 0.0) discard;
+	// what stays has closed there, thin and streaky
+	if (lift > 2.4 * u_set) discard;
 	float wet = smoothstep(11.0, 0.0, ahead) * (1.0 - u_set);
 	float old = clamp((s - u_tail) / 9.0, 0.0, 1.0);
-	float dry = mix(1.0 - old, 0.30, u_set) + 0.55 * smoothstep(5.0, 0.0, UV2.y - s) + 0.45 * smoothstep(-2.4, 0.0, lift);
+	float dry = mix(1.0 - old, 0.30, u_set) + 0.55 * smoothstep(5.0, 0.0, UV2.y - s) + 0.45 * smoothstep(-2.4, 0.0, lift) * (1.0 - 0.35 * u_set);
 	dry *= 1.0 - 0.9 * wet;
 	// streaks where the hairs left the paper, first at the sides
 	float side = pow(abs(a), 5.0);

@@ -184,9 +184,31 @@ func _on_coal() -> void:
 	Game.note("story", "sandfall.ember", Vector3.INF, 25)
 	var b: Beacon = beacons.ember
 	await ember.give(b.global_position + Vector3.UP * 1.5)
-	if is_inside_tree():
-		b.open()
-		Fx.burst("light", b.global_position + Vector3.UP * 1.6, {size = 1.5})
+	if not is_inside_tree():
+		return
+	Fx.burst("light", b.global_position + Vector3.UP * 1.6, {size = 1.5})
+	b.open()
+	# over the great fire to the small ones along the road one has come
+	await _pause(0.9)
+	if not is_inside_tree():
+		return
+	var h := b.global_position
+	var back := ember.hearth(5) - h
+	back.y = 0.0
+	back = back.normalized()
+	player.hold(true)
+	Ui.quiet(true)
+	player.cam.shot(view(h - back * 13.0 + Vector3.UP * 5.0, h + back * 20.0 + Vector3.UP * 3.0), view(h - back * 19.0 + Vector3.UP * 13.0, h + back * 40.0), 4.8, 54.0)
+	for i in range(5, -1, -1):
+		await _pause(0.45)
+		if not is_inside_tree():
+			return
+		Fx.burst("sparks", ember.hearth(i), {size = 2.4})
+		Sound.note("n_bell", (5 - i) * 2, h, -4.0 - i)
+	await _pause(1.6)
+	Ui.quiet(false)
+	player.hold(false)
+	player.cam.release(1.4)
 
 
 func _canyon() -> void:

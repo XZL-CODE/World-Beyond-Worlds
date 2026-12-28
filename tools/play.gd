@@ -9,8 +9,11 @@ extends Node
 ##   tap:action   hold:action,secs   press:action   release:action
 ##   wait:secs    shot:name    hour:name    learn:glide    level:5    note:lamp,first
 ##   cam:ex,ey,ez,tx,ty,tz[,fov]               a camera of its own (y as +2 means above the ground); cam:  gives it back
+##   to:ex,ey,ez,tx,ty,tz,fov,secs             that camera sets off for there and gets there in so many seconds: for a film
+##   film:name,secs[,fps]                      that many seconds from now on as <name>.mp4 (use a small RES; needs ffmpeg)
 ##   cost:name                                 how many triangles and draw calls this view takes on a MacBook's screen
 ##   survey                                    the same from every lamp, beacon and vista, both ways (use a small RES)
+##   pace:name                                 milliseconds everything but the drawing takes for one picture here (run it with --headless)
 ##   do:expression    say:expression           run or print a GDScript expression; world, player, game, ui, main, tree are known
 ##   title                                     open the title instead of a world (first order only)
 ## The traveller has what the worlds before this one give: abilities, about six levels each.
@@ -22,6 +25,8 @@ var out := ""
 var main: Main
 var free_cam: Camera3D
 var clock := 0.0
+var _eye := Vector3.ZERO              ## where that camera is and what it looks at
+var _seen := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -127,8 +132,10 @@ func order(k: String, v: String) -> void:
 		"release": Input.action_release(v)
 		"wait": await step(float(v))
 		"shot": await shot(v)
+		"film": await film(v.get_slice(",", 0), float(v.get_slice(",", 1)), int(v.get_slice(",", 2)) if v.count(",") > 1 else 15)
 		"cost": print(_told(v, await cost()))
 		"survey": await survey()
+		"pace": await pace(v)
 		"hour":
 			main.world.sky.set_hour(main.world.hour(v))
 			main.world.sky.refresh_shade()
@@ -149,9 +156,21 @@ func order(k: String, v: String) -> void:
 					free_cam = Camera3D.new()
 					free_cam.far = 4000
 					main.world.add_child(free_cam)
-				free_cam.look_at_from_position(spot(",".join(n.slice(0, 3))), spot(",".join(n.slice(3, 6))))
+				_eye = spot(",".join(n.slice(0, 3)))
+				_seen = spot(",".join(n.slice(3, 6)))
+				free_cam.look_at_from_position(_eye, _seen)
 				free_cam.fov = float(n[6]) if n.size() > 6 else 50.0
 				free_cam.make_current()
+		"to":
+			var n := v.split(",")
+			var from := [_eye, _seen, free_cam.fov]
+			var til := [spot(",".join(n.slice(0, 3))), spot(",".join(n.slice(3, 6))), float(n[6])]
+			var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+			t.tween_method(func(way: float) -> void:
+				_eye = from[0].lerp(til[0], way)
+				_seen = from[1].lerp(til[1], way)
+				free_cam.look_at_from_position(_eye, _seen)
+				free_cam.fov = lerpf(from[2], til[2], way), 0.0, 1.0, float(n[7])).set_trans(Tween.TRANS_SINE)
 		"do", "say":
 			var e := Expression.new()
 			var err := e.parse(v, ["world", "player", "game", "ui", "main", "tree"])
@@ -188,6 +207,32 @@ func shot(shot_name: String) -> void:
 	var img: Image = await Snap.take(get_tree(), 3)
 	img.save_png(out.path_join(shot_name + ".png"))
 	print("shot %s at %.1f s of play; drawing it took %.1f s, %.0f s since the start" % [shot_name, clock, (Time.get_ticks_msec() - t) / 1000.0, Time.get_ticks_msec() / 1000.0])
+
+
+## What moves, moves as it does in play: only the clock of the engine counts here, however long a picture takes.
+func film(film_name: String, secs: float, fps: int) -> void:
+	var t := Time.get_ticks_msec()
+	var at := out.path_join(film_name)
+	DirAccess.make_dir_recursive_absolute(at)
+	for i in roundi(secs * fps):
+		await step(1.0 / fps)
+		var img: Image = await Snap.take(get_tree(), 1)
+		img.save_jpg(at.path_join("%04d.jpg" % i), 0.92)
+	OS.execute("ffmpeg", ["-y", "-loglevel", "error", "-framerate", str(fps), "-i", at.path_join("%04d.jpg"), "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", at + ".mp4"])
+	print("film %s: %.1f s of play in %.0f s" % [film_name, secs, (Time.get_ticks_msec() - t) / 1000.0])
+
+
+## The processor's share: scripts, bodies, people, without drawing.
+func pace(where: String) -> void:
+	var took := PackedFloat32Array()
+	var last := Time.get_ticks_usec()
+	for i in 600:
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		took.append((now - last) / 1000.0)
+		last = now
+	took.sort()
+	print("%-26s %.2f ms a picture in the middle, %.2f one in twenty, %.2f at worst" % [where, took[300], took[570], took[599]])
 
 
 ## Triangles and draw calls of the view: x, y in the picture itself, z, w in the shadow maps. Which level of a mesh is drawn goes by

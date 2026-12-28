@@ -161,7 +161,7 @@ func unfold(seconds := 6.0) -> void:
 	var t := 0.0
 	var cried := false
 	while t < 1.0 and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		var dt := get_process_delta_time()
 		t = minf(1.0, t + dt / seconds)
 		change = t
@@ -216,7 +216,7 @@ func come(at: Vector3, yaw := 0.0) -> void:
 	var touched := false
 	var aim: Vector3 = (place.call(LONG - 4.0) - last).normalized()
 	while t < 1.0 and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		var dt := get_process_delta_time()
 		t = minf(1.0, t + dt / SECS)
 		var d := LONG * pow(1.0 - t, 1.72)
@@ -257,7 +257,7 @@ func wait_for_rider() -> void:
 		var side := 1.0 if q.x >= 0.0 else -1.0
 		spot.position = Vector3(side * 6.4, 0.6 - LYING, clampf(q.z, -10.5, -4.5))
 		_lean = lerpf(_lean, side * smoothstep(16.0, 6.0, Vector2(q.x, q.z + 8.0).length()), 1.0 - exp(-get_process_delta_time() * 1.2))
-		await get_tree().process_frame
+		await frame()
 	spot.queue_free()
 	mounted.emit()
 
@@ -291,7 +291,7 @@ func follow(curve: Curve3D, seconds: float, ease_in := true, ease_out := true) -
 	var last := global_position
 	var aim := -global_basis.z.normalized()
 	while t < 1.0 and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		var dt := get_process_delta_time()
 		t = minf(1.0, t + dt / seconds)
 		# from 0 to 1 with these slopes at the ends
@@ -565,7 +565,7 @@ func _climb_on(p: Player) -> void:
 	var t := 0.0
 	var stepped := false
 	while t < 1.0 and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		t = minf(1.0, t + get_process_delta_time() / 1.15)
 		var way := global_transform * step
 		if t < 0.52:
@@ -640,7 +640,7 @@ func _open_side(at: Vector3, turn: Basis) -> bool:
 func _pause(seconds: float) -> void:
 	var t := 0.0
 	while t < seconds and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		t += get_process_delta_time()
 
 

@@ -3,17 +3,14 @@ extends RefCounted
 
 const Cloud := preload("res://worlds/celadon/cloud.gd")
 
-var _wind := 0.0                      ## seconds in the present leap
+var _wind := 0.0                      ## when it last tried a jump against something
 
 
 ## Returns true while it is busy with a riddle.
 func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 	if p.mode == Player.Mode.RIDE:
 		return true
-	var sill: Vector3 = w.mill.house.global_transform.affine_inverse() * p.global_position
-	if absf(sill.x) < 3.0 and sill.z > -5.5 and sill.z < -1.0 and sill.y < 3.0:
-		bot.turn(p, -w.mill.house.global_basis.z, 0.3)       # off the miller's doorstep
-		Keys.bot_move = Vector2(0, 1)
+	if _round_the_mill(bot, w, p):
 		return true
 	match goal:
 		"celadon.goal.temple.way", "celadon.goal.mill.way":
@@ -29,6 +26,31 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		"celadon.goal.temple.play":
 			return _bells(bot, w, p)
 	return false
+
+
+## The mill stands between the terraces and its own quay: off the doorstep, and round the corner of the house.
+func _round_the_mill(bot: Node, w: World, p: Player) -> bool:
+	var house: Prop = w.mill.house
+	var sill := house.global_transform.affine_inverse() * p.global_position
+	if absf(sill.y) > 4.0 or not p.is_on_floor() and sill.y > 2.0:
+		return false
+	var to := Vector3.INF
+	if bot.goal.begins_with("celadon.goal.mill.") and not bot.goal.ends_with("kindle") and absf(sill.x) < 14.0 and sill.z > -14.0 and sill.z < 7.0 and sill.x > -8.0:
+		to = Vector3(sill.x, 0, -8.5) if sill.x < 3.0 and sill.z > -6.0 and sill.z < 0.0 else (Vector3(10.5, 0, -7.5) if sill.x < 9.0 and sill.z < -3.0 else Vector3(10.5, 0, 9.0))
+	elif absf(sill.x) < 3.0 and sill.z > -5.5 and sill.z < -1.0:
+		to = Vector3(sill.x, 0, -9)
+	elif sill.z > 1.0 and sill.z < 6.0 and sill.x > -2.0 and sill.x < 7.5:
+		to = Vector3(9.5, 0, 4.0)
+	elif sill.x > 7.0 and sill.x < 11.0 and sill.z > -4.0 and sill.z < 6.0 and bot.goal.ends_with("kindle"):
+		to = Vector3(9.5, 0, -6.0)
+	if not to.is_finite():
+		return false
+	bot.turn(p, (house.global_transform * to - p.global_position) * Vector3(1, 0, 1), 0.3)
+	Keys.bot_move = Vector2(0, 1)
+	if bot.clock - _wind > 2.5:
+		_wind = bot.clock
+		bot.press("jump", 0.4, 0.05)
+	return true
 
 
 func _stones(bot: Node, p: Player) -> bool:
@@ -48,7 +70,6 @@ func _leap(bot: Node, p: Player, to: Vector3, brink: float) -> void:
 	var flat := Vector3(d.x, 0, d.z)
 	bot.turn(p, flat, 0.35)
 	if p.is_on_floor():
-		_wind = 0.0
 		Keys.bot_move = Vector2(0, 1)
 		bot.hold("sprint")
 		if d.y > 0.9 and flat.length() < 3.6 and not _edge(p, flat.normalized(), brink):
@@ -61,7 +82,6 @@ func _leap(bot: Node, p: Player, to: Vector3, brink: float) -> void:
 		if ahead and _edge(p, flat.normalized(), brink):
 			bot.press("jump", 0.4, 0.05)
 		return
-	_wind += 1.0 / 60.0
 	var left := flat.length()
 	var root := p.velocity.y * p.velocity.y - 2.0 * 26.0 * d.y
 	var fall := maxf(0.15, (p.velocity.y + sqrt(maxf(0.0, root))) / 26.0)

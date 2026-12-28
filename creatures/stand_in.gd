@@ -34,7 +34,7 @@ func come(at: Vector3, yaw := 0.0) -> void:
 	var from := at + Vector3(0, 60, 80)
 	var t := 0.0
 	while t < 1.0:
-		await get_tree().process_frame
+		await frame()
 		t = minf(1.0, t + get_process_delta_time() / 4.0)
 		global_position = from.lerp(at + Vector3.UP * 0.8, smoothstep(0.0, 1.0, t))
 	lying = true
@@ -47,7 +47,7 @@ func wait_for_rider() -> void:
 	seat.add_child(spot)
 	spot.on_use = func() -> void: p.ride(seat)
 	while p.mode != Player.Mode.RIDE and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 	spot.queue_free()
 	mounted.emit()
 
@@ -67,7 +67,7 @@ func lie_on(where: Transform3D) -> void:
 
 
 func dot(_which: int) -> void:
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 
 
 func _process(delta: float) -> void:

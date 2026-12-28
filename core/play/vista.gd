@@ -5,6 +5,7 @@ extends Node3D
 
 const RADIUS := 0.95
 const TOP := 0.195                    ## the stone's face
+const NEAR := 13.0                    ## metres from which a newcomer is told what the stone is for
 const MARK := Color(1.0, 0.74, 0.40, 0.8)
 
 var id := ""
@@ -47,6 +48,8 @@ func _physics_process(_delta: float) -> void:
 	if who == null or who.held:
 		return
 	var d := who.global_position - global_position
+	if d.length() < NEAR:
+		world.tip("vista")
 	if d.y > -0.4 and d.y < 0.9 and Vector2(d.x, d.z).length() < RADIUS and who.is_on_floor():
 		set_physics_process(false)
 		_first()

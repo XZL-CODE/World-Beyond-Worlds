@@ -4,7 +4,7 @@ extends Page
 ## action, the note of how it is pressed ("" for plain), text
 const ROWS: Array[Array] = [
 	["move", "move"], ["look", "look"], ["jump", "jump"], ["jump", "glide"], ["sprint", "sprint"], ["use", "use"], ["pulse", "pulse"],
-	["ability", "ability"], ["guide", "guide"], ["map", "map"], ["boon", "boon"], ["help", "help"], ["menu", "menu"],
+	["ability", "ability"], ["guide", "guide"], ["map", "map"], ["boon", "boon"], ["picture", "picture"], ["help", "help"], ["menu", "menu"],
 ]
 
 
@@ -23,25 +23,25 @@ func _ready() -> void:
 		h.position = Vector2([640, 1090][k] - 180, 186)
 		leaf.add_child(h)
 	for i in ROWS.size():
-		var y := 228.0 + i * 51.0
+		var y := 224.0 + i * 48.0
 		var action: String = ROWS[i][0]
 		var w := Words.make("ui.help." + ROWS[i][1], 25)
 		w.position = Vector2(152, y)
 		leaf.add_child(w)
-		_caps(action, "keys", Vector2(640, y + 20))
-		_caps(action, "pad", Vector2(1090, y + 20))
+		_caps(action, "keys", Vector2(640, y + 19))
+		_caps(action, "pad", Vector2(1090, y + 19))
 		var r := Rule.make(1300, 0.8, Color(Ink.INK, 0.14))
-		r.position = Vector2(150, y + 40)
+		r.position = Vector2(150, y + 38)
 		leaf.add_child(r)
 	foot([["menu", "ui.foot.back"]])
 
 
 func _caps(action: String, device: String, at: Vector2) -> void:
-	var row: Array[KeyCap] = [KeyCap.make(action, 37, device)]
+	var row: Array[KeyCap] = [KeyCap.make(action, 35, device)]
 	if device == "keys" and action == "pulse":
-		row.append(KeyCap.make("click", 37, device))
+		row.append(KeyCap.make("click", 35, device))
 	if device == "keys" and action == "map":
-		row.append(KeyCap.make("Tab", 37, device))
+		row.append(KeyCap.make("Tab", 35, device))
 	var wide := 14.0 * (row.size() - 1)
 	for c in row:
 		wide += c.size.x

@@ -33,6 +33,7 @@ var figure: Figure
 var cam: Cam
 var held := false                    ## no control: talks and pictures
 var seat: Node3D
+var pose := ""                       ## how a scene wants them to stand, sit or lie; "" as they move
 var lantern := 0.4                   ## how bright the lantern is at rest; 0 while the traveller has none, and then no pulse
 var safe := 0.0                      ## seconds during which nothing can hurt
 var spot: Spot                       ## what E would do now
@@ -715,6 +716,7 @@ func _pass_out() -> void:
 	await _paper(0.0, 1.8)
 	safe = 1.2
 	_out = false
+	world.tip("faint")
 
 
 func _paper(to: float, seconds: float) -> void:
@@ -754,7 +756,7 @@ func _pose(delta: float, turning: float) -> void:
 	figure.speed = minf(fast, Vector2(real.x, real.z).length() + 0.5)
 	figure.climb = velocity.y if _climb >= 0.0 or mode != Mode.WALK else real.y
 	figure.grounded = _climb < 0.0 and mode == Mode.WALK and _off_ground <= FORGIVE
-	figure.state = "kneel" if _out and is_on_floor() else ("air" if _climb >= 0.0 else STATES[mode])
+	figure.state = pose if pose != "" else ("kneel" if _out and is_on_floor() else ("air" if _climb >= 0.0 else STATES[mode]))
 	var swing := Vector2(clampf(-turning / 4.0, -1.0, 1.0) * clampf(fast / 6.0, 0.0, 1.0), clampf(quicker / 30.0, -1.0, 1.0))
 	figure.lean = figure.lean.lerp(swing, 1.0 - exp(-delta * 9.0))
 	if not held:

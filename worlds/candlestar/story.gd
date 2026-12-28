@@ -168,7 +168,7 @@ func _horns() -> void:
 		var top := place(f + "_star")
 		var foot := place(f + "_foot")
 		var out := _figure_way(f)
-		beacon(f, top + Vector3(out.x, 0, out.z) * 3.0, atan2(-out.x, -out.z), Game.has("story", "sign_" + f))
+		beacon(f, top + out - out.cross(Vector3.UP) * 5.6, atan2(-out.x, -out.z), Game.has("story", "sign_" + f))
 		var c: Constellation = Constellation.new()
 		add_child(c)
 		c.setup(self, f, _eye(f), foot + Vector3.UP * 2.0)
@@ -473,10 +473,13 @@ func _on_joined(f: String) -> void:
 	player.figure.state = "fly"
 	_set_down(seat, land_at, atan2(-out.x, -out.z), 5.6)
 	var eye := _eye(f)
-	var mid := eye + (land.lines["sky_" + f][6] as Vector3 + out * 0.4).normalized() * 100.0
+	var mid := Vector3.ZERO
+	for d: Vector3 in land.lines["sky_" + f]:
+		mid += d
+	mid = eye + (mid.normalized() + out * 0.16).normalized() * 100.0
 	var a := Transform3D(Basis(), eye - out * 3.0 + Vector3.UP * 0.6).looking_at(mid)
 	var b := Transform3D(Basis(), eye).looking_at(mid)
-	player.cam.shot(a, b, 6.6, 54.0)
+	player.cam.shot(a, b, 6.6, 47.0)
 	Sound.dip(-6.0, 5.0)
 	c.stir(6.0)
 	_paint_sign(f)

@@ -2,6 +2,8 @@ extends RefCounted
 ## What somebody works out alone in World 5.
 
 var _cloud := 0                      ## the one that is to be reached next
+var _road := PackedVector3Array()    ## the way that was last walked on
+var _back := false                   ## stepping back for a run-up
 var _next := Vector3.INF              ## the floating stone that is jumped to
 
 
@@ -17,7 +19,12 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		"inkcloud.goal.mountain.run":
 			return _run(bot, w, p)
 		"inkcloud.goal.water.catch":
-			bot.go(p, w, p.global_position.move_toward(w.poem.right_word(), 3.0), 1.0 / 60.0)
+			var way: Vector3 = w.poem.right_word() - p.global_position
+			way.y = 0.0
+			if way.length() > 14.0 or not p.is_on_floor() and p.mode != Player.Mode.SWIM:
+				return _hop(bot, w, p)
+			bot.turn(p, way, 0.3)
+			Keys.bot_move = Vector2(0, 1.0)
 			return true
 		"inkcloud.goal.cloud.climb":
 			var here: int = w.climb.under(p.global_position)
@@ -37,7 +44,7 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		bot.turn(p, bot.goal_at - p.global_position)
 		Keys.bot_move = Vector2(0, 1.0)
 		return true
-	return _over_gap(bot, w, p) or _hop(bot, w, p) or _on_deck(bot, w, p)
+	return _over_gap(bot, w, p) or _hop(bot, w, p) or _on_stroke(bot, w, p) or _on_deck(bot, w, p) or _back_to_road(bot, w, p)
 
 
 ## Stand near, call the wind, open the umbrella and come down on it.
@@ -169,9 +176,17 @@ func _hop(bot: Node, w: World, p: Player) -> bool:
 				return false
 			var d := to - p.global_position
 			d.y = 0.0
+			var past := (p.global_position - l[i]).dot(d.normalized())
+			if past > 0.2 and Vector2(p.velocity.x, p.velocity.z).length() < 2.5:
+				_back = true        # no run-up from here
+			elif past < -0.5:
+				_back = false
+			if _back:
+				d = l[i] - d.normalized() * 0.8 - p.global_position
+				d.y = 0.0
 			bot.turn(p, d, 0.5)
 			Keys.bot_move = Vector2(0, 1.0)
-			if (p.global_position - l[i]).dot(d.normalized()) > 0.9:
+			if past > 0.9 and not _back:
 				_next = to
 				bot.press("jump", 0.3, 0.2)
 			return true
@@ -192,3 +207,71 @@ func _on_deck(bot: Node, w: World, p: Player) -> bool:
 			bot._walk_towards(p, bot._path[bot._at], 1.0 / 60.0)
 			return true
 	return false
+
+
+## Stepped off an edge: open the umbrella and come down on the way again, not straight for the goal.
+func _back_to_road(bot: Node, w: World, p: Player) -> bool:
+	var here := p.global_position
+	if p.is_on_floor():
+		if bot._path.size() > 20 and w.way.floor_at(here.x, here.z) > 0.0:
+			_road = bot._path
+		return false
+	if p.mode == Player.Mode.RIDE or w.way.floor_at(here.x, here.z) > 0.0 or here.y > 150.0:
+		return false
+	var best := Vector3.INF
+	for i in range(0, _road.size(), 3):
+		var q := _road[i]
+		if q.y > 5.0 and here.y > q.y + 0.4 + here.distance_to(q) * 0.13 and here.distance_to(q) < minf(60.0, here.distance_to(best) if best.is_finite() else 60.0):
+			best = q
+	if best == Vector3.INF:
+		return false
+	bot._fresh = 0.0
+	bot.hold("jump")
+	bot.turn(p, best - here, 0.4)
+	Keys.bot_move = Vector2(0, 1.0)
+	return true
+
+
+## Along the middle of a stroke that stays.
+func _on_stroke(bot: Node, w: World, p: Player) -> bool:
+	if not p.is_on_floor() or bot._path.size() < 40:
+		return false
+	var here := p.global_position
+	for i in w.strokes.size():
+		var q: InkStroke = w.strokes[i]
+		if q.state != InkStroke.Is.SET:
+			continue
+		var s := _place_on(q, here)
+		if q.point(s).distance_to(here) > 2.9 or s > q.long - 0.4 and i < w.strokes.size() - 1 and w.strokes[i + 1].state == InkStroke.Is.SET:
+			continue
+		var near := 0
+		for n: int in bot._path.size():
+			if bot._path[n].distance_squared_to(here) < bot._path[near].distance_squared_to(here):
+				near = n
+		bot._at = near
+		var on := 1.0 if _place_on(q, bot._path[mini(near + 16, bot._path.size() - 1)]) >= s else -1.0
+		var to := q.point(s + 2.0 * on)
+		if s + 2.0 * on > q.long:
+			if i + 1 >= w.strokes.size():
+				return false
+			to = w.strokes[i + 1].point(3.5)
+		elif s + 2.0 * on < 0.0:
+			if i == 0:
+				return false
+			to = w.strokes[i - 1].point(w.strokes[i - 1].long - 3.5)
+		var way := to - here
+		way.y = 0.0
+		bot.turn(p, way, 0.5)
+		Keys.bot_move = Vector2(0, 1.0)
+		return true
+	return false
+
+
+func _place_on(q: InkStroke, at: Vector3) -> float:
+	var best := 0.0
+	var s := 0.0
+	while s < q.long:
+		if q.point(s).distance_squared_to(at) < q.point(best).distance_squared_to(at):
+			best = s
+		s += 0.5
+	return best

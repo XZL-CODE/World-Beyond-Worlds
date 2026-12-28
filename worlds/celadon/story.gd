@@ -51,8 +51,8 @@ func props() -> Array[String]:
 
 ## On the planks, a few steps from the float.
 func arrival() -> Transform3D:
-	var a := Vector3(5.7, 1.14, 353.2)
-	return Transform3D(Basis(Vector3.UP, 0.2), a)
+	var a := Vector3(5.6, 1.14, 353.6)
+	return Transform3D(Basis(Vector3.UP, -0.3), a)
 
 
 func cradle() -> Dictionary:
@@ -97,7 +97,7 @@ func _landings() -> void:
 	way.bridge(Vector3(91, 1.12, 318), Vector3(78, 1.12, 318), 1.0)
 	for x: float in [69.6, 61.4]:
 		for deep: float in [0.0, 1.9]:
-			put("rock_step", Vector3(x, 1.25 - deep, 318.0), x + deep, 1.12)
+			put("rock_step", Vector3(x, 0.8 - deep, 318.0), x + deep, 1.12)
 	put("pier_small", stage_at + Vector3.UP * 0.3, -PI * 0.5)
 	put("fish_trap", at(93.5, 322.5), 0.5)
 	put("basket", at(94.5, 323.6))
@@ -514,7 +514,7 @@ func begin(first: bool) -> void:
 	Game.noted.connect(_on_story)
 	player.pulsed.connect(bells.on_pulse)
 	bells.awake = Game.has("hush", "temple")
-	if Game.can("leap2") and near(ferry._shores[1], 330.0) and player.global_position.z < 170.0 and done("crossed"):
+	if Game.can("leap2") and near(ferry.shores_at[1], 330.0) and player.global_position.z < 170.0 and done("crossed"):
 		ferry.lie_at(1)
 	_teach()
 	if first:
@@ -638,13 +638,13 @@ func goals() -> Array[Dictionary]:
 		{text = "celadon.goal.lamp", at = lamps.landing.global_position + Vector3.UP, done = func() -> bool: return Game.count("lamp") > 0},
 		{text = "celadon.goal.wei", at = people.weiniang.global_position, done = func() -> bool: return Game.can("leap2")},
 		{text = "celadon.goal.leap", at = stage_at + Vector3(-2.0, 1.2, 0), done = _is_over},
-		{text = "celadon.goal.ferry", at = ferry._board.global_position, done = _is_away},
+		{text = "celadon.goal.ferry", at = ferry.step_in.global_position, done = _is_away},
 	]
 	var b := _beacon_goal()
 	if not b.is_empty():
 		b.merge({done = _never, have = Game.count.bind("beacon"), most = 3})
 		out.append(b)
-	elif not Game.finished():
+	elif not Game.finished() and not _riding:
 		var waits: bool = crane != null and crane.get("lying")
 		out.append({text = "celadon.goal.crane" if waits else "celadon.goal.shore", at = _wing() if waits else BERTH, done = _never})
 	return out
@@ -696,8 +696,8 @@ func _cloud_goal() -> Dictionary:
 	var p := player.global_position
 	if ferry.riding or p.z > 130.0 and p.x < 170.0 and p.x > -120.0:
 		if ferry.side == 1 and not ferry.riding:
-			return {text = "celadon.goal.cloud.call", at = ferry._calls[0].global_position + Vector3.UP}
-		return {text = "celadon.goal.cloud.ferry", at = ferry._board.global_position}
+			return {text = "celadon.goal.cloud.call", at = ferry.calls[0].global_position + Vector3.UP}
+		return {text = "celadon.goal.cloud.ferry", at = ferry.step_in.global_position}
 	var summit: Vector3 = beacons.cloud.global_position
 	if not Game.has("hush", "cloud") and p.y < 40.0:
 		return {text = "celadon.goal.cloud.hush" if near(at(63, -47), 60.0) else "celadon.goal.cloud.way", at = shade_in("cloud")}

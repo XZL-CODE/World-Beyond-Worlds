@@ -137,7 +137,7 @@ func dot(eye: int) -> void:
 	var was := wet
 	var t := 0.0
 	while t < 1.0 and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		t = minf(1.0, t + get_process_delta_time() / 2.6)
 		_eyes[eye] = smoothstep(0.0, 0.16, t)
 		_ring = Vector2(lerpf(2.0, 78.0, t * t * (2.0 - t)), smoothstep(0.02, 0.12, t) * smoothstep(1.0, 0.8, t))
@@ -174,7 +174,7 @@ func come(at: Vector3, yaw := 0.0) -> void:
 	_from = global_basis
 	var t := 0.0
 	while t < 1.0 and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		t = minf(1.0, t + get_process_delta_time() / 1.2)
 		global_basis = _from.slerp(facing, smoothstep(0.0, 1.0, t)).orthonormalized()
 		global_position = global_position.lerp(end, t)
@@ -194,9 +194,9 @@ func wait_for_rider() -> void:
 	spot.on_use = func() -> void: await _climb_on(p)
 	while p.mode != Player.Mode.RIDE and is_inside_tree():
 		spot.position = Vector3(0, 0.6 - LYING, data.marks.seat.origin.z)
-		await get_tree().process_frame
+		await frame()
 	while spot.busy and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 	spot.queue_free()
 	mounted.emit()
 
@@ -463,7 +463,7 @@ func _wake() -> void:
 	var t := 0.0
 	var called := false
 	while t < 3.2 and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		t += get_process_delta_time()
 		_breathe = sin(PI * clampf(t / 1.7, 0.0, 1.0)) * 0.9
 		_peel = smoothstep(1.1, 3.6, t)
@@ -534,7 +534,7 @@ func _climb_on(p: Player) -> void:
 	Sound.play("jump", from.origin, -4.0)
 	var t := 0.0
 	while t < 1.0 and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		t = minf(1.0, t + get_process_delta_time() / 0.95)
 		var k := smoothstep(0.0, 1.0, t)
 		var at := from.interpolate_with(seat.global_transform.orthonormalized(), k)

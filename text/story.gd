@@ -17,7 +17,7 @@ const LINES := {
 	"step.sprint": ["按住，跑起来", "Hold to run"],
 	"step.pulse": ["放出灯光，照散影子", "Let out your light. Shadows come apart in it"],
 	"step.charge": ["按久一点，光走得更远", "Hold it longer and the light goes further"],
-	"step.glide": ["从高处跳下，在空中按住", "Jump from somewhere high, then hold this in mid-air"],
+	"step.glide": ["跳起来，在空中按住，伞就撑开。有风上升的地方，它会托你上去", "Jump, then hold this in mid-air to open the umbrella. Rising wind will carry you up"],
 	"step.guide": ["不知道往哪走时，请一点光带路", "When you don't know the way, ask a wisp"],
 	"step.map": ["看看地图", "Look at the map"],
 	"step.leap2": ["跳起之后，在空中再跳一次", "Jump, then jump again in the air"],
@@ -25,6 +25,11 @@ const LINES := {
 	"step.melt": ["对着冰，按久一点", "Stand near the ice and hold this down"],
 	"step.gale": ["请风来托你一把", "Call the wind up under you"],
 	"step.fly": ["按住，往上飞", "Hold it to fly up"],
+
+	"goal.out": ["这一界的事都做完了。翻开地图，可以去外面那一界", "All is done here. The map leads on to the world outside"],
+	"tip.help": ["忘了怎么做，随时按 {key}", "Press {key} any time to see the controls"],
+	"tip.vista": ["前头地上有块带光的圆石。站上去看看", "There is a round stone ahead with a ring of light. Stand on it and look"],
+	"tip.faint": ["你在上一盏灯旁醒来，什么也没丢", "You woke at your last lamp. Nothing is lost"],
 
 	"end.1": ["向外，界外有界。", "Outward, there is always another world."],
 	"end.2": ["向内，界中有界。", "Inward, there is always another world."],

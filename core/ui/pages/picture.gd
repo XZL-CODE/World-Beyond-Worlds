@@ -18,6 +18,7 @@ var _hour := -1                       ## which of them is tried, -1 for the one 
 var _busy := false
 var _row: HBoxContainer
 var _zoom_words: Words
+var _card: Control                    ## the small print of the last picture
 var _cast := PhysicsShapeQueryParameters3D.new()
 
 
@@ -47,8 +48,6 @@ func _ready() -> void:
 	ball.radius = 0.25
 	_cast.shape = ball
 	_cast.collision_mask = 2
-	if not Keys.bot:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_make_row()
 	resized.connect(_lay)
 	Keys.device_changed.connect(_on_device)
@@ -62,6 +61,8 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	if _cam == null or _busy:
 		return
+	if not Keys.bot and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED     # here the mouse turns the head, as it does in play
 	if Input.is_action_just_pressed("ability"):
 		World.current.player.visible = not World.current.player.visible
 		Sound.play("ui_move")
@@ -69,7 +70,7 @@ func _process(delta: float) -> void:
 		_hour = _hour + 1 if _hour < _hours.size() - 1 else -1
 		_light(_look if _hour < 0 else World.current.hour(_hours[_hour]))
 		Sound.play("ui_page")
-	_zoom(exp((Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT) - Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT)) * delta))
+	_zoom(exp((Input.get_joy_axis(Keys.joy, JOY_AXIS_TRIGGER_LEFT) - Input.get_joy_axis(Keys.joy, JOY_AXIS_TRIGGER_RIGHT)) * delta))
 	var l := Keys.look(delta, true) * _lens / 58.0
 	_way = Vector2(wrapf(_way.x - l.x, -PI, PI), clampf(_way.y + l.y, -1.5, 1.5))
 	_cam.basis = Basis.from_euler(Vector3(_way.y, _way.x, 0))
@@ -77,7 +78,8 @@ func _process(delta: float) -> void:
 	var go := Keys.move(true) * (14.0 if Input.is_action_pressed("sprint") else 4.0) * delta
 	_go(_cam.basis * Vector3(go.x, 0, -go.y))
 	for part: Node3D in [World.current.sky, World.current.terrain, World.current.grass]:
-		part.follow(_cam.global_position)
+		if part:
+			part.follow(_cam.global_position)
 
 
 func _input(e: InputEvent) -> void:
@@ -121,6 +123,8 @@ func accept() -> void:
 		return
 	_busy = true
 	_row.visible = false
+	if is_instance_valid(_card):
+		_card.queue_free()
 	var img := await _print()
 	Sound.play("ui_page")
 	var kept := await _keep(img)
@@ -179,6 +183,7 @@ func _lay_down(img: Image, kept: bool) -> void:
 	var small: Image = img.duplicate()
 	small.resize(320, 320 * img.get_height() / img.get_width(), Image.INTERPOLATE_TRILINEAR)
 	var card := Control.new()
+	_card = card
 	var sheet := ColorRect.new()
 	sheet.color = Ink.PAPER
 	sheet.position = Vector2(-10, -10)

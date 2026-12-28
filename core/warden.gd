@@ -33,6 +33,13 @@ func _init() -> void:
 	add_child(seat)
 
 
+## The next frame in which the world moves: it does not while a page is open. Every movement here awaits this.
+func frame() -> void:
+	await get_tree().process_frame
+	while is_inside_tree() and get_tree().paused:
+		await get_tree().process_frame
+
+
 ## Moves along a curve, facing the way it goes, leaning into the turns. Await it.
 func follow(curve: Curve3D, seconds: float, ease_in := true, ease_out := true) -> void:
 	var long := curve.get_baked_length()
@@ -40,7 +47,7 @@ func follow(curve: Curve3D, seconds: float, ease_in := true, ease_out := true) -
 	var last := curve.sample_baked(0.0, true)
 	var aim := (curve.sample_baked(minf(1.0, long), true) - last).normalized()
 	while t < 1.0 and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		var dt := get_process_delta_time()
 		t = minf(1.0, t + dt / seconds)
 		var k := t

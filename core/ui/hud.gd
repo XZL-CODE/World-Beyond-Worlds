@@ -8,6 +8,7 @@ const CARD := Vector2(430, 0)
 signal steps_skipped
 
 var marker: Marker
+var unsaid: Array[Array] = []        ## short lines that came while nothing could be seen: [key, args]
 
 var _flames: Array[float] = []
 var _flame_box: Control
@@ -456,6 +457,7 @@ func forget() -> void:
 	if _step:
 		_leave_step()
 	goal("", Vector3.INF, 0, 0)
+	unsaid.clear()
 	for t in _toasts.get_children():
 		t.queue_free()
 	if _place:

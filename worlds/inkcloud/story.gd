@@ -19,11 +19,11 @@ const THINGS: Array[String] = ["stone_lamp", "beacon", "snow_globe", "scholar_ro
 const LAMPS: Array[String] = ["arrival", "neck", "studio", "ledge", "neck_east", "tortoise", "arches", "gate", "cloud", "bridge", "poem", "water"]
 ## The strokes of the mountain: two short ones to learn on, and the long one round the open air.
 const FIRST: Array[Vector3] = [Vector3(52, 74.15, 149.5), Vector3(46, 74.7, 149), Vector3(39, 75.5, 146.5), Vector3(32, 76.0, 142.5)]
-const SECOND: Array[Vector3] = [Vector3(29.5, 76.05, 141), Vector3(22, 76.7, 135), Vector3(19, 77.8, 126), Vector3(24, 79.0, 117.5), Vector3(33.5, 79.6, 113.5)]
-const THIRD: Array[Vector3] = [Vector3(37, 79.65, 114.5), Vector3(43, 80.2, 122), Vector3(40, 81.2, 133), Vector3(28, 82.6, 141), Vector3(12, 84.4, 146), Vector3(-5, 86.6, 144), Vector3(-18, 89.2, 134), Vector3(-19, 90.8, 124),
-	Vector3(-9, 91.6, 118.5), Vector3(3, 91.0, 123), Vector3(12, 89.0, 119), Vector3(11.5, 86.6, 108), Vector3(8, 85.2, 98)]
+const SECOND: Array[Vector3] = [Vector3(29.5, 76.05, 141), Vector3(20, 76.6, 137), Vector3(10, 77.6, 139.5), Vector3(1, 78.7, 144), Vector3(-6.5, 79.6, 143.8)]
+const THIRD: Array[Vector3] = [Vector3(-11, 79.65, 143), Vector3(-19.5, 80.6, 136.5), Vector3(-24, 82.4, 126), Vector3(-19, 84.6, 115.5), Vector3(-8, 86.6, 111), Vector3(3, 88.6, 114),
+	Vector3(12, 90.2, 121), Vector3(23, 90.4, 121), Vector3(28.5, 89, 112), Vector3(23, 87, 102.5), Vector3(13.5, 85.2, 97.5)]
 const LIFTS: Array[float] = [48.0, 51.2, 92.0, 95.2]    ## where the brush leaves the paper on the third: from, to, from, to
-const STONES: Array[Vector3] = [Vector3(30.7, 75.95, 141.7), Vector3(35.4, 79.5, 114.0)]
+const STONES: Array[Vector3] = [Vector3(30.7, 75.95, 141.7), Vector3(-8.8, 79.5, 143.5)]
 const CLOUDS: Array[Vector3] = [Vector3(1, 119.6, -143), Vector3(9.5, 127.2, -150), Vector3(12, 134.8, -161), Vector3(6, 142.4, -171), Vector3(-1.5, 150.0, -179.5), Vector3(-6, 157.6, -190), Vector3(-11, 165.2, -200.5), Vector3(-19.5, 172.8, -208.5), Vector3(-29.5, 180.4, -214.5)]
 const CLOUD_FOOT := Vector3(0, 111.9, -134)
 const POOL_SWIM := Vector3(-223, 90, 112)
@@ -274,7 +274,7 @@ func _ways() -> void:
 	for s in strokes:
 		var l := s.line()
 		for i in range(1, l.size()):
-			way.bridge(l[i - 1], l[i], 1.3)
+			way.bridge(l[i - 1], l[i], 0.5)
 	way.bridge(strokes[0].point(INF), strokes[1].point(0.0), 1.5)
 	way.bridge(strokes[1].point(INF), strokes[2].point(0.0), 1.5)
 	for pair: Array in [["steps_water_a", "steps_water_b"], ["steps_bend_a", "steps_bend_b"], ["steps_south_a", "steps_south_b"], ["steps_bend_b", "steps_gate"]]:
@@ -683,7 +683,7 @@ func tick(delta: float) -> void:
 func _watch(delta: float) -> void:
 	super(delta)
 	var p := player.global_position
-	if _carry != Vector3.INF or p.y > _stood.y - 9.0 or p.y < 1.0 or p.distance_to(_hung_at) > 3.0 or _is_firm(p):
+	if _carry != Vector3.INF or p.y > _stood.y - 4.0 or p.y < 1.0 or p.distance_to(_hung_at) > 3.0 or _is_firm(p):
 		_hung = 0.0
 		_hung_at = p
 		return

@@ -16,12 +16,12 @@ var who: Folk
 
 var _world: World
 var _berths: Array[Transform3D] = []
-var _shores: Array[Vector3] = []      ## where one steps out at each
+var shores_at: Array[Vector3] = []      ## where one steps out at each
 var _ways: Array[Curve3D] = []        ## from the south landing to the north one, and back
 var _seat: Node3D
 var _stand := Vector3(0, 0.5, 3.45)
-var _board: Spot
-var _calls: Array[Spot] = []
+var step_in: Spot
+var calls: Array[Spot] = []
 var _wake: Wake
 var _yaw := 0.0
 var _speed := 0.0
@@ -29,6 +29,7 @@ var _place := Vector3.ZERO
 var _clock := 0.0
 var _stroke := 0.0
 var _moving := false
+var _asleep := false                  ## the picture is closed, now the far shore may come near
 var _napping := false
 var _crossings := 0
 
@@ -38,7 +39,7 @@ func setup(w: World, ferrywoman: Folk, berths: Array[Transform3D], shores: Array
 	_world = w
 	who = ferrywoman
 	_berths = berths
-	_shores = shores
+	shores_at = shores
 	_ways.append(Warden.path(way, 0.6))
 	way.reverse()
 	_ways.append(Warden.path(way, 0.6))
@@ -49,10 +50,10 @@ func setup(w: World, ferrywoman: Folk, berths: Array[Transform3D], shores: Array
 	_seat = Node3D.new()
 	_seat.position = Vector3(-0.35, FLOOR, -0.6)
 	add_child(_seat)
-	_board = Spot.new("ui.use.board", 3.4, board)
-	_board.position = Vector3(0, 0.6, -1.2)
-	_board.rank = 1
-	add_child(_board)
+	step_in = Spot.new("ui.use.board", 3.4, board)
+	step_in.position = Vector3(0, 0.6, -1.2)
+	step_in.rank = 1
+	add_child(step_in)
 	for i in 2:
 		var bell := Prop.make("bell", false) if PropData.exists("bell") else Prop.stand_in("bell")
 		var post := w.put("lantern_post", shores[i] + _off(i), 0.0, 0.8, false)
@@ -62,7 +63,7 @@ func setup(w: World, ferrywoman: Folk, berths: Array[Transform3D], shores: Array
 		var s := Spot.new("celadon.use.call", 2.4, call_over)
 		s.position = shores[i] + _off(i)
 		w.add_child(s)
-		_calls.append(s)
+		calls.append(s)
 	_wake = Wake.new()
 	add_child(_wake)
 	lie_at(0)
@@ -97,8 +98,8 @@ func bring_round(points: Array[Vector3]) -> void:
 
 
 func call_over() -> void:
-	Sound.note("n_bell", 5, _calls[1 - side].global_position)
-	Sound.note("n_bell", 7, _calls[1 - side].global_position, -6.0)
+	Sound.note("n_bell", 5, calls[1 - side].global_position)
+	Sound.note("n_bell", 7, calls[1 - side].global_position, -6.0)
 	Ui.toast("celadon.toast.boat")
 	ready_to_go = false
 	_offer()
@@ -144,7 +145,7 @@ func board() -> void:
 	_world.add_child(step)
 	step.global_transform = _seat.global_transform
 	p.ride(step)
-	var ashore := _shores[side]
+	var ashore := shores_at[side]
 	await _carry(step, func() -> Transform3D: return Transform3D(Basis(Vector3.UP, World.toward(_seat.global_position, ashore)), ashore))
 	p.ride(null)
 	p.velocity = Vector3.ZERO
@@ -171,9 +172,9 @@ func _talk_on_the_way() -> void:
 
 
 func _offer() -> void:
-	_board.enabled = ready_to_go
+	step_in.enabled = ready_to_go
 	for i in 2:
-		_calls[i].enabled = ready_to_go and i != side
+		calls[i].enabled = ready_to_go and i != side
 
 
 ## A small hop of a node that somebody rides, to where a place is when it gets there.
@@ -240,9 +241,6 @@ func _go(way: Curve3D, from: float, to: float, pace: float) -> void:
 	_speed = 0.0
 	_moving = false
 	who.set_physics_process(true)
-
-
-var _asleep := false
 
 
 func _nap() -> void:

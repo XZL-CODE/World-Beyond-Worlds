@@ -4,7 +4,11 @@ extends RefCounted
 var _have := 0
 var _on := 0                          ## the stone one stands on, 0 for the ground
 var _wait := 0.0                      ## how long the lamps have been watched
-var _hop := 0.0                       ## when it last leapt to get off something
+var _lost := false                    ## stands where no path leads on
+var _look_again := 0.0
+var _from := Vector3.INF
+var _aside := 0.0
+var _wide := false                    ## is flying round to come at a ring from the front
 var _back := false                    ## has run past a ring
 var _low := false                     ## in the rising air, and not high enough yet
 
@@ -32,15 +36,7 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 			if p.global_position.y > w.land.y_at(p.global_position.x, p.global_position.z) + 3.0:
 				_down(bot, w, p)
 				return true
-			# landed on a height without a path: straight down from there
-			var to: Vector3 = w.goal_end(g)
-			var on := w.way.walk(p.global_position, to) if p.global_position.distance_to(to) > 6.0 else PackedVector3Array()
-			if on.size() and on[-1].distance_to(to) > 4.0:
-				_down(bot, w, p)
-				if bot.clock - _hop > 2.0:
-					_hop = bot.clock
-					bot.press("jump", 0.2)
-				return true
+			return _stranded(bot, w, p, w.goal_end(g))
 		"mote.goal.top.air":
 			return _float(bot, w, p)
 		"mote.goal.rings.air":
@@ -52,6 +48,21 @@ func _run(bot: Node, p: Player, to: Vector3) -> void:
 	var d := Vector3(to.x - p.global_position.x, 0, to.z - p.global_position.z)
 	bot.turn(p, d)
 	Keys.bot_move = Vector2(0, clampf(d.length() / 1.2, 0.3, 1.0))
+
+
+## On a height that no path leads down from: straight down, with a leap now and then.
+func _stranded(bot: Node, w: World, p: Player, to: Vector3) -> bool:
+	if bot.clock > _look_again:
+		_look_again = bot.clock + 1.0
+		var on := w.way.walk(p.global_position, to)
+		_lost = p.is_on_floor() and on.size() > 0 and on[-1].distance_to(to) > 4.0 or _lost and not p.is_on_floor()
+		if _lost:
+			_aside = (_aside + 0.9) if p.global_position.distance_to(_from) < 3.0 else 0.0
+			_from = p.global_position
+			bot.press("jump", 0.2)
+	if _lost:
+		_run(bot, p, p.global_position + ((w.place("landmark") - p.global_position) * Vector3(1, 0, 1)).normalized().rotated(Vector3.UP, _aside) * 9.0)
+	return _lost
 
 
 ## With the umbrella open in the middle of the rising air.
@@ -174,6 +185,9 @@ func _rings(bot: Node, w: World, p: Player) -> bool:
 	var here := p.global_position
 	var flat := Vector2(foot.x - here.x, foot.z - here.z).length()
 	if p.is_on_floor():
+		_low = true
+		if _stranded(bot, w, p, foot):
+			return true
 		if flat > 1.2:
 			bot.go(p, w, foot, 1.0 / 60.0)
 		else:
@@ -185,6 +199,14 @@ func _rings(bot: Node, w: World, p: Player) -> bool:
 		_rise(bot, p, foot)
 		return true
 	_low = false
-	bot.turn(p, Vector3(ring.x - here.x, 0, ring.z - here.z), 0.5)
+	# lined up with it first, in a wide bow if need be
+	var by: Transform3D = w.rings._at[w.rings.next]
+	var off := by.affine_inverse() * here
+	if off.z < 3.0:
+		_wide = true
+	elif off.z > 14.0 or absf(off.x) < off.z * 0.5:
+		_wide = false
+	var to: Vector3 = ring + by.basis.z * (18.0 if _wide else -2.0)
+	bot.turn(p, Vector3(to.x - here.x, 0, to.z - here.z), 0.5)
 	Keys.bot_move = Vector2(0, 1.0 if here.y > ring.y - 0.8 else 0.4)
 	return true

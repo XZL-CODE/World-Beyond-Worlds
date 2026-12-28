@@ -31,7 +31,7 @@ screen() {   # two at a time, first come first served; FIRST=1 goes to the head 
 			[ "$t" = "$mine" ] && break
 			if [ -e "$t" ] && flock -n "$t" true; then rm -f "$t"; else ahead=$((ahead + 1)); fi
 		done
-		if [ $ahead -lt 2 ]; then
+		if [ $ahead -eq 0 ]; then
 			for i in 1 2; do
 				exec 9>"$LOCK/draw$i"
 				if flock -n 9; then

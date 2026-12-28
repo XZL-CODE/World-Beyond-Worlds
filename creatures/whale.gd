@@ -114,7 +114,7 @@ func surface(at: Vector3, yaw := 0.0, seconds := 13.0) -> void:
 	var t := 0.0
 	var blown := false
 	while t < 1.0 and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		var dt := get_process_delta_time()
 		t = minf(1.0, t + dt / seconds)
 		var k := smoothstep(0.0, 1.0, t)
@@ -145,7 +145,7 @@ func wait_for_rider() -> void:
 	seat.add_child(spot)
 	spot.on_use = func() -> void: await _climb_on(p)
 	while p.mode != Player.Mode.RIDE and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 	spot.queue_free()
 	mounted.emit()
 
@@ -176,7 +176,7 @@ func breach(at := global_position, yaw := rotation.y) -> void:
 	var down := false
 	const SECS := 7.6
 	while t < SECS and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		var dt := get_process_delta_time()
 		t += dt
 		var was := global_position
@@ -213,7 +213,7 @@ func sink(seconds := 9.0) -> void:
 	var b := Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -0.32), a.origin + Vector3.DOWN * 22.0 - a.basis.z * 24.0)
 	var t := 0.0
 	while t < 1.0 and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		var dt := get_process_delta_time()
 		t = minf(1.0, t + dt / seconds)
 		var k := t * t * (2.0 - t)
@@ -333,7 +333,7 @@ func _climb_on(p: Player) -> void:
 	p.ride(hop)
 	var t := 0.0
 	while t < 1.0:
-		await get_tree().process_frame
+		await frame()
 		t = minf(1.0, t + get_process_delta_time() / 0.7)
 		var at := from.interpolate_with(seat.global_transform.orthonormalized(), smoothstep(0.0, 1.0, t))
 		at.origin.y += 0.5 * 4.0 * t * (1.0 - t)

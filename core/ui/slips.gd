@@ -112,6 +112,11 @@ func _slip(id: String, number: String) -> Control:
 	cap.position = Vector2((BOX.x - cap.size.x) * 0.5, BOX.y - 64)
 	cap.visible = not Keys.pad
 	c.add_child(cap)
+	var press := KeyCap.make("use", 36, "pad")
+	press.name = "press"
+	press.position = Vector2((BOX.x - press.size.x) * 0.5, BOX.y - 64)
+	press.visible = false
+	c.add_child(press)
 	var mark := Control.new()
 	mark.name = "mark"
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -172,6 +177,7 @@ func _process(delta: float) -> void:
 		var s := _slips[i]
 		var on := i == _at
 		s.scale = s.scale.lerp(Vector2.ONE * (1.035 if on and not Ink.calm else 1.0), 1.0 - exp(-delta * 12.0))
+		s.get_node("press").visible = on and Keys.pad
 		var m: Control = s.get_node("mark")
 		m.modulate.a = move_toward(m.modulate.a, 1.0 if on else 0.0, delta * 6.0)
 

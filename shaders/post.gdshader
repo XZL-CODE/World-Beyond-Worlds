@@ -67,9 +67,10 @@ void fragment() {
 		float pool = clamp((more - l) / (more + l * 0.5 + 0.01), 0.0, 1.0);
 		float y = luma(c);
 		float grain = textureLod(u_noise, px / 230.0, 0.0).r * 0.5 + textureLod(u_noise, px / 61.0, 0.0).g * 0.5 - 0.5;
-		float lit = smoothstep(0.0, 0.66, y * (1.0 + grain * 0.13) - pool * 0.10);
+		float lit = smoothstep(0.0, 0.74, y * (1.0 + grain * 0.13) - pool * 0.10);
 		vec3 paper = u_paper_col * u_paper_col;
 		vec3 inked = mix(vec3(0.020, 0.023, 0.030), paper, lit);
+		inked *= clamp(mix(vec3(1.0), c / (y + 0.02) * luma(paper) / paper, 0.6), 0.7, 1.3);
 		float most = max(c.r, max(c.g, c.b));
 		float hue = smoothstep(0.22, 0.55, (most - min(c.r, min(c.g, c.b))) / (most + 0.02));
 		c = mix(c, mix(inked, c * (1.0 - 0.3 * pool), hue), u_ink);

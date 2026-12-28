@@ -11,6 +11,7 @@ const REACH := 56.0        ## metres at which the finest level hands over; doubl
 var land: LandData
 var material: ShaderMaterial
 var collider: StaticBody3D
+var sunk := -INF           ## ground that lies wholly below this is under water and throws no shadow
 
 var _grids: Array[ArrayMesh] = []
 var _rids: Array[RID] = []
@@ -69,6 +70,8 @@ func _build() -> void:
 			RenderingServer.instance_set_transform(r, Transform3D(Basis.from_scale(Vector3(side, 1.0, side)), at))
 			RenderingServer.instance_set_custom_aabb(r, AABB(Vector3(-0.03, lo - 4.0, -0.03), Vector3(1.06, hi - lo + 8.0, 1.06)))
 			RenderingServer.instance_geometry_set_material_override(r, material.get_rid())
+			if hi - lo < 1.5 or hi < sunk:
+				RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 			_rids.append(r)
 			_centres[j * chunks + i] = Vector2(at.x + side * 0.5, at.z + side * 0.5)
 			_levels[j * chunks + i] = CELLS.size() - 1

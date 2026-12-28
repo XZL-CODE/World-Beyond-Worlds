@@ -93,7 +93,7 @@ Rock ink_rock(vec3 p, vec3 n, float d, float open) {
 	float cut = smoothstep(0.42, 0.62, texture(g_noise, p.xz * 0.011 + p.y * 0.004).g + 0.25 * smoothstep(0.5, 0.2, n.y) - 0.10);
 	float line = mix(b.r, b.g, cut);
 	r.strokes = laid(line, sat(r.want * 1.15 + 0.22 * steep), b.a) * mix(0.60, 0.97, sat(r.want * 1.3));
-	r.strokes = max(r.strokes, laid(b.b, sat((r.want - 0.12) * 0.8 + 0.22 * smoothstep(0.5, 0.8, n.y)), b.a) * 0.92);
+	r.strokes = max(r.strokes, laid(b.b, sat((r.want - 0.12) * 0.8 + 0.13 * smoothstep(0.5, 0.8, n.y)), b.a) * 0.92);
 	r.strokes *= mix(1.0, 0.25, smoothstep(110.0, 420.0, d));
 	float far = smoothstep(110.0, 340.0, d);
 	r.wash = ink_wash(mix(tone, 0.10, far * 0.7) + 0.05 * steep, vec2(dot(p.xz, vec2(0.77, 0.64)) + 0.12 * p.y, dot(p.xz, vec2(-0.32, 0.38)) - p.y), g_weather.y);

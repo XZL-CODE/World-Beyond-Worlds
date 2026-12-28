@@ -485,7 +485,7 @@ func _tops(n: int) -> Array[Vector3]:
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(q.x, 60, q.y), Vector3(q.x, 0.4, q.y), 3))
 		if hit.is_empty() or hit.normal.y < 0.86 or hit.position.y > 34.0:
 			continue
-		if not hit.collider.get_parent() is Prop and world.land.normal_at(q.x, q.y).y > 0.9:
+		if hit.collider and not hit.collider.get_parent() is Prop and world.land.normal_at(q.x, q.y).y > 0.9:
 			continue
 		var alone := true
 		for o in out:

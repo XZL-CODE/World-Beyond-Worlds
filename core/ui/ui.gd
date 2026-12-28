@@ -12,8 +12,9 @@ signal steps_skipped                  ## no more step cards are wanted; Game.ste
 const PAGES := {
 	title = preload("res://core/ui/pages/title.gd"), menu = preload("res://core/ui/pages/menu.gd"), map = preload("res://core/ui/pages/map.gd"),
 	help = preload("res://core/ui/pages/help.gd"), settings = preload("res://core/ui/pages/settings.gd"),
+	picture = preload("res://core/ui/pages/picture.gd"),
 }
-const HANDS: Array[String] = ["use", "jump", "pulse", "menu", "map", "help", "boon", "ui_accept", "ui_cancel"]
+const HANDS: Array[String] = ["use", "jump", "pulse", "menu", "map", "help", "boon", "picture", "ui_accept", "ui_cancel"]
 
 var hud: Hud
 var speech: Speech
@@ -30,17 +31,18 @@ var _quiet := false
 var _holding := false
 var _letting := false
 var _still := 0.0                     ## seconds the traveller has stood still
+var _owed := 0.0                      ## seconds a level has waited for its boon
 var _again := 0.0                     ## until a held direction counts again
 var _last := Vector2i.ZERO
 var _leaving := false                 ## by a menu, until the world _left is gone
 var _left: World
 var _opening := false                 ## the journey was chosen before the world behind the title was there
+var _filled := false                  ## the whole screen has been taken once, after that it is the player's business
 
 
 func _ready() -> void:
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_add_boon_key()
 	Prefs.use(get_tree().root)
 	hud = Hud.new()
 	speech = Speech.new()
@@ -58,16 +60,7 @@ func _ready() -> void:
 	hud.visible = false
 	hud.steps_skipped.connect(func() -> void: steps_skipped.emit())
 	Text.changed.connect(_on_words)
-
-
-func _add_boon_key() -> void:
-	InputMap.add_action("boon")
-	var k := InputEventKey.new()
-	k.physical_keycode = KEY_B
-	InputMap.action_add_event("boon", k)
-	var b := InputEventJoypadButton.new()
-	b.button_index = JOY_BUTTON_B
-	InputMap.action_add_event("boon", b)
+	Keys.pad_lost.connect(_wait)
 
 
 ## The prompt for what E does now: a text key, or "" for nothing.
@@ -95,9 +88,12 @@ func place(key: String, under := "") -> void:
 	hud.place(key, under)
 
 
-## A short line at the side: Ui.toast("isles.toast.kite").
+## A short line at the side: Ui.toast("isles.toast.kite"). While all is quiet it waits until it can be seen.
 func toast(key: String, args := {}) -> void:
-	hud.toast(key, args)
+	if _quiet:
+		hud.unsaid.append([key, args])
+	else:
+		hud.toast(key, args)
 
 
 ## The one goal on screen. at: where, or Vector3.INF. have/most: a count, 0 for none.
@@ -127,7 +123,7 @@ func step_done(id: String) -> void:
 	hud.step_done(id)
 
 
-## title menu map help settings. The world stands still behind menu, map, help and settings.
+## title menu map picture help settings. The world stands still behind all but the title.
 func open(which: String) -> void:
 	if not PAGES.has(which) or (page and _stack[-1] == which):
 		return
@@ -135,8 +131,9 @@ func open(which: String) -> void:
 		if _opening or (_stack.size() and _stack[0] == "title"):
 			return
 		_stack.clear()
-		if Save.prefs.fullscreen and not Keys.bot and not OS.has_environment("WBW_STAY"):
+		if Save.prefs.fullscreen and not _filled and not Keys.bot and not OS.has_environment("WBW_STAY"):
 			Prefs.fullscreen(get_tree().root)
+		_filled = true
 	_stack.append(which)
 	Sound.play("ui_open" if which != "map" else "ui_page")
 	_show_page()
@@ -155,6 +152,10 @@ func close() -> void:
 ## Hide everything for pictures and travel between worlds. Talk, poems, names of places and pages can still be shown.
 func quiet(on: bool) -> void:
 	_quiet = on
+	if not on:
+		for t: Array in hud.unsaid:
+			hud.toast(t[0], t[1])
+		hud.unsaid.clear()
 
 
 ## ---- pages
@@ -171,6 +172,7 @@ func _show_page() -> void:
 		page.asked.connect(_on_asked)
 		add_child(page)
 		Ink.fade(page, true, 0.3)
+	_readout.visible = Save.prefs.readout and not (page and _stack[-1] == "picture")
 	get_tree().paused = _stands_still()
 
 
@@ -349,7 +351,7 @@ func _shortcuts() -> void:
 	if hud.has_step() and Keys.hit("help"):
 		hud.skip_steps()
 		return
-	for p: String in ["menu", "map", "help"]:
+	for p: String in ["menu", "map", "help", "picture"]:
 		if Keys.hit(p):
 			open(p)
 			return
@@ -363,9 +365,15 @@ func _hold(on: bool) -> void:
 		_let_go()
 
 
-## Someone looks at another window: the journey waits.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and hud and hud.visible and not Keys.bot and Keys.playing():
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_wait()
+
+
+## Someone looks at another window, or the gamepad is gone: the journey waits, in the middle of a talk or a flight too.
+func _wait() -> void:
+	var there := Main.it != null and is_instance_valid(Main.it) and Main.it.player != null and not Main.it.travelling
+	if there and not Keys.bot and not _leaving and page == null and not slips.open and not gift.open:
 		open("menu")
 
 
@@ -389,10 +397,12 @@ func _offer_boon(delta: float, free: bool) -> void:
 	hud.boon_mark(may)
 	if not may:
 		_still = 0.0
+		_owed = _owed if Game.waiting > 0 else 0.0
 		return
+	_owed += delta
 	var p := World.current.player
 	var calm := p.mode == Player.Mode.WALK and not p.held and not _in_danger(p)
-	_still = _still + delta if calm and p.velocity.length() < 0.2 and not verses.busy and not hud.has_step() else 0.0
+	_still = _still + delta if calm and p.velocity.length() < 0.2 and not verses.busy and (_owed > 40.0 or not hud.has_step()) else 0.0
 	if calm and Keys.hit("boon") or _still > 3.0:
 		_still = 0.0
 		var id := await boons(Game.offer())

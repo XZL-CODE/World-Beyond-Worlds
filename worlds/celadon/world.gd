@@ -112,6 +112,7 @@ func living() -> Dictionary:
 ## ------------------------------------------------------------------ the place
 
 func lay() -> void:
+	ground_mat.shader = load("res://shaders/celadon_ground.gdshader")
 	sea.mat.set_shader_parameter("u_shore", 0.12)
 	_waters()
 	beyond.stand("celadon_colonnade", Vector3(620, -260, -2500), 0.30, 112.0)

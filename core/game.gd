@@ -27,6 +27,8 @@ var waiting := 0                     ## levels whose boon has not been chosen ye
 var bag: Dictionary = {}             ## things carried for people: id -> count
 var books: Dictionary = {}           ## world -> kind -> id -> true
 var lamp := ""                       ## the last lamp rested at in this world
+var rests: Dictionary = {}           ## world -> the last lamp rested at there, while the traveller is in another one
+var homing := false                  ## the ring has closed, and its last morning has not been seen to the end
 var depth := 0                       ## deepest mote world finished
 var mote: Dictionary = {}            ## while inside a keepsake: {seed, kind, depth, keep, home, lamp, at}, see enter_mote
 var seconds := 0.0
@@ -51,6 +53,8 @@ func fresh() -> void:
 	bag = {}
 	books = {}
 	lamp = ""
+	rests = {}
+	homing = false
 	depth = 0
 	mote = {}
 	seconds = 0.0
@@ -86,8 +90,17 @@ func next_round() -> void:
 	bag = {}
 	lights = {}
 	lamp = ""
+	rests = {}
+	homing = true
 	steps.all = true
 	flame = most_flame()
+
+
+## To another world, and there to the lamp rested at last.
+func go(w: String) -> void:
+	rests[world] = lamp
+	world = w
+	lamp = rests.get(w, "")
 
 
 ## ---- Light and levels
@@ -265,7 +278,7 @@ func leave_mote() -> Array:
 
 ## ---- the journey on disk
 
-const KEPT: Array[String] = ["world", "cycle", "level", "light", "boons", "abilities", "flame", "waiting", "bag", "books", "lamp", "depth", "seconds", "steps", "lights", "trace"]
+const KEPT: Array[String] = ["world", "cycle", "level", "light", "boons", "abilities", "flame", "waiting", "bag", "books", "lamp", "rests", "homing", "depth", "seconds", "steps", "lights", "trace"]
 
 
 func store() -> void:

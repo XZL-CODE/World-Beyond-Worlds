@@ -1,7 +1,7 @@
 extends Page
 ## The pause: a sheet of paper at the left, the world standing still beside it.
 
-const DOING: Array[String] = ["resume", "map", "help", "settings", "leave", "quit"]
+const DOING: Array[String] = ["resume", "map", "picture", "help", "settings", "leave", "quit"]
 
 var _sheet: Sheet
 var _list: Choices
@@ -33,7 +33,7 @@ func _ready() -> void:
 	_round.position = Vector2(112, 222)
 	add_child(_round)
 	_list = Choices.new(16)
-	_list.position = Vector2(82, 340)
+	_list.position = Vector2(82, 320)
 	add_child(_list)
 	for d in DOING:
 		_list.add("ui.menu." + d, 33)

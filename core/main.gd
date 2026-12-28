@@ -8,10 +8,13 @@ static var it: Main
 
 var world: World
 var player: Player
-var travelling := false
+var travelling := false               ## from the first step of a journey until the traveller stands in the other world
 var quality: Quality
 
 var _sheet: CanvasLayer               ## blank paper, for while there is no world to look at
+var _veil: Tween                      ## the picture developing on the paper
+var _look := 0                        ## counts pictures, so that only the newest one takes the paper away
+var _settling := false
 
 
 func _ready() -> void:
@@ -27,15 +30,22 @@ func _ready() -> void:
 	title()
 
 
-## A living picture of the world the traveller is in, with the title over it.
+## The window is closed: what has been done since the last lamp is kept.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and player:
+		Game.store()
+
+
+## A living picture of the world the traveller is in, with the title over it. A journey that has begun is ended first.
 func title() -> void:
+	while travelling:
+		await get_tree().process_frame
 	if Save.has_journey():
 		Game.recall()
 	_sheet.show()
 	Ui.open("title")
 	await open(Game.world, false)
 	Sound.music("title")
-	Ui.open("title")
 	await uncover(2.6)
 
 
@@ -51,12 +61,15 @@ func _on_title(what: String) -> void:
 	else:
 		await cover(0.5)
 		enter()
+		if _come_home():
+			return
 	uncover(4.5 if world.opens_itself(Game.count("lamp") == 0) else 2.4)
 
 
 ## Makes a world and, when play is true, puts the traveller in it. The sheet of paper lies over it meanwhile; take it away with uncover().
 func open(id: String, play := true) -> void:
 	travelling = true
+	_look += 1
 	_sheet.visible = not OS.has_environment("WBW_STAY")
 	if world:
 		Sound.still()
@@ -64,6 +77,7 @@ func open(id: String, play := true) -> void:
 		world = null
 		player = null
 		await get_tree().process_frame
+		Ui.hud.forget()
 	Game.world = id
 	var w := World.of(id)
 	var job := WorkerThreadPool.add_task(w.prepare)
@@ -73,9 +87,9 @@ func open(id: String, play := true) -> void:
 	world = w
 	add_child(w)
 	await w.raise()
-	travelling = false
 	if play:
 		enter()
+	travelling = false
 
 
 ## The traveller wakes at the last lamp, or arrives.
@@ -97,23 +111,26 @@ func enter() -> void:
 	world.begin(first)
 
 
-## To another world by the nest map: arrive at its last lamp.
+## To another world by the nest map: to the lamp rested at last there, or to where one arrives.
 func travel(id: String) -> void:
 	if travelling:
 		return
-	if not Game.mote.is_empty():
-		Game.leave_mote()
+	travelling = true
 	Game.store()
 	await cover(0.8)
-	Game.lamp = ""
+	if not Game.mote.is_empty():
+		Game.leave_mote()
+	Game.go(id)
 	await open(id)
-	await uncover(1.8)
+	if not _come_home():
+		await uncover(1.8)
 
 
 ## Into the world inside something: the picture sinks into it first.
 func descend(id: String) -> void:
 	if travelling:
 		return
+	travelling = true
 	player.hold(true)
 	Ui.quiet(true)
 	Sound.play("keepsake_in")
@@ -124,6 +141,7 @@ func descend(id: String) -> void:
 		player.cam.shot(eye, Transform3D(Basis(), close).looking_at(mid), 1.8, 46.0)
 		create_tween().tween_property(world.post, "passing", 1.0, 1.8).set_ease(Tween.EASE_IN)
 		await get_tree().create_timer(1.2, false).timeout
+	travelling = false
 	await travel(id)
 
 
@@ -131,10 +149,12 @@ func descend(id: String) -> void:
 func enter_mote(k: Keepsake) -> void:
 	if travelling:
 		return
+	travelling = true
 	var p := player.global_position
+	var at := [p.x, p.y, p.z, player.rotation.y]
 	Game.store()
-	Game.enter_mote(k.id, k.prop, [p.x, p.y, p.z, player.rotation.y])
 	await cover(0.3)
+	Game.enter_mote(k.id, k.prop, at)
 	await open("mote")
 	await uncover(1.6)
 
@@ -143,8 +163,10 @@ func enter_mote(k: Keepsake) -> void:
 func deeper(kind: String) -> void:
 	if travelling:
 		return
-	Game.deeper(kind)
+	travelling = true
+	Game.store()
 	await cover(0.3)
+	Game.deeper(kind)
 	await open("mote")
 	await uncover(1.6)
 
@@ -153,6 +175,8 @@ func deeper(kind: String) -> void:
 func leave_mote() -> void:
 	if travelling or Game.mote.is_empty():
 		return
+	travelling = true
+	Game.store()
 	player.hold(true)
 	Ui.quiet(true)
 	Sound.play("keepsake_out")
@@ -169,33 +193,45 @@ func leave_mote() -> void:
 func ascend(id: String, lines: Array[String] = []) -> void:
 	if travelling:
 		return
+	travelling = true
 	Ui.quiet(true)
+	await cover(0.35)
 	Game.note("warden", "rode")
-	var home := id == Game.WORLDS[0]
-	if home:
+	Game.go(id)
+	Game.lamp = ""
+	if id == Game.WORLDS[0]:
 		Game.next_round()
 	Game.heal(99)
-	Game.lamp = ""
-	Game.world = id
 	Game.store()
-	await cover(0.35)
 	var reading := {on = not lines.is_empty()}
 	_read(lines, reading)
 	await open(id, false)
+	travelling = true
 	while reading.on:
 		await get_tree().process_frame
 	enter()
+	travelling = false
+	if _come_home():
+		return
 	player.hold(true)
 	Ui.quiet(true)
 	uncover(3.4)
-	if home:
-		await world.homecoming()
-		return
 	await world.arrive()
 	await player.cam.release(2.2)
 	player.hold(false)
 	Ui.quiet(false)
 	Ui.place("story." + id)
+
+
+## The first morning of a new round. It is owed until it has been seen to its end, whatever comes between.
+func _come_home() -> bool:
+	if not Game.homing or world.id != Game.WORLDS[0]:
+		return false
+	player.hold(true)
+	Ui.quiet(true)
+	uncover(3.4)
+	world.homecoming()
+	return true
 
 
 func _read(lines: Array[String], reading: Dictionary) -> void:
@@ -210,6 +246,8 @@ func _read(lines: Array[String], reading: Dictionary) -> void:
 func cover(seconds := 0.8) -> void:
 	if world == null or _sheet.visible:
 		return
+	if _veil:
+		_veil.kill()
 	var t := create_tween()
 	t.tween_property(world.post, "paper", 1.0, seconds)
 	await t.finished
@@ -220,16 +258,18 @@ func cover(seconds := 0.8) -> void:
 func uncover(seconds := 1.8) -> void:
 	if world == null:
 		return
+	_look += 1
+	var mine := _look
 	world.post.paper = 1.0
 	world.post.passing = 0.0
 	await settled()
-	if world == null:
+	if mine != _look:
 		return
 	_sheet.hide()
 	shown.emit()
-	var t := create_tween()
-	t.tween_property(world.post, "paper", 0.0, seconds).set_trans(Tween.TRANS_SINE)
-	await t.finished
+	_veil = create_tween()
+	_veil.tween_property(world.post, "paper", 0.0, seconds).set_trans(Tween.TRANS_SINE)
+	await _veil.finished
 
 
 ## Waits, if the paper still lies over the picture, until it is taken away.
@@ -243,6 +283,9 @@ static func seen() -> void:
 func settled(longest := 12.0) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	while _settling:
+		await get_tree().process_frame
+	_settling = true
 	var calm := 0
 	var began := Time.get_ticks_msec()
 	var last := began
@@ -252,6 +295,7 @@ func settled(longest := 12.0) -> void:
 		calm = calm + 1 if now - last < 60 else 0
 		last = now
 	await quality.fit()
+	_settling = false
 
 
 func _blank() -> CanvasLayer:
@@ -272,8 +316,13 @@ func _blank() -> CanvasLayer:
 
 
 func _on_lamp(lamp: String) -> void:
-	if world and world.lamps.has(lamp) and player:
+	# a boat lets go of whoever is taken elsewhere; what follows a path of its own does not
+	if player and (player.held or player.mode == Player.Mode.RIDE and not (player.seat and player.seat.get_parent() is Boat)):
+		Ui.toast("ui.toast.riding")
+	elif not travelling and player and world.lamps.has(lamp):
 		await cover(0.5)
+		if travelling:
+			return
 		var t: Transform3D = world.lamps[lamp].seat()
 		player.warp(t.origin, t.basis.get_euler().y)
 		await uncover(0.8)

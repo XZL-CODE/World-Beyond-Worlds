@@ -164,6 +164,7 @@ func raise() -> void:
 	ground_mat = ShaderMaterial.new()
 	ground_mat.shader = load("res://shaders/ground.gdshader")
 	terrain = Terrain.new()
+	terrain.sunk = -0.5 if has_sea() else -INF
 	add_child(terrain)
 	terrain.setup(land, ground_mat)
 	await breathe(true)
@@ -258,7 +259,7 @@ func current_goal() -> Dictionary:
 	for g in goals():
 		if not g.done.call():
 			return g
-	return {}
+	return {text = "story.goal.out"} if Game.finished(id) else {}
 
 
 func show_goal() -> void:
@@ -395,6 +396,8 @@ func _on_noted(kind: String, what: String) -> void:
 		to_stage(14.0)
 		if Game.count("beacon") >= 3:
 			warden()
+	if kind in ["folk", "vista", "keep"]:
+		Game.store.call_deferred()     # so that little is lost if the machine goes out
 
 
 ## A ring of returning colour runs over the land from here.
@@ -630,6 +633,13 @@ func lesson(lesson_id: String, action: String, done: Callable) -> void:
 	Game.steps[lesson_id] = true
 	Ui.step_done(lesson_id)
 	await get_tree().create_timer(0.9, false).timeout
+
+
+## One line of help at the side, once in a journey: text "story.tip.<id>".
+func tip(tip_id: String, args := {}) -> void:
+	if not Game.steps.has(tip_id):
+		Game.steps[tip_id] = true
+		Ui.toast("story.tip." + tip_id, args)
 
 
 ## Where to go in a silent place: the nearest shade that is left there, or its middle.

@@ -53,8 +53,6 @@ func _pad() -> bool:
 
 
 func _label() -> String:
-	if what == "boon":
-		return "B"
 	if _pad() and Keys.PAD_CAPS.has(what):
 		return Keys.PAD_CAPS[what]
 	if Keys.CAPS.has(what):
@@ -67,10 +65,10 @@ func _kind() -> String:
 		return "mouse" if what == "look" or what == "click" else "key"
 	match what:
 		"move", "look": return "stick"
-		"guide", "help": return "cross"
+		"guide", "help", "picture": return "cross"
 		"sprint", "pulse", "page": return "shoulder"
 		"map", "menu": return "small"
-	return "button" if Keys.PAD_CAPS.has(what) or what == "boon" else "key"
+	return "button" if Keys.PAD_CAPS.has(what) else "key"
 
 
 func _width(s: String, h: float) -> float:
@@ -104,8 +102,9 @@ func _draw() -> void:
 			var b := h * 0.5 - 1.5
 			_plate(PackedVector2Array([c + Vector2(-a, -b), c + Vector2(a, -b), c + Vector2(a, -a), c + Vector2(b, -a), c + Vector2(b, a), c + Vector2(a, a),
 				c + Vector2(a, b), c + Vector2(-a, b), c + Vector2(-a, a), c + Vector2(-b, a), c + Vector2(-b, -a), c + Vector2(-a, -a)]))
-			var way := -1.0 if what == "guide" else 1.0
-			Ink.fill(self, PackedVector2Array([c + Vector2(-a * 0.75, way * b * 0.42), c + Vector2(a * 0.75, way * b * 0.42), c + Vector2(0, way * b * 0.88)]), Ink.SEAL)
+			var way: Vector2 = {guide = Vector2.UP, help = Vector2.DOWN, picture = Vector2.LEFT}[what]
+			var side := way.orthogonal() * a * 0.75
+			Ink.fill(self, PackedVector2Array([c + way * b * 0.42 - side, c + way * b * 0.42 + side, c + way * b * 0.88]), Ink.SEAL)
 			return
 		"small":
 			_plate(Ink.oval(c, Vector2.ONE * (h * 0.5 - 1.5)))

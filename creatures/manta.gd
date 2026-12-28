@@ -241,7 +241,7 @@ func wait_for_rider() -> void:
 		var q := to_local(p.global_position)
 		var at := Vector3(clampf(q.x, -2.6, 2.6), 0, clampf(q.z, _seat_at.z - 0.6, _seat_at.z + 1.8))
 		spot.position = Vector3(at.x, seat.position.y + 0.3 - absf(at.x) * 0.1, at.z)
-		await get_tree().process_frame
+		await frame()
 	spot.queue_free()
 	mounted.emit()
 
@@ -338,7 +338,7 @@ func _slope(s: float, side: float, z: float) -> float:
 func _for(seconds: float, each: Callable) -> void:
 	var t := 0.0
 	while t < 1.0 and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		var dt := get_process_delta_time()
 		t = minf(1.0, t + dt / seconds)
 		each.call(t, dt)
@@ -609,7 +609,7 @@ func _climb_on(p: Player) -> void:
 	Sound.play("jump", from.origin, -4.0)
 	var t := 0.0
 	while t < 1.0 and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		t = minf(1.0, t + get_process_delta_time() / secs)
 		var to := seat.global_transform.orthonormalized()
 		var at := Transform3D(from.basis.orthonormalized().slerp(to.basis, smoothstep(0.1, 0.9, t)), from.origin.lerp(to.origin, t))

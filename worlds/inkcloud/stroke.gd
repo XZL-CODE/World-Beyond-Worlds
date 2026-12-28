@@ -31,6 +31,7 @@ var _mat: ShaderMaterial
 var _body: StaticBody3D
 var _pieces: Array[Vector2] = []      ## from, to
 var _firm := PackedByteArray()
+var _gap := PackedByteArray()         ## where the brush was lifted: firm only once the stroke stays
 var _lifts := PackedFloat32Array()
 var _was := PackedFloat32Array()      ## where the tip was, ten times a second, a ring
 var _tick := 0.0
@@ -213,7 +214,7 @@ func _show() -> void:
 	_mat.set_shader_parameter("u_tail", tail)
 	_mat.set_shader_parameter("u_set", _set)
 	for i in _pieces.size():
-		var firm := _pieces[i].x < head - 0.2 and _pieces[i].y > tail - 0.5
+		var firm := _pieces[i].x < head - 0.2 and _pieces[i].y > tail - 0.5 and (_gap[i] == 0 or _set >= 1.0)
 		if firm != bool(_firm[i]):
 			_firm[i] = int(firm)
 			PhysicsServer3D.body_set_shape_disabled(_body.get_rid(), i, not firm)
@@ -315,15 +316,15 @@ func _make_solid() -> void:
 		var free := true
 		for i in range(0, _lifts.size(), 2):
 			free = free and (to <= _lifts[i] + 0.6 or s >= _lifts[i + 1] - 0.6)
-		if free:
-			var way := point(to) - point(s)
-			var shape := BoxShape3D.new()
-			shape.size = Vector3(2.9, 0.3, way.length() + 0.35)
-			var c := CollisionShape3D.new()
-			c.shape = shape
-			var b := Basis.looking_at(way)
-			c.transform = Transform3D(b, (point(s) + point(to)) * 0.5 - b.y * 0.13)
-			_body.add_child(c)
-			_pieces.append(Vector2(s, to))
-			_firm.append(1)
+		var way := point(to) - point(s)
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(2.9, 0.3, way.length() + 0.35)
+		var c := CollisionShape3D.new()
+		c.shape = shape
+		var b := Basis.looking_at(way)
+		c.transform = Transform3D(b, (point(s) + point(to)) * 0.5 - b.y * 0.13)
+		_body.add_child(c)
+		_pieces.append(Vector2(s, to))
+		_gap.append(int(not free))
+		_firm.append(1)
 		s = to

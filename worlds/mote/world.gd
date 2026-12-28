@@ -51,6 +51,7 @@ var _look: Dictionary = {}            # the hour
 var _from: World                      # the big world this one takes its colours from; never enters the tree
 var _done := false
 var _free := false                    # the next keepsake and the way out are there
+var _inner: Keepsake                 # the next one
 var _gust := 0.0
 var _gust_way := Vector3.RIGHT
 
@@ -109,6 +110,8 @@ func palette() -> Dictionary:
 
 func turf() -> Dictionary:
 	var t: Dictionary = _from.turf().duplicate()
+	if mood.look == "isles":
+		t.height = float(t.get("height", 0.36)) * 0.75
 	if "giant" in twists:
 		t.height = float(t.get("height", 0.36)) * 2.4
 		t.width = float(t.get("width", 0.011)) * 1.8
@@ -237,7 +240,8 @@ func lay() -> void:
 		for i in where.size():
 			hush.add("more_%d" % i, where[i], 11.0, 2 + depth / 3, depth / 3)
 	_ways_of_light()
-	_way_out(place("arrival"), 0.3)
+	var back := arrival().basis * Vector3(-2.2, 0, 3.0) + place("arrival")
+	_way_out(land.ground(back.x, back.z), 0.3)
 	await breathe()
 
 
@@ -393,7 +397,7 @@ func goals() -> Array[Dictionary]:
 	g.done = task.done
 	var out: Array[Dictionary] = [g]
 	if _done:
-		out.append({id = "on", text = "mote.goal.on", at = place("nest", 1.0) if _free else Vector3.INF, done = func() -> bool: return false})
+		out.append({id = "on", text = "mote.goal.on", at = _inner.position + Vector3.UP if _free else Vector3.INF, done = func() -> bool: return false})
 	return out
 
 
@@ -429,8 +433,9 @@ func _on_met() -> void:
 
 ## The next keepsake and the thread of light, near the landmark.
 func _ways_on() -> void:
-	var there := place("nest")
+	var there := _free_place("nest")
 	var k := keepsake("inner", next_kind, there, toward(there, place("landmark")) + PI, depth + 1)
+	_inner = k
 	k.spot.on_use = _go_deeper.bind(k)
 	k.scale = Vector3.ONE * 0.05
 	create_tween().tween_property(k, "scale", Vector3.ONE, 1.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -439,8 +444,26 @@ func _ways_on() -> void:
 	c.set_instance_shader_parameter("i_on", 0.5)
 	add_child(c)
 	Fx.burst("light", there + Vector3.UP, {size = 1.5})
-	_way_out(place("out"), 1.0)
+	_way_out(_free_place("out"), 1.0)
 	_free = true
+
+
+## This place, or one further round the landmark where nothing stands in the way.
+func _free_place(place_name: String) -> Vector3:
+	var ask := PhysicsShapeQueryParameters3D.new()
+	ask.shape = SphereShape3D.new()
+	ask.shape.radius = 1.5
+	ask.collision_mask = 2
+	var mark := place("landmark")
+	var from := place(place_name) - mark
+	var turn := 1.0 if place_name == "nest" else -1.0
+	for i in 14:
+		var p := mark + from.rotated(Vector3.UP, turn * 0.42 * (i % 7)) * (1.0 + 0.2 * (i / 7))
+		p.y = land.y_at(p.x, p.z)
+		ask.transform.origin = p + Vector3.UP * 1.9
+		if absf(p.y - mark.y) < 1.2 and get_world_3d().direct_space_state.intersect_shape(ask, 1).is_empty():
+			return p
+	return place(place_name)
 
 
 ## The same way into a keepsake as in the big worlds, then a step deeper.

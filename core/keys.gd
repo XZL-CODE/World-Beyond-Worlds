@@ -4,23 +4,27 @@ extends Node
 
 signal device_changed(pad: bool)
 signal pointer_changed(free: bool)
+signal pad_lost                       ## the gamepad in use has gone
 
 const ACTIONS := {
 	left = [KEY_A], right = [KEY_D], forward = [KEY_W], back = [KEY_S],
 	look_left = [KEY_LEFT], look_right = [KEY_RIGHT], look_up = [KEY_UP], look_down = [KEY_DOWN],
 	jump = [KEY_SPACE], sprint = [KEY_SHIFT], use = [KEY_E], pulse = [KEY_F], ability = [KEY_R],
-	guide = [KEY_Q], map = [KEY_M, KEY_TAB], help = [KEY_H], menu = [KEY_ESCAPE],
+	guide = [KEY_Q], map = [KEY_M, KEY_TAB], help = [KEY_H], menu = [KEY_ESCAPE], boon = [KEY_B], picture = [KEY_P],
 }
 const PAD := {
 	jump = JOY_BUTTON_A, use = JOY_BUTTON_X, pulse = JOY_BUTTON_RIGHT_SHOULDER, sprint = JOY_BUTTON_LEFT_SHOULDER, ability = JOY_BUTTON_Y,
 	guide = JOY_BUTTON_DPAD_UP, map = JOY_BUTTON_BACK, menu = JOY_BUTTON_START, help = JOY_BUTTON_DPAD_DOWN,
+	boon = JOY_BUTTON_B, picture = JOY_BUTTON_DPAD_LEFT,
 }
 const CAPS := {
 	jump = ["空格", "Space"], sprint = ["Shift", "Shift"], use = ["E", "E"], pulse = ["F", "F"], ability = ["R", "R"], guide = ["Q", "Q"],
-	map = ["M", "M"], help = ["H", "H"], menu = ["Esc", "Esc"], move = ["W A S D", "W A S D"], look = ["鼠标", "Mouse"],
+	map = ["M", "M"], help = ["H", "H"], menu = ["Esc", "Esc"], boon = ["B", "B"], picture = ["P", "P"],
+	move = ["W A S D", "W A S D"], look = ["鼠标", "Mouse"],
 }
 const PAD_CAPS := {
 	jump = "A", sprint = "LB", use = "X", pulse = "RB", ability = "Y", guide = "↑", map = "⧉", help = "↓", menu = "≡", move = "L", look = "R",
+	boon = "B", picture = "←",
 }
 
 var pad := false
@@ -78,6 +82,7 @@ func _on_joy(device: int, there: bool) -> void:
 		Input.action_release(a)
 	pad = false
 	device_changed.emit(pad)
+	pad_lost.emit()
 
 
 ## While anything holds the pointer the mouse is free and the traveller stands still.

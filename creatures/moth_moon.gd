@@ -168,7 +168,7 @@ func come(at: Vector3, yaw := 0.0) -> void:
 	var t := 0.0
 	var told := 0
 	while t < HATCH and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		var delta := get_process_delta_time()
 		t = minf(HATCH, t + delta)
 		told = _tell(t, told)
@@ -224,7 +224,7 @@ func wait_for_rider() -> void:
 	add_child(spot)
 	spot.on_use = func() -> void: await _climb_on(p)
 	while not _seated and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 	spot.queue_free()
 	mounted.emit()
 
@@ -249,7 +249,7 @@ func carry(curve: Curve3D, seconds: float, ease_in := true, ease_out := true) ->
 		_beat = -PI * 0.5
 		var t := 0.0
 		while t < 1.0 and is_inside_tree():
-			await get_tree().process_frame
+			await frame()
 			t += get_process_delta_time()
 			effort = 1.0
 		seconds -= t
@@ -461,7 +461,7 @@ func _climb_on(p: Player) -> void:
 	_flick = 1.0
 	var t := 0.0
 	while t < 1.0 and is_inside_tree():
-		await get_tree().process_frame
+		await frame()
 		t = minf(1.0, t + get_process_delta_time() / 1.05)
 		var k := smoothstep(0.0, 1.0, t)
 		var over := from.origin.lerp(seat.position, 0.62) + Vector3.UP * 1.25

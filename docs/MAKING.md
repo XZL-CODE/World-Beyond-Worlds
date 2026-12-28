@@ -37,7 +37,9 @@ tools/dev.sh pack lighthouse mirror                 #         -> props/<name>.re
 python3 tools/bake/isles.py && tools/dev.sh land isles
 tools/dev.sh show out.png morning lighthouse        # four views of props or creatures (see tools/show.gd)
 tools/dev.sh play outdir isles "at:village" "yaw:40" "shot:a" "go:observatory" "shot:b"   # plays the game (see tools/play.gd)
-RES=320x180 tools/dev.sh play outdir isles survey   # triangles and draw calls as seen from every lamp, beacon and vista, dearest first
+RES=320x180 tools/dev.sh play outdir isles survey   # triangles and draw calls as seen from every lamp, beacon and vista
+RES=640x360 tools/dev.sh play outdir isles "cam:49,14,290,1,20,104,44" "to:30,9,262,1,16,104,44,4" "film:sea,4,15"   # four seconds as an mp4
+tools/dev.sh head --fixed-fps 60 res://tools/play.tscn -- outdir isles "at:village" "pace:village"   # milliseconds for all but the drawing
 python3 tools/bake/isles_plants.py sow              # plants World 1 anew without shaping its ground again (then: land isles)
 ```
 
@@ -81,6 +83,8 @@ Several people build at once in the same folder.
 - Ids used with `Game.note(kind, id)` never change: saves depend on them.
 - Level-ups, menus and pages pause the tree. Timers of the play are `create_timer(x, false)`, so that they stop with it.
 - After an `await` the world, the traveller or the node itself may be gone: ask `is_instance_valid()` or `is_inside_tree()`.
+- How the traveller stands is worked out anew in every step. A scene that wants them asleep or sitting sets `player.pose` and clears it.
+- Help that is only needed once goes through `world.tip(id)` (text `story.tip.<id>`), a first lesson through `world.lesson(…)`.
 - Randomness that shapes the world uses a fixed seed.
 - Everything must survive leaving and re-entering a world: free what you make outside the tree (`RenderingServer`,
   `PhysicsServer3D` rids), disconnect from autoloads when leaving (nodes do that by themselves if you connect methods, not lambdas).
@@ -97,6 +101,9 @@ Vertex colour rgb is the **square root** of the linear albedo, alpha is ambient 
 kit fills all of that in. For something new write your own shader and include `lib/air.gdshaderinc` + `lib/light.gdshaderinc` the
 way `solid.gdshaderinc` does (IRRADIANCE, RADIANCE, FOG, `v_sun`, `v_trans`, `WBW_LIGHT`). Effects that glow by themselves can be
 `unshaded` but should still fade with `haze_at`.
+
+What is seen of a plant or rock and what throws its shadow are two meshes: shadows are drawn up to four times, so `Scatter` takes the
+next simpler level for them. A view should stay below about 4 million triangles with its shadows (`cost:` tells).
 
 Plants set out with `Scatter.add(…)` and nothing to bump into (`solid` -1) part round the traveller's legs and bow when they stand
 between the camera and the traveller. Trees do not.

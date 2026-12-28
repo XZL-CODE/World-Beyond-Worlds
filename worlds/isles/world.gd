@@ -16,6 +16,7 @@ const THINGS: Array[String] = ["maple", "jetty", "house_a", "house_b", "house_c"
 	"hut", "gate", "shrine", "pavilion", "arch_rock", "bridge_red", "whale_ribs", "whale_skull", "wreck", "stone_lamp", "beacon", "skiff", "sampan", "well", "garden_bed"]
 const ARCH := Vector3(-288, 0, 204)
 const BERTH := Vector3(-100, 0, 115)
+const BREEZE := Vector2(0.5, 146.5)
 ## The people of this world and how they look.
 const PEOPLE := {
 	deng = {robe = 0x57506A, under = 0xD8CDB6, hair = 0xD8D4CC, hat = "bun", size = 0.93, girth = 1.08, age = 1.0, eyes = "smile", wrinkles = true, brows = "soft", sash = 0x8A6A3C, apron = 0x9A8F78, hold = "lantern"},
@@ -38,7 +39,6 @@ var whale: Warden
 var _moored: Prop                     ## Zhou's boat while it has no oar
 var _awake := false                   ## the whale has been called
 var _home := false                    ## the end is being told
-var _posed := ""                      ## how the traveller lies or sits in the opening; the body's own state is set anew every step
 var _told := {}                       ## and what is asked for meanwhile: {text, at}
 
 
@@ -206,6 +206,8 @@ func _west() -> void:
 	arch = put("arch_rock", ARCH)
 	beacon("arch", arch.at("crown").origin, PI * 0.5, Game.has("story", "crown"))
 	updraft(at(-320, 224), 4.5, 50.0, 11.0)
+	if Game.can("glide"):
+		_breeze()
 	rings = Rings.new()
 	add_child(rings)
 	rings.lay([_ring(-140, 126, -174, 134), _ring(-176, 136, -198, 156), _ring(-206, 162, -236, 168), _ring(-246, 166, -270, 162), _ring(-280, 172, -287, 192), _ring(-287, 206, -287, 230)], 3.6)
@@ -294,6 +296,7 @@ func _lights() -> void:
 	glimmers_along("kite", [Vector3(104, 26, -4), Vector3(112, 24.5, -9), Vector3(120, 20, -15)] as Array[Vector3], 5)
 	glimmers_along("leap_light", [foot + Vector3(4, 21, 5), foot + Vector3(22, 20, 40), foot + Vector3(40, 12, 80), foot + Vector3(52, 6, 118)] as Array[Vector3], 12)
 	glimmers_along("leap_arch", [ARCH + Vector3(8, 36, -4), ARCH + Vector3(50, 28, -26), ARCH + Vector3(100, 17, -50), ARCH + Vector3(160, 5, -80)] as Array[Vector3], 12)
+	glimmers_along("breeze", [at(BREEZE.x, BREEZE.y, 4.0), at(BREEZE.x, BREEZE.y, 15.0), at(-3, 131, 14.0), at(-6, 113, 3.0)] as Array[Vector3], 12)
 	glimmers_along("leap_top", [at(50, -38, 2), Vector3(20, 92, 0), Vector3(0, 70, 50), Vector3(-6, 34, 104)] as Array[Vector3], 14)
 	glimmers_along("leap_stack", [at(236, -336, 3), Vector3(190, 52, -280), Vector3(140, 32, -220), Vector3(84, 34, -130)] as Array[Vector3], 12)
 	# on the water
@@ -337,6 +340,11 @@ func _people() -> void:
 	_marks()
 
 
+## Wind rising on the village path, so that the umbrella can be tried as soon as it is given. The light above it shows the way up.
+func _breeze() -> void:
+	updraft(at(BREEZE.x, BREEZE.y), 2.4, 17.0, 8.0)
+
+
 ## Who needs something now.
 func _marks() -> void:
 	people.deng.wants = Game.count("lamp") > 0 and (not Game.has("story", "deng") or (Game.has("hush", "well") and not Game.has("folk", "deng")))
@@ -375,6 +383,7 @@ func _talk_deng() -> void:
 			await f.say("isles.deng.gift.")
 			f.figure.play("point")
 			await gift("glide")
+			_breeze()
 		await f.say("isles.deng.after.")
 		f.thank()
 	elif Game.count("beacon") >= 3 and not Game.finished():
@@ -506,7 +515,7 @@ func _wake() -> void:
 	var end := jetty.at("end").origin
 	player.hold(true)
 	Ui.quiet(true)
-	_posed = "sleep"
+	player.pose = "sleep"
 	var far := view(end + Vector3(34, 13, 66), end + Vector3(-14, 20, -120))
 	player.cam.shot(far, far, 0.0, 44.0)
 	await Main.seen()
@@ -514,9 +523,9 @@ func _wake() -> void:
 	await _pause(2.0)
 	await Ui.poem(["isles.open.1", "isles.open.2"] as Array[String], 4.0)
 	await _pause(1.0)
-	_posed = "sit"
+	player.pose = "sit"
 	await _pause(1.4)
-	_posed = ""
+	player.pose = ""
 	await player.cam.release(2.4)
 	Ui.quiet(false)
 	player.hold(false)
@@ -588,11 +597,9 @@ func _shades_near() -> bool:
 	return Shade.all.any(func(s: Shade) -> bool: return near(s.global_position, 20.0))
 
 
-## Once in a journey, when no more lessons come: where to look everything up.
+## When no more lessons come: where to look everything up.
 func _tell_help() -> void:
-	if not Game.steps.has("help"):
-		Game.steps.help = true
-		Ui.toast("isles.toast.help", {key = Keys.cap("help")})
+	tip("help", {key = Keys.cap("help")})
 
 
 func goals() -> Array[Dictionary]:
@@ -650,8 +657,6 @@ func _beacon_goal() -> Dictionary:
 
 
 func tick(_delta: float) -> void:
-	if _posed != "":
-		player.figure.state = _posed
 	if player and not beacons.arch.lit and not beacons.arch.ready_to_kindle and near(beacons.arch.global_position, 13.0) and player.global_position.y > 28.0:
 		Game.note("story", "crown", Vector3.INF, 0)
 		beacons.arch.open()
@@ -811,6 +816,7 @@ func homecoming() -> void:
 	for page: Array in [["story.end.1", "story.end.2"], ["story.end.3", "story.end.4"], ["story.credits.1", "story.credits.2"], ["story.credits.3", "story.credits.4"]]:
 		await Ui.poem(Array(page, TYPE_STRING, &"", null), 5.0)
 	_home = false
+	Game.homing = false
 	Sound.music("isles")
 	player.warp(arrival().origin, 0.0)
 	create_tween().tween_property(post, "paper", 0.0, 3.0)

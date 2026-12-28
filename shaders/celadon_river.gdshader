@@ -67,8 +67,8 @@ void fragment() {
 	float spray = texture(g_noise, vec2(x * 1.2, UV.y * 0.16 - TIME * 2.2)).b;
 	float sheet = bundle * 0.50 + strand * 0.34 + fine * 0.26 + (spray - 0.5) * 0.30 * torn;
 	float border = 0.62 * pow(COLOR.g, 3.0) * (0.35 + 0.65 * torn);
-	float cover = smoothstep(0.30, 0.58, sheet + 0.20 * (1.0 - torn) - 0.06 * torn - border);
-	float white = smoothstep(0.42, 0.74, sheet + 0.10 * fine - border * 0.5);
+	float cover = smoothstep(0.30, 0.58, sheet + 0.20 * (1.0 - torn) - 0.09 * torn - border - 0.06 * u_veil);
+	float white = smoothstep(0.44, 0.80, sheet + 0.10 * fine - border * 0.5);
 
 	// level water: long streaks that fade behind a fall, a rim against every stone
 	float lace = smoothstep(0.52, 0.80, texture(g_noise, vec2(UV.x * 0.30, UV.y * 0.085 - TIME * u_speed * 0.085)).b * 0.7 + texture(g_noise, vec2(UV.x * 0.11, UV.y * 0.03 - TIME * u_speed * 0.03)).g * 0.45);
