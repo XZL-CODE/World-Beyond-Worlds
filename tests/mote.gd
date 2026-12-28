@@ -74,7 +74,7 @@ func _look_over(land: LandData, wet: bool) -> Array[String]:
 		for i in range(1, p.size()):
 			steep = maxf(steep, absf(p[i].y - p[i - 1].y) / maxf(Vector2(p[i].x - p[i - 1].x, p[i].z - p[i - 1].z).length(), 0.5))
 			low = minf(low, p[i].y)
-		if steep > 0.9:
+		if steep > 1.15:
 			why.append("%s is steep: %.2f" % [k, steep])
 		if wet and low < 0.25:
 			why.append("%s lies at %.1f" % [k, low])

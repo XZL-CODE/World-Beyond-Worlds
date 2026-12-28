@@ -673,6 +673,9 @@ func _plant(mood: Dictionary, wide: float) -> void:
 		var clump: float = g.get("clump", 0.5)
 		var kinds: int = g.props.size()
 		var left: int = maxi(int(g.n / wide), 3)
+		if on == "way":
+			_land.lists[list] = _along_ways(left, g.get("apart", 13.0), size.y, taken)
+			continue
 		if on == "flat" and g.has("solid") and not g.has("bodiless"):
 			# two that frame the first view
 			for side: float in [-1.0, 1.0]:
@@ -692,6 +695,28 @@ func _plant(mood: Dictionary, wide: float) -> void:
 			if _plant_one(rows, x, z, size, kinds, apart, taken, g, on):
 				left -= 1
 		_land.lists[list] = rows
+
+
+## Beside the ways, now left and now right of them, all with their faces to the way.
+func _along_ways(most: int, apart: float, size: float, taken: Array[Vector3]) -> PackedFloat32Array:
+	var rows := PackedFloat32Array()
+	var side := 1.0
+	for p in _paths:
+		var gone := apart * 0.5
+		for i in range(1, p.points.size() - 4):
+			gone += p.points[i].distance_to(p.points[i - 1])
+			if gone < apart or rows.size() >= most * 8:
+				continue
+			var ahead := (p.points[i + 1] - p.points[i - 1]).normalized() * Vector2(_mirror, 1.0)
+			var out := Vector2(-ahead.y, ahead.x) * side
+			var at := p.points[i] * Vector2(_mirror, 1.0) + out * (p.half + 0.5)
+			if taken.any(func(t: Vector3) -> bool: return Vector2(t.x, t.y).distance_to(at) < t.z * 0.6 + 1.0):
+				continue
+			gone = 0.0
+			side = -side
+			taken.append(Vector3(at.x, at.y, 1.5))
+			rows.append_array([at.x, _land.y_at(at.x, at.y) - 0.05, at.y, atan2(out.x, out.y), size, 0.0, 0.0, 0.0])
+	return rows
 
 
 func _plant_one(rows: PackedFloat32Array, x: float, z: float, size: Vector2, kinds: int, apart: float, taken: Array[Vector3], g: Dictionary, on: String) -> bool:

@@ -662,6 +662,7 @@ func _last_goal() -> Dictionary:
 
 func tick(delta: float) -> void:
 	super(delta)
+	paper = post.ink                 # on blank paper words are ink, where colour is they are light
 	if player == null:
 		return
 	var k := _strokes_done()

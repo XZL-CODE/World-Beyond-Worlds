@@ -20,6 +20,11 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		return g == "gears.ice" and step in [1, 3] and _cross(bot, w, p, step)
 	elif g.begins_with("lantern.catch"):
 		return _chase(bot, w, p)
+	elif g == "tree" and p.global_position.x > 250.0:
+		if p.is_on_floor() and p.global_position.y < 115.0 and Engine.get_physics_frames() % 900 < 450:
+			return false                    # held up by something: the path, for a while
+		_hop(bot, w, p, Vector3(105, 14, 20))   # off the mountain, with the umbrella
+		return true
 	elif g == "gears.lever":
 		if flat(bot.goal_at - p.global_position).length() > 2.2 and p.global_position.y > bot.goal_at.y - 3.0:
 			_hop(bot, w, p, Vector3(bot.goal_at.x, p.global_position.y, bot.goal_at.z))
@@ -82,7 +87,7 @@ func _ride(bot: Node, w: World, p: Player, i: int) -> bool:
 	var here := p.global_position
 	var up: Vector3 = k.landing(i)
 	var from: Vector3 = k.step_at(i)
-	var wheels: Array = k._wheels[i]
+	var wheels: Array = k._wheels[i] if i != 3 else []
 	# on something that moves, or in the air above it
 	if i == 3:
 		var s: Vector3 = k._steam.global_position
@@ -141,6 +146,11 @@ func _cross(bot: Node, w: World, p: Player, i: int) -> bool:
 	var here := p.global_position
 	var from: Vector3 = k.step_at(i)
 	var b: Vector3 = k._bridges[i].position
+	if i == 3 and flat(here - k._wheels[3][0].position).length() < 14.0 and here.y < from.y - 0.7 and here.y > from.y - 8.0 and here.x > 283.0:
+		var x: Node3D = k._wheels[3][0]
+		if flat(here - x.position).length() > 1.2 or not p.is_on_floor():
+			_hop(bot, w, p, Vector3(x.position.x, here.y, x.position.z))
+		return true
 	if i == 0 or absf(here.y - k._step_y[i]) > 0.7 or here.x > b.x + 1.0:
 		return false
 	_hop(bot, w, p, b + Vector3(1.5, 0.3, 0) if flat(here - b).length() > 1.6 else from)

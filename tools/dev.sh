@@ -14,9 +14,10 @@ set -u
 cd "$(dirname "$0")/.."
 LOCK=${TMPDIR:-/tmp}/wbw-locks; mkdir -p "$LOCK"
 GODOT=${GODOT:-godot}
-NOTICE='NEWS (28 Dec, 12:45): stories of worlds 2 to 6 are being written in worlds/<id>/story.gd. WBW_LAND=1 opens a world without its
-story (for pictures of the land alone, and when a story does not load). python3 tools/api.py core/play/folk.gd prints the calls of a file.
-Two pictures are drawn at a time and the rest wait: ask for few, several moments in one run. tools/dev.sh view needs no waiting.'
+NOTICE='NEWS (28 Dec, 15:05): Inkcloud: nobody sets World.paper yet (1.0 while the world is blank paper, below 0.5 once enough colour is back):
+above a half the words of the interface are written in ink, now they are pale on white. Please set it in tick() or where colour returns
+(mind the local var paper in inkcloud/world.gd). New for all: World.chosen/head_for (beacon picked on the map), World.frame() for loops,
+Ink.wash under words. Two pictures are drawn at a time, the rest wait: few runs, several moments in each; tools/dev.sh view needs no waiting.'
 quiet() { grep -vE '^$|^Godot Engine|^Vulkan|ALSA|godot-cpu-note|audio driver|^\s+at: init_' ; }
 export VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}
 export LP_NUM_THREADS=${LP_NUM_THREADS:-3}
@@ -26,6 +27,7 @@ screen() {   # two at a time, first come first served; FIRST=1 goes to the head 
 	if [ -n "${FIRST:-}" ]; then mine="$LOCK/t0$(date +%s%N)"; else mine="$LOCK/t1$(date +%s%N)"; fi
 	exec 7>"$mine"; flock -n 7
 	while true; do
+		[ -e "$mine" ] || { exec 7>"$mine"; flock -n 7; }      # somebody took the ticket for a lost one in the moment before it was held
 		ahead=0
 		for t in "$LOCK"/t*; do
 			[ "$t" = "$mine" ] && break

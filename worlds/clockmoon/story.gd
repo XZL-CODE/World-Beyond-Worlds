@@ -621,6 +621,8 @@ func _on_chimes() -> void:
 ## ------------------------------------------------------------------ the works
 
 func _on_freed(group: int) -> void:
+	if not lamps.works.lit:
+		lamps.works.kindle()                # the first turn of the wheels strikes a spark in it
 	_note("works.%d" % (group + 1), 20)
 	Ui.toast("clockmoon.toast.works.%d" % (group + 1))
 
@@ -640,7 +642,7 @@ func _pull_lever() -> void:
 	_note("lever", 20)
 	works.started.emit()
 	var top := works.lever.position
-	_picture([[view(top + Vector3(20, 15, -24), top + Vector3(-30, -6, 14)), view(top + Vector3(4, 21, 24), top + Vector3(-62, -34, 32)), 6.0, 54.0]])
+	_picture([[view(top + Vector3(15, 14, 20), top + Vector3(-40, -10, 22)), view(top + Vector3(3, 22, 26), top + Vector3(-62, -34, 34)), 6.0, 54.0]])
 	Sound.play("ring_all", top)
 	await _pause(4.2)
 	if is_inside_tree():
@@ -717,8 +719,19 @@ func begin(_first: bool) -> void:
 		rabbit.start()
 	elif _done("rabbit.3") and not Game.has("beacon", "lantern"):
 		rabbit.visible = false
+	if Game.lamp == "works" and not Game.has("beacon", "gears"):
+		_back_on_the_slope()
 	if Game.count("beacon") >= 3 and not Game.finished():
 		warden()
+
+
+## Whoever left in the middle of the works is let in again on the step they had reached.
+func _back_on_the_slope() -> void:
+	var step := 6 if _done("lever") else 3 if _done("works.3") else 1 if _done("works.2") else 0
+	if step == 6:
+		player.warp(works.landing(5) + Vector3.UP * 0.4, PI * -0.5)
+	elif step > 0:
+		player.warp(works.step_at(step) + Vector3.UP * 0.4, PI * -0.5)
 
 
 func _teach() -> void:
@@ -748,7 +761,7 @@ func _beacon_goal() -> Dictionary:
 	var best := nearest_beacon()
 	if best == "":
 		return {}
-	if beacons[best].ready_to_kindle:
+	if beacons[best].ready_to_kindle and (best != "gears" or _works_step() >= 6):
 		return {text = "clockmoon.goal.%s.kindle" % best, at = beacons[best].global_position}
 	match best:
 		"lantern":
@@ -779,20 +792,23 @@ func _nearest_chime() -> int:
 	return best
 
 
-## On the slope the next thing is always the next ice or the next machine.
-func _works_goal() -> Dictionary:
+## The step of the gear slope one stands on, or leapt from.
+func _works_step() -> int:
 	if player.is_on_floor():
 		_step = works.step_of(player.global_position)
-	var step := _step
+	return _step
+
+
+## On the slope the next thing is always the next ice or the next machine.
+func _works_goal() -> Dictionary:
+	var step := _works_step()
 	var g := works.next_ice()
 	if step < 0 and g == 0:
 		return {text = "clockmoon.goal.gears.way", at = works.ice[0].global_position + Vector3.UP}
 	if g >= 0 and Works.LOCK_STEP[g] <= maxi(step, 0):
 		return {text = "clockmoon.goal.gears.ice", at = works.ice[g].global_position + Vector3.UP}
-	if works.pulled:
-		return {text = "clockmoon.goal.gears.kindle", at = beacons.gears.global_position}
 	if step >= 6:
-		return {text = "clockmoon.goal.gears.lever", at = _lever_at()}
+		return {text = "clockmoon.goal.gears.kindle", at = beacons.gears.global_position} if works.pulled else {text = "clockmoon.goal.gears.lever", at = _lever_at()}
 	step = maxi(step, 0)
 	var pad := place("gears_%d" % (step + 1))
 	return {text = "clockmoon.goal.gears.ride.%d" % (step + 1), at = works.foot(step) + Vector3.UP * 0.5, to = pad if player.global_position.y < works.step_at(step).y - 1.0 and not near(pad, 4.0) else works.foot(step) + Vector3.UP * 0.5}

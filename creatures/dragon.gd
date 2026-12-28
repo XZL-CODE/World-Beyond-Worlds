@@ -38,6 +38,9 @@ var _way := PackedVector3Array()     ## where the neck has been, oldest first
 var _pressed := PackedFloat32Array() ## how flat the body is there
 var _line := PackedVector4Array()    ## in its own space
 var _up := PackedVector4Array()
+var _slack := PackedFloat32Array()   ## how much of the way each piece takes, less where it swings
+var _aside := PackedVector3Array()   ## how far each piece swings out of its way
+var _back := PackedVector3Array()    ## which way its back looks
 var _free := PackedVector3Array()    ## the line in the world
 var _small := 1.0                    ## size of the painting
 var _out := Vector3.BACK             ## out of the rock
@@ -80,6 +83,10 @@ func _init() -> void:
 	_line.resize(KNOTS)
 	_up.resize(KNOTS)
 	_free.resize(KNOTS)
+	_slack.resize(KNOTS)
+	_slack.fill(1.0)
+	_aside.resize(KNOTS)
+	_back.resize(KNOTS)
 	for i in 4:
 		_legs.append(Vector4.ZERO)
 	_make_body()
@@ -300,7 +307,7 @@ func _remember() -> void:
 
 
 ## The whole body from the nose to the tail, for this moment.
-func _lay(_delta: float) -> void:
+func _lay(delta: float) -> void:
 	var into := global_transform.affine_inverse()
 	var head := _head_basis()
 	var here := global_position
@@ -317,9 +324,11 @@ func _lay(_delta: float) -> void:
 	var over := head.y
 	var along := head.z
 	var z := 0.0
-	var stretch := 1.0
+	var ease := 1.0 - exp(-delta * 4.0) if delta > 0.0 else 1.0
+	var soft := 1.0 - exp(-delta * 9.0) if delta > 0.0 else 1.0
 	for i in range(NECK + 1, KNOTS):
-		var want := STEP * big * stretch
+		var want := STEP * big * _slack[i]
+		var before := base
 		while at >= 0:
 			var gap := base.distance_to(_way[at])
 			if gap > want:
@@ -333,18 +342,21 @@ func _lay(_delta: float) -> void:
 			base += along * want
 		z += STEP
 		flat = _pressed[clampi(at, 0, _pressed.size() - 1)]
+		if at >= 0 and at < _way.size() - 1:
+			flat = lerpf(flat, _pressed[at + 1], clampf(base.distance_to(_way[at]) / maxf(_way[at].distance_to(_way[at + 1]), 0.01), 0.0, 1.0))
 		var loose := 1.0 - flat
 		big = lerpf(1.0, _small, flat)
-		if at >= 0 and base.distance_squared_to(_way[at]) > 0.0025:
-			along = along.lerp((_way[at] - base).normalized(), 0.6).normalized()
+		along = along.lerp((base - before).normalized(), 0.6).normalized()
 		# the back turns with the body, and slowly up again
 		over = (over - along * over.dot(along)).normalized()
-		var goal := _out.cross(along) if flat > 0.5 else Vector3.UP
+		var rock := smoothstep(0.1, 0.9, flat)
+		var goal := Vector3.UP.lerp(_out.cross(along), rock)
 		goal -= along * goal.dot(along)
 		var sure := goal.length()
 		if sure > 0.05:
 			var turn := over.signed_angle_to(goal / sure, along)
-			over = over.rotated(along, turn * (0.55 if flat > 0.5 else 0.12 * sure))
+			over = over.rotated(along, turn * lerpf(0.12 * sure, 0.55, rock))
+		_back[i] = _back[i].lerp(over, soft)
 		var side := over.cross(along)
 		var free := smoothstep(4.0, 24.0, z) * _swing * loose
 		var p := base
@@ -355,17 +367,20 @@ func _lay(_delta: float) -> void:
 			var coil := exp(-pow((z - 14.0) / 6.5, 2.0))
 			p += _out * _small * (coil * (_breathe * 0.9 + _peel * 5.0) + _peel * 1.2 * smoothstep(30.0, 4.0, z) + flat * 0.05 * sin(z * 0.4 + _wave)) * flat
 			flat *= 1.0 - minf(1.0, coil * _peel * 1.15)
+		# what swings follows a little late: no corner of the way is felt in the flesh
+		_aside[i] = _aside[i].lerp(p - base, soft)
+		p = base + _aside[i]
 		if _ground and world:
 			var least := _floor(p) + 2.1
 			if p.y < least + 2.0:
-				p.y = least + 2.0 * exp((p.y - least - 2.0) * 0.5) if p.y < least else maxf(p.y, least + (p.y - least) * 0.5 + 1.0)
+				p.y = least + 2.0 * exp((p.y - least - 2.0) * 0.5)
 		# what carries the rider is one piece with the neck
 		p = (here + global_basis.z * z * big).lerp(p, smoothstep(1.5, 10.0, z))
 		var step := p.distance_to(last)
-		stretch = clampf(lerpf(stretch, stretch * STEP * big / maxf(step, 0.01), 0.7), 0.55, 1.15)
+		_slack[i] = lerpf(_slack[i], clampf(_slack[i] * STEP * big / maxf(step, 0.01), 0.55, 1.15), ease)
 		last = p
 		_free[i] = p
-		_put(i, into * p, into.basis * over.rotated(along, 0.16 * free * sin(_wave * 0.7 - z * 0.12)) * big, flat)
+		_put(i, into * p, into.basis * _back[i].normalized().rotated(along, 0.16 * free * sin(_wave * 0.7 - z * 0.12)) * big, flat)
 	var box := AABB(_spot(0), Vector3.ZERO)
 	for i in range(1, KNOTS):
 		box = box.expand(_spot(i))
@@ -488,8 +503,6 @@ func _way_round(end: Vector3, facing: Basis) -> Curve3D:
 	var back := facing.z
 	var leave := atan2(back.x, back.z)
 	var dir := 1.0 if ahead.cross(Vector3.UP).dot(q) > 0.0 else -1.0
-	if painted:
-		dir = 1.0 if (_out.cross(Vector3.UP)).dot(ahead) < 0.0 else -1.0
 	var sweep := fposmod((leave - dir * 0.75 - a) * dir, TAU)
 	if sweep < 3.4:
 		sweep += TAU

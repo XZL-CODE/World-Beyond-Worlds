@@ -40,7 +40,7 @@ var _wind := 0.0
 
 
 func props() -> Array[String]:
-	return super() + (["ruin_court", "ruin_hall", "ruin_arch", "ruin_column", "ruin_column_broken", "ruin_column_fallen", "stone_table", "tray", "stone_head", "tent_a", "tent_b",
+	return super() + (["ruin_court", "ruin_hall", "ruin_arch", "ruin_column", "ruin_column_broken", "ruin_column_fallen", "stone_table", "tray", "stone_head", "stone_head_b", "stone_head_c", "camel_whole", "tent_a", "tent_b",
 		"camel", "camel_lying", "camel_head", "camel_tail", "camel_bell", "sundial_floor", "sundial_gnomon", "sundial_ring", "shelter", "coal", "canyon_slab", "glass_kiln", "glass_rack",
 		"well_dig", "bucket_old", "map_stone", "carpet", "oasis_house", "bell", "manta"] as Array[String])
 
@@ -106,9 +106,9 @@ func _oasis() -> void:
 	put("tent_a", at(-287, 170), toward(Vector3(-287, 0, 170), o))
 	put("tent_b", at(-306, 166), toward(Vector3(-306, 0, 166), o))
 	put("carpet", at(-292.5, 179.5, 0.03), 0.4, 1.0, false)
-	put("camel", at(-279, 183), 1.9)
-	put("camel", at(-276.5, 188), 2.3)
-	put("camel", at(-280, 192.5), 1.4)
+	put("camel_whole", at(-279, 183), 1.9)
+	put("camel_whole", at(-276.5, 188), 2.3)
+	put("camel_whole", at(-280, 192.5), 1.4)
 	put("pot_tall", at(-290, 174.6), 0.4)
 	put("pot_tall", at(-289.2, 175.2), 1.9)
 	put("basket", at(-296, 172), 1.0)
@@ -118,7 +118,7 @@ func _oasis() -> void:
 	put("ruin_column_fallen", at(-172, 224), 1.9)
 	for i in 3:
 		var h := place("head_%d" % (i + 1))
-		put("stone_head", h, toward(h, at(-146, 340)) + [0.18, -0.05, -0.22][i], [0.92, 1.08, 0.86][i])
+		put(["stone_head_b", "stone_head", "stone_head_c"][i], h, toward(h, at(-146, 340)) + [0.18, -0.05, -0.22][i], [0.92, 1.08, 0.86][i])
 	well = put("well_dig", place("well"), toward(place("well"), place("lamp_3")))
 	kiln = put("glass_kiln", place("glassblower"), toward(place("glassblower"), at(220, 146)))
 	put("glass_rack", at(218.5, 156), toward(Vector3(218.5, 0, 156), at(222, 148)))
@@ -609,7 +609,7 @@ func _talk_liu() -> void:
 func cradle() -> Dictionary:
 	var table := PropData.of("stone_table")
 	var tray := PropData.of("tray")
-	return {world = "celadon", prop = "tray", at = _table() + Vector3.UP * table.bounds.end.y, yaw = 0.0, size = 1.0, inside = tray.marks.land.origin, radius = 0.92, reach = 3.4}
+	return {world = "celadon", prop = "tray", at = _table() + Vector3.UP * table.bounds.end.y, yaw = 0.0, size = 1.0, inside = tray.marks.land.origin, radius = 0.82, reach = 3.4}
 
 
 func landmarks() -> Array:
@@ -659,7 +659,7 @@ func goals() -> Array[Dictionary]:
 		out.append(b)
 	elif not Game.finished() and not _riding:
 		var waits: bool = great != null and great.get("lying")
-		out.append({text = "sandfall.goal.manta" if waits else "sandfall.goal.basin", at = great.seat.global_position if waits else place("manta_basin"), done = never})
+		out.append({text = "sandfall.goal.manta" if waits else "sandfall.goal.basin", at = great.seat.global_position if waits else place("manta_basin") + Vector3(14, 0, 22), done = never})
 	return out
 
 
@@ -743,18 +743,43 @@ func warden() -> void:
 		player.cam.shake(0.3, 2.4)
 		player.cam.face(here + Vector3.UP * 12.0, 1.6)
 		await Ui.poem(["sandfall.manta.1", "sandfall.manta.2"] as Array[String], 4.0)
-		await until(func() -> bool: return not is_inside_tree() or near(here, 95.0))
+		await until(func() -> bool: return not is_inside_tree() or near(here, 42.0))
 		if not is_inside_tree():
 			return
-	if not again:
-		player.cam.face(here + Vector3.UP * 5.0, 1.4)
+	var seen := near(here, 60.0)
+	if seen:
+		_watch(here)
 	await great.come(here, BASIN_YAW)
 	if not is_inside_tree():
 		return
+	if seen:
+		Ui.quiet(false)
+		player.hold(false)
+		player.cam.release(1.8)
 	Game.note("story", "warden", Vector3.INF, 0)
 	await great.wait_for_rider()
 	if is_inside_tree():
 		await _ascent()
+
+
+## One stands at the rim of the hollow and looks, for as long as it takes to come up.
+func _watch(here: Vector3) -> void:
+	var out := player.global_position - here
+	out.y = 0.0
+	if out.length() < 30.0:
+		# too near: it needs the room
+		out = (out if out.length() > 1.0 else Vector3(0.6, 0, 1)).normalized() * 32.0
+		player.warp(at(here.x + out.x, here.z + out.z, 0.1), toward(here + out, here))
+	player.hold(true)
+	player.rotation.y = toward(player.global_position, here)
+	Ui.quiet(true)
+	var p := player.global_position
+	out = out.normalized()
+	var side := out.cross(Vector3.UP)
+	player.cam.shot(player.cam.global_transform, view(p + out * 7.0 + side * 3.0 + Vector3.UP * 3.4, here + Vector3.UP * 4.0), 2.0, 56.0)
+	await _pause(2.0)
+	if is_inside_tree():
+		player.cam.shot(view(p + out * 7.0 + side * 3.0 + Vector3.UP * 3.4, here + Vector3.UP * 4.0), view(p + out * 4.6 + side * 2.6 + Vector3.UP * 2.7, here + Vector3.UP * 5.0), 14.0, 56.0)
 
 
 ## Through the dunes round the great one, over the arch, and up along the falling sand to where it comes from.

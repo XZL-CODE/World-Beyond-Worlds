@@ -24,7 +24,8 @@ void fragment() {
 	vec4 q = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, z, 1.0);
 	float behind = -q.z / q.w + VERTEX.z;
 	// water is what the brush leaves out: thin lines run with it, and a pale wash where it is deep
-	float line = smoothstep(0.035, 0.0, abs(a - 0.5) - 0.012 * b) * smoothstep(0.40, 0.62, b);
+	float hair = clamp(fwidth(a), 0.0012, 0.015);
+	float line = smoothstep(2.4, 0.7, abs(a - 0.5) / hair) * smoothstep(0.42, 0.56, b);
 	float shore = (1.0 - v_fall) * smoothstep(0.5, 0.05, behind);
 	float wash = (1.0 - v_fall) * (0.12 + 0.14 * smoothstep(0.50, 0.58, b * 0.5 + a * 0.5)) * (1.0 - shore);
 	float edge;

@@ -177,7 +177,7 @@ def dots(name, seed, n=26):
             m.add(p, "inkrock", np.full(3, tone))
         for i in range((n, n // 2, n // 4)[lv]):
             a, d = rng.uniform(0, 6.28), 1.4 * rng.uniform(0, 1) ** 0.7
-            s = rng.uniform(0.035, 0.085) * (1, 1.35, 1.9)[lv]
+            s = rng.uniform(0.022, 0.055) * (1, 1.35, 1.9)[lv]
             p = icosphere(0)
             p.pos = p.pos * [s, s * 0.7, s * rng.uniform(0.6, 0.9)] + [np.cos(a) * d, s * 0.3, np.sin(a) * d * 0.55]
             m.add(p, "leaf", INK * rng.uniform(0.7, 1.9), sway=0.02, phase=rng.uniform(0.3, 1), shade=0.6)

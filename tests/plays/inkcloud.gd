@@ -3,6 +3,7 @@ extends RefCounted
 
 var _cloud := 0                      ## the one that is to be reached next
 var _road := PackedVector3Array()    ## the way that was last walked on
+var _goal := ""
 var _seen := Vector3.ZERO
 var _back := false                   ## stepping back for a run-up
 var _next := Vector3.INF              ## the floating stone that is jumped to
@@ -22,6 +23,10 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		_next = Vector3.INF
 		_back = false
 	_seen = p.global_position
+	if goal != _goal:
+		_goal = goal
+		bot._path = PackedVector3Array()
+		bot._fresh = 0.0
 	if p.is_on_floor() and _light(bot, w, p):
 		return true
 	match goal:

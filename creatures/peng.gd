@@ -464,7 +464,9 @@ func _show() -> void:
 	var rider := Vector4.ZERO
 	if world and world.player and world.player.mode == Player.Mode.RIDE and world.player.seat == seat:
 		var at := seat.global_position + seat.global_basis.y * 0.8
-		rider = Vector4(at.x, at.y, at.z, 1.0)
+		var cam := get_viewport().get_camera_3d()
+		# only for the free eye: in a picture from further off it would be a hole
+		rider = Vector4(at.x, at.y, at.z, smoothstep(36.0, 30.0, cam.global_position.distance_to(at)) if cam else 1.0)
 	for m: ShaderMaterial in [_skin, _feathers]:
 		m.set_shader_parameter("u_wing", _wing)
 		m.set_shader_parameter("u_neck", _neck)

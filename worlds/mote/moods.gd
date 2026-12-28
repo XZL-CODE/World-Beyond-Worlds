@@ -4,7 +4,7 @@ extends RefCounted
 ##   look      whose colours, grass and rock it takes;  ground: the shader of its ground
 ##   hour      [world, hour], and what is different about it;  dark: the hour for the night twist
 ##   around    what lies round the land: water, cloud, or land that goes on to the wall
-##   grows     what the land maker plants, see _plant() in land.gd;  steep and shore things are rocks
+##   grows     what the land maker plants, see _plant() in land.gd;  steep and shore things are rocks, way: beside the paths
 ##   marks     what stands at the landmark: [prop, size, metres it is sunk]
 ##   living    see core/life.gd;  air: see Sound.ambience
 
@@ -54,7 +54,7 @@ const ALL := {
 		hour = ["isles", "blue", {sun = Vector2(276, -7), sea = Vector4(0.07, 0, 0.03, 0.08)}], dark = ["isles", "night"],
 		grows = {
 			pine = {props = PINES, n = 16, size = Vector2(0.5, 0.9), apart = 7.5, solid = 0.2, off = 2.2},
-			post = {props = ["lantern_post"], n = 15, size = Vector2(0.95, 1.1), apart = 9.0, off = 0.3, clump = 0.0, glows = true},
+			post = {props = ["lantern_post"], n = 22, on = "way", size = Vector2(1.0, 1.15), apart = 12.0, glows = true},
 			bush = {props = BUSHES, n = 44, size = Vector2(0.7, 1.3), apart = 2.2},
 			boulder = {props = BOULDERS, n = 30, on = "shore", size = Vector2(0.6, 1.7), apart = 3.0}},
 		marks = [["white_house", 1.0, 0.0], ["lighthouse", 0.42, 0.0], ["pavilion", 1.0, 0.0]],

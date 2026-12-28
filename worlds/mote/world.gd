@@ -53,6 +53,7 @@ var _from: World                      # the big world this one takes its colours
 var _done := false
 var _free := false                    # the next keepsake and the way out are there
 var _inner: Keepsake                 # the next one
+var _door: MeshInstance3D            # the light one can leave by at any time
 var _gust := 0.0
 var _gust_way := Vector3.RIGHT
 
@@ -242,7 +243,7 @@ func lay() -> void:
 			hush.add("more_%d" % i, where[i], 11.0, 2 + depth / 3, depth / 3)
 	_ways_of_light()
 	var back := arrival().basis * Vector3(-2.2, 0, 3.0) + place("arrival")
-	_way_out(land.ground(back.x, back.z), 0.3)
+	_door = _way_out(land.ground(back.x, back.z), 0.0)
 	await breathe()
 
 
@@ -305,19 +306,20 @@ func _ways_of_light() -> void:
 
 
 ## A thread of light one can leave by.
-func _way_out(where: Vector3, strong: float) -> Node3D:
+func _way_out(where: Vector3, strong: float) -> MeshInstance3D:
 	var n := Node3D.new()
 	n.position = where
 	add_child(n)
 	var c := Fx.column(Color(1.0, 0.86, 0.62, 0.9), 0.45 + strong * 0.5, 120.0)
 	c.set_instance_shader_parameter("i_on", 0.0)
 	n.add_child(c)
-	Fx.fade(c, strong, 3.0)
+	if strong > 0.0:
+		Fx.fade(c, strong, 3.0)
 	var ring := Fx.gleam(Color(1.0, 0.84, 0.58, 0.8), 1.4, 0.2, true)
 	ring.position.y = 0.08
 	n.add_child(ring)
 	n.add_child(Spot.new("mote.use.out", 1.9, _leave))
-	return n
+	return c
 
 
 ## n spots one after the other, as somebody would walk them.
@@ -370,6 +372,7 @@ func begin(_first: bool) -> void:
 	Ui.place("mote.here", "mote.%s.%d" % [kind, 1 + rng.randi() % LINES])
 	await p.cam.shot(far, near, 3.8, 58.0)
 	p.cam.face(mark, 0.1)
+	Fx.fade(_door, 0.3, 4.0)
 	p.cam.release(1.2)
 	p.hold(false)
 	Ui.quiet(false)

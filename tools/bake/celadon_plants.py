@@ -7,10 +7,11 @@ Greens lean to blue and grey, like the glaze. Everything that moves is one surfa
 import sys
 
 import numpy as np
+from scipy.spatial import ConvexHull
 
 from kit import C, Model, Part, V, box, extrude, hexcol, icosphere, lathe, norm, smooth_normals, tube
 from noise import fbm, gnoise
-from rocks import n3, save
+from rocks import n3
 from trees import BLADE, OVAL, PETAL, Tree, finish, leaves, over_pads, pine, tufts
 
 SPRIG = [(0, 0), (-0.34, 0.42), (0, 1.0), (0.34, 0.42)]
@@ -89,7 +90,7 @@ def shingles(c, w, detail, r, big=1.0):
     d = norm(mid)
     tip = r.integers(0, 3, n)
     f = mid[:, None] + (f - mid[:, None]) * r.uniform(1.25, 1.75, (n, 1, 1)) * big
-    f[np.arange(n), tip] += (f[np.arange(n), tip] - mid) * 0.35 + r.normal(0, 0.05, (n, 3))
+    f[np.arange(n), tip] += (f[np.arange(n), tip] - mid) * 0.35 * min(big, 1) ** 4 + r.normal(0, 0.05, (n, 3))
     f += d[:, None] * (r.normal(0, 0.11, (n, 3, 1)) + r.normal(0, 0.05, (n, 1, 1)))
     along = np.zeros((n, 3))
     along[np.arange(n), tip] = 1.0
@@ -125,11 +126,11 @@ def clothe(m, T, small, count, size, shape, dark, light, seed, lv, tilt=0.5, flo
         m.add(part, "leaf", col, wear=along, glow=0.9, sway=sway, phase=r.uniform(0, 1, len(p))[which], shade=shade[which])
 
     # the coat
-    coats = [shingles(c, w * heart * (1, 1, 1.08, 1.0)[lv], (2, 1, 0, 0)[lv], r, (1, 1, 1.2, 1.2)[lv] * close) for c, w in (small if lv < 3 else T.pads)]
+    coats = [shingles(c, w * heart * (1, 1, 1.08, 1.22)[lv], (2, 1, 0, 0)[lv], r, (1, 1, 1.2, 1.2)[lv] * close) for c, w in (small if lv < 3 else T.pads)]
     f, p, d, along = [np.concatenate(q) for q in zip(*coats)]
     near, fold = depth(p)
-    keep = near > (0.62 * heart**2 if lv < 3 else -1)
-    keep &= r.uniform(0, 1, len(p)) < (0.74, 0.86, 0.9, 1.0)[lv]         # they overlap: some may be missing
+    keep = near > (0.62, 0.62, 0.66, 0.36)[lv] * heart**2
+    keep &= r.uniform(0, 1, len(p)) < (0.74, 0.84, 0.74, 1.0)[lv]         # they overlap: some may be missing
     f, p, d, along, fold = f[keep], p[keep], d[keep], along[keep], fold[keep]
     n = len(f)
     flat = norm(np.cross(f[:, 1] - f[:, 0], f[:, 2] - f[:, 0]))
@@ -150,7 +151,7 @@ def clothe(m, T, small, count, size, shape, dark, light, seed, lv, tilt=0.5, flo
     put(part, at, d, lit(at, q[:, 1]), fold, along, which, r.uniform(0.84, 1.18, n), share)
 
 
-def crowned(name, seed, trunk, pads, dark, light, counts=(2400, 760, 170, 44), leaf=(0.13, 0.2), flower=None, share=0.12, bark=C.bark, thick=0.012, food=16, tilt=0.5, fine=1.0, loose=0.16, heart=0.84):
+def crowned(name, seed, trunk, pads, dark, light, counts=(2400, 700, 120, 14), leaf=(0.13, 0.2), flower=None, share=0.12, bark=C.bark, thick=0.012, food=16, tilt=0.5, fine=1.0, loose=0.16, heart=0.84):
     """a round-headed tree: clouds of leaves on a grown frame"""
     T = Tree(trunk, pads, food=food, first=3, step=0.24, kill=0.4, tip=thick, seed=seed)
     high = max(c[1] + q[1] for c, q in T.pads)
@@ -162,7 +163,7 @@ def crowned(name, seed, trunk, pads, dark, light, counts=(2400, 760, 170, 44), l
             T.wood(m, bark, thinnest=(0.013, 0.03, 0.06)[lv], sides=(0.8, 0.5, 0.36)[lv], skip=(1, 2, 4)[lv], height=high)
         clothe(m, T, small, count, np.array(leaf) * (1.0, 1.85, 3.6, 6.6)[lv], OVAL if lv < 2 else SPRIG, dark, light, seed, lv, tilt, flower, share, loose, heart)
         models.append(m)
-    finish(models, (0, 26, 80, 210)[:len(models)])
+    finish(models, (0, 26, 75, 165)[:len(models)])
 
 
 def camphor(name, seed, h, dark, light):
@@ -174,7 +175,7 @@ def camphor(name, seed, h, dark, light):
         a, d = i * 1.05 + g.uniform(-0.25, 0.25), h * g.uniform(0.30, 0.42)
         s = h * g.uniform(0.20, 0.27)
         pads.append(((np.cos(a) * d, h * g.uniform(0.50, 0.68), np.sin(a) * d), (s, s * 0.62, s)))
-    crowned(name, seed, trunk, pads, dark, light, counts=(2800, 900, 200, 52), leaf=(0.17, 0.26), food=7, thick=0.017)
+    crowned(name, seed, trunk, pads, dark, light, counts=(2800, 850, 140, 14), leaf=(0.17, 0.26), food=7, thick=0.017)
 
 
 def tiered(name, seed, h, dark, light):
@@ -199,7 +200,7 @@ def leaning(name, seed, h, dark, light):
             ((h * 0.40, h * 0.60, -h * 0.20), (h * 0.21, h * 0.11, h * 0.18)), ((-h * 0.12, h * 0.62, h * 0.12), (h * 0.18, h * 0.11, h * 0.17)),
             ((h * 0.68, h * 0.60, -h * 0.02), (h * 0.18, h * 0.09, h * 0.15))]
     pads = [(V(*c) + g.normal(0, h * 0.015, 3), q) for c, q in pads]
-    crowned(name, seed, trunk, pads, dark, light, counts=(2200, 700, 160, 40), leaf=(0.16, 0.24), food=12)
+    crowned(name, seed, trunk, pads, dark, light, counts=(2200, 650, 110, 14), leaf=(0.16, 0.24), food=12)
 
 
 def willow(name, seed, h=7.5):
@@ -250,7 +251,7 @@ def willow(name, seed, h=7.5):
         col = mixed(dark, light, 0.40 + 0.30 * tt + 0.2 * along) * np.repeat(r.uniform(0.82, 1.12, k), 4)[:, None]
         m.add(part, "leaf", col, wear=along, glow=0.7, sway=np.clip(0.4 + 1.1 * tt, 0, 1), phase=np.repeat((which % 17) / 17, 4), shade=np.clip(0.70 + 0.35 * tt, 0, 1))
         models.append(m)
-    finish(models, (0, 30, 90, 220))
+    finish(models, (0, 28, 80, 180))
 
 
 def shrub(name, seed, dark, light, flower=None, r=0.85):
@@ -274,8 +275,9 @@ def hanging(name, seed, dark, light, long=1.6):
     sprigs(name, seed, pads, dark, light, (500, 160, 50))
 
 
-def sprigs(name, seed, pads, dark, light, counts, flower=None, size=(0.09, 0.15), far=(0, 22, 70), clipped=False, box=None):
-    """leaves without a trunk, three levels of detail. clipped: smooth heaps, not broken into boughs; box: what one bumps into"""
+def sprigs(name, seed, pads, dark, light, counts, flower=None, size=(0.09, 0.15), far=(0, 22, 70), clipped=False, box=None, plain=None):
+    """leaves without a trunk, three levels of detail. clipped: smooth heaps, not broken into boughs; box: what one bumps into.
+    plain: fewer pads for the last level"""
     class Bush:
         pass
     T = Bush()
@@ -284,6 +286,8 @@ def sprigs(name, seed, pads, dark, light, counts, flower=None, size=(0.09, 0.15)
     models = []
     for lv, count in enumerate(counts):
         m = level(name, lv)
+        if plain and lv == 2:
+            T.pads = small = [(V(*c), V(*q)) for c, q in plain]
         clothe(m, T, small, count, np.array(size) * (1.0, 1.8, 3.6)[lv], OVAL if lv < 2 else SPRIG, dark, light, seed, lv + (lv == 2), 0.5, flower, 0.16 if flower else 0.0, 0.06 if clipped else 0.16, heart=0.96 if clipped else 0.84, sway=0.35, close=0.72 if clipped else 1.0)
         models.append(m)
     if box:
@@ -295,7 +299,8 @@ def tea(name, seed, long=4.4):
     """a length of clipped hedge along x, as round as a loaf"""
     g = np.random.default_rng(seed)
     pads = [((x, 0.08, g.normal(0, 0.03)), (0.52, 0.80 * g.uniform(0.93, 1.06), 0.68 * g.uniform(0.95, 1.05))) for x in np.linspace(-0.5, 0.5, 9) * (long - 0.6)]
-    sprigs(name, seed, pads, 0x2F5040, 0x86A874, (900, 200, 36), size=(0.08, 0.13), far=(0, 20, 62), clipped=True, box=(long, 0.7, 1.1))
+    sprigs(name, seed, pads, 0x2F5040, 0x86A874, (1300, 220, 14), size=(0.07, 0.115), far=(0, 15, 48), clipped=True, box=(long, 0.7, 1.1),
+           plain=[((x, 0.08, 0), (0.95, 0.80, 0.70)) for x in (-1.45, 0, 1.45)])
 
 
 def fern(name, seed):
@@ -410,7 +415,7 @@ def rice(name, seed):
     finish(models, (0, 15))
 
 
-def pillar(seed, tall=2.6, waist=0.72, detail=5):
+def pillar(seed, tall=2.6, waist=0.72, detail=5, squash=(1, 1, 1)):
     """a karst stack: fluted sides, a waist eaten by the water, a brow that hangs over it. About a metre in radius"""
     p = icosphere(detail)
     u = p.pos.copy()
@@ -429,15 +434,25 @@ def pillar(seed, tall=2.6, waist=0.72, detail=5):
     q[:, 2] += lean[1] * y**1.5 * tall * 0.5
     q = q * (1 + 0.05 * n3(u, 5.0, seed + 2, 4))[:, None]
     q[:, 1] -= 0.12 * tall
-    p.pos = q
+    p.pos = q * squash
     return smooth_normals(p)
 
 
-def slab(seed, tall=2.5):
-    """a tongue of cliff to set against a wall: taller than wide, thick at the brow"""
-    p = pillar(seed, tall, waist=0.62, detail=4)
-    p.pos = p.pos * [1.15, 1, 0.75]
-    return smooth_normals(p)
+def standing(name, seed, tall, waist, details, far, squash=(1, 1, 1)):
+    """a rock in three levels of detail, all cut from the same noise. A slab is a flatter one, to set against a wall"""
+    models = []
+    for lv, detail in enumerate(details):
+        m = level(name, lv)
+        p = pillar(seed, tall, waist, detail, squash)
+        m.add(p, "rock", np.ones(3))
+        if lv == 0:
+            pts = p.pos[np.random.default_rng(1).choice(p.count, min(600, p.count), replace=False)]
+            v = pts[ConvexHull(pts).vertices]
+            m.solid_hull(v[np.linspace(0, len(v) - 1, min(40, len(v))).astype(int)])
+        models.append(m)
+    for m, d in zip(models[1:], far):
+        models[0].lod(m, d)
+    models[0].save(ao=True, rays=32, far=0.8, floor=None, lods=False)
 
 
 SAND = hexcol(0xC9A67C)
@@ -485,7 +500,7 @@ ALL = {
     "willow": lambda: [willow("celadon_willow_0", 91), willow("celadon_willow_1", 93, 6.4)],
     "osmanthus": lambda: crowned("celadon_osmanthus", 97, [(0, -0.5, 0), (0.05, 0.4, 0), (-0.1, 0.8, 0.1), (0.05, 1.3, 0)],
                                  [((0, 3.7, 0), (1.35, 1.1, 1.3)), ((1.05, 2.7, 0.5), (1.1, 0.9, 1.1)), ((-1.0, 2.6, 0.7), (1.1, 0.9, 1.1)), ((0.1, 2.6, -1.1), (1.2, 0.9, 1.1))],
-                                 0x345542, 0x8AAC80, flower=0xEBCB7A, share=0.34, leaf=(0.09, 0.15), counts=(3400, 900, 190, 44)),
+                                 0x345542, 0x8AAC80, flower=0xEBCB7A, share=0.34, leaf=(0.09, 0.15), counts=(3400, 900, 150, 14)),
     "plum": lambda: crowned("celadon_plum", 98, [(0, -0.5, 0), (0.12, 0.4, 0), (0.42, 0.95, 0.1), (0.3, 1.5, 0.3), (0.0, 2.0, 0.2)],
                             [((0.1, 3.9, 0.2), (1.2, 0.5, 1.1)), ((1.8, 3.1, 0.2), (1.1, 0.42, 0.9)), ((-1.6, 2.9, -0.2), (1.1, 0.42, 0.9)), ((0.3, 2.9, 1.9), (1.0, 0.4, 0.95)), ((0.1, 3.1, -1.7), (1.0, 0.4, 0.85))],
                             0x6F6A66, 0xC9BDC0, flower=0xEFE6EA, share=0.9, leaf=(0.075, 0.12), bark=C.pine_bark, tilt=0.9, fine=1.5, loose=0.45, heart=0.72),
@@ -494,9 +509,9 @@ ALL = {
     "reed": lambda: [reed("celadon_reed_0", 121), reed("celadon_reed_1", 122)],
     "rice": lambda: [rice("celadon_rice_0", 161), rice("celadon_rice_1", 162)],
     "lotus": lambda: [lotus("celadon_lotus_0", 131), lotus("celadon_lotus_1", 132)],
-    "pillar": lambda: [save(f"celadon_pillar_{i}", pillar(141 + i, t, w)) for i, (t, w) in enumerate([(3.0, 0.70), (2.3, 0.62), (3.8, 0.76)])],
+    "pillar": lambda: [standing(f"celadon_pillar_{i}", 141 + i, t, w, (5, 4, 3), (45, 140)) for i, (t, w) in enumerate([(3.0, 0.70), (2.3, 0.62), (3.8, 0.76)])],
     "beyond": lambda: [colonnade(), gateway()],
-    "slab": lambda: [save(f"celadon_slab_{i}", slab(151 + i, t)) for i, t in enumerate((2.4, 3.2, 1.9))],
+    "slab": lambda: [standing(f"celadon_slab_{i}", 151 + i, t, 0.62, (4, 3, 2), (40, 110), (1.15, 1, 0.75)) for i, t in enumerate((2.4, 3.2, 1.9))],
 }
 
 if __name__ == "__main__":

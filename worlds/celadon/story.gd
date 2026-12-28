@@ -23,7 +23,7 @@ const THINGS: Array[String] = ["float_post", "glass_float", "landing", "ferry", 
 const LOTUS_AT: Array[Vector2] = [Vector2(-299, -190), Vector2(-291.5, -200.5), Vector2(-301, -203)]
 const SHARDS := {falls = Vector2(-106, -309), pine = Vector2(151, -33), tea = Vector2(361, 290), ridge = Vector2(-184, -352), rim = Vector2(-519, -168)}
 const HILLS: Array[Vector3] = [Vector3(-188, 0, 258), Vector3(-118, 0, 194), Vector3(-35, 0, -202), Vector3(125, 0, -232), Vector3(44, 0, -112), Vector3(178, 0, 200), Vector3(148, 0, -8)]
-const BERTH := Vector3(6, 0, -2)      ## where the crane kneels, on the north shore beside the landing
+const BERTH := Vector3(-7.5, 0, -22)  ## where the crane kneels, on the open grass above the north shore
 
 var ferry: Ferry
 var mill: Mill
@@ -173,6 +173,9 @@ func _lights() -> void:
 		var p: Dictionary = land.places["lamp_%d" % l[1]]
 		lamp(l[0], p.p, p.yaw)
 
+	# warm air at the foot of the crane's pine, for whoever wants to stand under it
+	updraft(at(131, -29), 3.4, 48.0, 12.0)
+
 	hush.add("cloud", at(63, -47), 17.0, 3)
 	hush.add("fields", place("terrace_3"), 25.0, 4, 1)
 	hush.add("temple", at(268, -128), 18.0, 4, 1)
@@ -217,11 +220,12 @@ func _glimmers() -> void:
 	glimmers_along("leap_temple", [brink + Vector3(14, 3, -3), Vector3(120, 120, -124), Vector3(200, 82, -142), Vector3(256, 46, -152)] as Array[Vector3], 7)
 	glimmers_along("leap_lake", [brink + Vector3(0, 3, 14), Vector3(40, 116, -30), Vector3(26, 76, 60)] as Array[Vector3], 5)
 	# the other ways
+	glimmers_along("pine_mist", [at(131, -29, 8.0), at(131, -29, 38.0), at(141, -29, 5.0)] as Array[Vector3], 4)
 	glimmers_on("terraces", 7, 0.25, 0.95)
 	glimmers_on("bamboo", 6, 0.62, 0.95)
 	glimmers_on("falls", 4, 0.3, 0.95)
 	glimmers_on("crane", 4, 0.3, 0.95)
-	glimmers_round("ring_gate", at(-222.5, 100), 3.2, 5)
+	glimmers_round("ring_gate", at(-222.5, 100), 3.2, 4)
 
 
 ## ------------------------------------------------------------------ people
@@ -760,7 +764,7 @@ func tick(delta: float) -> void:
 
 ## ------------------------------------------------------------------ the crane
 
-const NORTH := Vector3(-0.55, 0, 0.83)  ## the way she looks when she has landed: out over the lake
+const AHEAD := Vector3(0.15, 0, 0.989)  ## the way she looks when she has landed: out over the lake
 
 
 ## All beacons burn: the bells ring by themselves, and she comes down out of the mist.
@@ -775,7 +779,7 @@ func warden() -> void:
 	add_child(crane)
 	great = crane
 	var berth := at(BERTH.x, BERTH.z)
-	var yaw := atan2(-NORTH.x, -NORTH.z)
+	var yaw := atan2(-AHEAD.x, -AHEAD.z)
 	if not again:
 		await _pause(5.0)
 		await until(func() -> bool: return not player.held and not Ui.speech.busy() and player.mode != Player.Mode.RIDE)
@@ -810,8 +814,8 @@ func _all_bells() -> void:
 
 ## The picture of her coming: from the shore, following her down, and then the whole of her beside the landing.
 func _watch_her_land(berth: Vector3) -> void:
-	var eye := berth + Vector3(27, 0, 21)
-	eye.y = 3.2
+	var eye := berth + Vector3(9.5, 0, 33)
+	eye.y = 3.6
 	var cam := player.cam
 	var a := view(eye, berth + Vector3.UP * 38.0)
 	cam.shot(a, a, 0.0, 62.0)
@@ -827,6 +831,13 @@ func _watch_her_land(berth: Vector3) -> void:
 			cam._pose = view(eye, look)
 
 
+## The way she takes over the valley before she turns up and out.
+func _round(here: Vector3) -> Array[Vector3]:
+	return [here + AHEAD * 26.0 + Vector3.UP * 9.0, Vector3(12, 12, 70), Vector3(8, 13, 112), Vector3(3, 14, 160), Vector3(-4, 17, 226), Vector3(-22, 32, 300), Vector3(-116, 58, 330), Vector3(-196, 66, 316),
+		Vector3(-262, 62, 230), Vector3(-250, 52, 120), Vector3(-246, 62, 10), Vector3(-276, 82, -100), Vector3(-300, 84, -196), Vector3(-242, 74, -262), Vector3(-160, 92, -236), Vector3(-76, 138, -132),
+		Vector3(-16, 164, -44), Vector3(74, 172, -48), Vector3(124, 164, -112), Vector3(172, 128, -186), Vector3(250, 84, -196)]
+
+
 ## Down the lake, over everything that burns again, once round the terrace of cloud, and out over the glazed edge.
 func _ascent() -> void:
 	_riding = true
@@ -834,10 +845,7 @@ func _ascent() -> void:
 	Ui.quiet(true)
 	player.held = true
 	Sound.music("warden", 1.0)
-	var here := crane.global_position
-	var over: Array[Vector3] = [here + NORTH * 24.0 + Vector3.UP * 9.0, Vector3(-28, 11, 60), Vector3(8, 9, 150), Vector3(12, 14, 236), Vector3(-26, 30, 312), Vector3(-116, 58, 330), Vector3(-196, 66, 316),
-		Vector3(-262, 62, 230), Vector3(-250, 52, 120), Vector3(-246, 62, 10), Vector3(-276, 82, -100), Vector3(-300, 84, -196), Vector3(-242, 74, -262), Vector3(-160, 92, -236), Vector3(-76, 138, -132),
-		Vector3(-16, 164, -44), Vector3(74, 172, -48), Vector3(124, 164, -112), Vector3(172, 128, -186), Vector3(250, 84, -196)]
+	var over := _round(crane.global_position)
 	crane.carry(Warden.path(over, 0.6), 62.0, true, false)
 	chase(crane, Vector3(15, 5, 20), Vector3(9, 6, 26), Vector3(0, 3, -4), Vector3(0, 3, -16), 8.6, 54.0)
 	await _pause(8.6)

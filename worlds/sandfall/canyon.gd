@@ -1,7 +1,8 @@
 extends Node3D
 ## The red canyon. Sand runs down it in five streams, out of the ground and into it again, as a river would. Slabs of stone lie on it
 ## that sink a second after they are stepped on and come back four seconds later. On the banks between hang five bells:
-## when all have rung, the hall at the end has heard. Who falls in is carried back to the bank they came from.
+## when all have rung, the hall at the end has heard. Who falls in is carried back to the bank they came from; who falls in twice
+## in the same place finds a stone more in every wide gap, and all of them hold twice as long.
 
 signal rung(n: int)                   ## how many bells have rung now
 
@@ -38,6 +39,8 @@ var _hangs: Array[Node3D] = []        ## the bells
 var _swing: PackedFloat32Array = []
 var _banks: Array[Vector3] = []       ## the middle of each bank
 var _swept := false
+var _tried := false                   ## a slab has been stepped on since the last fall
+var _falls: Array[int] = [0, 0, 0, 0, 0]
 var _raft: Node3D
 var _here := -1                       ## the stream one is at
 var _puff := 0.0
@@ -159,20 +162,39 @@ func _lay_slabs(i: int) -> void:
 	var step_ := (_to[i] - _from[i] - 10.0 - LONG * far) / (gaps.length() - far)
 	var s := _from[i] + 5.0
 	for k in gaps.length() + 1:
-		var b := Slab.new()
 		var side := 1.5 * (1.0 if (k + i) % 2 else -1.0) * rng.randf_range(0.4, 1.0)
-		b.home = _on(s, side)
-		b.home.y = _line.sample_baked(s, true).y + _depth(i, s) + 0.1 + OVER
-		var ahead := _on(s + 1.0, side) - _on(s - 1.0, side)
-		b.yaw = atan2(ahead.x, ahead.z) + rng.randf_range(-0.16, 0.16) + PI * 0.5
-		b.body = _slab_body()
-		b.body.position = b.home
-		b.body.rotation.y = b.yaw
-		add_child(b.body)
-		row.append(b)
+		row.append(_slab(i, s, side, rng.randf_range(-0.16, 0.16)))
 		if k < gaps.length():
 			s += LONG if gaps[k] == "-" else step_
 	_slabs.append(row)
+
+
+## One slab, s metres along the canyon.
+func _slab(i: int, s: float, side: float, skew: float) -> Slab:
+	var b := Slab.new()
+	b.home = _on(s, side)
+	b.home.y = _line.sample_baked(s, true).y + _depth(i, s) + 0.1 + OVER
+	var ahead := _on(s + 1.0, side) - _on(s - 1.0, side)
+	b.yaw = atan2(ahead.x, ahead.z) + skew + PI * 0.5
+	b.body = _slab_body()
+	b.body.position = b.home
+	b.body.rotation.y = b.yaw
+	add_child(b.body)
+	return b
+
+
+## A stone comes up in the middle of every wide gap.
+func _help(i: int) -> void:
+	var row: Array[Slab] = _slabs[i]
+	for k in range(ROWS[i].length() - 1, -1, -1):
+		if ROWS[i][k] == "-":
+			var s := (_line.get_closest_offset(row[k].home) + _line.get_closest_offset(row[k + 1].home)) * 0.5
+			var b := _slab(i, s, 0.0, 0.1)
+			b.state = 4
+			b.y = -1.7
+			row.insert(k + 1, b)
+			Fx.burst("dust", b.home, {size = 1.2, color = Color(0.72, 0.50, 0.36, 0.7)})
+	Ui.toast("sandfall.toast.slabs")
 
 
 func _slab_body() -> AnimatableBody3D:
@@ -278,6 +300,7 @@ func _move_slabs(i: int, dt: float, at: Vector3, stands: bool) -> void:
 				if absf(q.x) < SLAB.x * 0.5 + 0.3 and absf(q.z) < SLAB.z * 0.5 + 0.3:
 					b.state = 1
 					b.t = 0.0
+					_tried = true
 					Sound.play("stone_turn", b.home, -8.0, 1.25)
 					Fx.burst("dust", b.home, {size = 0.7, color = Color(0.72, 0.50, 0.36, 0.7)})
 			continue
@@ -285,7 +308,7 @@ func _move_slabs(i: int, dt: float, at: Vector3, stands: bool) -> void:
 		match b.state:
 			1:
 				b.y = -0.05 + 0.025 * sin(b.t * 46.0)
-				if b.t > HOLDS:
+				if b.t > HOLDS * (2.0 if _falls[i] > 1 else 1.0):
 					b.state = 2
 					b.t = 0.0
 					Sound.play("step_sand_2", b.home, 2.0, 0.6)
@@ -344,3 +367,8 @@ func _sweep(p: Player, i: int, s: float) -> void:
 	p.warp(world.land.ground(foot.x, foot.z) + Vector3.UP * 0.1, World.toward(foot, ahead))
 	Sound.play("land_1", foot, -4.0)
 	_swept = false
+	if _tried:
+		_tried = false
+		_falls[i] += 1
+		if _falls[i] == 2:
+			_help(i)

@@ -427,7 +427,7 @@ func goals() -> Array[Dictionary]:
 		{text = "candlestar.goal.back", at = d, done = func() -> bool: return Game.has("folk", "diniang")},
 		{text = "candlestar.goal.home", at = _stray.position if _stray else d, done = func() -> bool: return Game.has("story", "home")},
 	]
-	var b := nearest_beacon()
+	var b := _heading()
 	if b != "":
 		var g := _figure_goal(b)
 		if not g.has("have"):
@@ -443,6 +443,18 @@ func goals() -> Array[Dictionary]:
 		else:
 			out.append({text = "candlestar.goal.deep", at = DEEP, done = never})
 	return out
+
+
+## The beacon to go for: one picked on the map, or else the figure somebody is in the middle of, or else the nearest.
+func _heading() -> String:
+	var best := nearest_beacon()
+	if best == "" or best == chosen:
+		return best
+	for f: String in stars:
+		var c: Constellation = stars[f]
+		if c.awake and not Game.has("beacon", f) and near(c.mark() if not c.done else beacons[f].global_position, 260.0):
+			return f
+	return best
 
 
 ## What there is to do now for one of the three figures.
@@ -641,28 +653,34 @@ func _look_inside() -> void:
 	p.figure.show_thing("has_lantern", 0.0)
 	var light := put("hand_lantern", there, p.rotation.y, 1.0, false)
 	Sound.play("land", there, -14.0)
-	var inside := Tiny.new("isles", 0.075)
+	var inside := Tiny.new("isles", 0.52)
 	inside.position = there + Vector3.UP * 0.12
+	inside.scale = Vector3.ONE * 0.14
+	inside.visible = false
 	add_child(inside)
 	inside.make()
 	p.figure.gaze = there
-	var lens := p.cam.near
-	p.cam.near = 0.012
 	var side := ahead.cross(Vector3.UP)
 	var a := Transform3D(Basis(), there - ahead * 0.55 + side * 1.0 + Vector3.UP * 0.95).looking_at(there + Vector3.UP * 0.2)
-	var b := Transform3D(Basis(), there - ahead * 0.10 + side * 0.05 + Vector3.UP * 0.34).looking_at(there + Vector3.UP * 0.11)
+	var b := Transform3D(Basis(), there - ahead * 0.62 + side * 0.40 + Vector3.UP * 0.72).looking_at(there + Vector3.UP * 0.13)
 	await p.cam.shot(p.cam.global_transform, a, 1.6, 46.0)
 	p.cam.shot(a, b, 5.0, 46.0)
 	Sound.dip(-9.0, 6.0)
 	Sound.play("keepsake_in", there, -8.0)
-	await _pause(2.6)
+	await _pause(0.9)
+	# the paper goes, and what is inside takes its room
+	light.visible = false
+	inside.visible = true
+	Fx.burst("light", there + Vector3.UP * 0.15, {size = 0.5})
+	create_tween().tween_property(inside, "scale", Vector3.ONE, 1.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	await _pause(1.9)
 	Game.note("keep", "lantern", there, 40)
 	if late:
 		await _stir_within(inside)
 	else:
 		await Ui.talk(null, ["candlestar.look.1", "candlestar.look.2", "candlestar.look.3"] as Array[String])
+	create_tween().tween_property(inside, "scale", Vector3.ONE * 0.14, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	await p.cam.shot(p.cam.global_transform, a, 1.4, 46.0)
-	p.cam.near = lens
 	inside.queue_free()
 	light.queue_free()
 	p.figure.play("pick")
@@ -677,12 +695,12 @@ func _look_inside() -> void:
 
 func _stir_within(inside: Tiny) -> void:
 	var bay := inside.spot(Vector3(-214, 4, 78))
-	var ring := Fx.gleam(Color(0.80, 0.92, 1.0, 1.0), 0.014, 1.2, true)
+	var ring := Fx.gleam(Color(0.80, 0.92, 1.0, 1.0), 0.08, 1.2, true)
 	inside.add_child(ring)
 	ring.position = bay
 	await Ui.talk(null, ["candlestar.look.2"] as Array[String])
 	Sound.play("splash", Vector3.INF, -16.0, 1.9)
-	create_tween().tween_method(func(k: float) -> void: ring.set_instance_shader_parameter("i_gleam", Vector4(0.014 + 0.03 * k, 1.2, 0.0, 1.0)), 0.0, 1.0, 2.0)
+	create_tween().tween_method(func(k: float) -> void: ring.set_instance_shader_parameter("i_gleam", Vector4(0.08 + 0.18 * k, 1.2, 0.0, 1.0)), 0.0, 1.0, 2.0)
 	await _pause(1.2)
 	await Ui.talk(null, ["candlestar.stir.1"] as Array[String])
 	Sound.play("whale", DEEP, 6.0)
@@ -779,11 +797,12 @@ func _ride() -> void:
 ## South past the street of homes, over the bar where the lanterns are let go, and back north, faster, straight at the flame.
 func _run_the_sea() -> void:
 	const LOW := -2.3
-	var line: Array[Vector3] = [whale.global_position, Vector3(-128, LOW, 116), Vector3(-146, LOW, 184), Vector3(-134, LOW, 262), Vector3(-96, LOW, 340), Vector3(-76, LOW, 392), Vector3(-66, 5.5, 430),
-		Vector3(-58, 4.5, 462), Vector3(-52, LOW, 496), Vector3(-38, LOW, 548), Vector3(6, LOW, 584), Vector3(50, LOW, 562), Vector3(48, LOW, 520), Vector3(14, 6.0, 484), Vector3(-10, 5.0, 452), Vector3(-19, LOW, 416),
-		Vector3(-21, LOW, 340), Vector3(-19, LOW, 262), Vector3(-17, 1.0, 226), Vector3(-15, 14.0, 200), Vector3(-13, 26.0, 184)]
+	# it keeps to the deeper lanes; where salt lies in the way it leaps
+	var line: Array[Vector3] = [whale.global_position, Vector3(-170, LOW, 108), Vector3(-183, LOW, 152), Vector3(-150, LOW, 188), Vector3(-104, LOW, 208), Vector3(-68, LOW, 252), Vector3(-38, LOW, 316), Vector3(-32, LOW, 384), Vector3(-42, LOW, 420),
+		Vector3(-53, 6.5, 450), Vector3(-57, 5.5, 474), Vector3(-54, LOW, 506), Vector3(-34, LOW, 552), Vector3(8, LOW, 576), Vector3(48, LOW, 556), Vector3(53, LOW, 512), Vector3(38, 6.5, 474), Vector3(20, 5.5, 452), Vector3(4, LOW, 420),
+		Vector3(-2, LOW, 340), Vector3(-4, LOW, 262), Vector3(-8, 1.0, 226), Vector3(-11, 14.0, 200), Vector3(-13, 26.0, 184)]
 	_film_the_run()
-	await whale.carry(Warden.path(line), 42.0, true, false)
+	await whale.carry(Warden.path(line), 46.0, true, false)
 
 
 func _film_the_run() -> void:
@@ -791,8 +810,9 @@ func _film_the_run() -> void:
 	# past the street: the lights lie to the right
 	await chase(whale, Vector3(17, 5, 10), Vector3(20, 8, 16), Vector3(-10, 3, -16), Vector3(-26, 5, -26), 7.5, 56.0)
 	player.held = false
+	player.cam.ride_distance = 6.0
 	await player.cam.release(1.5)
-	await _pause(8.0)
+	await _pause(10.0)
 	player.held = true
 	await chase(whale, Vector3(-18, 3, -26), Vector3(-15, 4, -18), Vector3(0, 2, 6), Vector3(0, 3, 4), 6.5, 52.0)
 	# north, the flame ahead
@@ -819,7 +839,7 @@ func _film_the_round(peng: Peng) -> void:
 	await player.cam.release(1.8)
 	await _pause(16.0)
 	player.held = true
-	await chase(peng, Vector3(24, 8, 40), Vector3(10, 10, 54), Vector3(-10, 4, -30), Vector3(-24, 4, -40), 12.0, 60.0)
+	await chase(peng, Vector3(-20, 9, 42), Vector3(-8, 11, 54), Vector3(14, 5, -30), Vector3(20, 6, -44), 12.0, 60.0)
 
 
 ## Close round the flame, and up the inside of the lantern to its mouth, where it is morning.
@@ -829,12 +849,13 @@ func _out(peng: Peng) -> void:
 	var ahead := -peng.global_basis.z
 	line.append(from + ahead * 26.0)
 	var a0 := atan2(line[1].x, line[1].z)
-	const TURNS := 1.45
-	for i in range(1, 25):
-		var k := i / 24.0
-		var a := a0 + TURNS * TAU * minf(1.0, pow(k, 0.62))
-		var r := lerpf(Vector2(line[1].x, line[1].z).length(), 74.0, smoothstep(0.0, 0.16, k)) * lerpf(1.0, 0.16, smoothstep(0.38, 1.0, k))
-		var y := line[1].y + 46.0 * smoothstep(0.0, 0.42, k) + (MOUTH - line[1].y - 46.0) * pow(smoothstep(0.24, 1.12, k) / smoothstep(0.24, 1.12, 1.0), 1.25)
+	# on round the way it is already turning
+	var turns := 2.4 * signf(angle_difference(atan2(from.x, from.z), a0))
+	for i in range(1, 33):
+		var k := i / 32.0
+		var a := a0 + turns * TAU * pow(k, 0.86)
+		var r := lerpf(Vector2(line[1].x, line[1].z).length(), 72.0, smoothstep(0.0, 0.14, k)) * lerpf(1.0, 0.86, smoothstep(0.4, 1.0, k))
+		var y := line[1].y + 40.0 * smoothstep(0.0, 0.34, k) + (MOUTH - line[1].y - 40.0) * pow(maxf(0.0, (k - 0.2) / 0.8), 1.25)
 		line.append(Vector3(sin(a) * r, y, cos(a) * r))
 	line.append(Vector3(line[-1].x * 0.6, MOUTH + 60.0, line[-1].z * 0.6))
 	sky.sweep(hour("morning"), 40.0)
@@ -845,8 +866,10 @@ func _out(peng: Peng) -> void:
 	puffs.along(curve, 60, 130.0)
 	puffs.come(16.0)
 	await break_out(curve, null, [
-		[Vector3(-26, 5, 34), Vector3(-34, 12, 40), Vector3(4, 2, -10), Vector3(12, 4, -14), 10.0, 60.0],
-		[Vector3(30, 14, 20), Vector3(26, 24, 34), Vector3(-6, -2, -8), Vector3(-8, -10, -6), 10.0, 60.0],
-		[Vector3(-16, 22, 40), Vector3(-6, 30, 30), Vector3(0, -8, -8), Vector3(0, -30, -4), 10.5, 62.0],
-		[Vector3(8, -14, 46), Vector3(3, -26, 40), Vector3(0, 14, -14), Vector3(0, 32, -10), 11.5, 62.0],
+		[Vector3(-14, 14, 46), Vector3(-26, 12, 36), Vector3(18, 4, -26), Vector3(20, 3, -8), 5.0, 60.0],
+		# black against the flame, then the one who rides, and the whole sea
+		[Vector3(-44, 14, 10), Vector3(-40, 6, -6), Vector3(10, 2, 0), Vector3(10, 4, 0), 7.0, 56.0],
+		[Vector3(22, 14, 26), Vector3(26, 20, 22), Vector3(-4, -4, -6), Vector3(-4, -6, -4), 7.5, 58.0],
+		[Vector3(26, 13, 24), Vector3(16, 26, 34), Vector3(0, -6, -4), Vector3(0, -16, -2), 10.0, 62.0],
+		[Vector3(6, -18, 44), Vector3(2, -28, 40), Vector3(0, 14, -10), Vector3(0, 30, -8), 12.0, 62.0],
 	], ["candlestar.up.1", "candlestar.up.2"] as Array[String], "isles")

@@ -10,6 +10,7 @@ var _lost := false                    ## stands where no path leads on
 var _look_again := 0.0
 var _from := Vector3.INF
 var _aside := 0.0
+var _still := 0                       ## looks without having got anywhere
 var _wide := false                    ## is flying round to come at a ring from the front
 var _back := false                    ## has run past a ring
 var _low := false                     ## in the rising air, and not high enough yet
@@ -24,6 +25,8 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		bot._near = INF
 		bot._calm = 0.0
 		bot._fresh = 0.0
+	if goal in ["mote.goal.gather", "mote.goal.bird", "mote.goal.colour", "mote.goal.shades", "mote.goal.rings"] and _stranded(bot, w, p, w.goal_end(g)):
+		return true
 	match goal:
 		"mote.goal.top.drums":
 			_drums(bot, w, p)
@@ -50,6 +53,10 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 	return false
 
 
+static func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
 func _run(bot: Node, p: Player, to: Vector3) -> void:
 	var d := Vector3(to.x - p.global_position.x, 0, to.z - p.global_position.z)
 	bot.turn(p, d)
@@ -61,12 +68,15 @@ func _stranded(bot: Node, w: World, p: Player, to: Vector3) -> bool:
 	if bot.clock > _look_again:
 		_look_again = bot.clock + 1.0
 		var on := w.way.walk(p.global_position, to)
-		_lost = p.is_on_floor() and on.size() > 0 and on[-1].distance_to(to) > 4.0 or _lost and not p.is_on_floor()
+		_still = _still + 1 if p.global_position.distance_to(_from) < 1.5 else 0
+		_lost = p.is_on_floor() and on.size() > 0 and _flat(on[-1], to) > 4.0 or _lost and not p.is_on_floor() or _still > 5
+		_from = p.global_position
 		if _lost:
-			_aside = (_aside + 0.9) if p.global_position.distance_to(_from) < 3.0 else 0.0
-			_from = p.global_position
+			_aside = _aside + 0.9 if _still else 0.0
 			bot.press("jump", 0.2)
 	if _lost:
+		if fmod(bot.clock, 1.0) > 0.5:
+			bot.press("jump", 0.2)
 		_run(bot, p, p.global_position + ((w.place("landmark") - p.global_position) * Vector3(1, 0, 1)).normalized().rotated(Vector3.UP, _aside) * 9.0)
 	return _lost
 

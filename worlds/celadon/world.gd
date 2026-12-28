@@ -136,7 +136,7 @@ func lay() -> void:
 	await breathe()
 	crowd.add(land, "tea", TEA, 800.0, 0.0, true, 16.0)
 	await breathe()
-	crowd.add(land, "shrub", SHRUBS, 420.0)
+	crowd.add(land, "shrub", SHRUBS, 300.0)
 	crowd.add(land, "hang", HANGING, 700.0)
 	await breathe()
 	crowd.add(land, "fern", FERNS, 80.0, -1.0, false, 24.0)
@@ -146,7 +146,7 @@ func lay() -> void:
 	crowd.add(land, "reed", REEDS, 340.0, -1.0, false)
 	crowd.add(land, "lotus", LOTUS, 340.0, -1.0, false)
 	await breathe()
-	crowd.add(land, "boulder", BOULDERS, 420.0, 0.0, true, 48.0, 2)
+	crowd.add(land, "boulder", BOULDERS, 260.0, 0.0, true, 48.0, 2)
 
 
 func tick(_delta: float) -> void:

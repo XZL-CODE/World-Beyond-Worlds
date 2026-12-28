@@ -10,7 +10,7 @@ const Thaw := preload("res://worlds/clockmoon/thaw.gd")
 ## Where one leaves each step (its eastern half), and where one lands on the next (its western half).
 const FROM: Array[Vector2] = [Vector2(199, -87.5), Vector2(232, -83), Vector2(264.8, -100), Vector2(296.8, -95.3), Vector2(330.8, -113.5), Vector2(360, -109)]
 const TO: Array[Vector2] = [Vector2(216.8, -79), Vector2(248.4, -102), Vector2(283.3, -90.5), Vector2(314.5, -114.7), Vector2(345.3, -102.7), Vector2(378.5, -129.3)]
-const GROUP: Array[int] = [0, 1, 1, 2, 2, 2]         ## which ice holds the machine above each step
+const GROUP: Array[int] = [0, 1, 1, 1, 2, 2]         ## which ice holds the machine above each step
 const LOCK: Array[Vector2] = [Vector2(199.5, -78.5), Vector2(231.5, -75.5), Vector2(296.6, -89.8)]
 const LOCK_STEP: Array[int] = [0, 1, 3]              ## the step each ice stands on
 const TREAD := 0.26                  ## top of a wheel above its middle
@@ -74,6 +74,7 @@ var _step_y: PackedFloat32Array = []
 var _on: Array[bool] = [false, false, false]
 var _wheels: Array[Array] = []       ## per step
 var _bridges: Array[Wheel] = []
+var _tick := 0.0
 var _drive: Array[Prop] = []         ## the standing wheel each ice holds
 var _drive_turn := PackedFloat32Array([0, 0, 0])
 var _steam: Updraft
@@ -100,9 +101,10 @@ func setup(w: World, free: Array[bool], lever_pulled: bool) -> void:
 		_bridge(i)
 	_lift(0, 7.6, 0.0, true, 0.0, 16.0)
 	_stair(1)
-	_lift(2, 7.6, -3.1, false, 0.0, 8.2)
-	_lift(2, 10.5, 2.7, false, 7.8, 8.6)
+	_lift(2, 7.2, -4.2, false, 0.0, 8.2)
+	_lift(2, 10.8, 2.7, true, 7.8, 8.6)
 	_vent(3)
+	_way_out(3, Vector3(289.6, 64.9, -95.0))
 	_lift(4, 4.6, 0.0, true, 0.0, 16.0)
 	_great_wheel(5)
 	for g in 3:
@@ -191,6 +193,13 @@ func _lift(i: int, far: float, aside: float, big: bool, from: float, rise: float
 	if _world.land.y_at(at.x, at.z) > at.y - 2.6:
 		_base(at + Vector3.DOWN * 0.34, w.r - 0.5)
 	_axle(at + Vector3.UP * (rise + 0.8), rise + from + 6.0)
+
+
+## A wheel in the cutting itself: whoever has fallen in is brought back up to the step.
+func _way_out(i: int, at: Vector3) -> void:
+	var w := _add_wheel(i, at, false, 0.36)
+	w.rise = _step_y[i] - at.y + 0.04
+	_axle(at + Vector3.DOWN * 0.3, 3.0)
 
 
 ## A drum of stone a lift comes down on, so that nobody gets under it.
@@ -408,8 +417,6 @@ func _physics_process(delta: float) -> void:
 		# like a clock: a step, and a rest
 		_clock(delta)
 
-
-var _tick := 0.0
 
 
 func _clock(delta: float) -> void:
