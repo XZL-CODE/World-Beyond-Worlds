@@ -58,11 +58,13 @@ func _ready() -> void:
 	_toasts = VBoxContainer.new()
 	_toasts.add_theme_constant_override("separation", 12)
 	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toasts.process_mode = Node.PROCESS_MODE_PAUSABLE       # what nobody can see now waits
 	add_child(_toasts)
 	Game.light_changed.connect(_on_light)
 	Game.levelled.connect(_on_level)
 	add_to_group("inked")
 	resized.connect(_lay)
+	Keys.device_changed.connect(func(_pad: bool) -> void: _lay.call_deferred())
 	refresh()
 
 
@@ -83,7 +85,7 @@ func _lay() -> void:
 	_toasts.position = Vector2(size.x - EDGE - 520, size.y * 0.3)
 	_toasts.size = Vector2(520, 0)
 	if _step:
-		Ink.rest(_step, Vector2(EDGE - 18, size.y * 0.44))
+		_lay_step()
 
 
 func _process(delta: float) -> void:
@@ -324,6 +326,7 @@ func place(key: String, under: String) -> void:
 		_place.queue_free()
 	_place = Control.new()
 	_place.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_place)
 	var big := key.begins_with("story.")
 	var w := Words.make(key, 128 if big else 76, "brush", "paper").fit(size.x * 0.8)
@@ -371,36 +374,49 @@ func step(id: String, action: String, key: String) -> void:
 	_step = Control.new()
 	_step.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var cap := KeyCap.make(action, 46)
-	var wide := clampf(Words.width(key, 25) + 4.0, 230.0 * Ink.text_size, 340.0 * Ink.text_size)
-	var line := Words.make(key, 25, "text", "ink", wide)
+	cap.name = "cap"
+	var line := Words.make(key, 25, "text", "ink", 230.0)
+	line.name = "line"
 	var skip := HBoxContainer.new()
+	skip.name = "skip"
 	skip.add_theme_constant_override("separation", 8)
 	skip.add_child(KeyCap.make("help", 25))
 	skip.add_child(Words.make("ui.step.skip", 18, "text", "faint"))
 	skip.mouse_filter = Control.MOUSE_FILTER_STOP
 	skip.gui_input.connect(func(e: InputEvent) -> void: if e is InputEventMouseButton and e.pressed: skip_steps())
 	var sheet := Sheet.make(Vector4(0.6, 1, 1, 1))
+	sheet.name = "sheet"
 	_step.add_child(sheet)
 	_step.add_child(cap)
 	_step.add_child(line)
 	_step.add_child(skip)
+	var tick := Control.new()
+	tick.name = "tick"
+	tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tick.draw.connect(_draw_tick.bind(tick))
+	_step.add_child(tick)
 	add_child(_step)
+	_step.visible = false
+	_lay_step()
+	Ink.fade(_step, true, 0.45, Vector2(-40, 0))
+
+
+## Again whenever the language, the size of the text or the device changes.
+func _lay_step() -> void:
+	var cap: KeyCap = _step.get_node("cap")
+	var line: Words = _step.get_node("line")
+	var wide := clampf(Words.width(line.key, 25) + 4.0, 230.0 * Ink.text_size, 340.0 * Ink.text_size)
+	line.custom_minimum_size.x = wide
+	line.size = Vector2(wide, 0)
 	var x := 34.0 + maxf(cap.size.x, 58.0) + 22.0
 	var tall := maxf(line.get_combined_minimum_size().y, cap.size.y)
 	cap.position = Vector2(34.0 + (maxf(cap.size.x, 58.0) - cap.size.x) * 0.5, 28 + (tall - cap.size.y) * 0.5)
 	line.position = Vector2(x, 28 + (tall - line.get_combined_minimum_size().y) * 0.5)
-	skip.position = Vector2(x, 28 + tall + 12)
+	_step.get_node("skip").position = Vector2(x, 28 + tall + 12)
 	var box := Vector2(x + wide + 40, 28 + tall + 12 + 32 + 16)
-	sheet.cover(Rect2(Vector2.ZERO, box))
-	var tick := Control.new()
-	tick.name = "tick"
-	tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tick.position = Vector2(box.x - 62, box.y - 58)
-	tick.draw.connect(_draw_tick.bind(tick))
-	_step.add_child(tick)
-	_step.visible = false
+	(_step.get_node("sheet") as Sheet).cover(Rect2(Vector2.ZERO, box))
+	_step.get_node("tick").position = Vector2(box.x - 62, box.y - 58)
 	Ink.rest(_step, Vector2(EDGE - 18, size.y * 0.44))
-	Ink.fade(_step, true, 0.45, Vector2(-40, 0))
 
 
 func step_done(id: String) -> void:
@@ -412,7 +428,7 @@ func step_done(id: String) -> void:
 	t.tween_property(self, "_tick", 1.0, 0.4)
 	t.tween_interval(0.55)
 	await t.finished
-	if card != _step:
+	if _step == null or card != _step:
 		return
 	_leave_step()
 	if _next_steps.size():
@@ -432,6 +448,18 @@ func skip_steps() -> void:
 	if _step:
 		_leave_step()
 	steps_skipped.emit()
+
+
+## The world all this was about is gone.
+func forget() -> void:
+	_next_steps.clear()
+	if _step:
+		_leave_step()
+	goal("", Vector3.INF, 0, 0)
+	for t in _toasts.get_children():
+		t.queue_free()
+	if _place:
+		_place.queue_free()
 
 
 func _leave_step() -> void:

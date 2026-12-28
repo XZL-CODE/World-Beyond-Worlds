@@ -1550,13 +1550,19 @@ def temple():
     for x, z, n in ((-E - 0.1, 2.0, 14), (E + 0.1, -1.0, 16), (-3.0, E + 1.0, 14), (3.4, E + 1.0, 12), (-2.0, -E - 0.1, 16), (E + 0.1, 3.9, 12)):
         for _ in range(2):
             tuft(h, (x, 0, z + rng.normal(0, 0.2)), 0.45, n, rng, W.reed, 0.8, 0.012)
-    # a round of stones in the yard for the beacon
+    # a round platform in the yard for the beacon, one step high
     y = h.sub((-7.6, 0, 9.2))
     for i in range(20):
-        a0, a1 = i / 20 * TAU + 0.01, (i + 1) / 20 * TAU - 0.01
-        y.add(worn(lathe([(2.2, -0.3), (2.72, -0.3), (2.75, 0.04), (2.70, 0.07), (2.2, 0.07)], 2, start=a0, end=a1), 0.015, 2, i), "stone", tone(rng, W.stone, 0.14))
-    m.solid_cylinder(y.point((0, -0.4, 0)), 2.7, 0.45)
-    h.mark("beacon", (-7.6, 0.05, 9.2))
+        a0, a1 = i / 20 * TAU + 0.008, (i + 1) / 20 * TAU - 0.008
+        y.add(worn(lathe([(2.2, -0.7), (2.72, -0.7), (2.75, 0.29), (2.70, 0.33), (2.2, 0.33)], 2, start=a0, end=a1), 0.015, 2, i), "stone", tone(rng, W.stone, 0.14))
+    for r0, r1, n in ((0.02, 0.62, 5), (0.64, 1.42, 10), (1.44, 2.18, 14)):
+        turn_ = rng.uniform(0, 1)
+        for i in range(n):
+            a0, a1 = (i + turn_) / n * TAU + 0.014 / r1, (i + 1 + turn_) / n * TAU - 0.014 / r1
+            y.add(worn(lathe([(r1, 0.10), (r1, 0.285), (r1 - 0.02, 0.30), (r0, 0.30)], 3, start=a0, end=a1), 0.010, 2, i + n), "stone", dapple(tone(rng, W.stone_light, 0.13), 0.28, 0.8, i, W.moss))
+    y.add(lathe([(2.25, 0.27), (0, 0.27)], 24), "stone", W.moss_deep * 0.6)
+    m.solid_cylinder(y.point((0, -0.7, 0)), 2.72, 1.0)
+    h.mark("beacon", (-7.6, 0.30, 9.2))
     h.mark("loft", (-0.9, L, -0.9), 0.0)
     h.mark("seat", (-0.55, F + 0.25, -0.55), 0.0)
     h.mark("gate", (0, 0, E + 3.4), PI)

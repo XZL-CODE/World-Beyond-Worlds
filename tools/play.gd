@@ -10,7 +10,7 @@ extends Node
 ##   wait:secs    shot:name    hour:name    learn:glide    level:5    note:lamp,first
 ##   cam:ex,ey,ez,tx,ty,tz[,fov]               a camera of its own (y as +2 means above the ground); cam:  gives it back
 ##   cost:name                                 how many triangles and draw calls this view takes on a MacBook's screen
-##   survey                                    the same from every lamp, beacon, vista and landmark, both ways, dearest first
+##   survey                                    the same from every lamp, beacon and vista, both ways (use a small RES)
 ##   do:expression    say:expression           run or print a GDScript expression; world, player, game, ui, main, tree are known
 ##   title                                     open the title instead of a world (first order only)
 ## The traveller has what the worlds before this one give: abilities, about six levels each.
@@ -223,6 +223,6 @@ func survey() -> void:
 			main.player.warp(w.at(from[id].x + 1.0, from[id].z + 1.0) if absf(from[id].y - w.land.y_at(from[id].x, from[id].z)) < 3.0 else from[id] + Vector3(0.6, 0.3, 0.6), atan2(d.x, d.z) + PI * way)
 			await step(0.2)
 			found.append(["%s %s" % [id, ["inwards", "outwards"][way]], await cost()])
+			print(_told(found[-1][0], found[-1][1]))
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[1].x + a[1].z > b[1].x + b[1].z)
-	for f in found:
-		print(_told(f[0], f[1]))
+	print("the dearest: ", ", ".join(found.slice(0, 5).map(func(f: Array) -> String: return "%s %.2f M" % [f[0], (f[1].x + f[1].z) / 1e6])))

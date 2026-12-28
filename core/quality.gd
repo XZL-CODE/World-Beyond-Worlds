@@ -14,8 +14,13 @@ const STEP := 0.82
 
 var pixels := 2.1e6                   ## the world is drawn with about so many
 
-var _said := ""                       ## the preference in force
+var _said := ""                       ## the preferences in force
+var _turn := 0                        ## counts the fittings: a newer one ends the one before
+var _goal := 1000.0 / 60.0            ## milliseconds there are for one picture
 var _late := 0.0                      ## seconds the picture has been slow
+var _took := 0.0                      ## milliseconds a picture takes lately
+var _before := 0.0                    ## the same just before the last step down
+var _stepped := 0                     ## when that was
 var _rest := 0.0                      ## seconds before looking again
 
 
@@ -30,62 +35,89 @@ static func scaler() -> Viewport.Scaling3DMode:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_window().size_changed.connect(func() -> void: use(pixels))
-	_said = Save.prefs.quality
+	_said = _wish()
 	use(PIXELS.get(_said, PIXELS.medium))
 
 
 ## Draws the world with this many pixels, and with as much grass and shadow as goes with that.
 func use(many: float) -> void:
 	pixels = clampf(many, LEAST, MOST)
+	_goal = goal()
 	var w := get_window()
-	var full := maxf(1.0, w.size.x * w.size.y)
 	w.scaling_3d_mode = scaler()
-	w.scaling_3d_scale = clampf(sqrt(pixels / full), 0.4, 1.0)
+	_scale(pixels)
 	var rich := 0 if pixels < 1.3e6 else (1 if pixels < 3.2e6 else 2)
 	w.mesh_lod_threshold = [2.0, 1.0, 0.8][rich]
 	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096][rich], true)
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][rich])
-	var world := World.current
-	if world and is_instance_valid(world) and world.grass:
-		world.grass.amount = [0.6, 1.0, 1.25][rich]
+	if is_instance_valid(World.current) and World.current.grass:
+		World.current.grass.amount = [0.6, 1.0, 1.25][rich]
 
 
-## The preferences have changed; perhaps this one.
+func _scale(many: float) -> void:
+	var w := get_window()
+	w.scaling_3d_scale = clampf(sqrt(many / maxf(1.0, w.size.x * w.size.y)), 0.4, 1.0)
+
+
+func _wish() -> String:
+	return "%s %d" % [Save.prefs.quality, Save.prefs.fps]
+
+
+## The preferences have changed; perhaps these.
 func prefer() -> void:
-	if _said != Save.prefs.quality:
+	if _said != _wish():
 		fit()
 
 
 ## Settles on a size for the world that is open now.
 func fit() -> void:
-	_said = Save.prefs.quality
+	_said = _wish()
+	_turn += 1
+	var mine := _turn
 	_rest = 4.0
 	_late = 0.0
+	_before = 0.0
 	if PIXELS.has(Save.prefs.quality):
+		_race(false)
 		use(PIXELS[Save.prefs.quality])
 		return
 	if DisplayServer.get_name() == "headless" or OS.has_environment("WBW_STAY"):
 		return
-	var sync := DisplayServer.window_get_vsync_mode()
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	Engine.max_fps = 0
+	_race(true)
 	var few := await _try(0.9e6)
+	if mine != _turn:
+		return
 	var many := await _try(2.2e6)
-	DisplayServer.window_set_vsync_mode(sync)
-	Engine.max_fps = Save.prefs.fps
+	if mine != _turn:
+		return
+	_race(false)
+	var room := goal() * SHARE
+	if many.x < few.x * 1.3 or many.y < few.y * 1.1:
+		# both took the same: the pixels are not what takes the time, so fewer of them would only look worse
+		use(maxf(PIXELS.medium, many.x * room / many.y))
+		return
 	var each := maxf((many.y - few.y) / maxf(many.x - few.x, 1.0), 1.0e-7)       # milliseconds for one more pixel
 	var bare := few.y - each * few.x
-	use((goal() * SHARE - bare) / each)
+	use((room - bare) / each)
 
 
-## Milliseconds there are for one picture.
+## Lets the pictures come as fast as they can, to time them, or brings them back in step with the screen.
+func _race(on: bool) -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED if on else DisplayServer.VSYNC_ENABLED)
+	Engine.max_fps = 0 if on else Save.prefs.fps
+
+
+## Milliseconds there are for one picture. A screen that shows fewer than were asked for sets the pace.
 func goal() -> float:
-	return 1000.0 / float(Save.prefs.fps if Save.prefs.fps > 0 else 60)
+	var rate := float(Save.prefs.fps if Save.prefs.fps > 0 else 60)
+	var screen := DisplayServer.screen_get_refresh_rate(get_window().current_screen)
+	return 1000.0 / (minf(rate, screen) if screen > 1.0 else rate)
 
 
-## x: pixels, y: milliseconds a picture takes with them, the middle one of many.
+## x: pixels, y: milliseconds a picture takes with them, the middle one of many. Nothing but the size changes: other shadows would
+## have the graphics chip build its programs anew, and that would be timed instead.
 func _try(many: float) -> Vector2:
-	use(many)
+	_scale(many)
 	for i in 5:
 		await get_tree().process_frame
 	var took := PackedFloat32Array()
@@ -108,9 +140,18 @@ func _process(delta: float) -> void:
 	_rest -= delta
 	if _rest > 0.0:
 		return
-	_late = _late + delta if delta * 1000.0 > goal() * 1.2 else maxf(0.0, _late - delta * 0.7)
+	_took = lerpf(_took, delta * 1000.0, 0.05)
+	_late = _late + delta if delta * 1000.0 > _goal * 1.2 else maxf(0.0, _late - delta * 0.7)
 	if _late > 2.5:
 		_late = 0.0
 		_rest = 5.0
-		if pixels > LEAST:
+		var now := Time.get_ticks_msec()
+		if _before > 0.0 and now - _stepped < 20000 and _took > _before * 0.95:
+			# the last step did not help: something else is slow, so take it back and leave the picture be for a while
+			_before = 0.0
+			_rest = 60.0
+			use(pixels / STEP)
+		elif pixels > LEAST:
+			_before = _took
+			_stepped = now
 			use(pixels * STEP)

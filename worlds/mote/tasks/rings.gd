@@ -12,7 +12,7 @@ var _most := 0
 
 func lay() -> void:
 	add_child(rings)
-	var way := world.asked("rings", "air" if Game.can("glide") and world.rng.randf() < 0.6 else "way")
+	var way: String = world.asked("rings", "air" if Game.can("glide") and world.rng.randf() < 0.6 else "way")
 	flown = way == "air" and _through_the_air()
 	if not flown:
 		_along_the_way()
@@ -40,12 +40,12 @@ func _along_the_way() -> void:
 	var long := 0.0
 	for i in range(1, line.size() - 3):
 		gone += line[i].distance_to(line[i - 1])
-		if gone >= (8.0 if at.is_empty() else APART) and at.size() < 13:
+		if gone >= (8.0 if at.is_empty() else APART) and at.size() < 11:
 			long += gone
 			gone = 0.0
 			at.append(world.view(line[i] + Vector3.UP * 1.35, line[i + 1] + Vector3.UP * 1.35))
 	rings.lay(at, 2.3)
-	rings.time_limit = long / 5.0 + 9.0
+	rings.time_limit = long / 4.6 + 10.0
 	_most = at.size()
 
 
@@ -61,21 +61,21 @@ func _through_the_air() -> bool:
 		var points: Array[Vector3] = []
 		var high := 0.0
 		for i in 7:
-			var a := turn * (i * APART + 4.0) / out.length()
+			var a := turn * (i * APART + 9.0) / out.length()
 			var p := out.rotated(Vector3.UP, a)
 			points.append(p)
-			high = maxf(high, world.land.y_at(p.x, p.z) + 7.0 + i * 2.5)
-		high = maxf(high, s.y + 14.0)
-		if high - s.y > 40.0:
+			high = maxf(high, world.land.y_at(p.x, p.z) + 6.0 + i * 2.2)
+		high = maxf(high, s.y + 13.0)
+		if high - s.y > 34.0:
 			continue
 		var at: Array[Transform3D] = []
 		for i in 7:
-			points[i].y = high - i * 2.5
+			points[i].y = high - i * 2.2
 		for i in 7:
 			var to := points[i + 1] - points[i] if i < 6 else points[6] - points[5]
 			at.append(Transform3D(Basis.looking_at(to), points[i]))
 		foot = s
-		world.updraft(foot, 3.2, high - s.y + 4.0, 9.5)
+		world.updraft(foot, 4.0, high - s.y + 5.0, 9.5)
 		rings.lay(at, 3.2)
 		rings.time_limit = 34.0
 		_most = at.size()

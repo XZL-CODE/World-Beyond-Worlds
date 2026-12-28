@@ -5,8 +5,10 @@ extends RefCounted
 const STEPS := 5            ## cuts across a river
 
 
-## x y z of the middle of the stream, half its width.
-static func river(land: LandData, list: String) -> ArrayMesh:
+## x y z of the middle of the stream, half its width. UV: metres across and along.
+## Colour: how steep, 0 in the middle to 1 at the edge, metres fallen since the last lip / 40, how churned (1 at the foot of a fall).
+## veil: only the falls, a second and thinner sheet of them that stands this many metres in front of the first.
+static func river(land: LandData, list: String, veil := 0.0) -> ArrayMesh:
 	var a: PackedFloat32Array = land.lists[list]
 	var p := PackedVector3Array()
 	for k in range(0, a.size(), 8):
@@ -15,22 +17,39 @@ static func river(land: LandData, list: String) -> ArrayMesh:
 	var n := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var col := PackedColorArray()
+	var idx := PackedInt32Array()
 	var along := 0.0
+	var fallen := 0.0
+	var churn := 0.0
 	for i in p.size():
 		var d := p[mini(i + 1, p.size() - 1)] - p[maxi(i - 1, 0)]
 		var half := a[i * 8 + 3]
-		if i > 0:
-			along += p[i].distance_to(p[i - 1])
-		var side := Vector3(-d.z, 0, d.x).normalized()
 		var steep := absf(d.y) / maxf(d.length(), 0.001)
+		if i > 0:
+			var step := p[i].distance_to(p[i - 1])
+			along += step
+			if steep > 0.5:
+				fallen += p[i - 1].y - p[i].y
+				churn = clampf(fallen / 12.0, churn, 1.0)
+			else:
+				fallen = 0.0
+				churn *= exp(-step / 9.0)
+		var side := Vector3(-d.z, 0, d.x).normalized()
 		var up := side.cross(d.normalized())
+		var ahead := Vector3(d.x, 0, d.z).normalized() * veil * minf(fallen / 6.0, 1.0)
+		half *= (1.0 + 0.010 * fallen) * (0.72 if veil > 0.0 else 1.0)
+		var at := v.size()
 		for k in STEPS + 1:
 			var q := float(k) / STEPS * 2.0 - 1.0
-			v.append(p[i] + side * q * half)
+			v.append(p[i] + side * q * half + ahead)
 			n.append(up if up.y > 0.0 else -up)
-			uv.append(Vector2(q * half, along))
-			col.append(Color(steep, absf(q), 0, 1))
-	return _mesh(v, n, uv, col, _strip(p.size(), STEPS + 1))
+			uv.append(Vector2(q * half + veil * 9.0, along))
+			col.append(Color(steep, absf(q), fallen / 40.0, churn))
+		if i > 0 and (veil == 0.0 or fallen > 0.0):
+			for k in STEPS:
+				var c := at - STEPS - 1 + k
+				idx.append_array([c, c + 1, at + k, c + 1, at + k + 1, at + k])
+	return _mesh(v, n, uv, col, idx)
 
 
 ## All the flooded fields in one mesh. UV: metres along the hill and across the field.

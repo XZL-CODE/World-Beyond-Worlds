@@ -37,6 +37,8 @@ tools/dev.sh pack lighthouse mirror                 #         -> props/<name>.re
 python3 tools/bake/isles.py && tools/dev.sh land isles
 tools/dev.sh show out.png morning lighthouse        # four views of props or creatures (see tools/show.gd)
 tools/dev.sh play outdir isles "at:village" "yaw:40" "shot:a" "go:observatory" "shot:b"   # plays the game (see tools/play.gd)
+RES=320x180 tools/dev.sh play outdir isles survey   # triangles and draw calls as seen from every lamp, beacon and vista, dearest first
+python3 tools/bake/isles_plants.py sow              # plants World 1 anew without shaping its ground again (then: land isles)
 ```
 
 Tests, all without a screen (`godot --headless --path . --fixed-fps 60 <scene> -- <arguments>`), exit code 0 when all is well:
@@ -46,7 +48,11 @@ Tests, all without a screen (`godot --headless --path . --fixed-fps 60 <scene> -
 | `res://tests/story.tscn -- isles 14 [again]` | a bot that knows only what a newcomer sees plays a world to its end, in at most so many minutes of play; `again` closes and reopens the game on the way. Riddles are solved in `tests/plays/<world>.gd` |
 | `res://tests/passage.tscn -- isles` | the warden and the ride out of the world, until the next one is entered |
 | `res://tests/homecoming.tscn` | the ending |
+| `res://tests/ring.tscn -- [first world]` | all six worlds, the ending and the start of the second round without closing the game, with the memory in use at every border; about half an hour |
 | `res://tests/words.tscn` | every text key exists in both languages, every letter exists in the fonts, a journey survives saving |
+| `res://tests/careless.tscn -- isles 4 7` | four minutes of a careless player, number seven: random keys, walking off in the middle of a talk, menus in mid-air, other worlds, back to the title. Asks all the time whether everything is in order; prints `ERROR` and `WRONG` lines |
+
+Tests and tools keep what they save in memory (`core/save.gd`): running them never touches anybody's journey or settings.
 
 There is no graphics card here: pictures are drawn in software. `dev.sh` lets two run at a time and the rest wait their turn.
 Default size is 960×540 (`RES=640x360` is faster). The first picture of a run takes about a minute, each further one a few seconds:
@@ -73,6 +79,8 @@ Several people build at once in the same folder.
   no dead code, no debug prints, no TODOs. Signals up, calls down.
 - Every visible word goes through `Text.t("table.key")`. Never write Chinese or English into code or scenes.
 - Ids used with `Game.note(kind, id)` never change: saves depend on them.
+- Level-ups, menus and pages pause the tree. Timers of the play are `create_timer(x, false)`, so that they stop with it.
+- After an `await` the world, the traveller or the node itself may be gone: ask `is_instance_valid()` or `is_inside_tree()`.
 - Randomness that shapes the world uses a fixed seed.
 - Everything must survive leaving and re-entering a world: free what you make outside the tree (`RenderingServer`,
   `PhysicsServer3D` rids), disconnect from autoloads when leaving (nodes do that by themselves if you connect methods, not lambdas).
@@ -89,6 +97,12 @@ Vertex colour rgb is the **square root** of the linear albedo, alpha is ambient 
 kit fills all of that in. For something new write your own shader and include `lib/air.gdshaderinc` + `lib/light.gdshaderinc` the
 way `solid.gdshaderinc` does (IRRADIANCE, RADIANCE, FOG, `v_sun`, `v_trans`, `WBW_LIGHT`). Effects that glow by themselves can be
 `unshaded` but should still fade with `haze_at`.
+
+Plants set out with `Scatter.add(…)` and nothing to bump into (`solid` -1) part round the traveller's legs and bow when they stand
+between the camera and the traveller. Trees do not.
+
+What is written over the picture is light with a dark edge. Where a world is blank paper it turns to ink: set `World.paper` (0 to 1;
+above a half the interface changes over).
 
 Albedos are linear and stay between 0.02 and 0.8. Soft, slightly grey colours. Vermilion (0xC8321E) only for the traveller and
 for things that matter.

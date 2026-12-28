@@ -137,7 +137,10 @@ func _come_round(delta: float) -> void:
 func _place(at_once := false) -> void:
 	var delta := get_process_delta_time()
 	var look := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
+	# beside a wall the place it looks at must not run ahead through it
+	var head := _target()
 	var from := _focus + _ahead
+	from = head + (from - head) * _free(head, from - head)
 	var back := look.z * _far
 	# over rising ground the camera is lifted; where that is not enough it comes closer
 	var lift_to := 0.0
@@ -210,19 +213,19 @@ func _free(from: Vector3, back: Vector3) -> float:
 			return 1.0
 		_cast.transform.origin = from + back * free[1]
 		var hit := space.get_rest_info(_cast)
-		if hit.is_empty() or not _thin(hit.rid, hit.shape):
+		if hit.is_empty() or not _thin(hit.rid):
 			return maxf(free[0], 0.08)
 		skip.append(hit.rid)
 	return 1.0
 
 
-func _thin(body: RID, index: int) -> bool:
-	if index >= PhysicsServer3D.body_get_shape_count(body):
-		return false
-	var shape := PhysicsServer3D.body_get_shape(body, index)
-	if PhysicsServer3D.shape_get_type(shape) != PhysicsServer3D.SHAPE_CYLINDER:
-		return false
-	return PhysicsServer3D.shape_get_data(shape).radius < 0.5
+## A trunk or a post and nothing else: a house with posts must not be let past with them.
+func _thin(body: RID) -> bool:
+	for i in PhysicsServer3D.body_get_shape_count(body):
+		var shape := PhysicsServer3D.body_get_shape(body, i)
+		if PhysicsServer3D.shape_get_type(shape) != PhysicsServer3D.SHAPE_CYLINDER or PhysicsServer3D.shape_get_data(shape).radius >= 0.5:
+			return false
+	return true
 
 
 ## ------------------------------------------------------------------ pictures

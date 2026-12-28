@@ -60,7 +60,7 @@ void fragment() {
 	vec3 light = sky_light(vec3(0.0, 1.0, 0.0)) * PI;
 	if (v_kind < 0.5) {
 		float line = 1.0 - v_side * v_side;
-		float taper = pow(sin(v_uv.x * PI), 0.8);
+		float taper = pow(max(sin(v_uv.x * PI), 0.0), 0.8);
 		ALBEDO = vec3(1.0, 0.99, 0.96) * (light * 0.75 + g_sun_col * 0.10 + g_glow * 0.3) + 0.02;
 		ALPHA = line * taper * v_show * 0.62;
 	} else {

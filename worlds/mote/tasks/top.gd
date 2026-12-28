@@ -62,11 +62,11 @@ func _drums(foot: Vector3) -> void:
 ## A stone out of reach, and air that rises beside it.
 func _air(foot: Vector3) -> void:
 	top = foot + Vector3.UP * (17.0 + 1.5 * minf(world.depth, 5))
-	stone(top, 5.6)
+	stone(top, 8.0)
 	var side := world.toward(foot, world.place("arrival"))
-	var at := foot + Basis(Vector3.UP, side) * Vector3(0, 0, -7.5)
+	var at := foot + Basis(Vector3.UP, side) * Vector3(0, 0, -8.0)
 	at.y = world.land.y_at(at.x, at.z)
-	world.updraft(at, 3.0, top.y - at.y + 9.0, 9.5)
+	world.updraft(at, 3.6, top.y - at.y + 7.0, 9.5)
 
 
 func goal() -> Dictionary:
@@ -74,7 +74,7 @@ func goal() -> Dictionary:
 
 
 func _physics_process(_delta: float) -> void:
-	if not over and reached(top, 2.4, 1.6) and world.player.is_on_floor():
+	if not over and reached(top, 3.6 if kind == "air" else 2.4, 1.6) and world.player.is_on_floor():
 		_light.visible = false
 		Fx.burst("light", _light.global_position, {size = 1.6})
 		finish()

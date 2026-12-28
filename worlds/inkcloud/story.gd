@@ -1,0 +1,973 @@
+extends "res://worlds/inkcloud/world.gd"
+## Who lives in Inkcloud Heights and what happens there: a blot that wants to be a mountain, three things left unfinished,
+## an old man in the blank part of the paper, and a dragon without eyes.
+
+const Poem := preload("res://worlds/inkcloud/poem.gd")
+const Climb := preload("res://worlds/inkcloud/climb.gd")
+const Fold := preload("res://worlds/inkcloud/fold.gd")
+
+## The looks of everyone here, for whoever wants to show them again.
+const PEOPLE := {
+	diandian = {beast = "blot", size = 0.62},
+	shiju = {robe = 0x6A7383, under = 0xDCD6C8, trim = 0x2E3138, hat = "scarf", hat_col = 0x8C93A0, hair = 0x1B1B1E, pack = "basket", pack_col = 0x8A7E68, sash = 0x3A4350, age = 0.45, eyes = "narrow", sleeve = 0.13, cut = "long"},
+	yangui = {beast = "tortoise", size = 1.3},
+	liubai = {robe = 0xE9E4D8, under = 0xF2EEE4, trim = 0x3A3A3E, skin = 0xF4EFE4, hair = 0xE6E2DA, hat = "straw", hat_col = 0xE4DECF, beard = 0.4, sash = 0x4A4A50, boots = 0xD8D2C4, legs = 0xE2DCCF, age = 0.9, eyes = "smile", brows = "thick", wrinkles = true},
+}
+const THINGS: Array[String] = ["stone_lamp", "beacon", "snow_globe", "scholar_rock", "studio", "brush_giant", "brush_rest", "ink_stone", "ink_gate", "ink_pavilion", "poem_rock", "blot", "blot_head",
+	"tortoise", "tortoise_head", "tortoise_tail", "ink_boat", "fishing_rod", "ink_house", "cinnabar", "ink_box", "seal_stone", "paper_lantern_ink", "rock_step", "small_cloud", "koi", "dragon"]
+## Name on the map, by the number the land gives them.
+const LAMPS: Array[String] = ["arrival", "neck", "studio", "ledge", "neck_east", "tortoise", "arches", "gate", "cloud", "bridge", "poem", "water"]
+## The strokes of the mountain: two short ones to learn on, and the long one round the open air.
+const FIRST: Array[Vector3] = [Vector3(52, 74.15, 149.5), Vector3(46, 74.7, 149), Vector3(39, 75.5, 146.5), Vector3(32, 76.0, 142.5)]
+const SECOND: Array[Vector3] = [Vector3(29.5, 76.05, 141), Vector3(22, 76.7, 135), Vector3(19, 77.8, 126), Vector3(24, 79.0, 117.5), Vector3(33.5, 79.6, 113.5)]
+const THIRD: Array[Vector3] = [Vector3(37, 79.65, 114.5), Vector3(43, 80.2, 122), Vector3(40, 81.2, 133), Vector3(28, 82.6, 141), Vector3(12, 84.4, 146), Vector3(-5, 86.6, 144), Vector3(-18, 89.2, 134), Vector3(-19, 90.8, 124),
+	Vector3(-9, 91.6, 118.5), Vector3(3, 91.0, 123), Vector3(12, 89.0, 119), Vector3(11.5, 86.6, 108), Vector3(8, 85.2, 98)]
+const LIFTS: Array[float] = [48.0, 51.2, 92.0, 95.2]    ## where the brush leaves the paper on the third: from, to, from, to
+const STONES: Array[Vector3] = [Vector3(30.7, 75.95, 141.7), Vector3(35.4, 79.5, 114.0)]
+const CLOUDS: Array[Vector3] = [Vector3(1, 119.6, -143), Vector3(9.5, 127.2, -150), Vector3(12, 134.8, -161), Vector3(6, 142.4, -171), Vector3(-1.5, 150.0, -179.5), Vector3(-6, 157.6, -190), Vector3(-11, 165.2, -200.5), Vector3(-19.5, 172.8, -208.5), Vector3(-29.5, 180.4, -214.5)]
+const CLOUD_FOOT := Vector3(0, 111.9, -134)
+const POOL_SWIM := Vector3(-223, 90, 112)
+const HAT := Vector3(-2.0, 53.6, 386.0)    ## the cloud with Diandian's brush on it
+const WORD := Vector3(-86, 110.5, 4)       ## the one with Shiju's word
+
+var strokes: Array[InkStroke] = []
+var great_brush: Prop                 ## the painter's brush: it goes where something is to be painted
+var poem: Poem
+var climb: Climb
+var ferry: Fold
+var dragon: Dragon
+var ramp: InkStroke                   ## up to the dragon's face
+var ledge := Vector3.ZERO             ## where one stands before it
+var _heading := ""                    ## the beacon one is on the way to
+var _awake := false
+var _hung_at := Vector3.ZERO
+var _hung := 0.0                      ## seconds on a flank too steep to climb
+var _dotted: Array[bool] = [false, false]
+
+
+func props() -> Array[String]:
+	return super() + THINGS
+
+
+func cradle() -> Dictionary:
+	var r := at(-3.6, 396.4)
+	return {world = "clockmoon", prop = "snow_globe", at = r + Vector3(0, 1.02, -0.55), yaw = 0.0, size = 1.0, inside = Vector3(0, 0.68, 0), radius = 0.52, ball = 0.6, reach = 3.4}
+
+
+## The painting climbs without a stair here: what the land has of one is taken out of it.
+func prepare() -> void:
+	super()
+	if not land.lines.has("cloud_stair"):
+		return
+	var stair: PackedVector3Array = land.lines.cloud_stair
+	var steps: PackedFloat32Array = land.lists.step
+	var kept := PackedFloat32Array()
+	for k in range(0, steps.size(), 8):
+		var here := Vector3(steps[k], steps[k + 1], steps[k + 2])
+		var part := false
+		for q in stair:
+			part = part or q.distance_squared_to(here) < 9.0
+		if not part:
+			kept.append_array(steps.slice(k, k + 8))
+	land.lists = land.lists.duplicate()
+	land.lists.step = kept
+	land.lines = land.lines.duplicate()
+	land.lines.erase("cloud_stair")
+
+
+func lay() -> void:
+	await super()
+	_arrival()
+	_studio()
+	await breathe()
+	_mountain()
+	await breathe()
+	_water()
+	_cloud()
+	await breathe()
+	_blank()
+	_gate()
+	await breathe()
+	_lights()
+	_people()
+	_ways()
+	_paint_again()
+
+
+## ------------------------------------------------------------------ what stands where
+
+func _arrival() -> void:
+	put("scholar_rock", at(-3.6, 396.4), 0.0)
+	var cloud := put("small_cloud", HAT, 0.4, 1.5)
+	cloud.name = "HatCloud"
+	put("seal_stone", at(-24, 398), 1.9)
+	put("paper_lantern_ink", at(5.2, 383.4, 2.3), 0.0, 1.0, false)
+
+
+func _studio() -> void:
+	var s := place("studio")
+	put("studio", s + Vector3(8, 0, 6), toward(s + Vector3(8, 0, 6), s + Vector3(-6, 0, 0)))
+	put("ink_stone", at(112, 254), 0.5)
+	put("brush_rest", at(107.5, 262), 1.2)
+	put("ink_house", at(140, 262), toward(at(140, 262), s))
+	put("seal_stone", at(97, 250), 2.4)
+	put("ink_pavilion", at(238, 104), 0.5)
+
+
+func _mountain() -> void:
+	for p in STONES:
+		put("rock_step", p - Vector3.UP * 0.08, p.x, 2.1)
+	great_brush = put("brush_giant", place("mountain_a"), 0.0, 1.0, false)
+	great_brush.set_meta("size", 2.1)
+	var been := _strokes_done()
+	for i in 3:
+		var s := InkStroke.new()
+		add_child(s)
+		s.draw([FIRST, SECOND, THIRD][i], PackedFloat32Array(LIFTS if i == 2 else []), great_brush, 0.31 * i)
+		strokes.append(s)
+		if i < been:
+			s.stay(true)
+		s.crossed.connect(_on_crossed.bind(i))
+		s.lost.connect(_on_lost)
+	beacon("mountain", at(-1.5, 99), 0.0, been >= 3)
+	if been < 3:
+		strokes[been].place_brush(0.0)
+	else:
+		_rest_brush()
+
+
+func _water() -> void:
+	var rock := at(-232, 97.5)
+	poem = Poem.new()
+	add_child(poem)
+	poem.setup(put("poem_rock", rock, toward(rock, at(-214, 121)), 1.12), POOL_SWIM, _words_done())
+	poem.placed.connect(_on_placed)
+	poem.solved.connect(_on_poem)
+	if poem.gap >= 3:
+		poem.let_fish(place("pool"))
+	beacon("water", at(-215, 133), 0.0, poem.gap >= 3)
+	put("ink_pavilion", at(-126, 26), 0.9)
+	put("small_cloud", WORD, 1.0, 1.5)
+
+
+func _cloud() -> void:
+	climb = Climb.new()
+	add_child(climb)
+	climb.setup(CLOUD_FOOT, CLOUDS, _clouds_done())
+	climb.reached.connect(_on_cloud)
+	beacon("cloud", place("cloud_top") + Vector3(-1, 0, -2), 0.6, Game.has("story", "inkcloud.top"))
+	put("ink_gate", at(2, -118.5), 0.2)
+
+
+func _blank() -> void:
+	var b := place("blank")
+	put("fishing_rod", b + Vector3(-5.7, 0.62, 0.9), PI * 0.5, 1.0, false)
+	ferry = Fold.new()
+	ferry.world = self
+	add_child(ferry)
+	ferry.berths = {
+		south = [_berth(-128.6, 52.2, 307, PI * 0.5), at(-119, 307)],
+		bridge = [_berth(21.6, 82.9, 95, -PI * 0.5), at(13.5, 95)],
+		water = [_berth(-179.0, 88.2, 116, -PI * 0.5), at(-187.5, 115)],
+		cloud = [_berth(-20.6, 111.3, -122, PI * 0.5), at(-11.5, -122)],
+		blank = [_berth(-380.6, 8.3, 250, -PI * 0.5), at(-389.5, 250)],
+		tortoise = [_berth(216.6, 66.8, 120, PI * 0.5), at(226.5, 119)],
+	}
+	ferry.setup()
+	ferry.landed.connect(_on_landed)
+	var s := Spot.new("inkcloud.use.sit", 2.2, _sit)
+	s.position = b + Vector3(-4.6, 0, 3.0)
+	add_child(s)
+	put("rock_step", b + Vector3(-5.0, 0.12, 3.0), 0.7, 0.55)
+
+
+func _berth(x: float, y: float, z: float, yaw: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, yaw), Vector3(x, y, z))
+
+
+## The dragon on its cliff, as he left it, and the way up to its face.
+func _gate() -> void:
+	var g := place("dragon_gate")
+	put("ink_gate", at(248, -94), PI + 0.5)
+	var face: Dictionary = land.places.dragon_face
+	dragon = Dragon.new()
+	dragon.world = self
+	add_child(dragon)
+	dragon.lie_on(Transform3D(Basis(Vector3.UP, face.yaw), face.p))
+	var out := -Basis(Vector3.UP, face.yaw).z
+	var eyes := (dragon.eye_at(0) + dragon.eye_at(1)) * 0.5
+	ledge = eyes + out * 3.6
+	ledge.y = eyes.y - 1.5
+	put("rock_step", ledge - Vector3.UP * 0.1, 0.4, 1.9)
+	var side := out.cross(Vector3.UP)
+	var foot := g + Vector3(5, 0, -1)
+	foot.y = land.y_at(foot.x, foot.z) + 0.02
+	var up := ledge.y - foot.y
+	ramp = InkStroke.new()
+	add_child(ramp)
+	var way: Array[Vector3] = [foot]
+	for i in range(1, 7):
+		var k := i / 7.0
+		var a := lerpf(0.0, TAU * 0.86, k)
+		var mid := foot.lerp(ledge + out * 1.4, smoothstep(0.0, 1.0, k))
+		mid += (side * sin(a) * 11.0 + out * (1.0 - cos(a)) * 6.5) * sin(PI * k)
+		mid.y = foot.y + up * k
+		way.append(mid)
+	way.append(ledge + out * 1.6)
+	ramp.draw(way, PackedFloat32Array(), great_brush, 0.7)
+	for i in 2:
+		_dotted[i] = Game.has("story", "inkcloud.eye.%d" % i)
+	if _dotted[0] and not _dotted[1]:
+		dragon.dot(0)
+	if Game.has("story", "inkcloud.ramp"):
+		ramp.stay(true)
+	else:
+		ramp.hide()
+
+
+func _lights() -> void:
+	for i in LAMPS.size():
+		var q: Dictionary = land.places["lamp_%d" % (i + 1)]
+		lamp(LAMPS[i], at(q.p.x, q.p.z), q.yaw)
+	hush.add("ledge", at(62, 158), 17.0, 3, 2)
+	hush.add("middle", at(28, 4), 14.0, 4, 2)
+	hush.add("water", at(-199, 108), 14.0, 4, 2)
+	hush.add("east", at(281, 27), 14.0, 5, 2)
+	hush.add("south", at(-113, 302), 13.0, 4, 2)
+
+	for v: String in ["a", "b", "c"]:
+		var q: Dictionary = land.places["vista_" + v]
+		vista(v, at(q.p.x, q.p.z), place({a = "cloud_top", b = "mountain_b", c = "dragon_face"}[v]) + Vector3.UP * 8.0)
+
+	keepsake("ink_box", "ink_box", at(127, 254.5), 0.4)
+	keepsake("bottle", "bottle", at(-138, 6), 0.4)
+	keepsake("shell", "shell", place("blank") + Vector3(2, 0, -5.5), 0.4)
+	keepsake("music_box", "music_box", place("cloud_top") + Vector3(-6, 0, 4), 0.4)
+
+	# the way there
+	glimmers_on("first", 8, 0.12, 0.95)
+	glimmers_on("mountain", 4, 0.2, 0.9)
+	glimmers_on("poem", 9, 0.05, 0.95)
+	glimmers_on("inkstone", 7, 0.1, 0.95)
+	glimmers_on("gate", 4)
+	glimmers_on("lookout", 4, 0.2, 1.0)
+	# up, where only the called wind goes
+	glimmers_along("hat", [at(HAT.x + 1.5, HAT.z + 1.0, 2.0), HAT + Vector3(0.6, 2.2, 0.4)] as Array[Vector3], 4)
+	glimmers_along("word", [at(-88, 9, 2.0), WORD + Vector3(0.4, 2.2, 0.6)] as Array[Vector3], 4)
+	for i in CLOUDS.size():
+		var from := CLOUD_FOOT if i == 0 else CLOUDS[i - 1]
+		glimmers.add("climb_%d" % i, from.lerp(CLOUDS[i], 0.55) + Vector3.UP * 4.5)
+	# on the strokes
+	for i in 9:
+		glimmers.add("stroke_%d" % i, strokes[2].point(8.0 + i * 12.5) + Vector3.UP * 1.1)
+	# over the gaps in the chains of stones
+	glimmers_along("gap_water", [Vector3(-152, 101, 50), Vector3(-158, 103, 61), Vector3(-164, 100, 73)] as Array[Vector3], 4)
+	glimmers_along("gap_bend", [Vector3(60, 116, -132), Vector3(72, 118.5, -130), Vector3(84, 116, -128)] as Array[Vector3], 4)
+	glimmers_along("gap_south", [Vector3(-76, 53, 340), Vector3(-73, 55.5, 352), Vector3(-70, 52, 363)] as Array[Vector3], 4)
+	# and down again
+	glimmers_along("leap_cloud", [place("cloud_top") + Vector3(6, 0, 14), Vector3(-24, 168, -160), Vector3(-10, 140, -140)] as Array[Vector3], 7)
+	glimmers_round("ring_blank", place("blank"), 6.4, 8)
+
+
+## What hangs in the air and can be walked, for the wisp.
+func _ways() -> void:
+	for s in strokes:
+		var l := s.line()
+		for i in range(1, l.size()):
+			way.bridge(l[i - 1], l[i], 1.3)
+	way.bridge(strokes[0].point(INF), strokes[1].point(0.0), 1.5)
+	way.bridge(strokes[1].point(INF), strokes[2].point(0.0), 1.5)
+	for pair: Array in [["steps_water_a", "steps_water_b"], ["steps_bend_a", "steps_bend_b"], ["steps_south_a", "steps_south_b"], ["steps_bend_b", "steps_gate"]]:
+		var a: PackedVector3Array = land.lines[pair[0]]
+		var b: PackedVector3Array = land.lines[pair[1]]
+		way.bridge(a[a.size() - 1], b[0], 1.5)
+	var up := PackedVector3Array([CLOUD_FOOT])
+	for c in CLOUDS:
+		up.append(c)
+	up.append(place("cloud_top"))
+	way.climb(up)
+	way.climb(ramp.line())
+	# the path along the ridge is narrow and turns between rocks
+	var ridge: PackedVector3Array = land.lines.poem
+	for i in range(18, ridge.size() - 1):
+		way.bridge(ridge[i], ridge[i + 1], 0.9)
+	way.lift(at(HAT.x + 1.5, HAT.z + 1.0), 14.0)
+	_no_way_through_cloud()
+
+
+## Under the cloud the land is level, and nobody walks there: what lies beside a bridge is closed.
+func _no_way_through_cloud() -> void:
+	for b: Array in way._open:
+		var side: Vector3 = (b[1] - b[0]).cross(Vector3.UP).normalized()
+		var ends: Vector3 = (b[1] - b[0]).normalized() * 4.0
+		var from: Vector3 = b[0] - ends
+		var to: Vector3 = b[1] + ends
+		var n := int(from.distance_to(to)) + 1
+		for i in n + 1:
+			for k in range(-6, 7):
+				var p := from.lerp(to, float(i) / n) + side * k
+				if land.y_at(p.x, p.z) < 0.0:
+					way._shut[Vector2i(int((p.x + way.reach) / way.cell), int((p.z + way.reach) / way.cell))] = true
+
+
+## ------------------------------------------------------------------ what has been done before
+
+func _strokes_done() -> int:
+	return 3 if Game.has("beacon", "mountain") or Game.has("story", "inkcloud.stroke.2") else 2 if Game.has("story", "inkcloud.stroke.1") else 1 if Game.has("story", "inkcloud.stroke.0") else 0
+
+
+func _words_done() -> int:
+	if Game.has("beacon", "water"):
+		return 3
+	for i in 3:
+		if not Game.has("story", "inkcloud.word.%d" % i):
+			return i
+	return 3
+
+
+func _clouds_done() -> int:
+	if Game.has("beacon", "cloud") or Game.has("story", "inkcloud.top"):
+		return CLOUDS.size()
+	for i in CLOUDS.size():
+		if not Game.has("story", "inkcloud.cloud.%d" % i):
+			return i
+	return CLOUDS.size()
+
+
+## The colours that have been brought already.
+func _paint_again() -> void:
+	for k: String in lamps:
+		if lamps[k].lit:
+			colour(lamps[k].position, 26.0, 0.02)
+	for k: String in beacons:
+		if beacons[k].lit:
+			colour(beacons[k].position, 130.0, 0.02)
+	for k: String in people:
+		if Game.has("folk", k):
+			colour(people[k].position, 34.0, 0.02)
+
+
+func _on_noted(kind: String, what: String) -> void:
+	super(kind, what)
+	if kind == "lamp" and lamps.has(what):
+		colour(lamps[what].position, 26.0, 3.0)
+	elif kind == "beacon" and beacons.has(what):
+		colour(beacons[what].position, 130.0, 9.0)
+		_heading = ""
+		_send_ferry()
+		_move_dian()
+	elif kind == "folk" and people.has(what):
+		colour(people[what].position, 34.0, 4.0)
+
+
+## ------------------------------------------------------------------ people
+
+func _people() -> void:
+	for k: String in PEOPLE:
+		var spot_at: Vector3 = {diandian = at(11.6, 391.6), shiju = at(-110, 21), yangui = place("tortoise"), liubai = place("blank") + Vector3(-4.6, 0, 0.6)}[k]
+		var looks_to: Vector3 = {diandian = at(4, 398), shiju = at(-104, 13), yangui = at(240, 126), liubai = place("blank") + Vector3(-60, 0, 2)}[k]
+		var f := folk(k, PEOPLE[k], spot_at, toward(spot_at, looks_to))
+		f.on_talk = {diandian = _talk_dian, shiju = _talk_shiju, yangui = _talk_yangui, liubai = _talk_liubai}[k]
+	people.liubai.does = "sit"
+	people.shiju.does = "work"
+	people.shiju.routine = [{at = at(-110, 21), wait = 14.0, does = "work"}, {at = at(-114, 13), wait = 9.0, does = "work"}, {at = at(-105, 17), wait = 11.0, does = "stand"}]
+	if not Game.has("item", "brush"):
+		var b := pickup("brush", "brush", "brush_giant", HAT + Vector3(0.2, 0.12, 0.1))
+		b.scale = Vector3.ONE * 0.42
+		b.rotation = Vector3(0.0, 0.6, 1.2)
+	if not Game.has("item", "word"):
+		pickup("word", "word", "", WORD + Vector3(0, 0.9, 0))
+		var l := poem._label("外", 1.1)
+		l.name = "LooseWord"
+		l.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		l.outline_size = 14
+		l.outline_modulate = Poem.PAPER
+		l.position = WORD + Vector3(0, 1.4, 0)
+		add_child(l)
+	if not Game.has("item", "great_brush"):
+		var b := pickup("great_brush", "great_brush", "brush_giant", at(290, 22, 0.35))
+		b.rotation = Vector3(0.0, 0.9, 1.35)
+	_move_dian()
+	_marks()
+
+
+## Who needs something now.
+func _marks() -> void:
+	people.diandian.wants = Game.count("lamp") > 0 and (not Game.has("story", "inkcloud.dian") or Game.bag.has("brush"))
+	people.shiju.wants = not Game.has("folk", "shiju") and (not Game.has("story", "inkcloud.shiju") or Game.bag.has("word"))
+	people.yangui.wants = not Game.has("folk", "yangui") and (not Game.has("story", "inkcloud.yangui") or Game.bag.has("great_brush"))
+	people.liubai.wants = Game.count("beacon") >= 3 and not Game.has("story", "inkcloud.cinnabar") or not Game.has("folk", "liubai")
+
+
+## Someone from an earlier round: they know the lantern, and cannot say from where.
+func _again(f: Folk) -> void:
+	if Game.cycle > 1 and not Game.has("story", "inkcloud.again." + f.id):
+		Game.note("story", "inkcloud.again." + f.id, Vector3.INF, 0)
+		await f.say("inkcloud.%s.again." % f.id)
+
+
+## The blot runs ahead and stands about wherever something is unfinished.
+func _move_dian() -> void:
+	if not Game.has("folk", "diandian"):
+		return
+	var to := at(48.5, 159)
+	if Game.count("beacon") >= 3:
+		to = at(254, -112)
+	elif Game.has("beacon", "mountain"):
+		to = at(-201, 124.5) if not Game.has("beacon", "water") else at(8, -126)
+	var f: Folk = people.diandian
+	if f.position.distance_to(to) > 2.0 and (player == null or not near(f.position, 30.0)):
+		f.position = to
+		f.reset_physics_interpolation()
+
+
+func _talk_dian() -> void:
+	var f: Folk = people.diandian
+	await _again(f)
+	if Game.has("folk", "diandian"):
+		var topic := "last" if Game.count("beacon") >= 3 else "mountain" if f.position.z > 140.0 else "cloud" if f.position.z < 0.0 else "water"
+		var n: int = f.get_meta(topic, 0)
+		f.set_meta(topic, n + 1)
+		await Ui.talk(f, ["inkcloud.diandian.%s.%d" % [topic, n % 2 + 1]] as Array[String])
+	elif Game.count("lamp") == 0:
+		await f.say("inkcloud.diandian.dark.")
+	elif Game.give("brush"):
+		f.figure.play("cheer")
+		await f.say("inkcloud.diandian.thanks.")
+		f.thank()
+		_scamper()
+	elif Game.can("gale") and Game.has("story", "inkcloud.dian"):
+		await f.say("inkcloud.diandian.wait.")
+	else:
+		await f.say("inkcloud.diandian.hello.")
+		Game.note("story", "inkcloud.dian", Vector3.INF, 0)
+		await gift("gale")
+		_teach()
+	_marks()
+
+
+## Off he goes, with too many steps for the distance.
+func _scamper() -> void:
+	var f: Folk = people.diandian
+	await until(func() -> bool: return not player.held)
+	await f.walk_to(at(16, 386), 3.4)
+	if not is_inside_tree():
+		return
+	f.figure.play("bow")
+	await _pause(0.9)
+	await f.walk_to(at(30, 374), 4.2)
+	await until(func() -> bool: return not near(f.position, 30.0))
+	_move_dian()
+
+
+func _teach() -> void:
+	await until(func() -> bool: return not player.held)
+	await lesson("gale", "ability", func() -> bool: return Keys.hit("ability") or Game.has("item", "brush"))
+
+
+func _talk_shiju() -> void:
+	var f: Folk = people.shiju
+	await _again(f)
+	if Game.has("folk", "shiju"):
+		await small_talk(f, 3)
+	elif Game.give("word"):
+		await f.say("inkcloud.shiju.thanks.")
+		f.thank()
+	elif not Game.has("story", "inkcloud.shiju"):
+		await f.say("inkcloud.shiju.hello.")
+		Game.note("story", "inkcloud.shiju", Vector3.INF, 0)
+	else:
+		await f.say("inkcloud.shiju.word." if poem.gap >= 3 else "inkcloud.shiju.wait.")
+	_marks()
+
+
+func _talk_yangui() -> void:
+	var f: Folk = people.yangui
+	await _again(f)
+	if Game.has("story", "inkcloud.cinnabar") and not Game.has("story", "inkcloud.yangui.last"):
+		Game.note("story", "inkcloud.yangui.last", Vector3.INF, 0)
+		await f.say("inkcloud.yangui.last.")
+	elif Game.has("folk", "yangui"):
+		await small_talk(f, 3)
+	elif Game.give("great_brush"):
+		var b := put("brush_giant", f.position + f.global_basis * PEOPLE_POOL, 0.0, 1.0, false)
+		b.rotation = Vector3(0.22, 0.4, 0.12)
+		Fx.burst("ink", b.position, {size = 1.2})
+		Sound.play("splash", b.position, -6.0, 0.8)
+		await f.say("inkcloud.yangui.thanks.")
+		f.thank()
+	elif not Game.has("story", "inkcloud.yangui"):
+		await f.say("inkcloud.yangui.hello.")
+		Game.note("story", "inkcloud.yangui", Vector3.INF, 0)
+	else:
+		await f.say("inkcloud.yangui.wait.")
+	_marks()
+
+
+const PEOPLE_POOL := Vector3(0, 1.05, -0.42)       ## the ink on the tortoise's back
+
+
+func _talk_liubai() -> void:
+	var f: Folk = people.liubai
+	await _again(f)
+	if Game.count("beacon") >= 3 and not Game.has("story", "inkcloud.cinnabar"):
+		await f.say("inkcloud.liubai.give.")
+		f.figure.play("point")
+		Sound.play("pickup", f.position)
+		Fx.burst("light", f.position + Vector3.UP, {size = 0.8})
+		Game.take("cinnabar")
+		Game.note("story", "inkcloud.cinnabar", f.position, 20)
+		Ui.toast("ui.toast.got", {thing = Text.t("inkcloud.item.cinnabar")})
+		await f.say("inkcloud.liubai.after.")
+		_send_ferry()
+	elif Game.has("folk", "liubai"):
+		await small_talk(f, 3)
+	elif not Game.has("story", "inkcloud.liubai"):
+		await f.say("inkcloud.liubai.hello.")
+		Game.note("story", "inkcloud.liubai", Vector3.INF, 0)
+	else:
+		await f.say("inkcloud.liubai.wait.")
+	_marks()
+
+
+## Ten breaths beside the fisherman, doing nothing. Something bites.
+func _sit() -> void:
+	var p := player
+	p.hold(true)
+	var here := place("blank") + Vector3(-5.0, 0.22, 3.0)
+	p.warp(here, PI * 0.5)
+	p.figure.state = "sit"
+	p.cam.shot(view(here + Vector3(4.6, 1.9, 2.2), here + Vector3(-6, 0.4, -1.5)), view(here + Vector3(5.6, 2.6, -0.4), here + Vector3(-9, 0.2, -1.2)), 12.0, 44.0)
+	Ui.quiet(true)
+	Sound.dip(-14.0, 11.0)
+	await _pause(9.0)
+	var bite := here + Vector3(-5.4, -0.4, -2.0)
+	Sound.note("n_glimmer", 7, bite)
+	Fx.burst("light", bite, {size = 1.2})
+	Fx.ring(bite, 2.4)
+	await _pause(2.4)
+	Game.heal(9)
+	p.figure.state = "walk"
+	Ui.quiet(false)
+	p.cam.release(1.0)
+	p.hold(false)
+	Ui.toast("inkcloud.toast.fish")
+	if Game.has("story", "inkcloud.liubai") and not Game.has("folk", "liubai"):
+		await people.liubai.say("inkcloud.liubai.thanks.")
+		people.liubai.thank()
+		_marks()
+
+
+## ------------------------------------------------------------------ what happens
+
+func begin(_first: bool) -> void:
+	Game.noted.connect(_after_noted)
+	Sound.ambience({wind = 0.45, wind_high = 0.25}, 3.0)
+	_send_ferry()
+	if Game.can("gale") and not Game.has("item", "brush"):
+		_teach()
+	if Game.count("beacon") >= 3 and not Game.finished():
+		warden()
+
+
+func _after_noted(_kind: String, _what: String) -> void:
+	_marks()
+
+
+func goals() -> Array[Dictionary]:
+	var out: Array[Dictionary] = [
+		{text = "inkcloud.goal.lamp", at = lamps.arrival.global_position + Vector3.UP, done = func() -> bool: return Game.count("lamp") > 0},
+		{text = "inkcloud.goal.dian", at = people.diandian.global_position, done = func() -> bool: return Game.can("gale") and Game.has("story", "inkcloud.dian")},
+		{text = "inkcloud.goal.brush", at = HAT + Vector3.UP * 0.6, done = func() -> bool: return Game.has("item", "brush")},
+		{text = "inkcloud.goal.brush.back", at = people.diandian.global_position, done = func() -> bool: return Game.has("folk", "diandian")},
+	]
+	var g := _beacon_goal() if Game.count("beacon") < 3 else _last_goal()
+	if not g.is_empty():
+		g.done = func() -> bool: return false
+		out.append(g)
+	return out
+
+
+## The nearest beacon that does not burn, but not another one at every step.
+func _towards() -> String:
+	var best := nearest_beacon()
+	if best == "" or _heading == "" or Game.has("beacon", _heading):
+		_heading = best
+	elif best != _heading and near(beacons[best].global_position, 70.0) and not near(beacons[_heading].global_position, 110.0):
+		_heading = best
+	return _heading
+
+
+func _beacon_goal() -> Dictionary:
+	var g := {}
+	match _towards():
+		"mountain":
+			var k := _strokes_done()
+			if k >= 3:
+				g = {text = "inkcloud.goal.mountain.kindle", at = beacons.mountain.global_position}
+			elif not Game.has("hush", "ledge"):
+				g = {text = "inkcloud.goal.mountain.hush" if near(place("mountain_a"), 45.0) else "inkcloud.goal.mountain.way", at = shade_in("ledge")}
+			elif strokes[k].state == InkStroke.Is.WET:
+				g = {text = "inkcloud.goal.mountain.run", at = strokes[k].point(INF) + Vector3.UP * 0.4}
+			else:
+				g = {text = "inkcloud.goal.mountain.start", at = strokes[k].point(1.2) + Vector3.UP * 0.2}
+		"water":
+			if poem.gap >= 3:
+				g = {text = "inkcloud.goal.water.kindle", at = beacons.water.global_position}
+			elif not Game.has("story", "inkcloud.shiju") and not near(POOL_SWIM, 40.0):
+				g = {text = "inkcloud.goal.water.shiju", at = people.shiju.global_position}
+			elif not near(POOL_SWIM, 34.0):
+				g = {text = "inkcloud.goal.water.way", at = at(-216, 116, 1.0)}
+			elif poem.held:
+				g = {text = "inkcloud.goal.water.set", at = poem.foot()}
+			else:
+				g = {text = "inkcloud.goal.water.catch", at = POOL_SWIM + Vector3.UP}
+			if poem.gap < 3 and near(POOL_SWIM, 34.0):
+				g.merge({have = func() -> int: return poem.gap, most = 3})
+				return g
+		"cloud":
+			if beacons.cloud.ready_to_kindle:
+				g = {text = "inkcloud.goal.cloud.kindle", at = beacons.cloud.global_position}
+			elif not near(CLOUD_FOOT, 34.0) and climb.under(player.global_position) < 0 and player.global_position.y < CLOUDS[0].y:
+				g = {text = "inkcloud.goal.cloud.way", at = CLOUD_FOOT}
+			elif climb.next < CLOUDS.size():
+				g = {text = "inkcloud.goal.cloud.climb", at = climb.aim()}
+			else:
+				g = {text = "inkcloud.goal.cloud.climb", at = beacons.cloud.global_position}
+	g.merge({have = Game.count.bind("beacon"), most = 3})
+	return g
+
+
+## After the third beacon: the vermilion, and the dragon.
+func _last_goal() -> Dictionary:
+	if Game.finished():
+		return {}
+	var here := player.global_position
+	if _awake and dragon.lying:
+		return {text = "inkcloud.goal.ride", at = dragon.seat.global_position}
+	if _awake or _dotted[0] and _dotted[1]:
+		return {text = "inkcloud.goal.dragon", at = place("dragon_gate")}
+	if not Game.has("story", "inkcloud.cinnabar"):
+		if near(place("blank"), 60.0):
+			return {text = "inkcloud.goal.blank", at = people.liubai.global_position}
+		return {text = "inkcloud.goal.boat", at = ferry.shore()}
+	if ferry.lies != "" and (near(place("blank"), 60.0) or here.x < 130.0 and near(ferry.shore(), 160.0)):
+		return {text = "inkcloud.goal.blank.boat", at = ferry.shore()}
+	if not Game.has("story", "inkcloud.ramp") or not near(place("dragon_gate"), 60.0):
+		return {text = "inkcloud.goal.gate", at = ramp.point(3.0) + Vector3.UP}
+	var eye := 0 if not _dotted[0] else 1
+	if here.y > ledge.y - 2.0 and near(ledge, 7.0):
+		return {text = "inkcloud.goal.eye.%d" % eye, at = ledge + (dragon.eye_at(eye) - ledge) * 0.35, to = ledge}
+	return {text = "inkcloud.goal.face", at = ledge + Vector3.UP, to = ledge}
+
+
+func tick(delta: float) -> void:
+	super(delta)
+	if player == null:
+		return
+	var k := _strokes_done()
+	if k < 3 and not strokes[k].ready_to_run and Game.has("hush", "ledge"):
+		strokes[k].ready_to_run = true
+	if k < 3 and strokes[k].state != InkStroke.Is.WET:
+		strokes[k].place_brush(delta)
+	if not Game.has("story", "inkcloud.top") and player.global_position.y > 184.0 and near(beacons.cloud.global_position, 15.0) and player.is_on_floor():
+		_on_top()
+	if Game.has("story", "inkcloud.cinnabar") and not Game.has("story", "inkcloud.ramp") and near(ramp.point(0.0), 22.0) and not player.held:
+		_paint_ramp()
+	var loose := get_node_or_null("LooseWord") as Label3D
+	if loose and Game.has("item", "word"):
+		loose.queue_free()
+
+
+## Somebody who hangs on a steep flank half way down has fallen too: the cloud comes up for them.
+func _watch(delta: float) -> void:
+	super(delta)
+	var p := player.global_position
+	if _carry != Vector3.INF or p.y > _stood.y - 9.0 or p.y < 1.0 or p.distance_to(_hung_at) > 3.0 or _is_firm(p):
+		_hung = 0.0
+		_hung_at = p
+		return
+	_hung += delta
+	if _hung > 2.5:
+		_hung = 0.0
+		_carry = _landing(p)
+		_carried = 0.0
+		player.held = true
+		_solid_to = player.collision_mask
+		player.collision_mask = 0
+
+
+## A short picture of what has changed, with a line.
+func _picture(from: Transform3D, to: Transform3D, seconds: float, line := "", lens := 46.0) -> void:
+	player.hold(true)
+	Ui.quiet(true)
+	if line != "":
+		Ui.poem([line] as Array[String], maxf(1.0, seconds - 2.0))
+	await player.cam.shot(from, to, seconds, lens)
+	player.cam.release(1.4)
+	Ui.quiet(false)
+	player.hold(false)
+
+
+## The sign for what was unfinished stands in the sky for a while, in pale ink.
+func _sign(key: String, where: Vector3, eye: Vector3, high: float) -> void:
+	var l := poem._label(Text.t(key), high)
+	l.modulate = Color(0.05, 0.055, 0.07, 0.0)
+	l.position = where
+	add_child(l)
+	l.look_at(eye)
+	l.rotate_object_local(Vector3.UP, PI)
+	var t := create_tween()
+	t.tween_property(l, "modulate:a", 0.55, 2.6)
+	t.tween_interval(6.0)
+	t.tween_property(l, "modulate:a", 0.0, 6.0)
+	t.tween_callback(l.queue_free)
+
+
+func _on_lost() -> void:
+	Ui.toast("inkcloud.toast.lost")
+
+
+func _on_crossed(i: int) -> void:
+	Game.note("story", "inkcloud.stroke.%d" % i, player.global_position, 10)
+	Sound.note("n_bell", [0, 4, 7][i], player.global_position)
+	Sound.loop("boat_water", 0.0, strokes[i])
+	colour(player.global_position, 20.0 + 14.0 * i, 3.0)
+	if i < 2:
+		Ui.toast("inkcloud.toast.short" if i == 0 else "inkcloud.toast.long")
+		return
+	_rest_brush()
+	beacons.mountain.open()
+	var eye := Vector3(66, 104, 190)
+	_sign("inkcloud.mountain.sign", Vector3(-40, 150, -30), eye, 70.0)
+	await _picture(view(eye, Vector3(4, 92, 118)), view(Vector3(44, 112, 186), Vector3(2, 98, 110)), 5.5, "inkcloud.bridge.1")
+
+
+## Leans by the desk in the studio until something is to be painted again.
+func _rest_brush() -> void:
+	great_brush.position = at(-5.0, 97.5)
+	great_brush.rotation = Vector3(0.14, 0.5, -0.10)
+	great_brush.scale = Vector3.ONE * 2.1
+
+
+func _on_placed(gap: int) -> void:
+	Game.note("story", "inkcloud.word.%d" % (gap - 1), poem.foot(), 10)
+	colour(poem.foot(), 14.0 + 8.0 * gap, 3.0)
+
+
+func _on_poem() -> void:
+	beacons.water.open()
+	await _pause(1.0)
+	poem.let_fish(place("pool"))
+	var eye := Vector3(-208, 97.5, 132)
+	_sign("inkcloud.water.sign", Vector3(-300, 160, 60), eye, 70.0)
+	player.hold(true)
+	Ui.quiet(true)
+	player.cam.shot(view(at(-222, 113, 2.2), poem._rock.at("gap_2").origin), view(at(-219, 117, 2.6), poem._rock.at("gap_2").origin), 4.5, 44.0)
+	await Ui.poem(["inkcloud.poem.whole.1", "inkcloud.poem.whole.2"] as Array[String], 3.2)
+	await _picture(view(eye, place("pool")), view(eye + Vector3(8, 6, 6), Vector3(-250, 104, 100)), 5.0, "inkcloud.spring.1")
+
+
+func _on_cloud(i: int) -> void:
+	Game.note("story", "inkcloud.cloud.%d" % i, Vector3.INF, 5)
+	if i == 0:
+		Ui.toast("inkcloud.toast.cloud")
+
+
+func _on_top() -> void:
+	Game.note("story", "inkcloud.top", player.global_position, 20)
+	beacons.cloud.open()
+	var top := place("cloud_top")
+	var eye := top + Vector3(26, 10, 34)
+	_sign("inkcloud.cloud.sign", top + Vector3(-160, 60, -190), eye, 70.0)
+	await _picture(view(eye, top + Vector3(0, 2, 0)), view(top + Vector3(40, 24, 52), top + Vector3(-4, 4, -6)), 5.5, "inkcloud.peak.1")
+
+
+## ------------------------------------------------------------------ the boat
+
+func _nearest_berth() -> String:
+	var best := "south"
+	var far := INF
+	for k: String in ["south", "bridge", "water", "cloud"]:
+		var d: float = player.global_position.distance_to(ferry.berths[k][1])
+		if d < far:
+			far = d
+			best = k
+	return best
+
+
+## Where the boat lies now and where it goes.
+func _send_ferry() -> void:
+	if player == null:
+		return
+	var ready := Game.has("story", "inkcloud.cinnabar")
+	if near(place("blank"), 40.0):
+		ferry.lie("blank", "tortoise" if ready else "south")
+	elif Game.count("beacon") >= 3:
+		ferry.lie(_nearest_berth(), "tortoise" if ready else "blank")
+	else:
+		ferry.lie("south", "blank")
+
+
+func _on_landed(_where: String) -> void:
+	_send_ferry()
+
+
+## ------------------------------------------------------------------ the dragon
+
+## The brush comes flying and paints a way up to the face.
+func _paint_ramp() -> void:
+	Game.note("story", "inkcloud.ramp", Vector3.INF, 0)
+	ramp.show()
+	ramp.place_brush(0.0)
+	Ui.toast("inkcloud.toast.brush")
+	var up := place("dragon_face")
+	var out := (ledge - dragon.global_position)
+	out.y = 0.0
+	out = out.normalized()
+	ramp.run(maxf(9.0, ramp.long / 5.6))
+	await _picture(view(up + out * 52.0 + Vector3(0, 2, 0), up + Vector3.UP * 2.0), view(up + out * 44.0 + Vector3.UP * 8.0, up + Vector3.UP * 4.0), 6.0)
+
+
+func warden() -> void:
+	if _awake:
+		return
+	if not Game.has("story", "warden"):
+		await until(func() -> bool: return Game.has("story", "inkcloud.cinnabar") and Game.has("story", "inkcloud.ramp") and near(place("dragon_gate"), 60.0))
+		for eye in 2:
+			if not _dotted[eye]:
+				await _dot(eye)
+		Game.give("cinnabar")
+		Game.note("story", "warden", Vector3.INF, 0)
+	_awake = true
+	great = dragon
+	var g := place("dragon_gate")
+	var stand := at(249, -108)
+	var fresh := near(ledge, 12.0)
+	if fresh:
+		player.hold(true)
+		Ui.quiet(true)
+		Sound.music("warden", 3.0)
+		Sound.ambience({wind = 0.6, wind_high = 0.4}, 4.0)
+	ramp.fall()
+	_rest_brush()
+	if fresh:
+		player.cam.shot(view(at(262, -100, 7.0), dragon.global_position), view(at(258, -103, 5.0), dragon.global_position + Vector3.UP * 2.0), 5.0, 58.0)
+		player.warp(stand, toward(stand, g))
+		player.cam.shot(view(at(262, -100, 7.0), dragon.global_position), view(at(258, -103, 5.0), dragon.global_position + Vector3.UP * 2.0), 5.0, 58.0)
+		_watch_it_come()
+	await dragon.come(g, PI - 0.25)
+	if fresh:
+		await Ui.poem(["inkcloud.dragon.1", "inkcloud.dragon.2"] as Array[String], 3.4)
+		player.cam.release(1.6)
+		player.figure.gaze = Vector3.INF
+		Ui.quiet(false)
+		player.hold(false)
+	await dragon.wait_for_rider()
+	await _ride()
+
+
+## The hand with the vermilion, close to the huge face.
+func _dot(eye: int) -> void:
+	await until(func() -> bool: return not player.held)
+	var here := ledge + (dragon.eye_at(eye) - ledge) * Vector3(0.45, 0.0, 0.45)
+	await use_once("inkcloud.use.dot", here, "point", 3.4)
+	player.hold(true)
+	Ui.quiet(true)
+	var at_eye := dragon.eye_at(eye)
+	var out := (ledge - at_eye) * Vector3(1, 0, 1)
+	var side := out.normalized().cross(Vector3.UP) * (1.0 if eye == 0 else -1.0)
+	player.figure.gaze = at_eye
+	player.cam.shot(player.cam.global_transform, Transform3D(Basis(), ledge + out.normalized() * 2.6 + side * 2.2 + Vector3.UP * 2.1).looking_at(at_eye), 0.8, 44.0)
+	_dotted[eye] = true
+	Game.note("story", "inkcloud.eye.%d" % eye, at_eye, 10)
+	await _pause(0.5)
+	dragon.dot(eye)
+	await _pause(1.3)
+	var far := ledge + out.normalized() * 34.0 + Vector3.UP * 4.0
+	await player.cam.shot(view(ledge + out.normalized() * 9.0 + side * 6.0 + Vector3.UP * 3.0, at_eye), view(far, place("dragon_face") + Vector3.UP * 1.0), 2.6, 50.0)
+	if eye == 0 and not _dotted[1]:
+		player.cam.release(1.2)
+		Ui.quiet(false)
+		player.hold(false)
+
+
+func _watch_it_come() -> void:
+	var cam := player.cam
+	await _pause(5.0)
+	var g := place("dragon_gate")
+	await cam.shot(view(g + Vector3(34, 6, 26), g + Vector3(-8, 14, -4)), view(g + Vector3(30, 9, 30), g + Vector3(0, 9, 0)), 6.4, 62.0)
+	await cam.shot(view(g + Vector3(20, 4, 20), g + Vector3(0, 5, 2)), view(g + Vector3(15, 3.0, 17), g + Vector3(-1, 2.4, 3)), 6.0, 52.0)
+
+
+## Out through the gate and over everything that has colour again, then up to the seal that is the sun, and through the paper.
+func _ride() -> void:
+	Ui.goal("")
+	Ui.quiet(true)
+	player.held = true
+	Sound.music("warden", 1.0)
+	var g := dragon.global_position
+	var over: Array[Vector3] = [g, g + Vector3(3, 3, 16), Vector3(253, 122, -70), Vector3(262, 118, -20), Vector3(244, 104, 44), Vector3(232, 92, 104), Vector3(196, 88, 170), Vector3(140, 88, 226), Vector3(84, 96, 220),
+		Vector3(46, 104, 170), Vector3(6, 108, 130), Vector3(-44, 112, 92), Vector3(-104, 118, 66), Vector3(-168, 112, 92), Vector3(-226, 104, 146), Vector3(-300, 66, 200), Vector3(-372, 30, 262), Vector3(-404, 26, 330), Vector3(-360, 34, 392), Vector3(-280, 46, 400),
+		Vector3(-196, 60, 350), Vector3(-128, 84, 262), Vector3(-104, 108, 160), Vector3(-120, 132, 50), Vector3(-136, 150, -70)]
+	_grown_blot(Vector3(-250, -3, 340))
+	dragon.carry(Warden.path(over), 52.0, true, false)
+	chase(dragon, Vector3(15, 4, 13), Vector3(14, 6, 20), Vector3(0, 1, -5), Vector3(0, 2, -12), 8.0, 54.0)
+	await _pause(7.8)
+	await chase(dragon, Vector3(-13, 7, 20), Vector3(-9, 10, 27), Vector3(4, -4, -18), Vector3(8, -10, -30), 10.0, 60.0)
+	# a while in one's own hands
+	player.cam.release(1.6)
+	await _pause(14.0)
+	await chase(dragon, Vector3(18, 10, 14), Vector3(24, 14, 6), Vector3(-14, -16, -22), Vector3(-10, -22, -6), 9.0, 58.0)
+	await chase(dragon, Vector3(-12, 5, 26), Vector3(-6, 9, 34), Vector3(0, 6, -20), Vector3(0, 14, -40), 10.0, 60.0)
+	# round the tallest peak, wider and higher, and into the seal
+	var to_sun := sky.sun
+	to_sun.y = maxf(to_sun.y, 0.42)
+	to_sun = to_sun.normalized()
+	var pane := Pane.new(640.0, to_sun, true)
+	add_child(pane)
+	var gate := to_sun * 612.0
+	var up: Array[Vector3] = [over[-1]]
+	var peak := place("cloud_top")
+	var d0 := over[-1] - peak
+	var a0 := atan2(d0.x, d0.z)
+	var flat := Vector3(gate.x, 0, gate.z) - Vector3(peak.x, 0, peak.z)
+	# it goes round clockwise as it comes in, and leaves when it faces the sun
+	var a1 := atan2(flat.x, flat.z) + 1.1
+	var turn := -(fposmod(a0 - a1, TAU) + TAU)
+	for i in range(1, 11):
+		var k := i / 10.0
+		var a := a0 + turn * k
+		var r := lerpf(Vector2(d0.x, d0.z).length(), 86.0, smoothstep(0.0, 0.5, k))
+		up.append(Vector3(peak.x + sin(a) * r, lerpf(over[-1].y, 226.0, k), peak.z + cos(a) * r))
+	var last := up[-1]
+	for i in range(1, 6):
+		var k := i / 5.0
+		up.append(last.lerp(gate, k) + Vector3.UP * 26.0 * sin(PI * k))
+	var curve := Warden.path(up)
+	var puffs := Puffs.new()
+	add_child(puffs)
+	puffs.along(curve, 70, 215.0)
+	puffs.come(8.0)
+	Sound.ambience({wind = 0.7, wind_high = 0.5}, 6.0)
+	await break_out(curve, pane, [
+		[Vector3(18, 8, 16), Vector3(24, 3, 18), Vector3(0, 0, -6), Vector3(0, 4, -12), 10.0, 58.0],
+		[Vector3(-12, 14, 24), Vector3(-18, 22, 28), Vector3(4, -8, -10), Vector3(8, -20, -14), 11.0, 60.0],
+		[Vector3(9, 5, 28), Vector3(6, 3, 36), Vector3(0, 4, -20), Vector3(0, 8, -40), 10.5, 56.0],
+		[Vector3(5, 3, 34), Vector3(2, 2, 30), Vector3(0, 5, -40), Vector3(0, 6, -60), 9.6, 60.0],
+	], ["inkcloud.up.1", "inkcloud.up.2"] as Array[String], "candlestar")
+
+
+## The sea was short of a mountain. There is one now; it has eyes.
+func _grown_blot(where: Vector3) -> void:
+	if not Game.has("folk", "diandian"):
+		return
+	var b := put("blot", where, 0.0, 46.0, false)
+	var h := put("blot_head", b.at("neck").origin, toward(where, Vector3(-404, 0, 330)), 46.0, false)
+	b.rotation.y = h.rotation.y
+	put("small_cloud", h.position + Vector3(0, 12.6, 0), 0.8, 7.0, false)
+	colour(where, 90.0, 0.1)
+	await until(func() -> bool: return dragon.global_position.distance_to(h.position) < 130.0)
+	var t := h.create_tween().set_loops(6)
+	t.tween_property(h, "rotation:x", -0.16, 0.9).set_trans(Tween.TRANS_SINE)
+	t.tween_property(h, "rotation:x", 0.10, 0.9).set_trans(Tween.TRANS_SINE)

@@ -1,12 +1,13 @@
 extends RefCounted
 ## What somebody works out alone in World 5.
 
-var _calls := 0.0
+var _cloud := 0                      ## the one that is to be reached next
+var _next := Vector3.INF              ## the floating stone that is jumped to
 
 
 ## Returns true while it is busy with a riddle.
 func help(bot: Node, w: World, p: Player, goal: String) -> bool:
-	if OS.has_environment("DBG") and fmod(bot.clock, 1.0) < 0.017:
+	if OS.has_environment("DBG") and fmod(bot.clock, 0.5) < 0.017:
 		var ahead := ""
 		for i in range(bot._at, bot._path.size(), 24): ahead += "%.0v" % bot._path[i]
 		print("%.0f %.1v %s path %d/%d goal %.0v" % [bot.clock, p.global_position, Player.STATES[p.mode], bot._at, bot._path.size(), bot.goal_at], ahead)
@@ -19,11 +20,24 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 			bot.go(p, w, p.global_position.move_toward(w.poem.right_word(), 3.0), 1.0 / 60.0)
 			return true
 		"inkcloud.goal.cloud.climb":
-			var k: int = w.climb.next
-			if k < w.CLOUDS.size():
-				return _rise_to(bot, w, p, w.climb.top_of(k), w.CLOUD_FOOT if k == 0 else w.climb.top_of(k - 1))
-			return _rise_to(bot, w, p, w.beacons.cloud.global_position + Vector3(2.0, 0, 2.5), w.climb.top_of(k - 1))
-	return _over_gap(bot, w, p)
+			var here: int = w.climb.under(p.global_position)
+			if p.is_on_floor():
+				_cloud = here + 1
+			elif p.velocity.y < 0.0 and p._gale_wait > 0.0 and p.global_position.y < (w.climb.top_of(mini(_cloud, w.CLOUDS.size() - 1)).y if _cloud < w.CLOUDS.size() else 187.0):
+				# not high enough: back to the highest one below
+				while _cloud > 0 and w.climb.top_of(mini(_cloud, w.CLOUDS.size() - 1)).y > p.global_position.y - 0.5:
+					_cloud -= 1
+			var from: Vector3 = w.CLOUD_FOOT if _cloud == 0 else w.climb.top_of(_cloud - 1)
+			var to: Vector3 = w.climb.top_of(_cloud) if _cloud < w.CLOUDS.size() else Vector3(-39.0, 187.0, -203.5)
+			if not p.is_on_floor() and p._gale_wait > 0.0 and p.velocity.y < 0.0 and p.global_position.y < to.y:
+				to = from       # too low: come down where the wind can be called again
+			return _rise_to(bot, w, p, to, from)
+	if not goal.begins_with("inkcloud.goal.cloud") and p.is_on_floor() and p.global_position.y > 150.0:
+		# down from the peak on one's own umbrella
+		bot.turn(p, bot.goal_at - p.global_position)
+		Keys.bot_move = Vector2(0, 1.0)
+		return true
+	return _over_gap(bot, w, p) or _hop(bot, w, p) or _on_deck(bot, w, p)
 
 
 ## Stand near, call the wind, open the umbrella and come down on it.
@@ -49,13 +63,18 @@ func _rise_to(bot: Node, w: World, p: Player, to: Vector3, from: Vector3) -> boo
 		if p._gale_wait <= 0.0:
 			bot.press("ability", 0.05, 1.0)
 		return true
+	var pace := Vector2(p.velocity.x, p.velocity.z).length()
+	if d.y < (0.4 if flat.length() < 1.5 else -0.2) and flat.length() < (3.0 if p.mode == Player.Mode.AIR else 0.6 + pace * 0.42):
+		# over it: fold the umbrella and come to a stop above the middle
+		var want := flat.limit_length(1.5) * 2.0 - Vector3(p.velocity.x, 0, p.velocity.z) * 0.5
+		bot.turn(p, want, 1.0)
+		Keys.bot_move = Vector2(0, clampf(want.length() * 0.5, 0.0, 1.0))
+		return true
 	bot.hold("jump")
 	bot.turn(p, flat, 0.3)
-	if p.global_position.y > to.y + 1.0:
-		Keys.bot_move = Vector2(0, 1.0 if flat.length() > 2.0 else -0.6)
-		if flat.length() < 1.6 and d.y < -0.2:
-			Input.action_release("jump")
-	elif p.velocity.y < 0.5 and p._gale_wait <= 0.0:
+	if p.global_position.y > to.y + 1.2:
+		Keys.bot_move = Vector2(0, 1.0)
+	elif d.y > -0.2 and p.velocity.y < 0.5 and p._gale_wait <= 0.0 and p.global_position.y > from.y - 6.0:
 		bot.press("ability", 0.05, 1.0)
 	return true
 
@@ -96,16 +115,80 @@ func _over_gap(bot: Node, w: World, p: Player) -> bool:
 		var d := to - p.global_position
 		d.y = 0.0
 		if p.is_on_floor():
-			if p.global_position.distance_to(from) < 1.8 and p.global_position.distance_to(to) > 8.0:
-				bot.turn(p, d, 1.0)
+			var off := from - p.global_position
+			if off.length() < 3.0 and d.length() > 8.0:
+				off.y = 0.0
+				_next = Vector3.INF
+				bot.turn(p, d if off.length() < 0.8 else off, 1.0)
+				var ahead := p.facing().dot(d.normalized()) > 0.9
+				Keys.bot_move = Vector2(0, 0.0 if off.length() < 0.8 and ahead else 0.4)
+				if not ahead:
+					return true
 				if p._gale_wait <= 0.0:
 					bot.press("ability", 0.05, 1.0)
 				return true
-		elif p.global_position.distance_to(from) < 34.0 and d.length() < 34.0 and (p.global_position - from).dot(to - from) > -4.0 and p.global_position.y > to.y - 2.0:
-			if d.length() < 1.3:
-				return true
-			bot.hold("jump")
-			bot.turn(p, d, 0.3)
-			Keys.bot_move = Vector2(0, 1.0 if d.length() > 3.0 else 0.2)
+		elif p.global_position.distance_to(from) < 34.0 and d.length() < 34.0 and (p.global_position - from).dot((to - from).normalized()) > -9.0 and _next == Vector3.INF and p.global_position.y > to.y - 2.0:
+			return _rise_to(bot, w, p, to, from)
+	return false
+
+
+## From one floating stone to the next, with a leap at the edge.
+func _hop(bot: Node, w: World, p: Player) -> bool:
+	if p.mode in [Player.Mode.RIDE, Player.Mode.SWIM]:
+		return false
+	if not p.is_on_floor():
+		if _next == Vector3.INF or p.global_position.y < _next.y - 3.0:
+			_next = Vector3.INF
+			return false
+		var d := _next - p.global_position
+		d.y = 0.0
+		bot.turn(p, d, 0.4)
+		Keys.bot_move = Vector2(0, clampf(d.length() * 0.8, 0.0, 1.0))
+		return true
+	_next = Vector3.INF
+	if bot._path.is_empty():
+		return false
+	for k: String in w.land.lines:
+		if not k.begins_with("steps"):
+			continue
+		var l: PackedVector3Array = w.land.lines[k]
+		for i in l.size():
+			if Vector2(l[i].x - p.global_position.x, l[i].z - p.global_position.z).length() > 2.4 or absf(l[i].y - p.global_position.y) > 1.6:
+				continue
+			var near := 0
+			for n: int in bot._path.size():
+				if bot._path[n].distance_squared_to(l[i]) < bot._path[near].distance_squared_to(l[i]):
+					near = n
+			bot._at = near
+			var far: Vector3 = bot._path[mini(near + 40, bot._path.size() - 1)]
+			var to := Vector3.INF
+			for j: int in [i - 1, i + 1]:
+				if j >= 0 and j < l.size() and l[j].distance_to(far) < minf(l[i].distance_to(far), to.distance_to(far) if to.is_finite() else INF):
+					to = l[j]
+			if to == Vector3.INF:
+				return false
+			var d := to - p.global_position
+			d.y = 0.0
+			bot.turn(p, d, 0.5)
+			Keys.bot_move = Vector2(0, 1.0)
+			if (p.global_position - l[i]).dot(d.normalized()) > 0.9:
+				_next = to
+				bot.press("jump", 0.3, 0.2)
+			return true
+	return false
+
+
+## On an arch the ground is far below, and still one walks on.
+func _on_deck(bot: Node, w: World, p: Player) -> bool:
+	var here := p.global_position
+	if not p.is_on_floor() or here.y - maxf(w.way.floor_at(here.x, here.z), 0.0) < 7.0 or bot._path.is_empty():
+		return false
+	for b: Array in w.way._open:
+		if Geometry3D.get_closest_point_to_segment(here, b[0], b[1]).distance_to(here) < 3.0:
+			bot._at = 0
+			while bot._at < bot._path.size() - 1 and bot._path[bot._at].distance_to(here) > 2.5:
+				bot._at += 1
+			bot._at = mini(bot._at + 4, bot._path.size() - 1)
+			bot._walk_towards(p, bot._path[bot._at], 1.0 / 60.0)
 			return true
 	return false

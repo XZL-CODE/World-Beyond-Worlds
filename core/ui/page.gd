@@ -43,7 +43,7 @@ func add_leaf() -> void:
 func foot(pairs: Array) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	press(row, back)
 	for p: Array in pairs:
 		row.add_child(KeyCap.make(p[0], 32))
 		var w := Words.make(p[1], 21, "text", "faint")
@@ -54,6 +54,15 @@ func foot(pairs: Array) -> HBoxContainer:
 	row.position = Vector2(150, 910)
 	leaf.add_child(row)
 	return row
+
+
+## Lets the mouse press this as well.
+func press(what: Control, then: Callable) -> void:
+	what.mouse_filter = Control.MOUSE_FILTER_STOP
+	what.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	what.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			then.call())
 
 
 func _centre() -> void:

@@ -30,6 +30,7 @@ var _heel := Vector2.ZERO            ## x roll, y pitch, on top of the swell
 var _clear := Vector2.ZERO           ## the last place with nothing in the way
 var _stuck := 0.0
 var _check := 0.0
+var _seen := Vector3.INF             ## where the traveller was when the boat last looked
 var _creak := 2.0
 var _shore := Vector3.INF            ## where one could step out now
 var _moving := false                 ## the traveller is climbing in or out
@@ -127,6 +128,7 @@ func step_ashore() -> bool:
 	if not manned or _moving or not _shore.is_finite():
 		return false
 	var p := world.player
+	Ui.hint("")
 	var way := _shore - _seat.global_position
 	var to := Transform3D(Basis(Vector3.UP, atan2(-way.x, -way.z)), _shore)
 	speed *= 0.2
@@ -162,7 +164,22 @@ func _carry(to: Transform3D) -> void:
 	_moving = false
 
 
+## The traveller was taken elsewhere, by the map or by something greater: the boat stays behind, empty.
+func _left_alone(p: Player) -> void:
+	manned = false
+	_spot.enabled = true
+	_shape.disabled = false
+	Ui.hint("")
+	if p.seat == _seat:
+		p.figure.perch = 0.0
+		p.ride(null)
+
+
 func _process(delta: float) -> void:
+	# before the traveller's own turn, which would pull them back onto the seat
+	var p := world.player
+	if manned and not _moving and p and (p.seat != _seat or p.global_position.distance_to(_seat.global_position) > 4.0):
+		_left_alone(p)
 	var t := get_global_transform_interpolated()
 	_wake.follow(t * Vector3(0, 0, -2.2), clampf(_going.length() / CRUISE, 0.0, 1.0), delta)
 
@@ -337,20 +354,23 @@ func _blocked(space: PhysicsDirectSpaceState3D, at: Vector3) -> bool:
 	return not space.intersect_shape(ask, 1).is_empty()
 
 
-## Left behind far away: it is found again at the berth nearest to the traveller, once nobody can see it arrive.
+## Left behind far away: it is found again at the berth nearest to the traveller, once nobody can see it arrive:
+## from afar, or while the traveller is carried to another place and paper lies over the picture.
 func _go_home(p: Player, delta: float) -> void:
+	var here := p.global_position
+	var carried := here.distance_to(_seen) > 40.0
+	_seen = here
 	_check -= delta
-	if _check > 0.0:
+	if _check > 0.0 and not carried:
 		return
 	_check = 1.0
-	var here := p.global_position
 	if berths.is_empty() or here.distance_to(global_position) < FAR:
 		return
 	var best := berths[0]
 	for b in berths:
 		if b.origin.distance_squared_to(here) < best.origin.distance_squared_to(here):
 			best = b
-	if best.origin.distance_to(global_position) > 4.0 and best.origin.distance_to(here) > 45.0:
+	if best.origin.distance_to(global_position) > 4.0 and (carried or best.origin.distance_to(here) > 45.0):
 		moor(best.origin, best.basis.get_euler().y)
 
 

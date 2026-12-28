@@ -76,7 +76,7 @@ void fragment() {
 	vec2 q = vec2(UV.x * u_wide, UV.y);
 	float up = UV.y / u_top;
 	float over = COLOR.r;
-	float nv = abs(dot(n, rd));
+	float nv = sat(abs(dot(n, rd)));
 	vec3 light = sky_light(n) * PI + g_sun_col * (0.12 + 0.45 * sat(dot(n, g_sun_dir) * 0.6 + 0.4));
 	float shine = pow(sat(dot(reflect(rd, n), g_sun_dir)), 24.0);
 	float slow = grain(q * 0.0045);

@@ -5,7 +5,6 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, blend_m
 global uniform float g_time;
 uniform sampler2D u_depth : hint_depth_texture, repeat_disable, filter_nearest;
 uniform float u_reach = 900.0;
-uniform float u_level = 1.0;
 varying vec3 v_pos;
 varying flat vec4 v_kind;
 
@@ -37,8 +36,7 @@ void fragment() {
 	float z = texture(u_depth, SCREEN_UV).r;
 	vec4 w = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, z, 1.0);
 	float behind = -w.z / w.w - d * dot((v_pos - eye) / d, -INV_VIEW_MATRIX[2].xyz);
-	vec3 c = (g_amb_up + g_amb_side) * 0.29 + g_sun_col * (0.13 + 0.08 * pow(sat(dot((v_pos - eye) / d, g_sun_dir)), 3.0));
-	c *= u_level;
+	vec3 c = g_horizon * (0.97 + 0.08 * b);
 	vec4 haze = haze_at(eye, v_pos, 0.0);
 	ALBEDO = mix(c, haze.rgb, haze.a);
 	ALPHA = body * v_kind.y * smoothstep(0.0, 14.0, behind) * smoothstep(6.0, 40.0, d) * (1.0 - smoothstep(u_reach * 0.7, u_reach, d));

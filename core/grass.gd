@@ -13,7 +13,7 @@ static var _meshes: Array[ArrayMesh] = []
 static var _flower_mesh: ArrayMesh
 
 var land: LandData
-var amount := 1.0                                   ## the quality setting's say, 0..1
+var amount := 1.0: set = _set_amount                ## the quality setting's say, 1 is as it was drawn
 var _mat: ShaderMaterial
 var _flower_mat: ShaderMaterial
 var _live: Dictionary = {}                          # cell -> [rid, level, flower rid or empty rid]
@@ -41,6 +41,7 @@ func setup(data: LandData, look := {}) -> void:
 	_mat.set_shader_parameter("u_lean", look.get("lean", 0.32))
 	_mat.set_shader_parameter("u_tip", look.get("tip", Vector3(1.45, 1.38, 1.15)))
 	_mat.set_shader_parameter("u_reach", REACH)
+	_mat.set_shader_parameter("u_amount", amount)
 	if look.get("flowers", 1.0) > 0.0:
 		_flower_mat = _mat.duplicate()
 		_flower_mat.set_shader_parameter("u_flowers", true)
@@ -74,6 +75,15 @@ func _exit_tree() -> void:
 	_spare_flowers.clear()
 
 
+func _set_amount(v: float) -> void:
+	if v == amount:
+		return
+	amount = v
+	_eye = Vector2(INF, INF)
+	if _mat:
+		_mat.set_shader_parameter("u_amount", v)
+
+
 ## Blades per square metre the shader keeps at this distance, a little more than it asks for.
 static func _density(d: float) -> float:
 	return MOST * minf(1.0, pow(7.0 / maxf(d - 1.0, 7.0), 1.35) * 1.12)
@@ -87,6 +97,7 @@ func follow(eye: Vector3) -> void:
 		return
 	_eye = e
 	var want := {}
+	var step := pow(amount, 1.0 / 1.35)         # with less grass the simpler meshes hold enough of it sooner
 	var half := land.span * 0.5
 	var n := int(ceil(REACH / SIDE))
 	var ci := int(floor((e.x + half) / SIDE))
@@ -98,7 +109,7 @@ func follow(eye: Vector3) -> void:
 			var low := Vector2(i * SIDE - half, j * SIDE - half)
 			var d := e.distance_to(e.clamp(low, low + Vector2(SIDE, SIDE)))
 			if d < REACH:
-				want[j * _cells + i] = 2 if d > FROM[2] else 1 if d > FROM[1] else 0
+				want[j * _cells + i] = 2 if d > FROM[2] * step else 1 if d > FROM[1] * step else 0
 	for c: int in _live.keys():
 		if not want.has(c):
 			var a: Array = _live[c]

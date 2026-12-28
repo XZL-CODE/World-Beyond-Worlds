@@ -17,6 +17,13 @@ func _init() -> void:
 func _ready() -> void:
 	_words = Words.make("", 19, "text", "paper")
 	add_child(_words)
+	visibility_changed.connect(_measure)
+	_measure()
+
+
+## The graphics chip is only timed while somebody reads it.
+func _measure() -> void:
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), visible)
 
 
 func _process(delta: float) -> void:

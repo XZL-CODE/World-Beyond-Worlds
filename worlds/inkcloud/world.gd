@@ -49,13 +49,13 @@ func hour(h: String) -> Dictionary:
 	var paper := Vector3(0.80, 0.775, 0.71)
 	match h:
 		"wash": return Hours.make("dawn", {
-			sun = Vector2(203, 17), sun_col = Vector3(4.32, 4.0, 3.52), zenith = Vector3(0.60, 0.585, 0.545), mid = Vector3(0.73, 0.71, 0.655), horizon = paper, glow = Vector3(0.16, 0.12, 0.08),
-			haze = Vector4(0.00125, 0.0085, 17, 1.3), cloud = Vector3(0.12, 1.6, 2.1), cloud_sun = Vector3(1.0, 0.97, 0.90), cloud_amb = Vector3(0.48, 0.48, 0.47), cirrus = 0.55,
+			sun = Vector2(203, 17), sun_col = Vector3(4.32, 4.0, 3.52), zenith = Vector3(0.72, 0.70, 0.645), mid = Vector3(0.77, 0.748, 0.69), horizon = paper, glow = Vector3(0.08, 0.06, 0.04),
+			haze = Vector4(0.0010, 0.0060, 15, 1.3), cloud = Vector3(0.12, 1.6, 2.1), cloud_sun = Vector3(1.0, 0.97, 0.90), cloud_amb = Vector3(0.48, 0.48, 0.47), cirrus = 0.55,
 			amb_up = Vector3(1.184, 1.2, 1.216), amb_side = Vector3(0.8, 0.816, 0.832), amb_down = Vector3(0.32, 0.328, 0.336), wind = 0.16, exposure = 1.0, wet = 0.0, bloom = 0.05,
 			shade = Vector3(0.96, 0.99, 1.04), tint = Vector3(1.02, 1.0, 0.97), saturation = 0.9, ink = 0.85, mineral = 0.0, gold = 0.0, level = 0.62})
 		"inkrain": return Hours.make("day", {
-			sun = Vector2(158, 34), sun_col = Vector3(1.2, 1.248, 1.312), zenith = Vector3(0.20, 0.21, 0.225), mid = Vector3(0.34, 0.35, 0.355), horizon = Vector3(0.56, 0.56, 0.545), glow = Vector3.ZERO,
-			haze = Vector4(0.0024, 0.012, 22, 1.4), cloud = Vector3(0.66, 1.1, 3.0), cloud_sun = Vector3(0.30, 0.31, 0.33), cloud_amb = Vector3(0.24, 0.25, 0.27), cirrus = 0.5,
+			sun = Vector2(158, 34), sun_col = Vector3(1.2, 1.248, 1.312), zenith = Vector3(0.46, 0.465, 0.465), mid = Vector3(0.58, 0.578, 0.56), horizon = Vector3(0.64, 0.63, 0.60), glow = Vector3.ZERO,
+			haze = Vector4(0.0014, 0.0090, 20, 1.4), cloud = Vector3(0.50, 1.1, 3.0), cloud_sun = Vector3(0.44, 0.45, 0.46), cloud_amb = Vector3(0.36, 0.37, 0.385), cirrus = 0.5,
 			amb_up = Vector3(0.96, 1.008, 1.072), amb_side = Vector3(0.736, 0.768, 0.816), amb_down = Vector3(0.256, 0.272, 0.288), wind = 0.6, exposure = 1.0, wet = 1.0, fall = Vector2(1, 0), drift = 0.0, lamps = 0.6,
 			shade = Vector3(0.94, 0.99, 1.07), tint = Vector3(0.99, 1.0, 1.0), saturation = 0.8, bloom = 0.06, ink = 0.9, mineral = 0.0, gold = 0.0, level = 0.62})
 		"goldleaf": return Hours.make("golden", {
@@ -85,12 +85,10 @@ func has_sea() -> bool:
 	return false
 
 
-## Short moss grass on the crowns of the rocks, bent like dry strokes, with the pale flowers of orchids in it.
+## Tufts of long lines on the crowns of the rocks, see shaders/inkcloud_grass.gdshader.
 func turf() -> Dictionary:
 	return {
-		height = 0.20, width = 0.010, density = 0.6, lean = 0.75,
-		tip = Vector3(1.30, 1.34, 1.30),                        # on the ground's colour
-		flowers = 0.35, petals = [Vector3(0.74, 0.73, 0.70), Vector3(0.40, 0.42, 0.55), Vector3(0.58, 0.54, 0.40)],
+		height = 0.34, width = 0.0065, lean = 0.75, flowers = 0.0,
 	}
 
 
@@ -107,6 +105,9 @@ func lay() -> void:
 	colours = InkColours.new()
 	add_child(colours)
 	ground_mat.shader = load("res://shaders/inkcloud_ground.gdshader")
+	grass._mat.shader = load("res://shaders/inkcloud_grass.gdshader")
+	for m: ShaderMaterial in [ground_mat, grass._mat, Mats.of("inkrock"), Mats.of("inkleaf")]:
+		m.set_shader_parameter("u_strokes", load("res://worlds/inkcloud/strokes.png"))
 	await breathe()
 	scatter.add(land, "span", SPANS, 1400.0, 0.0)
 	scatter.add(land, "step", STEPS, 700.0, 0.0)

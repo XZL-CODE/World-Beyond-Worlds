@@ -43,7 +43,8 @@ vec3 sky_base(vec3 d, float peak) {
 	vec3 c = mix(g_horizon, g_mid, smoothstep(0.0, 0.5, t));
 	c = mix(c, g_zenith, smoothstep(0.38, 0.95, t));
 	float s = max(dot(d, g_sun_dir), 0.0);
-	float side = 0.5 + 0.5 * dot(normalize(d.xz + 1e-4), normalize(g_sun_dir.xz + 1e-4));
+	// clamped: a hair below 0 is not a number once pow() has had it, and the bloom would spread it over the picture
+	float side = sat(0.5 + 0.5 * dot(normalize(d.xz + 1e-4), normalize(g_sun_dir.xz + 1e-4)));
 	c += g_glow * (pow(side, 4.0) * exp(-e * 6.0) * 0.5 + pow(s, 9.0) * 0.3 + pow(s, 120.0) * 0.7 * peak);
 	return c;
 }
@@ -146,6 +147,7 @@ vec3 hushed(vec3 c, vec2 p) {
 vec3 wave_glow(vec3 p) {
 	if (g_wave.w <= 0.001) return vec3(0.0);
 	float r = length(p.xz - g_wave.xy);
-	float band = exp(-pow((r - g_wave.z) / (2.0 + g_wave.z * 0.05), 2.0));
+	float off = (r - g_wave.z) / (2.0 + g_wave.z * 0.05);
+	float band = exp(-off * off);
 	return vec3(1.0, 0.72, 0.38) * band * g_wave.w;
 }

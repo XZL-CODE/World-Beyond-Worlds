@@ -31,6 +31,7 @@ var _names: Array[Choice] = []
 var _which := 0
 var _nest_go: HBoxContainer
 var _tabs: Array[Words] = []
+var _tab_caps: Array[KeyCap] = []       ## for the keyboard, for the gamepad
 
 
 func _init() -> void:
@@ -81,8 +82,17 @@ func _make_tabs() -> void:
 		row.add_child(w)
 		_tabs.append(w)
 		if k == 0:
-			row.add_child(KeyCap.make("guide", 28, "keys") if not Keys.pad else KeyCap.make("LB RB", 28, "pad"))
+			_tab_caps = [KeyCap.make("guide", 28, "keys"), KeyCap.make("LB RB", 28, "pad")]
+			for c in _tab_caps:
+				row.add_child(c)
+	Keys.device_changed.connect(_on_device)
+	_on_device(Keys.pad)
 	_dim_tabs()
+
+
+func _on_device(pad: bool) -> void:
+	_tab_caps[0].visible = not pad
+	_tab_caps[1].visible = pad
 
 
 func _on_tab(e: InputEvent, nest: bool) -> void:
@@ -188,6 +198,7 @@ func _prompt(key: String, on: Control, at: Vector2) -> HBoxContainer:
 	row.add_child(KeyCap.make("use", 36))
 	row.add_child(Words.make(key, 25))
 	row.position = at
+	press(row, accept)
 	on.add_child(row)
 	return row
 

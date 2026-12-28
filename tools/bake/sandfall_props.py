@@ -877,10 +877,11 @@ def oval(profile, a, b, seg=64, crease=0.6):
 
 
 def tray():
-    """the world of the valley stands in this: a long celadon tray, 2.2 m, crazed all over. land: the gravel the valley lies on"""
+    """the world of the valley stands in this: an oval celadon tray, 2.2 x 1.9 m, crazed all over. land: the gravel the valley lies on,
+    room for a round land of radius 0.84"""
     m = Model("tray")
     rng = np.random.default_rng(21)
-    A, B, Y = 1.0, 0.70, 0.205
+    A, B, Y = 1.0, 0.84, 0.205
     glaze = lambda p: np.clip(S.celadon * (0.94 + 0.10 * cloud(p, 2.1, 4) + 0.25 * ease(0.27, 0.30, p[:, 1]))[:, None], 0.02, 0.8)
     side = [(-0.16, 0.085), (-0.02, 0.080), (0.03, 0.095), (0.062, 0.14), (0.075, 0.20), (0.070, 0.245), (0.085, 0.262), (0.105, 0.272), (0.112, 0.288), (0.100, 0.302), (0.070, 0.305), (0.045, 0.298), (0.022, 0.270), (0.012, 0.20)]
     body = oval([(-1.0, 0.085), *side], A, B, 120, 0.9)
@@ -904,13 +905,13 @@ def tray():
     a = np.linspace(0, TAU, 73)
     P = np.array([[(np.sin(t) * A * 1.012 * q, Y + 0.0035 * np.sin(q * 60) * (q < 0.97), np.cos(t) * B * 1.012 * q) for t in a] for q in g])
     m.add(sheet(P, (0, 1, 0), P[..., [0, 2]]), "plaster", lambda p: hexcol(0xC9C2B0) * (1 + 0.10 * cloud(p, 14, 2))[:, None])
-    for x, z, s, tall in ((-0.86, 0.10, 0.085, 1.5), (-0.80, -0.16, 0.05, 0.9), (0.86, -0.12, 0.07, 1.2), (0.83, 0.17, 0.038, 0.8)):
+    for x, z, s, tall in ((-0.93, 0.08, 0.055, 1.6), (-0.91, -0.13, 0.034, 0.9), (0.93, -0.10, 0.050, 1.3), (0.915, 0.14, 0.028, 0.8)):
         r = found_stone((s, s * tall, s * 0.8), int(rng.integers(1000)), 2).rot_y(rng.uniform(0, 6)).move(x, Y + s * tall * 0.4, z)
         m.add(r, "stone", hexcol(0x6F7470))
-    for x, z, s in ((-0.90, 0.0, 0.06), (0.885, 0.06, 0.065), (-0.74, 0.30, 0.05), (0.76, -0.30, 0.045)):
+    for x, z, s in ((-0.945, -0.02, 0.045), (0.94, 0.03, 0.045), (-0.89, 0.27, 0.035), (0.90, -0.24, 0.032)):
         m.add(sphere(1, 12, 6).scale(s, s * 0.32, s * 0.8).move(x, Y, z), "stone", hexcol(0x5E6C3C))
     for x in (-0.55, 0.0, 0.55):
-        m.solid_box((x, 0.155, 0), (0.56 if x else 0.6, 0.30, 1.36 if x == 0 else 1.2))
+        m.solid_box((x, 0.155, 0), (0.56 if x else 0.6, 0.30, 1.80 if x == 0 else 1.5))
     m.mark("land", (0, Y + 0.004, 0))
     m.save(rays=48, far=0.5)
 
@@ -919,7 +920,7 @@ def stone_table():
     """a carved table for the tray: a foot of lotus leaves, an oval slab 2.9 m long, its top 0.72 m high"""
     m = Model("stone_table")
     rng = np.random.default_rng(22)
-    A, B, T = 1.40, 1.00, 0.72
+    A, B, T = 1.40, 1.12, 0.72
 
     m_ = lambda part, c, s=0.7, k=0.012: carve(m, worn(part, k, 1.6, 4), color=c, swept=s)
     m_(oval([(-1.0, -0.3), (-0.06, -0.3), (-0.06, 0.07), (-0.075, 0.09), (-0.13, 0.095), (-1.0, 0.095)], A, B, 80), weathered(S.rose, 2))

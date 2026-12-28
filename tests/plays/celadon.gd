@@ -10,7 +10,14 @@ var _wind := 0.0                      ## seconds in the present leap
 func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 	if p.mode == Player.Mode.RIDE:
 		return true
+	var sill: Vector3 = w.mill.house.global_transform.affine_inverse() * p.global_position
+	if absf(sill.x) < 3.0 and sill.z > -5.5 and sill.z < -1.0 and sill.y < 3.0:
+		bot.turn(p, -w.mill.house.global_basis.z, 0.3)       # off the miller's doorstep
+		Keys.bot_move = Vector2(0, 1)
+		return true
 	match goal:
+		"celadon.goal.temple.way", "celadon.goal.mill.way":
+			return _off_the_top(bot, w, p)
 		"celadon.goal.leap":
 			return _stones(bot, p)
 		"celadon.goal.cloud.foot", "celadon.goal.cloud.climb", "celadon.goal.cloud.wind":
@@ -55,12 +62,13 @@ func _leap(bot: Node, p: Player, to: Vector3, brink: float) -> void:
 			bot.press("jump", 0.4, 0.05)
 		return
 	_wind += 1.0 / 60.0
-	if not p._leapt and p.velocity.y < 1.5 and (flat.length() > 1.8 or d.y > 0.2):
-		bot.press("jump", 0.4, 0.05)
 	var left := flat.length()
-	var fall := maxf(0.15, (p.velocity.y + sqrt(maxf(0.0, p.velocity.y * p.velocity.y - 2.0 * 24.0 * d.y))) / 24.0)
+	var root := p.velocity.y * p.velocity.y - 2.0 * 26.0 * d.y
+	var fall := maxf(0.15, (p.velocity.y + sqrt(maxf(0.0, root))) / 26.0)
+	if not p._leapt and p.velocity.y < 1.5 and (root <= 4.0 or left - 1.2 > 8.0 * fall):
+		bot.press("jump", 0.4, 0.05)
 	var v := Vector3(p.velocity.x, 0, p.velocity.z).length()
-	Keys.bot_move = Vector2(0, clampf((left / fall - v) * 0.6 + 0.6, -1.0, 1.0))
+	Keys.bot_move = Vector2(0, clampf((left / fall - v) * 0.8 + 0.4, -1.0, 1.0))
 	if left > 3.0:
 		bot.hold("sprint")
 
@@ -135,6 +143,23 @@ func _drop(bot: Node, p: Player, to: Vector3) -> bool:
 	return true
 
 
+## From the Cloud Terrace straight on under the umbrella.
+func _off_the_top(bot: Node, w: World, p: Player) -> bool:
+	var out := p.global_position - w.place("cloud_top")
+	out.y = 0.0
+	if p.global_position.y < 80.0 or p.mode == Player.Mode.GLIDE or out.length() > 90.0:
+		return false
+	var ahead: Vector3 = bot.goal_at - p.global_position
+	ahead.y = 0.0
+	bot.turn(p, ahead if out.length() < 14.0 else ahead.normalized() + out.normalized(), 0.2)
+	Keys.bot_move = Vector2(0, 1)
+	if p.is_on_floor():
+		bot.press("jump", 0.4, 0.1)
+	else:
+		bot.press("jump", 0.9, 0.1)
+	return true
+
+
 ## Hung up on the steep foot of the pinnacle after a fall: straight away from it and down.
 func _off_the_wall(bot: Node, w: World, p: Player) -> bool:
 	var out := p.global_position - w.place("cloud_top")
@@ -150,8 +175,9 @@ func _off_the_wall(bot: Node, w: World, p: Player) -> bool:
 func _ride_up(bot: Node, w: World, p: Player) -> bool:
 	var foot: Vector3 = w.cloud.returning.global_position
 	var d := foot - p.global_position
-	if Vector2(d.x, d.z).length() > 3.2:
-		return false
+	if Vector2(d.x, d.z).length() > 3.2 and p.is_on_floor():
+		bot.go(p, w, foot, 1.0 / 60.0)
+		return true
 	return _rise(bot, p, foot, w.cloud.at[Cloud.WEST])
 
 
@@ -163,5 +189,9 @@ func _bells(bot: Node, w: World, p: Player) -> bool:
 	if p.spot == w.bells._spots[want]:
 		bot.press("use", 0.05, 0.7)
 	else:
-		bot.go(p, w, at, 1.0 / 60.0)
+		var d := at - p.global_position
+		if d.length() > 9.0:
+			return false
+		bot.turn(p, Vector3(d.x, 0, d.z), 0.3)
+		Keys.bot_move = Vector2(0, 0.7)
 	return true

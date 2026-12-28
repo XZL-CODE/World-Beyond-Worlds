@@ -33,6 +33,7 @@ func _ready() -> void:
 	_title = Words.make("ui.boon.choose", 54, "brush", "paper")
 	add_child(_title)
 	resized.connect(_lay)
+	Keys.device_changed.connect(_on_device)
 
 
 func offer(ids: Array[String]) -> String:
@@ -65,6 +66,12 @@ func offer(ids: Array[String]) -> String:
 	open = false
 	Ink.fade(self, false, 0.4)
 	return id
+
+
+## The numbers are keys: a gamepad has none.
+func _on_device(pad: bool) -> void:
+	for s in _slips:
+		s.get_node("cap").visible = not pad
 
 
 func _lay() -> void:
@@ -101,6 +108,7 @@ func _slip(id: String, number: String) -> Control:
 	c.add_child(rule)
 	c.add_child(_numbers(id))
 	var cap := KeyCap.make(number, 36, "keys")
+	cap.name = "cap"
 	cap.position = Vector2((BOX.x - cap.size.x) * 0.5, BOX.y - 64)
 	cap.visible = not Keys.pad
 	c.add_child(cap)

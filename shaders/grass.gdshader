@@ -9,7 +9,7 @@ render_mode cull_disabled, world_vertex_coords;
 global uniform vec3 g_eye;
 global uniform vec4 g_feet;               // the traveller pushes the grass aside: place, radius
 uniform vec2 u_blade = vec2(0.36, 0.011); // height, half width near the eye
-uniform float u_most = 90.0;              // blades per square metre at the feet
+uniform float u_amount = 1.0;             // how much of it there is, see Quality
 uniform float u_near = 7.0;               // where they start to thin out
 uniform float u_reach = 92.0;             // where the last ones go
 uniform float u_lean = 0.32;
@@ -39,7 +39,7 @@ void vertex() {
 	float lush = smoothstep(0.05, 0.42, m.g) * smoothstep(0.62, 0.28, m.r) * smoothstep(0.76, 0.87, n.y) * smoothstep(1.0, 2.1, y - g_sky.w + (mid - 0.5) * 0.9);
 
 	// thin out with distance, and let the rest grow wider so the meadow keeps its weight
-	float share = pow(u_near / max(d, u_near), 1.35) * smoothstep(u_reach, u_reach * 0.72, d);
+	float share = min(1.0, u_amount * pow(u_near / max(d, u_near), 1.35)) * smoothstep(u_reach, u_reach * 0.72, d);
 	float stay = clamp((share * lush - UV2.x) / max(share * 0.18, 0.004) + 0.5, 0.0, 1.0);
 	float wide = u_blade.y * pow(max(d, u_near) / u_near, 0.74);
 

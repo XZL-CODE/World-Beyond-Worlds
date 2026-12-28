@@ -71,7 +71,7 @@ void fragment() {
 	vec3 body = below * path + milk * (1.0 - exp(-thick * vec3(0.42, 0.30, 0.27)));
 
 	// what lies above, mirrored
-	float nv = max(abs(dot(n, rd)), 0.02);
+	float nv = clamp(abs(dot(n, rd)), 0.02, 1.0);
 	vec3 r = reflect(rd, n);
 	r.y = abs(r.y) + 0.002;
 	vec3 sky = sky_seen(r, clamp(sigma * 1.6, 0.05, 0.95));

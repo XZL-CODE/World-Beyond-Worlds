@@ -2,6 +2,9 @@ extends RefCounted
 ## What somebody works out, or does with quick hands, in World 3.
 
 var _to := Vector3.ZERO              ## the slab it is jumping to
+var _at := -1                         ## the stream it crosses, and which way
+var _down := false
+var _past := false                    ## its way does not lead over it
 var _up := false                      ## the key is held since the leap
 
 
@@ -21,12 +24,11 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 func _hide(bot: Node, w: World, p: Player) -> bool:
 	var here := p.global_position
 	var secs: float = w.ember.comes_in(here)
-	if secs > 1.8 and secs < 7.9:
-		return false
 	var lee: Vector3 = w.ember.lee_near(here)
-	if here.distance_to(lee) > 24.0:
+	var far := here.distance_to(lee)
+	if far > 11.0 or secs > 6.4 or (far > 3.0 and secs > 2.6):
 		return false
-	if here.distance_to(lee) > 1.0:
+	if far > 1.0:
 		bot.go(p, w, lee, 1.0 / 60.0)
 	return true
 
@@ -35,10 +37,27 @@ func _hide(bot: Node, w: World, p: Player) -> bool:
 func _cross(bot: Node, w: World, p: Player) -> bool:
 	var i: int = w.canyon.stream_at(p.global_position)
 	if i < 0 or p.mode == Player.Mode.RIDE:
+		_at = -1
 		return false
 	var s: PackedVector3Array = w.canyon.steps(i)
-	if bot.goal_at.distance_to(s[s.size() - 1]) > bot.goal_at.distance_to(s[0]):
-		s.reverse()
+	if i != _at:
+		_at = i
+		var way: PackedVector3Array = w.way.find(p.global_position, bot.goal_at)
+		var near := [0, 0]
+		for k in way.size():
+			for e in 2:
+				if way[k].distance_to(s[(s.size() - 1) * e]) < way[near[e]].distance_to(s[(s.size() - 1) * e]):
+					near[e] = k
+		_down = near[1] < near[0]
+		_past = way.is_empty() or maxf(way[near[0]].distance_to(s[0]), way[near[1]].distance_to(s[s.size() - 1])) > 9.0
+	if _past:
+		return false
+	if _down:
+		# down the canyon the sand does the walking
+		bot._path.clear()
+		bot.turn(p, _flat(s[0] - p.global_position), 0.5)
+		Keys.bot_move = Vector2(0, 1)
+		return p.global_position.distance_to(s[0]) > 3.0
 	bot._path.clear()                 # the way begins anew on the other bank
 	var here := p.global_position
 	if p.is_on_floor():

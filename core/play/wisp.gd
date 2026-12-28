@@ -39,7 +39,7 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var p := world.player
 	_pos = p.figure.point("lantern") if p.figure else p.global_position + Vector3.UP
-	_path = world.way.find(p.global_position, _to) if world.way else PackedVector3Array()
+	_path = _find_way(p) if world.way else PackedVector3Array()
 	if _path.size() < 2:
 		_path = PackedVector3Array([p.global_position, _to])
 	_long.append(0.0)
@@ -54,6 +54,17 @@ func _ready() -> void:
 	add_child(_light)
 	Sound.note("n_glimmer", 4, _pos)
 	_process(0.0)
+
+
+## On foot, or over the water for someone in a boat, as long as that comes near the goal.
+func _find_way(p: Player) -> PackedVector3Array:
+	if p.seat and p.seat.get_parent() is Boat:
+		var lift := world.way.lift_to(_to) if _to.y - world.way.floor_at(_to.x, _to.z) > Way.HIGH else []
+		var shore: Vector3 = lift[0] if lift.size() else _to
+		var sea := world.way.sail(p.global_position, shore)
+		if sea.size() and sea[sea.size() - 1].distance_to(shore) < 60.0:
+			return sea
+	return world.way.find(p.global_position, _to)
 
 
 func _process(delta: float) -> void:

@@ -1,14 +1,23 @@
 extends RefCounted
 ## What somebody works out alone in a mote world.
 
+var _have := 0
 var _on := 0                          ## the stone one stands on, 0 for the ground
 var _wait := 0.0                      ## how long the lamps have been watched
+var _hop := 0.0                       ## when it last leapt to get off something
 var _back := false                    ## has run past a ring
 var _low := false                     ## in the rising air, and not high enough yet
 
 
 ## Returns true while it is busy with a riddle.
 func help(bot: Node, w: World, p: Player, goal: String) -> bool:
+	# every ring, every perch is a goal of its own
+	var g := w.current_goal()
+	if g.has("have") and g.have.call() != _have:
+		_have = g.have.call()
+		bot._near = INF
+		bot._calm = 0.0
+		bot._fresh = 0.0
 	match goal:
 		"mote.goal.top.drums":
 			_drums(bot, w, p)
@@ -23,6 +32,15 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 			if p.global_position.y > w.land.y_at(p.global_position.x, p.global_position.z) + 3.0:
 				_down(bot, w, p)
 				return true
+			# landed on a height without a path: straight down from there
+			var to: Vector3 = w.goal_end(g)
+			var on := w.way.walk(p.global_position, to) if p.global_position.distance_to(to) > 6.0 else PackedVector3Array()
+			if on.size() and on[-1].distance_to(to) > 4.0:
+				_down(bot, w, p)
+				if bot.clock - _hop > 2.0:
+					_hop = bot.clock
+					bot.press("jump", 0.2)
+				return true
 		"mote.goal.top.air":
 			return _float(bot, w, p)
 		"mote.goal.rings.air":
@@ -33,7 +51,17 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 func _run(bot: Node, p: Player, to: Vector3) -> void:
 	var d := Vector3(to.x - p.global_position.x, 0, to.z - p.global_position.z)
 	bot.turn(p, d)
-	Keys.bot_move = Vector2(0, clampf(d.length() / 1.2, 0.0, 1.0))
+	Keys.bot_move = Vector2(0, clampf(d.length() / 1.2, 0.3, 1.0))
+
+
+## With the umbrella open in the middle of the rising air.
+func _rise(bot: Node, p: Player, foot: Vector3) -> void:
+	bot.hold("jump")
+	var d := Vector3(foot.x - p.global_position.x, 0, foot.z - p.global_position.z)
+	if d.length() > 0.4:
+		bot.turn(p, d, 0.3)
+	if d.length() > 3.0:
+		Keys.bot_move = Vector2(0, 0.6)
 
 
 ## Onto the first drum, and from there each leap is steered to the next one.
@@ -91,7 +119,7 @@ func _lamps(bot: Node, w: World, p: Player) -> bool:
 		bot.press("use", 0.05, 0.5)
 	else:
 		var middle: Vector3 = w.place("open")
-		_run(bot, p, s.global_position + (middle - s.global_position).normalized() * 1.1)
+		_run(bot, p, s.global_position + (middle - s.global_position).normalized() * 0.8)
 	return true
 
 
@@ -103,12 +131,14 @@ func _path(bot: Node, w: World, p: Player) -> bool:
 		return false
 	var z := (ring.affine_inverse() * p.global_position).z
 	_back = z < 1.5 if _back else z < -1.0
+	bot.hold("sprint")
 	_run(bot, p, ring.origin + ring.basis.z * (2.4 if _back else -2.0))
 	return true
 
 
 ## Off whatever hangs in the air, and down.
 func _down(bot: Node, w: World, p: Player) -> void:
+	bot._fresh = 0.0
 	_run(bot, p, p.global_position + (w.place("landmark") - p.global_position) * Vector3(1, 0, 1))
 	if not p.is_on_floor() and Game.can("glide"):
 		bot.hold("jump")
@@ -128,10 +158,8 @@ func _float(bot: Node, w: World, p: Player) -> bool:
 			bot.press("jump", 0.3, 0.2)
 		return true
 	var far := Vector2(top.x - here.x, top.z - here.z).length()
-	if _low and flat < 3.0 and here.y < top.y + 2.5:
-		bot.hold("jump")
-		if flat > 1.0:
-			_run(bot, p, foot)
+	if _low and here.y < top.y + 2.5:
+		_rise(bot, p, foot)
 		return true
 	_low = false
 	_run(bot, p, top)
@@ -153,11 +181,8 @@ func _rings(bot: Node, w: World, p: Player) -> bool:
 		_low = true
 		return true
 	bot.hold("jump")
-	if _low and flat < 3.0 and here.y < ring.y + 1.0:
-		var d := foot - here
-		if flat > 1.0:
-			bot.turn(p, Vector3(d.x, 0, d.z), 0.1)
-			Keys.bot_move = Vector2(0, 0.6)
+	if _low and here.y < ring.y + 1.0:
+		_rise(bot, p, foot)
 		return true
 	_low = false
 	bot.turn(p, Vector3(ring.x - here.x, 0, ring.z - here.z), 0.5)

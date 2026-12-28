@@ -38,6 +38,7 @@ var whale: Warden
 var _moored: Prop                     ## Zhou's boat while it has no oar
 var _awake := false                   ## the whale has been called
 var _home := false                    ## the end is being told
+var _posed := ""                      ## how the traveller lies or sits in the opening; the body's own state is set anew every step
 var _told := {}                       ## and what is asked for meanwhile: {text, at}
 
 
@@ -338,7 +339,7 @@ func _people() -> void:
 
 ## Who needs something now.
 func _marks() -> void:
-	people.deng.wants = Game.count("lamp") > 0 and (not Game.has("story", "deng") or (Game.has("hush", "well") and not Game.can("glide")))
+	people.deng.wants = Game.count("lamp") > 0 and (not Game.has("story", "deng") or (Game.has("hush", "well") and not Game.has("folk", "deng")))
 	people.zhou.wants = Game.can("glide") and not Game.has("folk", "zhou")
 	people.man.wants = Game.can("glide") and not Game.has("folk", "man")
 	people.yan.wants = not Game.has("folk", "yan")
@@ -359,19 +360,24 @@ func _knows(f: Folk) -> void:
 
 func _talk_deng() -> void:
 	var f: Folk = people.deng
-	if Game.count("lamp") == 0:
+	if not Game.has("story", "lantern"):
+		await f.say("isles.deng.none.")
+	elif Game.count("lamp") == 0:
 		await f.say("isles.deng.dark.")
 	elif not Game.has("hush", "well"):
 		await f.say("isles.deng.wait." if Game.has("story", "deng") else "isles.deng.hello.")
 		Game.note("story", "deng", Vector3.INF, 0)
-	elif not Game.can("glide"):
+	elif not Game.has("folk", "deng"):
 		Game.note("story", "deng", Vector3.INF, 0)
-		await f.say("isles.deng.gift.")
-		f.figure.play("point")
-		await gift("glide")
+		if Game.can("glide"):
+			await f.say("isles.deng.gift.1")
+		else:
+			await f.say("isles.deng.gift.")
+			f.figure.play("point")
+			await gift("glide")
 		await f.say("isles.deng.after.")
 		f.thank()
-	elif Game.count("beacon") >= 3:
+	elif Game.count("beacon") >= 3 and not Game.finished():
 		await f.say("isles.deng.bay.")
 	else:
 		await small_talk(f, 3)
@@ -382,8 +388,9 @@ func _talk_zhou() -> void:
 	var f: Folk = people.zhou
 	if Game.has("folk", "zhou"):
 		await small_talk(f, 3)
-	elif Game.give("oar"):
+	elif Game.bag.has("oar"):
 		await f.say("isles.zhou.gift.")
+		Game.give("oar")
 		f.thank()
 		_moored.queue_free()
 		_float_boat()
@@ -406,9 +413,10 @@ func _talk_man() -> void:
 	var f: Folk = people.man
 	if Game.has("folk", "man"):
 		await small_talk(f, 2)
-	elif Game.give("kite"):
+	elif Game.bag.has("kite"):
 		f.figure.play("cheer")
 		await f.say("isles.man.thanks.")
+		Game.give("kite")
 		f.thank()
 	else:
 		await f.say("isles.man.wait." if Game.has("story", "man") else "isles.man.hello.")
@@ -421,6 +429,9 @@ func _talk_yan() -> void:
 	if Game.has("folk", "yan"):
 		await small_talk(f, 2)
 	elif Game.count("vista") >= 3:
+		if not Game.has("story", "yan"):
+			await f.say("isles.yan.hello.")
+			Game.note("story", "yan", Vector3.INF, 0)
 		await f.say("isles.yan.thanks.")
 		f.thank()
 	else:
@@ -437,14 +448,17 @@ func _talk_heng() -> void:
 	elif not mirrors.done:
 		await f.say("isles.heng.wait." if Game.has("story", "heng") else "isles.heng.hello.")
 		Game.note("story", "heng", Vector3.INF, 0)
-	elif not Game.has("vista", "summit"):
-		await f.say("isles.heng.rope_wait." if Game.has("story", "rope") else "isles.heng.rope.")
-		Game.note("story", "rope", Vector3.INF, 0)
+	elif Game.has("story", "rope") and not Game.has("vista", "summit"):
+		await f.say("isles.heng.rope_wait.")
 	else:
-		await f.say("isles.heng.ask")
-		await Ui.choose(["isles.heng.answer.down", "isles.heng.answer.up", "isles.heng.answer.move"] as Array[String])
-		await f.say("isles.heng.thanks.")
-		f.thank()
+		if not Game.has("story", "rope"):
+			await f.say("isles.heng.rope.")
+			Game.note("story", "rope", Vector3.INF, 0)
+		if Game.has("vista", "summit"):
+			await f.say("isles.heng.ask")
+			await Ui.choose(["isles.heng.answer.down", "isles.heng.answer.up", "isles.heng.answer.move"] as Array[String])
+			await f.say("isles.heng.thanks.")
+			f.thank()
 	_marks()
 
 
@@ -468,6 +482,9 @@ func begin(first: bool) -> void:
 	if not Game.has("story", "lantern"):
 		player.lantern = 0.0
 		player.figure.show_thing("has_lantern", 0.0)
+		for l: Lamp in lamps.values():
+			l.spot.enabled = false     # nothing to kindle them with yet
+	Ui.steps_skipped.connect(_tell_help)
 	player.figure.show_thing("has_umbrella", 1.0 if Game.can("glide") else 0.0)
 	Game.ability_gained.connect(func(a: String) -> void: player.figure.show_thing("has_umbrella", 1.0 if a == "glide" or Game.can("glide") else 0.0))
 	if opens_itself(first):
@@ -481,7 +498,7 @@ func begin(first: bool) -> void:
 
 
 func opens_itself(first: bool) -> bool:
-	return first and Game.cycle == 1 and not Keys.bot
+	return first and Game.cycle == 1 and not Game.has("story", "lantern") and not Keys.bot
 
 
 ## The first picture of the game: the sea, the isles, and somebody asleep at the end of a jetty.
@@ -489,7 +506,7 @@ func _wake() -> void:
 	var end := jetty.at("end").origin
 	player.hold(true)
 	Ui.quiet(true)
-	player.figure.state = "sleep"
+	_posed = "sleep"
 	var far := view(end + Vector3(34, 13, 66), end + Vector3(-14, 20, -120))
 	player.cam.shot(far, far, 0.0, 44.0)
 	await Main.seen()
@@ -497,9 +514,9 @@ func _wake() -> void:
 	await _pause(2.0)
 	await Ui.poem(["isles.open.1", "isles.open.2"] as Array[String], 4.0)
 	await _pause(1.0)
-	player.figure.state = "sit"
+	_posed = "sit"
 	await _pause(1.4)
-	player.figure.state = "walk"
+	_posed = ""
 	await player.cam.release(2.4)
 	Ui.quiet(false)
 	player.hold(false)
@@ -527,6 +544,8 @@ func _leave_lantern() -> void:
 			l.queue_free()
 		glow.queue_free()
 		player.lantern = 0.4
+		for lit: Lamp in lamps.values():
+			lit.spot.enabled = true
 		player.figure.show_thing("has_lantern", 1.0)
 		await _pause(0.5)
 		await Ui.talk(null, ["isles.lantern.1", "isles.lantern.2"] as Array[String])
@@ -542,16 +561,38 @@ func _teach() -> void:
 	await lesson("look", "look", func() -> bool: return absf(angle_difference(yaw, player.cam.yaw)) > 0.4)
 	await lesson("move", "move", func() -> bool: return player.global_position.distance_to(from) > 2.0)
 	await lesson("lantern", "use", func() -> bool: return Game.has("story", "lantern"))
-	await lesson("glimmer", "move", func() -> bool: return Game.count("glimmer") >= 3)
-	await lesson("jump", "jump", func() -> bool: return Keys.hit("jump"))
-	await lesson("sprint", "sprint", func() -> bool: return Keys.down("sprint"))
-	await until(func() -> bool: return Game.has("hush", "well") or near(at(-6, 108), 26.0))
+	await _teach_legs()
+	await until(func() -> bool: return Game.has("hush", "well") or _shades_near())
 	await lesson("pulse", "pulse", func() -> bool: return Game.has("hush", "well") or Keys.hit("pulse"))
 	await lesson("charge", "pulse", func() -> bool: return Game.has("hush", "well"))
+	await _teach_legs()
 	await until(func() -> bool: return Game.can("glide") and not player.held)
 	await lesson("guide", "guide", func() -> bool: return Keys.hit("guide"))
-	await lesson("glide", "jump", func() -> bool: return player.mode == Player.Mode.GLIDE)
 	await lesson("map", "map", func() -> bool: return Keys.hit("map"))
+	await lesson("glide", "jump", func() -> bool: return player.mode == Player.Mode.GLIDE)
+	_tell_help()
+
+
+## These can wait: near shades the light comes first, and what was left out is taught afterwards.
+func _teach_legs() -> void:
+	var had := Game.count("glimmer")
+	if not _shades_near():
+		await lesson("glimmer", "move", func() -> bool: return Game.count("glimmer") >= had + 3 or _shades_near())
+	if not _shades_near():
+		await lesson("jump", "jump", func() -> bool: return Keys.hit("jump") or _shades_near())
+	if not _shades_near():
+		await lesson("sprint", "sprint", func() -> bool: return Keys.down("sprint") or _shades_near())
+
+
+func _shades_near() -> bool:
+	return Shade.all.any(func(s: Shade) -> bool: return near(s.global_position, 20.0))
+
+
+## Once in a journey, when no more lessons come: where to look everything up.
+func _tell_help() -> void:
+	if not Game.steps.has("help"):
+		Game.steps.help = true
+		Ui.toast("isles.toast.help", {key = Keys.cap("help")})
 
 
 func goals() -> Array[Dictionary]:
@@ -577,6 +618,8 @@ func goals() -> Array[Dictionary]:
 ## What there is to do now for the nearest beacon that does not burn yet.
 func _beacon_goal() -> Dictionary:
 	var best := nearest_beacon()
+	if not beacons.arch.lit and not Game.has("folk", "zhou") and (Game.has("story", "zhou") or Game.bag.has("oar")) and near(people.zhou.global_position, 70.0):
+		best = "arch"                  # in the middle of Zhou's errand
 	var far: float = player.global_position.distance_to(beacons[best].global_position) if best != "" else INF
 	match best:
 		"light":
@@ -589,11 +632,14 @@ func _beacon_goal() -> Dictionary:
 			return {text = "isles.goal.obs.mirrors" if far < 45.0 else "isles.goal.obs.way", at = terrace.at("mirror_a").origin + Vector3.UP}
 		"arch":
 			var crown: Vector3 = beacons.arch.global_position
-			if near(at(-320, 224), 80.0):
+			var rowing := boat != null and boat.manned
+			if near(at(-320, 224), 80.0) and not rowing:
 				if beacons.arch.ready_to_kindle and player.global_position.y > 28.0:
 					return {text = "isles.goal.arch.kindle", at = crown}
 				return {text = "isles.goal.arch.wind", at = at(-320, 224, 1.0) if player.global_position.y < 20.0 else crown, to = crown}
 			if Game.has("folk", "zhou"):
+				if rowing and near(at(-320, 224), 45.0):
+					return {text = "isles.goal.arch.land", at = at(-320, 224, 1.0), to = crown}
 				return {text = "isles.goal.arch.boat", at = crown if boat.manned else boat.global_position}
 			if Game.bag.has("oar"):
 				return {text = "isles.goal.arch.back", at = people.zhou.global_position}
@@ -604,6 +650,8 @@ func _beacon_goal() -> Dictionary:
 
 
 func tick(_delta: float) -> void:
+	if _posed != "":
+		player.figure.state = _posed
 	if player and not beacons.arch.lit and not beacons.arch.ready_to_kindle and near(beacons.arch.global_position, 13.0) and player.global_position.y > 28.0:
 		Game.note("story", "crown", Vector3.INF, 0)
 		beacons.arch.open()

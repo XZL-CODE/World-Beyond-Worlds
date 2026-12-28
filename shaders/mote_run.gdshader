@@ -15,7 +15,8 @@ void fragment() {
 		float k = float(i);
 		float y = 0.26 + 0.13 * k + 0.09 * sin(UV.x * 6.2832 * (2.0 + k) + k * 1.7) + 0.03 * sin(UV.x * 6.2832 * 9.0 + k * 4.0);
 		float w = 0.004 + 0.016 * exp(-behind * 14.0);
-		a += exp(-pow((UV.y - y) / w, 2.0)) * (0.9 - 0.15 * k) + 0.18 * exp(-pow((UV.y - y) / 0.09, 2.0));
+		float off = UV.y - y;
+		a += exp(-off * off / (w * w)) * (0.9 - 0.15 * k) + 0.18 * exp(-off * off / 0.0081);
 	}
 	float glint = smoothstep(0.62, 0.86, texture(g_noise, UV * vec2(38.0, 6.0) + TIME * 0.02).g);
 	ALBEDO = u_color * a * (0.7 + 1.4 * glint) * tail * u_on;

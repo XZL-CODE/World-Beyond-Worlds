@@ -32,6 +32,9 @@ var _letting := false
 var _still := 0.0                     ## seconds the traveller has stood still
 var _again := 0.0                     ## until a held direction counts again
 var _last := Vector2i.ZERO
+var _leaving := false                 ## by a menu, until the world _left is gone
+var _left: World
+var _opening := false                 ## the journey was chosen before the world behind the title was there
 
 
 func _ready() -> void:
@@ -129,6 +132,8 @@ func open(which: String) -> void:
 	if not PAGES.has(which) or (page and _stack[-1] == which):
 		return
 	if which == "title":
+		if _opening or (_stack.size() and _stack[0] == "title"):
+			return
 		_stack.clear()
 		if Save.prefs.fullscreen and not Keys.bot and not OS.has_environment("WBW_STAY"):
 			Prefs.fullscreen(get_tree().root)
@@ -158,7 +163,7 @@ func _show_page() -> void:
 	if page:
 		var old := page
 		page = null
-		old.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		old.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED     # a second click must not choose again
 		Ink.fade(old, false, 0.22).finished.connect(old.queue_free)
 	if _stack.size():
 		page = PAGES[_stack[-1]].new()
@@ -187,6 +192,7 @@ func _on_asked(what: String, about: String) -> void:
 		"open": open(about)
 		"prefs": _on_pref(about)
 		"continue", "new":
+			_opening = Main.it != null and Main.it.travelling
 			_close_all()
 			title_chosen.emit(what)
 		"lamp":
@@ -194,11 +200,13 @@ func _on_asked(what: String, about: String) -> void:
 			lamp_chosen.emit(about)
 		"journey":
 			_close_all()
+			_leave_world()
 			journey_chosen.emit(about)
 		"leave":
 			Game.store()
 			_close_all()
 			quiet(true)
+			_leave_world()
 			if Main.it:
 				await Main.it.cover(0.6)
 				Main.it.title()
@@ -206,6 +214,20 @@ func _on_asked(what: String, about: String) -> void:
 			if _stack[0] != "title":
 				Game.store()
 			get_tree().quit()
+
+
+func _leave_world() -> void:
+	if Main.it:
+		_leaving = true
+		_left = Main.it.world
+
+
+## Nothing that was said or asked in a world goes on in the next one.
+func _forget() -> void:
+	_leaving = false
+	speech.drop()
+	verses.drop()
+	hud.forget()
 
 
 func _on_pref(id: String) -> void:
@@ -242,6 +264,8 @@ func _draw_waiting() -> void:
 ## ---- hands
 
 func _process(delta: float) -> void:
+	if _leaving and not is_instance_valid(_left):
+		_forget()
 	_blank_for = _blank_for + delta if on_paper() > 0.99 and page == null and not verses.busy else 0.0
 	_waiting.visible = _blank_for > 0.0
 	if _waiting.visible:
@@ -249,6 +273,8 @@ func _process(delta: float) -> void:
 		_waiting.queue_redraw()
 	var open_world := World.current if World.current != null and is_instance_valid(World.current) else null
 	var playing := open_world != null and open_world.player != null
+	if playing:
+		_opening = false
 	var blank := open_world != null and open_world.paper > 0.5
 	if blank != (Ink.light == Ink.INK):
 		Ink.over(blank)
@@ -256,13 +282,15 @@ func _process(delta: float) -> void:
 	var show := playing and not _quiet and page == null and not slips.open and not gift.open and not speech.busy()
 	if show != (hud.visible and hud.get_meta("on", false)):
 		hud.set_meta("on", show)
+		if show:
+			hud.refresh()                # another journey may have been opened meanwhile
 		Ink.fade(hud, show, 0.35)
 	speech.visible = page == null and not slips.open
 	verses.modulate.a = move_toward(verses.modulate.a, 1.0 if page == null and not slips.open else 0.0, delta * 4.0)
 	var asker := _asker()
 	if asker:
 		_hands(asker, delta)
-	elif playing and Keys.playing() and not _holding:
+	elif playing and Keys.playing() and not _holding and not _leaving:
 		_shortcuts()
 	_hold(asker != null)
 	_offer_boon(delta, playing and asker == null and not _quiet)
@@ -305,7 +333,7 @@ func _hands(to: Control, delta: float) -> void:
 		if open_one == "map" and (Input.is_action_just_pressed("guide") or Input.is_action_just_pressed("sprint") or (Keys.pad and Input.is_action_just_pressed("pulse"))):
 			to.turn(1)
 			return
-	if _yes():
+	if _yes() or (to is Gift and ["pulse", "sprint", "ability", "menu"].any(func(a: String) -> bool: return Input.is_action_just_pressed(a))):
 		to.accept()
 
 

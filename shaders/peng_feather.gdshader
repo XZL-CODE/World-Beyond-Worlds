@@ -91,10 +91,10 @@ void fragment() {
 	float drift = smoothstep(0.50, 0.70, texture(g_noise, v_rest.xz * 0.021 + 0.2).b * 0.6 + wash * 0.4);
 	vec2 cell = floor(at / 0.9);
 	vec2 h = hash22(cell + 17.0);
-	float r = length((fract(at / 0.9) - 0.2 - 0.6 * h) * 0.9);
+	float wide = length((fract(at / 0.9) - 0.2 - 0.6 * h) * 0.9);
 	float big = pow(hash12(cell + 31.0), 6.0);
 	float w = 0.05 + 0.09 * big + 0.0006 * d;
-	float lit = (exp(-r * r / (w * w)) + 0.12 * exp(-r / (w * 2.8))) * step(hash12(cell + 23.0), 0.10 + 0.42 * drift) * (0.4 + 1.6 * big);
+	float lit = (exp(-wide * wide / (w * w)) + 0.12 * exp(-wide / (w * 2.8))) * step(hash12(cell + 23.0), 0.10 + 0.42 * drift) * (0.4 + 1.6 * big);
 	float beat = hash12(cell + 2.0) * 6.28;
 	lit *= (0.7 + 0.3 * sin(TIME * 0.6 + beat)) * smoothstep(0.15, 0.6, along + drift * 0.3);
 	vec3 star = mix(vec3(0.42, 0.72, 1.0), vec3(1.0, 0.84, 0.56), step(4.2, beat));

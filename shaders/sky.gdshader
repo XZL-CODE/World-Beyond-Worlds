@@ -31,7 +31,7 @@ vec3 starfield(vec3 d) {
 	vec2 b2 = vec2(atan(dot(d, a), dot(d, cross(a, pole))), off);
 	float dust = texture(g_noise, b2 * vec2(0.55, 1.3)).r * 0.6 + texture(g_noise, b2 * vec2(1.7, 3.9)).g * 0.4;
 	float lane = exp(-off * off * 20.0) * smoothstep(0.26, 0.72, dust);
-	float dark = exp(-pow(off + 0.03, 2.0) * 160.0) * smoothstep(0.42, 0.62, texture(g_noise, b2 * vec2(0.9, 2.2) + 0.3).g);
+	float dark = exp(-(off + 0.03) * (off + 0.03) * 160.0) * smoothstep(0.42, 0.62, texture(g_noise, b2 * vec2(0.9, 2.2) + 0.3).g);
 	c += u_band * lane * (1.0 - 0.8 * dark) * mix(vec3(0.10, 0.13, 0.24), vec3(0.26, 0.19, 0.20), smoothstep(0.5, 0.9, dust)) * 0.8;
 	return c;
 }

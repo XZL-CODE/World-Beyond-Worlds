@@ -73,12 +73,17 @@ func _pace() -> float:
 	return 0.13 if Text.lang == "zh" else 0.035
 
 
+## Breaks off the poem: the world it was about is gone.
+func drop() -> void:
+	_time = INF
+
+
 func _length() -> float:
 	return 1.2 + _letters() * _pace() + _hold + 1.6
 
 
 func _process(delta: float) -> void:
-	if busy:
+	if busy and not get_tree().paused:
 		_time += delta
 		queue_redraw()
 
@@ -111,10 +116,13 @@ func _draw() -> void:
 				n += 1
 			x -= gap
 	else:
-		var y := size.y * 0.4 - (_lines.size() - 1) * s * 0.75
 		var wide := 0.0
 		for l in _lines:
 			wide = maxf(wide, f.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x)
+		if wide > size.x * 0.88:
+			s = int(s * size.x * 0.88 / wide)
+			wide = size.x * 0.88
+		var y := size.y * 0.4 - (_lines.size() - 1) * s * 0.75
 		_shade(Rect2((size.x - wide) * 0.5, y - s, wide, s * 1.55 * _lines.size()), s, out)
 		for l in _lines:
 			var x := (size.x - f.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x) * 0.5

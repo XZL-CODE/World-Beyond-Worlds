@@ -5,6 +5,7 @@ const MELT: Array[String] = ["door", "lake.first", "lake.order", "gears.ice"]
 
 var _i := 0                           ## the bend of the rabbit's way one is making for
 var _leg := -1
+var _next := 0                        ## the wheel one has leapt for
 
 
 ## Returns true while it is busy with a riddle.
@@ -15,10 +16,16 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		if flat(at - p.global_position).length() < 4.2 and absf(at.y - p.global_position.y) < 4.0:
 			bot.press("pulse", 0.95, 0.5)
 			return true
+		var step: int = w.works.step_of(p.global_position)
+		return g == "gears.ice" and step in [1, 3] and _cross(bot, w, p, step)
 	elif g.begins_with("lantern.catch"):
 		return _chase(bot, w, p)
+	elif g == "gears.lever":
+		if flat(bot.goal_at - p.global_position).length() > 2.2 and p.global_position.y > bot.goal_at.y - 3.0:
+			_hop(bot, w, p, Vector3(bot.goal_at.x, p.global_position.y, bot.goal_at.z))
+			return true
 	elif g.begins_with("gears.ride"):
-		return _ride(bot, w, p, w.works.step_of(p.global_position))
+		return _ride(bot, w, p, maxi(int(g.right(1)) - 1, 0))
 	return false
 
 
@@ -77,7 +84,7 @@ func _ride(bot: Node, w: World, p: Player, i: int) -> bool:
 	# on something that moves, or in the air above it
 	if i == 3:
 		var s: Vector3 = k._steam.global_position
-		if flat(here - s).length() < 3.6 and here.y < k._step_y[5] + 9.0:
+		if flat(here - s).length() < 3.6 and here.y < k._step_y[5] + 10.0:
 			if p.is_on_floor():
 				bot.press("jump", 0.3, 0.1)
 			else:
@@ -101,8 +108,9 @@ func _ride(bot: Node, w: World, p: Player, i: int) -> bool:
 			var d: Vector3 = here - wheels[n].position
 			if flat(d).length() < wheels[n].r + 0.1 and d.y > -0.3 and d.y < 2.6:
 				on = n
-		if on >= 0:
+		if on >= 0 and (p.is_on_floor() or on == _next):
 			var x: Node3D = wheels[on]
+			_next = on + 1 if p.is_on_floor() else maxi(_next, on)
 			if x.rise > 0.0 and x.up < x.rise - 0.35:
 				if flat(here - x.position).length() > 1.4:
 					_hop(bot, w, p, x.position + Vector3.UP * 0.3)
@@ -110,14 +118,23 @@ func _ride(bot: Node, w: World, p: Player, i: int) -> bool:
 			_hop(bot, w, p, wheels[on + 1].position + Vector3.UP * 0.3 if on + 1 < wheels.size() else up)
 			return true
 	if not p.is_on_floor() and here.y > k._step_y[i] + 2.0:
-		_hop(bot, w, p, up)
+		_hop(bot, w, p, wheels[_next].position + Vector3.UP * 0.3 if _next < wheels.size() else up)
 		return true
-	# on the step itself: over the cutting by its wheel, then to the machine
+	if _cross(bot, w, p, i):
+		return true
 	if absf(here.y - k._step_y[i]) < 1.2:
-		var b: Vector3 = k._bridges[i].position
-		if flat(here - from).dot(flat(from - b)) < -30.0 and flat(here - b).length() > 1.5:
-			_hop(bot, w, p, b + Vector3.UP * 0.3)
-		else:
-			_hop(bot, w, p, k.foot(i) if flat(here - from).length() < 8.0 or flat(here - b).length() < 1.5 else from)
+		_hop(bot, w, p, k.foot(i) if flat(here - from).length() < 8.0 else from)
 		return true
 	return false
+
+
+## On a step, from its western half over the cutting to its eastern one, by the wheel that lies there.
+func _cross(bot: Node, w: World, p: Player, i: int) -> bool:
+	var k: Node3D = w.works
+	var here := p.global_position
+	var from: Vector3 = k.step_at(i)
+	var b: Vector3 = k._bridges[i].position
+	if i == 0 or absf(here.y - k._step_y[i]) > 1.6 or here.x > b.x + 1.0:
+		return false
+	_hop(bot, w, p, b + Vector3(1.5, 0.3, 0) if flat(here - b).length() > 1.6 else from)
+	return true

@@ -59,10 +59,10 @@ void vertex() {
 	vec2 at = vec2(abs(VERTEX.x), VERTEX.z);
 	float swing = hind * u_tail.x * pow(clamp((at.y - 3.0) / 12.0, 0.0, 1.0), 2.0) * 3.0;
 	float near = mix(0.10, 0.05, hind);
-	const float E = 0.12;
+	const float BIT = 0.12;
 	vec3 p = out_there(sheet(at, hind, raised), side, swing, MODEL_MATRIX, near);
-	vec3 px = out_there(sheet(at + vec2(E, 0.0), hind, raised), side, swing, MODEL_MATRIX, near);
-	vec3 pz = out_there(sheet(at + vec2(0.0, E), hind, raised), side, swing, MODEL_MATRIX, near);
+	vec3 px = out_there(sheet(at + vec2(BIT, 0.0), hind, raised), side, swing, MODEL_MATRIX, near);
+	vec3 pz = out_there(sheet(at + vec2(0.0, BIT), hind, raised), side, swing, MODEL_MATRIX, near);
 	vec3 n = normalize(cross(pz - p, px - p) * side + vec3(0.0, 1e-6, 0.0));
 	v_pos = p;
 	v_n = n;

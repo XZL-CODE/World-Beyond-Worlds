@@ -30,7 +30,7 @@ void vertex() {
 }
 
 void fragment() {
-	float y = UV.y * 0.5 + 0.5;
+	float y = max(UV.y * 0.5 + 0.5, 0.0);
 	float a = exp(-UV.x * UV.x * mix(28.0, 6.0, smoothstep(0.93, 1.0, y))) * pow(y, 2.5) * smoothstep(1.0, 0.985, y);
 	ALBEDO = mix(vec3(1.0, 0.62, 0.26), vec3(1.0, 0.94, 0.80), smoothstep(0.8, 1.0, y)) * a * v_k * 1.5;
 }

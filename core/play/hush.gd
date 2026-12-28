@@ -4,7 +4,7 @@ extends Node3D
 
 signal cleared(id: String)
 
-const SIZE := 256
+const CELL := 6.0                    ## metres of land under one point of the map
 const EDGE := 20.0                   ## metres over which the map goes from 0 to 1
 const RETURN := 3.2                  ## seconds the colour takes to come back
 const BEAT := 0.12                   ## seconds between two breaths of the map
@@ -24,6 +24,7 @@ class Quiet extends RefCounted:
 var world: World
 var places: Dictionary = {}          ## id -> Quiet, only those that are still silent
 
+var _size := 256                     ## points of the map from side to side; fewer in a small land
 var _bytes := PackedByteArray()
 var _image: Image
 var _map: ImageTexture
@@ -35,15 +36,16 @@ var _loop := 0.0
 
 func _init() -> void:
 	name = "Hush"
-	_bytes.resize(SIZE * SIZE)
-	_image = Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_L8, _bytes)
-	_map = ImageTexture.create_from_image(_image)
 	_noise.seed = 7
 	_noise.frequency = 0.021
 	_noise.fractal_octaves = 3
 
 
 func _ready() -> void:
+	_size = clampi(roundi(world.land.span / CELL), 32, 256)
+	_bytes.resize(_size * _size)
+	_image = Image.create_from_data(_size, _size, false, Image.FORMAT_L8, _bytes)
+	_map = ImageTexture.create_from_image(_image)
 	RenderingServer.global_shader_parameter_set("g_hush", _map)
 	_flecks = Quads.show(Quads.cloud(FLECKS), "hush_flecks", AABB(Vector3(-2000, -500, -2000), Vector3(4000, 1500, 4000)), 3)
 	_flecks.visible = false
@@ -162,16 +164,16 @@ func _depth(p: Vector2) -> float:
 func _write(q: Quiet) -> void:
 	var span := world.land.span
 	var r := q.radius * 1.5 + EDGE
-	var a := (((q.at - Vector2(r, r)) / span + Vector2(0.5, 0.5)) * SIZE).floor()
-	var b := (((q.at + Vector2(r, r)) / span + Vector2(0.5, 0.5)) * SIZE).ceil()
-	for j in range(maxi(int(a.y), 0), mini(int(b.y), SIZE)):
-		for i in range(maxi(int(a.x), 0), mini(int(b.x), SIZE)):
-			var p := (Vector2(i + 0.5, j + 0.5) / SIZE - Vector2(0.5, 0.5)) * span
-			_bytes[j * SIZE + i] = int(clampf(_depth(p), 0.0, 1.0) * 255.0)
+	var a := (((q.at - Vector2(r, r)) / span + Vector2(0.5, 0.5)) * _size).floor()
+	var b := (((q.at + Vector2(r, r)) / span + Vector2(0.5, 0.5)) * _size).ceil()
+	for j in range(maxi(int(a.y), 0), mini(int(b.y), _size)):
+		for i in range(maxi(int(a.x), 0), mini(int(b.x), _size)):
+			var p := (Vector2(i + 0.5, j + 0.5) / _size - Vector2(0.5, 0.5)) * span
+			_bytes[j * _size + i] = int(clampf(_depth(p), 0.0, 1.0) * 255.0)
 
 
 func _send() -> void:
-	_image.set_data(SIZE, SIZE, false, Image.FORMAT_L8, _bytes)
+	_image.set_data(_size, _size, false, Image.FORMAT_L8, _bytes)
 	_map.update(_image)
 
 

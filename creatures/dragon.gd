@@ -131,7 +131,7 @@ func lie_on(at: Transform3D, wide := 44.0) -> void:
 
 ## Gives it an eye: 0 its right, 1 its left. The ink runs out from it through the whole body.
 func dot(eye: int) -> void:
-	var at := global_transform * (_head_basis() * (data.marks["eye_l" if eye else "eye_r"].origin as Vector3) * _small)
+	var at := eye_at(eye)
 	Sound.note("n_drum", 0 if eye == 0 else 3, at, 2.0)
 	Fx.burst("ink", at, {size = 1.4, dir = _out})
 	var was := wet
@@ -143,6 +143,11 @@ func dot(eye: int) -> void:
 		_ring = Vector2(lerpf(2.0, 78.0, t * t * (2.0 - t)), smoothstep(0.02, 0.12, t) * smoothstep(1.0, 0.8, t))
 		wet = lerpf(was, 0.45 if _eyes[1 - eye] < 0.5 else 1.0, smoothstep(0.1, 1.0, t))
 		_breathe = maxf(_breathe, 0.35 * sin(PI * t))
+
+
+## Where an eye is: 0 its right, 1 its left.
+func eye_at(eye: int) -> Vector3:
+	return global_position + _head_basis() * (data.marks["eye_l" if eye else "eye_r"].origin as Vector3) * (_small if painted else 1.0)
 
 
 ## Out of the rock, through the air, once round this place, and down with the neck where one can climb on.

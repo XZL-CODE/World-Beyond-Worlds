@@ -22,7 +22,7 @@ void vertex() {
 
 void fragment() {
 	float x = abs(UV.x * 2.0 - 1.0);
-	float body = pow(1.0 - x, 2.6) + 0.5 * exp(-x * x * 60.0);
+	float body = pow(max(1.0 - x, 0.0), 2.6) + 0.5 * exp(-x * x * 60.0);
 	float m = UV.y * i_beam.x;
 	// dust drifting through it
 	float dust = 0.82 + 0.18 * sin(m * 2.3 - g_time * 0.7) * sin(m * 0.9 + g_time * 0.45 + UV.x * 3.0);

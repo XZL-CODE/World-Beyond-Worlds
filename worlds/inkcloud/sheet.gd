@@ -26,6 +26,7 @@ func _ready() -> void:
 	seal = _show(QuadMesh.new(), "inkcloud_seal")
 	seal.scale = Vector3.ONE * SEAL_FAR * tan(deg_to_rad(SEAL_WIDE * 0.5)) * 2.2
 	seal.sorting_offset = -3000.0
+	_contour()
 	_stream("spring", 1.3)
 	_stream("brook", 1.5)
 	_fall(_end("spring"), world.place("pool"), 2.4)
@@ -99,6 +100,14 @@ func _brocade() -> void:
 	b.position.y = 190.0
 	b.sorting_offset = -2500.0
 	_airy.append(b.material_override)
+
+
+## The brush that goes over the whole sheet and draws the edges of things.
+func _contour() -> void:
+	var c := _show(QuadMesh.new(), "inkcloud_contour")
+	c.custom_aabb = AABB(Vector3(-2000, -2000, -2000), Vector3(4000, 4000, 4000))
+	c.sorting_offset = -2000.0
+	c.ignore_occlusion_culling = true
 
 
 ## Wisps where the cloud laps at the rocks, and long bands that cut the mountains off from their feet.

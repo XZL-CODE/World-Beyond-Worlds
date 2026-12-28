@@ -58,10 +58,14 @@ func _first() -> void:
 	Fx.ring(global_position, 5.0, Color(1.0, 0.80, 0.50, 0.8), 1.8)
 	_mark.queue_free()
 	Fx.fade(_breath, 0.0, 2.5).finished.connect(_breath.queue_free)
-	_look()
+	_remember()
+	await _look()
+	spot.enabled = true
+
+
+func _remember() -> void:
 	await get_tree().create_timer(1.8, false).timeout
 	Game.note("vista", id, global_position)
-	spot.enabled = true
 
 
 ## The camera turns to what there is to see, and the lines come.

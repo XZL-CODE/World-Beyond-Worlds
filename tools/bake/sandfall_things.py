@@ -362,6 +362,18 @@ def camel_tail():
     return m.save(rays=32, far=0.25, floor=None)
 
 
+def camel_whole():
+    """the standing camel in one piece, for those of the caravan nobody talks to; he looks aside, at nothing in particular"""
+    m = camel()
+    m.name = "camel_whole"
+    for part, mark, turn in ((camel_head(), "neck", rot((0, 1, 0), 0.42) @ rot((1, 0, 0), -0.10)), (camel_tail(), "tail", rot((0, 1, 0), 0.2))):
+        for kind, ps in part.bins.items():
+            for p, c, aux, shade in ps:
+                m.bins.setdefault(kind, []).append((p.turn(turn).at(m.marks[mark]["at"]), c, aux, shade))
+    del m.marks["neck"], m.marks["tail"]
+    return m.save(rays=36, far=0.7)
+
+
 def camel_bell():
     """a bronze bell on its woven collar, 0.4 m, standing a little askew where it fell"""
     m, rng = Model("camel_bell"), np.random.default_rng(205)
@@ -374,7 +386,7 @@ def camel_bell():
         m.add(t(tube(np.stack([np.cos(a) * r * 1.12, 0 * a + y, np.sin(a) * r * 0.86], 1), 0.0045, 5, closed=True)), "metal", bronze, wear=0.5)
     for i in range(10):
         a = i * TAU / 10
-        m.add(t(sphere(0.0075, 6, 4).move(np.cos(a) * 0.0925 * 1.12, 0.105, np.sin(a) * 0.0925 * 0.86)), "metal", S.gold, wear=0.4)
+        m.add(t(sphere(0.0075, 6, 4).move(np.cos(a) * 0.0865 * 1.12, 0.105, np.sin(a) * 0.0865 * 0.86)), "metal", S.gold, wear=0.4)
     a = np.linspace(-0.1, PI + 0.1, 9)
     m.add(t(tube(np.stack([np.cos(a) * 0.034, 0.228 + np.sin(a) * 0.045, 0 * a], 1), 0.010, 7)), "metal", bronze, wear=0.5)
     loop = curve([(-0.012, 0.262, 0), (-0.075, 0.300, 0.012), (-0.120, 0.375, 0.01), (-0.075, 0.445, -0.01), (0.02, 0.450, -0.015), (0.105, 0.395, 0.0), (0.085, 0.310, 0.012), (0.012, 0.262, 0)], 5)
@@ -452,7 +464,7 @@ def face(P, band=1.0):
     return np.maximum(d, (-3.30 - y + 0.10 * (x * x + (z + 0.6) ** 2) + 0.10 * cloud(P, 1.5, 2)) * 0.9)
 
 
-GREAT = 1.12                                             # how much larger the heads are than they were drawn
+GREAT, BEDS = 1.12, 0.55                                             # how much larger the heads are than they were drawn, and how broad the layers of their stone
 
 
 def skin(f, turn, O, nu=150, nv=128, far=5.2):
@@ -480,7 +492,14 @@ def skin(f, turn, O, nu=150, nv=128, far=5.2):
     return smooth_normals(sheet(P[keep], lambda q: q - O))
 
 
-def ear(m, s, turn, O, paint, seed):
+def _bedded(p):
+    """lays the stone on, its layers level"""
+    p = box_uv(p)
+    p.uv = p.uv * BEDS
+    return p
+
+
+def ear(head, s, turn, O, seed):
     """a long plain ear: a rim, a fold, a lobe"""
     rim = curve([(0, -0.10, -0.18), (0, 0.42, -0.30), (0, 0.86, -0.08), (0, 0.92, 0.32), (0, 0.56, 0.60), (0, 0.0, 0.48), (0, -0.46, 0.22), (0, -0.74, 0.02), (0, -0.74, -0.18), (0, -0.54, -0.24), (0, -0.30, -0.20)], 4)
     fold = curve([(0.02, 0.50, 0.24), (0.02, 0.18, 0.26), (0.0, -0.22, 0.12), (0.0, -0.34, -0.08)], 4)
@@ -494,7 +513,7 @@ def ear(m, s, turn, O, paint, seed):
     p.rot_y(-0.30).move(2.50, 0.05, 0.28)
     if s < 0:
         p.scale(-1, 1, 1)
-    m.add(box_uv(p.scale(GREAT).turn(turn).at(O)), CARVED, paint, wear=0.0)
+    head(p.scale(GREAT).turn(turn).at(O))
 
 
 def sleeper(name, seed, tip=0.13, roll=0.11, sink=1.40, ears=(1, -1), extra=None):
@@ -514,11 +533,11 @@ def sleeper(name, seed, tip=0.13, roll=0.11, sink=1.40, ears=(1, -1), extra=None
         run = np.clip(cloud(p * [1, 0.10, 1], 1.5, seed + 6) * 1.5 - 0.1, 0, 1) * ease(-3.0, 1.0, q[:, 1])
         c = blend(c, S.deep * 0.8, run * 0.40)                                          # where rain has run, once in a hundred years
         return np.clip(c, 0.02, 0.8)
-    p = box_uv(skin(f, turn, O))
-    m.add(p, CARVED, paint, wear=0.30)
+    head = lambda p, **k: m.add(_bedded(p), CARVED, paint, **k)
+    head(skin(f, turn, O), wear=0.25)
     for s in ears:
-        ear(m, s, turn, O, paint, seed + s)
-        plait(m, turn, O, s, paint)
+        ear(head, s, turn, O, seed + s)
+        plait(head, turn, O, s)
     ib.block(m, skin(f, turn, O, 26, 22))
     return m, rng, f, turn, O
 
@@ -543,7 +562,7 @@ def crack(P, d, line, wide, deep, where):
     return d + deep * np.exp(-a * a) * where
 
 
-def plait(m, turn, O, s, paint):
+def plait(head, turn, O, s):
     """a braid of stone hair that hangs from the band before the ear"""
     q = curve([(2.9, 1.75, -1.02), (2.9, 0.9, -1.08), (2.9, -0.2, -1.12), (2.9, -1.4, -1.05), (2.9, -2.3, -0.95), (2.9, -2.8, -0.9)], 5)
     r = np.linspace(2.9, 1.0, 80)                        # it lies against the cheek
@@ -558,7 +577,7 @@ def plait(m, turn, O, s, paint):
     out.merge(sphere(0.2, 10, 8).scale(0.9, 0.7, 1).at(at[-1] - V(0, 0.22, 0)))
     if s < 0:
         out.scale(-1, 1, 1)
-    m.add(box_uv(worn(out, 0.02, 1.5, 3).scale(GREAT).turn(turn).at(O)), CARVED, paint)
+    head(worn(out, 0.02, 1.5, 3).scale(GREAT).turn(turn).at(O))
 
 
 def stone_head():
@@ -618,7 +637,7 @@ def coal():
     hot = ease(-0.30, 0.30, cloud(q.pos, 30, 5)) ** 1.5
     m.add(q, "glow", lambda p: blend(np.tile(V(0.10, 0.012, 0.006), (len(p), 1)), S.ember, hot), glow=0.25 + 0.75 * hot)
     m.add(sphere(0.048, 12, 6).scale(1, 0.25, 1).move(0, 0.066, 0), "glow", S.ember * 0.6, glow=0.5)
-    m.lamp("always", (0, 0.16, 0), FLAME, 1.3, 7.0)
+    m.lamp("always", (0, 0.16, 0), FLAME, 0.9, 7.0)
     return m.save(rays=32, far=0.15)
 
 
@@ -672,7 +691,7 @@ def canyon_slab():
 
 def well_dig():
     """forty years of digging: a shaft in its own spoil, a tripod with a wheel, and all that belongs to it. The heap stands on the ground:
-    its rim is 0.86 m up, whoever stands in the shaft (mark inside) shows from the waist"""
+    its rim is 0.86 m up, and whoever stands in the shaft shows from the waist"""
     m, rng, h = build("well_dig", 222)
     R, RIM = 0.80, 0.86
     n = 56
@@ -763,7 +782,7 @@ def well_dig():
     b.add(patch(5, 4, lambda u, v: (0.30 + (u - 0.5) * 0.15, 0.255 + 0.045 * (2 * u - 1) ** 2 + 0.02 * v, (v - 0.5) * (0.12 - 0.05 * u)), thick=0.009), "paint", S.celadon, wear=0.05)
     b.add(lathe([(0.014, 0), (0.038, 0), (0.038, 0.006), (0.014, 0.006)], 14, 0.4).move(-0.16, 0.246, 0.05), "metal", S.green, wear=0.6)
     b.add(ib.pebble(0.045, 77, (1.3, 0.8, 1)).move(-0.33, 0.27, -0.02), "paint", hexcol(0x7E8F98), wear=0.1)
-    h.mark("inside", (0, 0.05, 0))
+    h.mark("inside", (0, 0.77, 0))                       # the mouth of the shaft; who stands in it has his feet 0.72 lower
     h.mark("rope", (1.30, 0.85, 0.42))
     h.mark("stand", (0.15, 0.02, 3.6), PI)
     return m.save(rays=32, far=1.5)
@@ -816,7 +835,7 @@ def map_stone():
     a = np.linspace(0.2, PI - 0.2, 9)
     cut(np.stack([0.135 + np.cos(a) * 0.068, 0.070 + np.sin(a) * 0.055], 1), 0.0050, S.ochre * 0.8)          # the dune, and the sand that falls on it
     for k in range(4):
-        cut([(0.135, 0.185 - k * 0.013), (0.135, 0.179 - k * 0.013)], 0.0034, S.ochre * 0.8)
+        cut([(0.135, 0.174 - k * 0.011), (0.135, 0.169 - k * 0.011)], 0.0034, S.ochre * 0.8)
     x = np.linspace(-0.235, 0.05, 15)
     cut(np.stack([x, -0.015 + 0.016 * np.sin(x * 42)], 1), 0.0052, S.indigo)                               # water
     cut(np.stack([x + 0.012, -0.040 + 0.016 * np.sin(x * 42)], 1), 0.0046, S.indigo)
@@ -889,7 +908,7 @@ def _brush(flat, line, wide, s):
     return sheet(np.stack([P - side, P + side]) + V(0, 0, s * 0.0012), (0, 0, s))
 
 
-MAKERS = [camel, camel_lying, camel_head, camel_tail, camel_bell, stone_head, stone_head_b, stone_head_c, coal, canyon_slab, well_dig, bucket_old, map_stone, hand_drum]
+MAKERS = [camel, camel_lying, camel_head, camel_tail, camel_whole, camel_bell, stone_head, stone_head_b, stone_head_c, coal, canyon_slab, well_dig, bucket_old, map_stone, hand_drum]
 
 if __name__ == "__main__":
     want = sys.argv[1:]

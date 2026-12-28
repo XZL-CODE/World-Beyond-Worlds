@@ -16,7 +16,7 @@ class Path:
 	var points := PackedVector2Array()
 	var heights := PackedFloat32Array()   ## NAN where the ground decides
 	var half := 2.0
-	var bank := 1.5                       ## how steeply the ground beside it is cut away or heaped up
+	var bank := 1.05                      ## how steeply the ground beside it is cut away or heaped up
 
 var rng := RandomNumberGenerator.new()
 var shape := ""
@@ -69,6 +69,8 @@ func make(shape_name: String, mood: Dictionary, wide := 1.0) -> LandData:
 	_land.cell = SPAN / (SIZE - 1)
 	_refine(mood)
 	_name_places()
+	_level_open()
+	_finish()
 	_cover(mood)
 	_plant(mood, wide)
 	return _land
@@ -191,7 +193,7 @@ func _plan_pillars() -> void:
 			clear = clear and p.distance_to(Vector2(d.x, d.y)) > r + d.z + 4.0
 		if clear and _discs.size() < 11:
 			_discs.append(Vector4(p.x, p.y, r, rng.randf_range(6, 21)))
-	var climb := _round(_c, 19.5, 16.0, 70.0, 1.2, 20)
+	var climb := _round(_c, 19.5, 16.0, 70.0, 0.93, 20)
 	var y := PackedFloat32Array([NAN, NAN, NAN])
 	for i in climb.size():
 		y.append(lerpf(2.6, _tall + 2.8, i / 19.0))
@@ -296,7 +298,7 @@ func _round(c: Vector2, from: float, to: float, angle: float, turns: float, n: i
 	return out
 
 
-func _way(points: Array, half := 2.0, heights := PackedFloat32Array(), bank := 1.5) -> void:
+func _way(points: Array, half := 2.0, heights := PackedFloat32Array(), bank := 1.05) -> void:
 	var p := Path.new()
 	p.half = half
 	p.bank = bank
@@ -330,25 +332,41 @@ func _level(p: Path) -> void:
 		for i in range(1, n - 1):
 			if free[i]:
 				y[i] = (y[i - 1] + y[i] * 2.0 + y[i + 1]) * 0.25
-	for turn in 3:
-		for i in range(n - 2, -1, -1):
-			var most := RISE * p.points[i].distance_to(p.points[i + 1])
-			y[i] = clampf(y[i], y[i + 1] - most, y[i + 1] + most)
-		for i in range(1, n):
-			var most := RISE * p.points[i].distance_to(p.points[i - 1])
-			y[i] = clampf(y[i], y[i - 1] - most, y[i - 1] + most)
+	# it begins and ends level, as wide as the places there, and a side way crosses the others at their height
+	var level := 9.6 if p == _paths[0] else 3.4
+	var pin := PackedByteArray()
+	pin.resize(n)
+	for q: Path in _paths.slice(0, _paths.find(p)):
+		for i in n:
+			var near := 2.6
+			for k in q.points.size():
+				var d := q.points[k].distance_to(p.points[i])
+				if d < near:
+					near = d
+					pin[i] = 1
+					y[i] = q.heights[k]
 	for i in n:
-		y[i] = maxf(y[i], least)
-	p.heights = y
-	# a side way leaves the main one at its height
-	if p != _paths[0]:
-		for q in _paths.slice(0, _paths.find(p)):
+		if p == _paths[0]:
+			if p.points[i].distance_to(p.points[0]) < 5.0:
+				pin[i] = 1
+				y[i] = y[0]
+		elif p.points[i].distance_to(_landmark) < 9.6:
+			pin[i] = 1
+			y[i] = _paths[0].heights[-1]
+	for turn in 4:
+		for i in range(1, n):
+			if not pin[i]:
+				var most := RISE * p.points[i].distance_to(p.points[i - 1])
+				y[i] = maxf(clampf(y[i], y[i - 1] - most, y[i - 1] + most), least)
+		if not pin[n - 1]:
 			for i in n:
-				for k in q.points.size():
-					var d := q.points[k].distance_to(p.points[i])
-					if d < 9.0:
-						y[i] = lerpf(q.heights[k], y[i], smoothstep(2.0, 9.0, d))
-		p.heights = y
+				if p.points[i].distance_to(p.points[n - 1]) < level and not pin[i]:
+					y[i] = y[n - 1]
+		for i in range(n - 2, -1, -1):
+			if not pin[i]:
+				var most := RISE * p.points[i].distance_to(p.points[i + 1])
+				y[i] = maxf(clampf(y[i], y[i + 1] - most, y[i + 1] + most), least)
+	p.heights = y
 
 
 func _rough_y(p: Vector2) -> float:
@@ -432,8 +450,9 @@ func _set_pads() -> void:
 				if d < 12.0:
 					var k := j * ROUGH + i
 					var give := maxf(d, 0.0) * 1.1
-					if _near[k] > 0.8 or d < 0.0:
+					if _near[k] > 5.0 or d < 0.0:
 						_h[k] = clampf(_h[k], p.w - give, p.w + give)
+						_near[k] = minf(_near[k], maxf(d, 0.5))
 
 
 ## Draws the shape at its full size, with ledges in the rock and small unevenness off the ways.
@@ -452,7 +471,7 @@ func _refine(mood: Dictionary) -> void:
 			var y := h[k]
 			if y < -2.5:
 				continue
-			var off := clampf(ways[(j >> 1) * ROUGH + (i >> 1)] * 0.4, 0.0, 1.0)
+			var off := clampf((ways[(j >> 1) * ROUGH + (i >> 1)] - 0.5) * 0.4, 0.0, 1.0)
 			if off <= 0.0:
 				continue
 			var n := _grain.get_noise_2d(i * _land.cell, z)
@@ -466,25 +485,6 @@ func _refine(mood: Dictionary) -> void:
 					y = lerpf(y, (base + smoothstep(0.5, 0.95, t - base)) * 3.3, ledge * off * steep)
 			h[k] = y + n * rough * off
 	_land.heights = h
-	var low := INF
-	var high := -INF
-	for y in h:
-		low = minf(low, y)
-		high = maxf(high, y)
-	_land.low = low - 0.1
-	_land.high = high + 0.1
-	# the shaders read half as many bits; the collider keeps the floats
-	var flat := PackedFloat32Array()
-	flat.resize(h.size())
-	var k := 1.0 / (_land.high - _land.low)
-	for i in h.size():
-		flat[i] = (h[i] - _land.low) * k
-	_land.height = Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RF, flat.to_byte_array())
-	for i in _paths.size():
-		var line := PackedVector3Array()
-		for p in _paths[i].points:
-			line.append(_land.ground(p.x * _mirror, p.y))
-		_land.lines["way_%d" % i] = line
 
 
 func _mirrored(a: PackedFloat32Array) -> PackedFloat32Array:
@@ -517,6 +517,9 @@ func _name_places() -> void:
 	var open := arrive
 	for p in spots:
 		var score := p.y * 0.12 - Vector2(p.x, p.z).length() * 0.05 + minf(p.distance_to(mark), 18.0) * 0.6 + minf(p.distance_to(arrive), 16.0) * 0.4
+		for i in 8:
+			var q := Vector2.from_angle(TAU * i / 8.0) * 6.0
+			score -= absf(_land.y_at(p.x + q.x, p.z + q.y) - p.y) * 1.2
 		if score > best:
 			best = score
 			open = p
@@ -532,7 +535,7 @@ func _spot_at(p: Vector2) -> Vector3:
 
 ## Good places to stand, far from each other, that one can walk to from here.
 func _reached(from: Vector3) -> Array[Vector3]:
-	const N := 128
+	const N := 256
 	const CELL := SPAN / N
 	var y := PackedFloat32Array()
 	y.resize(N * N)
@@ -544,7 +547,7 @@ func _reached(from: Vector3) -> Array[Vector3]:
 	var start := int((from.z + SPAN * 0.5) / CELL) * N + int((from.x + SPAN * 0.5) / CELL)
 	var open := PackedInt32Array([start])
 	seen[start] = 1
-	var dry := 0.7 if wet else -90.0
+	var dry := 0.35 if wet else -90.0
 	var good: Array[Vector3] = []
 	var at := 0
 	while at < open.size():
@@ -554,15 +557,15 @@ func _reached(from: Vector3) -> Array[Vector3]:
 		var z := (c / N + 0.5) * CELL - SPAN * 0.5
 		if x * x + z * z > 7400.0:
 			continue
-		var even := true
+		var steep := maxf(maxf(absf(y[c + 1] - y[c]), absf(y[c - 1] - y[c])), maxf(absf(y[c + N] - y[c]), absf(y[c - N] - y[c])))
+		if steep > CELL * 0.75:
+			continue
+		var even := steep < 0.4
 		for o: int in [1, -1, N, -N]:
-			var q := c + o
-			var step := absf(y[q] - y[c])
-			even = even and step < 0.8
-			if seen[q] == 0 and y[q] > dry and step < CELL * 0.62:
-				seen[q] = 1
-				open.append(q)
-		if even and _land.normal_at(x, z, 1.4).y > 0.93:
+			if seen[c + o] == 0 and y[c + o] > dry:
+				seen[c + o] = 1
+				open.append(c + o)
+		if even and (not wet or y[c] > 0.9) and _land.normal_at(x, z, 1.4).y > 0.93:
 			good.append(Vector3(x, y[c], z))
 	var out: Array[Vector3] = []
 	var keep := [from, _land.places.landmark.p, _land.places.look.p]
@@ -577,6 +580,43 @@ func _reached(from: Vector3) -> Array[Vector3]:
 			if clear:
 				out.append(p)
 	return out
+
+
+## The open place is levelled, so that things can stand in a circle on it.
+func _level_open() -> void:
+	var o: Vector3 = _land.places.open.p
+	var c := _land.cell
+	for j in range(int((o.z - 12.0 + SPAN * 0.5) / c), int((o.z + 12.0 + SPAN * 0.5) / c) + 2):
+		for i in range(int((o.x - 12.0 + SPAN * 0.5) / c), int((o.x + 12.0 + SPAN * 0.5) / c) + 2):
+			var d := Vector2(i * c - SPAN * 0.5 - o.x, j * c - SPAN * 0.5 - o.z).length()
+			var k := j * SIZE + i
+			_land.heights[k] = lerpf(o.y, _land.heights[k], smoothstep(6.6, 12.0, d))
+
+
+## Says how high it is, and lays the ways and places on it.
+func _finish() -> void:
+	var h := _land.heights
+	var low := INF
+	var high := -INF
+	for y in h:
+		low = minf(low, y)
+		high = maxf(high, y)
+	_land.low = low - 0.1
+	_land.high = high + 0.1
+	# the shaders read half as many bits; the collider keeps the floats
+	var flat := PackedFloat32Array()
+	flat.resize(h.size())
+	var full := 1.0 / (_land.high - _land.low)
+	for i in h.size():
+		flat[i] = (h[i] - _land.low) * full
+	_land.height = Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RF, flat.to_byte_array())
+	for k: String in _land.places:
+		_land.places[k].p = _land.ground(_land.places[k].p.x, _land.places[k].p.z)
+	for i in _paths.size():
+		var line := PackedVector3Array()
+		for p in _paths[i].points:
+			line.append(_land.ground(p.x * _mirror, p.y))
+		_land.lines["way_%d" % i] = line
 
 
 ## ------------------------------------------------------------------ what covers it and what grows there

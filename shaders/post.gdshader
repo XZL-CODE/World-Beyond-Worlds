@@ -59,18 +59,20 @@ void fragment() {
 	vec3 c = grade(col, r2);
 	vec2 px = SCREEN_UV / SCREEN_PIXEL_SIZE;
 	if (u_ink > 0.001) {
-		// ink pools where the picture turns; everything else fades to wash on paper
-		vec2 t = SCREEN_PIXEL_SIZE * 1.6;
-		float l0 = luma(grade(textureLod(u_screen, uv + vec2(t.x, 0.0), 0.0).rgb, r2)), l1 = luma(grade(textureLod(u_screen, uv - vec2(t.x, 0.0), 0.0).rgb, r2));
-		float l2 = luma(grade(textureLod(u_screen, uv + vec2(0.0, t.y), 0.0).rgb, r2)), l3 = luma(grade(textureLod(u_screen, uv - vec2(0.0, t.y), 0.0).rgb, r2));
+		// light becomes wash on paper: ink gathers on the dark side of every edge, never as a halo on the light one; pigments stay
+		vec2 t = SCREEN_PIXEL_SIZE * 1.8;
+		vec3 around = textureLod(u_screen, uv + vec2(t.x, t.y * 0.4), 0.0).rgb + textureLod(u_screen, uv + vec2(-t.x, -t.y * 0.4), 0.0).rgb;
+		around += textureLod(u_screen, uv + vec2(-t.x * 0.4, t.y), 0.0).rgb + textureLod(u_screen, uv + vec2(t.x * 0.4, -t.y), 0.0).rgb;
+		float l = luma(col), more = luma(around) * 0.25;
+		float pool = clamp((more - l) / (more + l * 0.5 + 0.01), 0.0, 1.0);
 		float y = luma(c);
-		float line = smoothstep(0.03, 0.22, (abs(l0 - l1) + abs(l2 - l3)) / (0.18 + y));
-		float wash = textureLod(u_noise, px / 620.0, 0.0).r * 0.6 + textureLod(u_noise, px / 170.0, 0.0).g * 0.4 - 0.5;
-		float red = smoothstep(0.10, 0.34, c.r - max(c.g, c.b)) ;
-		vec3 inked = mix(vec3(0.030, 0.034, 0.045), u_paper_col * u_paper_col, smoothstep(0.02, 0.62, y + wash * 0.10));
-		inked = mix(inked, vec3(0.022, 0.025, 0.034), line * 0.75);
-		inked = mix(inked, mix(inked, c, 0.35), 0.55);
-		c = mix(c, mix(inked, c, red), u_ink);
+		float grain = textureLod(u_noise, px / 230.0, 0.0).r * 0.5 + textureLod(u_noise, px / 61.0, 0.0).g * 0.5 - 0.5;
+		float lit = smoothstep(0.0, 0.66, y * (1.0 + grain * 0.13) - pool * 0.10);
+		vec3 paper = u_paper_col * u_paper_col;
+		vec3 inked = mix(vec3(0.020, 0.023, 0.030), paper, lit);
+		float most = max(c.r, max(c.g, c.b));
+		float hue = smoothstep(0.22, 0.55, (most - min(c.r, min(c.g, c.b))) / (most + 0.02));
+		c = mix(c, mix(inked, c * (1.0 - 0.3 * pool), hue), u_ink);
 	}
 	float y = luma(c);
 	if (u_faint > 0.001) c = mix(c, vec3(y) * vec3(0.55, 0.58, 0.68) * (1.0 - r2 * 1.5), u_faint * smoothstep(0.02, 0.45, r2 + u_faint * 0.35));

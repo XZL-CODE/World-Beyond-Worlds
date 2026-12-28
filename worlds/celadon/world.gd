@@ -8,6 +8,7 @@ const BAMBOO: Array[String] = ["celadon_bamboo_0", "celadon_bamboo_1", "celadon_
 const TREES: Array[String] = ["celadon_tree_0", "celadon_tree_1", "celadon_tree_2", "celadon_tree_3"]
 const PINES: Array[String] = ["celadon_pine_0", "celadon_pine_1", "celadon_pine_2"]
 const SHRUBS: Array[String] = ["celadon_shrub_0", "celadon_shrub_1"]
+const HANGING: Array[String] = ["celadon_hang_0", "celadon_hang_1"]
 const WILLOWS: Array[String] = ["celadon_willow_0", "celadon_willow_1"]
 const BLOSSOMS: Array[String] = ["celadon_osmanthus", "celadon_plum"]
 const TEA: Array[String] = ["celadon_tea_0", "celadon_tea_1"]
@@ -27,7 +28,7 @@ var spills: Array[MeshInstance3D] = []                   ## the thread of water 
 ## ------------------------------------------------------------------ the look
 
 func props() -> Array[String]:
-	return BAMBOO + TREES + PINES + SHRUBS + WILLOWS + BLOSSOMS + TEA + FERNS + RICE + REEDS + LOTUS + PILLARS + SLABS + BOULDERS
+	return BAMBOO + TREES + PINES + SHRUBS + HANGING + WILLOWS + BLOSSOMS + TEA + FERNS + RICE + REEDS + LOTUS + PILLARS + SLABS + BOULDERS
 
 
 ## Pale limestone with dark stains, greens that lean to grey and blue, soft brown silt by the water.
@@ -59,12 +60,12 @@ func hour(h: String) -> Dictionary:
 			sea = Vector4(0.13, 0, 0.03, 0.10), sea_deep = Vector3(0.016, 0.052, 0.046), sea_clear = Vector3(0.75, 0.34, 0.36),
 			wind = 0.10, exposure = 1.08, wet = 0.3, lamps = 0.35, shade = Vector3(0.93, 1.0, 1.06), tint = Vector3(1.03, 1.0, 0.95), saturation = 1.0, bloom = 0.09})
 		"rain": return Hours.make("day", {
-			sun = Vector2(80, 44), sun_col = Vector3(0.62, 0.66, 0.66),
-			zenith = Vector3(0.215, 0.275, 0.290), mid = Vector3(0.320, 0.395, 0.395), horizon = Vector3(0.500, 0.560, 0.530), glow = Vector3(0.05, 0.05, 0.04),
-			haze = Vector4(0.0034, 0.0055, 18, 1.5), cloud = Vector3(1.15, 1.0, 2.6), cloud_sun = Vector3(0.36, 0.39, 0.39), cloud_amb = Vector3(0.36, 0.42, 0.44), cirrus = 0.0,
-			amb_up = Vector3(0.78, 0.92, 0.94), amb_side = Vector3(0.56, 0.66, 0.65), amb_down = Vector3(0.22, 0.27, 0.24),
-			sea = Vector4(0.55, 0, 0.07, 0.14), sea_deep = Vector3(0.013, 0.043, 0.040), sea_clear = Vector3(0.8, 0.40, 0.42),
-			wind = 0.38, exposure = 1.22, wet = 0.8, fall = Vector2(0.8, 0), lamps = 0.45, drift = 0.0, shade = Vector3(0.95, 1.0, 1.04), tint = Vector3(1.0, 1.0, 0.98), saturation = 0.92, bloom = 0.07})
+			sun = Vector2(80, 44), sun_col = Vector3(1.05, 1.08, 0.98),
+			zenith = Vector3(0.330, 0.420, 0.430), mid = Vector3(0.450, 0.550, 0.530), horizon = Vector3(0.700, 0.770, 0.690), glow = Vector3(0.16, 0.15, 0.10),
+			haze = Vector4(0.0019, 0.0046, 16, 1.4), cloud = Vector3(0.80, 1.1, 2.6), cloud_sun = Vector3(0.66, 0.70, 0.66), cloud_amb = Vector3(0.50, 0.58, 0.58), cirrus = 0.2,
+			amb_up = Vector3(0.98, 1.14, 1.12), amb_side = Vector3(0.74, 0.86, 0.82), amb_down = Vector3(0.32, 0.38, 0.33),
+			sea = Vector4(0.42, 0, 0.05, 0.12), sea_deep = Vector3(0.014, 0.052, 0.046), sea_clear = Vector3(0.8, 0.36, 0.38),
+			wind = 0.26, exposure = 1.26, wet = 0.8, fall = Vector2(0.7, 0), lamps = 0.8, drift = 0.0, shade = Vector3(0.96, 1.0, 1.03), tint = Vector3(1.0, 1.01, 0.97), saturation = 1.04, bloom = 0.10})
 		"clear": return Hours.make("day", {
 			sun = Vector2(318, 41), sun_col = Vector3(3.9, 3.35, 2.6),
 			zenith = Vector3(0.020, 0.130, 0.360), mid = Vector3(0.150, 0.420, 0.640), horizon = Vector3(0.690, 0.800, 0.720), glow = Vector3(0.50, 0.40, 0.24),
@@ -135,6 +136,7 @@ func lay() -> void:
 	crowd.add(land, "tea", TEA, 800.0, 0.0, true, 16.0)
 	await breathe()
 	crowd.add(land, "shrub", SHRUBS, 420.0)
+	crowd.add(land, "hang", HANGING, 700.0)
 	await breathe()
 	crowd.add(land, "fern", FERNS, 80.0, -1.0, false, 24.0)
 	await breathe()
@@ -160,6 +162,10 @@ func fill_terraces(sluices_open: float) -> void:
 func _waters() -> void:
 	var stream := _water("celadon_river")
 	_show(Waters.river(land, "river"), stream)
+	var veil := _water("celadon_river")
+	veil.set_shader_parameter("u_veil", 1.0)
+	veil.render_priority = 1
+	_show(Waters.river(land, "river", 1.3), veil)
 	var thread := _water("celadon_river")
 	thread.set_shader_parameter("u_speed", 2.4)
 	for i in 4:
@@ -170,6 +176,7 @@ func _waters() -> void:
 	var mist := MultiMeshInstance3D.new()
 	mist.multimesh = Waters.mist(land)
 	mist.material_override = _water("celadon_mist")
+	mist.material_override.render_priority = 2
 	mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mist.custom_aabb = AABB(Vector3(-600, 0, -600), Vector3(1200, 200, 1200))
 	add_child(mist)

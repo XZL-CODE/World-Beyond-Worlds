@@ -7,6 +7,7 @@ extends Warden
 ##   await m.wait_for_rider()                   until the traveller sits behind its head
 ##   await m.carry(Warden.path([...]), 60.0)    off along a curve that begins anywhere
 ##   await m.go()                               up and away, out of sight
+##   m.wake(1.0, 8.0)                           light stirs in the cocoon before its hour;   m.lie_ready()  it has hatched already
 ## It bends in shaders/moth_moon.gdshaderinc. It is drawn to light: lamps, beacons, the traveller's lantern.
 
 signal hatched                       ## it has let go of the tree
@@ -33,6 +34,7 @@ var _hook := Vector3.INF
 var _berth := Transform3D.IDENTITY
 var _yaw := 0.0
 var _hatching := false
+var _stir := 0.0                     ## how far the light in the cocoon has woken before it opens
 var _size := 1.0
 var _open := Vector4.ONE             ## fore, hind, tails, resting; as in the shader
 var _rest := Vector4.ZERO            ## how far down each wing may sink here: fore right, fore left, hind right, hind left
@@ -117,19 +119,37 @@ func hang(at: Vector3, yaw := 0.0) -> void:
 		if Vector2(t.origin.x - at.x, t.origin.z - at.z).length() < 4.0:
 			tree = t
 	_hook = tree * HOOK
+	_shell = _material("moth_moon_cocoon")
 	if cocoon == null:
+		Mats.set_kind("moth_moon_cocoon", _shell)
 		cocoon = Prop.make("cocoon" if PropData.exists("cocoon") else "moth_moon_cocoon", false)
 		cocoon.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		cocoon.position = _hook
 		cocoon.rotation.y = yaw
 		world.add_child(cocoon)
 	_hook = cocoon.global_position
-	_shell = _material("moth_moon_cocoon")
 	for m in cocoon.meshes:
 		m.material_override = _shell
 	_rig.visible = false
 	light.visible = false
 	global_position = _hook + Vector3.DOWN * 1.7
+
+
+## Light wakes in the cocoon and breathes there until it opens.
+func wake(to := 1.0, seconds := 6.0) -> void:
+	create_tween().tween_property(self, "_stir", to, seconds)
+
+
+## It has hatched before this visit: it lies in the snow in front of the tree, and the cocoon hangs open.
+func lie_ready() -> void:
+	_berth = _find_berth(Vector3(_hook.x, 0, _hook.z), _yaw)
+	_shell.set_shader_parameter("u_light", 0.0)
+	_shell.set_shader_parameter("u_slit", 1.0)
+	_middle = 0.1
+	_heading = _yaw
+	_rig.visible = true
+	light.visible = true
+	_settle()
 
 
 ## The cocoon trembles, glows and opens. The moth climbs out, small and crumpled, hangs there while its wings grow, lets go, floats
@@ -157,7 +177,7 @@ func come(at: Vector3, yaw := 0.0) -> void:
 		cocoon.rotation.x = 0.055 * shudder * sin(t * 21.0) + 0.10 * (smoothstep(4.6, 6.6, t) - smoothstep(10.2, 11.2, t)) * (1.0 + 0.2 * sin(t * 2.0))
 		cocoon.rotation.z = 0.045 * shudder * sin(t * 17.0 + 1.0) + 0.05 * _ring_out(t - 10.6) * sin((t - 10.6) * 2.4)
 		var heart := smoothstep(0.4, 3.6, t) * (0.72 + 0.28 * sin(t * 4.2)) * (1.0 - smoothstep(6.6, 10.4, t))
-		_shell.set_shader_parameter("u_light", heart * 1.5)
+		_shell.set_shader_parameter("u_light", maxf(heart * 1.5, _embers() * (1.0 - smoothstep(2.0, 5.0, t))))
 		_shell.set_shader_parameter("u_slit", smoothstep(3.1, 6.0, t))
 		_rig.visible = t > 3.3
 		light.visible = true
@@ -277,6 +297,8 @@ func _process(delta: float) -> void:
 		bank = lerpf(bank, 0.0, soon)
 		effort = lerpf(effort, 0.25 if flying else 0.0, soon)
 	_moved = false
+	if _stir > 0.0 and not _hatching and not _rig.visible:
+		_shell.set_shader_parameter("u_light", _embers())
 	_flap(delta, soon, flying)
 	_attend(delta)
 	_slack = lerpf(_slack, bank, 1.0 - exp(-delta * 0.9))
@@ -295,11 +317,15 @@ func _process(delta: float) -> void:
 	_dust.amount_ratio = clampf(speed / 16.0, 0.15, 1.0)
 	if _snow.emitting:
 		_snow_from()
-	if flying:
+	if flying and _rig.visible:
 		_told -= delta
 		if _told < 0.0:
 			_told = randf_range(9.0, 16.0)
 			Sound.play("moth", global_position, -5.0, 0.85)
+
+
+func _embers() -> float:
+	return _stir * (0.62 + 0.30 * sin(_time * 2.1))
 
 
 ## The wings: strokes that grow with the effort, spells of holding still, slow opening and closing at rest.

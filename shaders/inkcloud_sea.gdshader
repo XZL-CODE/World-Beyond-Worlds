@@ -6,7 +6,6 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_opaque, blend_
 global uniform vec3 g_eye;
 uniform sampler2D u_depth : hint_depth_texture, repeat_disable, filter_nearest;
 uniform float u_rim = 598.0;
-uniform float u_level = 1.0;       // see hour() in worlds/inkcloud/world.gd
 varying vec3 v_pos;
 
 void vertex() {
@@ -37,10 +36,9 @@ void fragment() {
 
 	float lit = 0.5 + 0.5 * dot(n, normalize(g_sun_dir + vec3(0.0, 0.25, 0.0)));
 	float hollow = smoothstep(-7.0, 6.0, h + (puff - 0.5) * 6.0);
-	vec3 up = (g_amb_up + g_amb_side) * 0.5;
-	vec3 c = up * mix(0.20, 0.58, hollow) + g_sun_col * 0.20 * lit * lit * mix(0.35, 1.0, hollow);
-	c += g_sun_col * 0.10 * pow(sat(dot(rd, g_sun_dir)), 4.0);
-	c *= (0.90 + 0.20 * puff) * u_level;
+	// bare paper, with a breath of ink in the hollows
+	float stain = smoothstep(0.62, 0.30, hollow * 0.6 + lit * 0.4 + (puff - 0.5) * 0.5);
+	vec3 c = g_horizon * mix(1.02, 0.80, stain) * mix(1.0, 0.92, smoothstep(0.5, 0.2, puff));
 	vec4 haze = haze_at(eye, p, 0.0);
 	ALBEDO = mix(c, haze.rgb, haze.a * 0.85);
 	ALPHA = soft * smoothstep(0.5, 7.0, d);

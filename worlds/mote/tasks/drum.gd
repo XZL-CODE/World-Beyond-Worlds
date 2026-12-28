@@ -15,8 +15,8 @@ func _ready() -> void:
 	m.scale = Vector3(radius, 1.0, radius)
 	add_child(m)
 	squash = m
-	_stand()
 	super()
+	_stand()
 
 
 static func _turn() -> ArrayMesh:
@@ -38,3 +38,18 @@ static func _turn() -> ArrayMesh:
 				st.add_vertex(Vector3(cos(a) * p[0], p[1], sin(a) * p[0]))
 	st.generate_normals()
 	return st.commit()
+
+
+## All of it is solid, not only the skin.
+func _stand() -> void:
+	var b := StaticBody3D.new()
+	b.collision_layer = 2
+	b.collision_mask = 0
+	var c := CollisionShape3D.new()
+	var s := CylinderShape3D.new()
+	s.radius = radius * 0.95
+	s.height = TALL
+	c.shape = s
+	c.position.y = -TALL * 0.5
+	b.add_child(c)
+	add_child(b)

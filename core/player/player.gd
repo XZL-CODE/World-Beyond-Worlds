@@ -105,6 +105,8 @@ func _init() -> void:
 func _ready() -> void:
 	if world:
 		_feet.land = world.land
+	if Game.flame <= 0:
+		Game.heal(99)                    # the journey was left in the middle of a faint
 	cam.make_current()
 
 
@@ -149,7 +151,9 @@ func _physics_process(delta: float) -> void:
 	if hands:
 		_light(delta)
 		_abilities(aim)
-	_jump_early = 0.0 if hands and Keys.hit("jump") else _jump_early + delta
+	if hands and Keys.hit("jump"):
+		_jump_early = 0.0
+	var rushing := mode == Mode.DASH
 	if hands and Keys.let_go("jump"):
 		_open_free = 0.0
 	_feel_water()
@@ -162,6 +166,8 @@ func _physics_process(delta: float) -> void:
 			Mode.SWIM: _swim(delta, aim, hands)
 			Mode.DASH: _rush(delta)
 			Mode.FLY: _fly(delta, m, hands)
+	if not rushing:
+		_jump_early += delta             # a jump pressed during a dash waits for its end
 	_lift = 0.0
 	_pose(delta, angle_difference(turned, rotation.y) / delta)
 
@@ -234,7 +240,7 @@ func _walk(delta: float, aim: Vector3, hands: bool) -> void:
 
 
 func _speed(aim: Vector3) -> float:
-	var stick := Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_STICK) and Keys.playing()
+	var stick := Input.is_joy_button_pressed(Keys.joy, JOY_BUTTON_LEFT_STICK) and Keys.playing()
 	if Keys.pad and (Keys.hit("sprint") or (stick and not _stick_was)):
 		_run_on = not _run_on
 	_stick_was = stick
@@ -662,6 +668,8 @@ func ride(on: Node3D) -> void:
 	else:
 		mode = Mode.AIR
 		_off_ground = INF
+		_hint = ""
+		Ui.hint("")                      # what the seat offered
 		rotation = Vector3(0, rotation.y, 0)
 		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT
 	reset_physics_interpolation()
@@ -724,7 +732,7 @@ func push(v: Vector3) -> void:
 		_dashed = false
 		_climb = -1.0
 		_off_ground = INF
-		if mode in [Mode.WALK, Mode.SWIM, Mode.DASH]:
+		if mode in [Mode.WALK, Mode.SWIM, Mode.DASH, Mode.GLIDE]:
 			mode = Mode.AIR
 
 

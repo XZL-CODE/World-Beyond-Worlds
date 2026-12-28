@@ -77,13 +77,13 @@ void fragment() {
 	vec3 c = w < 0.5 ? ground : (w < 1.5 ? INDIGO : (w < 2.5 ? MADDER * 0.45 : (w < 3.5 ? CREAM : OCHRE)));
 	// from afar the knots run together
 	float blur = smoothstep(0.7, 2.2, fwidth(UV.x * KNOTS) + fwidth(UV.y * KNOTS));
-	c = mix(c, mix(ground, vec3(0.17, 0.10, 0.07), 0.45), blur * 0.8);
+	c = mix(c, mix(ground, vec3(0.13, 0.075, 0.06), 0.30), blur * 0.7);
 	vec2 f = fract(vec2(UV.x, UV.y) * KNOTS) - 0.5;
 	float pile = 1.0 - 0.35 * smoothstep(0.25, 0.5, max(abs(f.x), abs(f.y))) * smoothstep(5.0, 1.5, d);
 	float worn = texture(g_noise, UV * 0.9 + v_aux.w).r * 0.6 + texture(g_noise, UV * 3.7).g * 0.4;
-	c = mix(c, vec3(0.36, 0.26, 0.17), smoothstep(0.62 - 0.3 * v_aux.x, 0.80, worn) * v_aux.x * 0.75);
+	c = mix(c, vec3(0.36, 0.26, 0.17), smoothstep(0.62 - 0.3 * v_aux.x, 0.80, worn) * v_aux.x * 0.45);
 	c *= pile * (0.80 + 0.34 * texture(g_noise, vec2(UV.y * 1.7, UV.x * 0.1)).r);
-	c = mix(c, vec3(0.42, 0.29, 0.18), 0.10 + 0.12 * v_aux.x);
+	c = mix(c, vec3(0.42, 0.29, 0.18), 0.02 + 0.08 * v_aux.x);
 	float rough = 0.95;
 	c = snow_on(c, n, n, p, 0.0, rough);
 	ALBEDO = hushed(c, p.xz);

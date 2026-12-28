@@ -43,13 +43,13 @@ void fragment() {
 	vec3 c = COLOR.rgb * COLOR.rgb * i_tint.rgb;
 	float ao = COLOR.a;
 	vec2 q = UV + (texture(g_noise, UV * 0.9).rg - 0.5) * 0.10;
-	vec2 big = cells(q * 7.0), small = cells(q * 19.0 + 4.0);
-	float w1 = fwidth(q.x * 7.0) + fwidth(q.y * 7.0), w2 = w1 * 19.0 / 7.0;
-	float crack = (1.0 - smoothstep(0.012, 0.030 + w1, big.x)) * smoothstep(1.6, 0.4, w1);
-	float hair = (1.0 - smoothstep(0.008, 0.030 + w2, small.x)) * smoothstep(1.2, 0.3, w2);
+	vec2 big = cells(q * 11.0), small = cells(q * 29.0 + 4.0);
+	float w1 = fwidth(q.x * 11.0) + fwidth(q.y * 11.0), w2 = w1 * 29.0 / 11.0;
+	float crack = (1.0 - smoothstep(0.006, 0.020 + w1 * 0.7, big.x)) * smoothstep(1.1, 0.2, w1);
+	float hair = (1.0 - smoothstep(0.004, 0.022 + w2 * 0.7, small.x)) * smoothstep(0.9, 0.2, w2);
 	float pool = texture(g_noise, UV * 0.35).r;
 	c *= (0.80 + 0.40 * pool) * mix(0.55, 1.06, ao) * (0.96 + 0.08 * big.y);
-	c = mix(c, vec3(0.085, 0.060, 0.035), max(crack * 0.72, hair * 0.30) * v_aux.x);
+	c = mix(c, vec3(0.085, 0.060, 0.035), max(crack * 0.40, hair * 0.20) * v_aux.x);
 	float rough = 0.20;
 	n = normalize(n + (texture(g_noise, UV * 1.3).rgb - 0.5) * 0.05);
 	c = snow_on(c, n, n, p, 0.0, rough);

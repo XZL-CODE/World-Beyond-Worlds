@@ -93,6 +93,7 @@ func _physics_process(delta: float) -> void:
 	var off := p.global_position - global_position if p else Vector3.INF
 	visible = off.length_squared() < SLEEPS * SLEEPS
 	if not visible:
+		_turns.erase(self)
 		return
 	_t += delta
 	_rest -= delta

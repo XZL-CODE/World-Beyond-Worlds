@@ -24,6 +24,7 @@ const PAD_CAPS := {
 }
 
 var pad := false
+var joy := 0                          ## the gamepad in use: one that is plugged in again may come back with another number
 var sensitivity := 1.0
 var invert := false
 var bot := false                      ## a test is playing: bot_move and bot_look are used instead of hands
@@ -46,23 +47,37 @@ func _ready() -> void:
 		if PAD.has(a):
 			var b := InputEventJoypadButton.new()
 			b.button_index = PAD[a]
+			b.device = -1
 			InputMap.action_add_event(a, b)
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	InputMap.action_add_event("pulse", click)
+	Input.joy_connection_changed.connect(_on_joy)
 
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_motion += e.relative
+		# in points of the screen: a small window must not turn faster than a large one
+		_motion += e.screen_relative / DisplayServer.screen_get_max_scale()
 	var now := pad
 	if e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > 0.4):
 		now = true
+		joy = e.device
 	elif e is InputEventKey or e is InputEventMouseButton:
 		now = false
 	if now != pad:
 		pad = now
 		device_changed.emit(pad)
+
+
+## A gamepad that goes away takes its pressed buttons with it: nobody would ever let go of them.
+func _on_joy(device: int, there: bool) -> void:
+	if there or device != joy or not pad:
+		return
+	for a in InputMap.get_actions():
+		Input.action_release(a)
+	pad = false
+	device_changed.emit(pad)
 
 
 ## While anything holds the pointer the mouse is free and the traveller stands still.
@@ -80,31 +95,31 @@ func playing() -> bool:
 	return _holders.is_empty()
 
 
-## Where the hands want to go: x to the right, y forward, never longer than 1.
-func move() -> Vector2:
+## Where the hands want to go: x to the right, y forward, never longer than 1. anyway: also while a page is open.
+func move(anyway := false) -> Vector2:
 	if bot:
 		return bot_move
-	if not playing():
+	if not playing() and not anyway:
 		return Vector2.ZERO
 	var v := Input.get_vector("left", "right", "back", "forward")
-	var s := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), -Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
+	var s := Vector2(Input.get_joy_axis(joy, JOY_AXIS_LEFT_X), -Input.get_joy_axis(joy, JOY_AXIS_LEFT_Y))
 	if s.length() > 0.18 and s.length() > v.length():
 		v = s * (s.length() - 0.18) / 0.82 / s.length()
 	return v.limit_length(1.0)
 
 
-## How far to turn since the last call, in radians: x to the right, y up. Call once a frame.
-func look(delta: float) -> Vector2:
+## How far to turn since the last call, in radians: x to the right, y up. Call once a frame. anyway: also while a page is open.
+func look(delta: float, anyway := false) -> Vector2:
 	if bot:
 		var b := bot_look
 		bot_look = Vector2.ZERO
 		return b
 	var v := Vector2(_motion.x, -_motion.y) * 0.0024
 	_motion = Vector2.ZERO
-	if not playing():
+	if not playing() and not anyway:
 		return Vector2.ZERO
 	v += Input.get_vector("look_left", "look_right", "look_down", "look_up") * 2.2 * delta
-	var s := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), -Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+	var s := Vector2(Input.get_joy_axis(joy, JOY_AXIS_RIGHT_X), -Input.get_joy_axis(joy, JOY_AXIS_RIGHT_Y))
 	if s.length() > 0.15:
 		v += s * s.length() * 2.8 * delta
 	v *= sensitivity

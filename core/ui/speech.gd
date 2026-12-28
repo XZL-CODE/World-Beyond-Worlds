@@ -23,6 +23,7 @@ var _typed := 0.0
 var _letters := 0
 var _held := 0.0
 var _voice := 0.0
+var _turn := 0                        ## counts what was broken off, see drop()
 
 
 func _init() -> void:
@@ -72,9 +73,10 @@ func refresh() -> void:
 
 
 func talk(who: Node3D, keys: Array[String]) -> void:
+	var mine := _turn
 	while open:
 		await finished
-	if keys.is_empty():
+	if keys.is_empty() or mine != _turn:
 		return
 	open = true
 	var called := ""
@@ -91,6 +93,8 @@ func talk(who: Node3D, keys: Array[String]) -> void:
 		if not _strip.visible or _strip.modulate.a < 0.99:
 			Ink.fade(_strip, true, 0.3, Vector2(0, 26))
 		await _go_on
+		if mine != _turn:
+			return
 	open = false
 	finished.emit()
 	_leave_soon()
@@ -99,6 +103,7 @@ func talk(who: Node3D, keys: Array[String]) -> void:
 func choose(keys: Array[String]) -> int:
 	if keys.is_empty():
 		return 0
+	var mine := _turn
 	asking = true
 	_answers.clear()
 	for k in keys:
@@ -109,10 +114,24 @@ func choose(keys: Array[String]) -> int:
 	_lay_answers()
 	Ink.fade(_slip, true, 0.25, Vector2(20, 0))
 	var i: int = await answered
+	if mine != _turn:
+		return i
 	asking = false
 	Ink.fade(_slip, false, 0.2)
 	_leave_soon()
 	return i
+
+
+## Breaks off whatever is being said: the world of those who said it is gone.
+func drop() -> void:
+	_turn += 1
+	open = false
+	asking = false
+	_strip.hide()
+	_slip.hide()
+	finished.emit()
+	_go_on.emit()
+	answered.emit(0)
 
 
 ## The strip stays when more is said at once.

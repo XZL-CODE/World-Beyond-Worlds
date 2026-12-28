@@ -1,7 +1,7 @@
 // What people built in the Sandfall out of the ground itself. Each of the two kinds sets one define and includes this:
 //   CARVED  rose sandstone, cut: every block keeps the layers of its own bed    EARTH  rammed earth, lift upon lift, with straw in it
-// Vertex colour as in lib/solid.gdshaderinc. CUSTOM0: wear = how clearly the joints or lifts show, sway = how clean it is swept
-// of blown sand (nothing here moves), phase = sets copies apart.
+// Vertex colour as in lib/solid.gdshaderinc. CUSTOM0: wear = how clearly the joints or lifts show (earth with little of it is smooth plaster), sway = how clean it is swept
+// of blown sand, and from 0.8 on trodden smooth (nothing here moves), phase = sets copies apart.
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
 #include "lib/rock.gdshaderinc"
@@ -43,12 +43,13 @@ void fragment() {
 	float bed = uv.y + 0.05 * texture(g_noise, uv * 0.21 + own).g + own * 9.0;
 	float thick = texture(g_noise, vec2(bed * 0.16, own * 0.7 + 0.31)).r;
 	float fine = texture(g_noise, vec2(bed * 1.15 + uv.x * 0.012, own + 0.13)).r;
-	c *= mix(vec3(0.76, 0.64, 0.60), vec3(1.16, 1.12, 1.06), smoothstep(0.32, 0.66, thick * 0.65 + fine * 0.35));
+	c *= mix(vec3(0.76, 0.64, 0.60), vec3(1.16, 1.12, 1.06), mix(smoothstep(0.32, 0.66, thick * 0.65 + fine * 0.35), 0.8, 0.7 * smoothstep(0.75, 0.95, v_aux.z)));
 	vec4 k = texture(g_rock, uv * 0.40);
 	vec4 k2 = texture(g_rock, uv * 1.6 + 0.31);
 	cav = k.g * 0.5 + k2.g * 0.5;
-	c *= (0.66 + 0.5 * k.r) * (0.66 + 0.55 * k2.g);
-	n = normalize(n + (t * (k.b * 2.0 - 1.0 + k2.b - 0.5) + bt * (k.a * 2.0 - 1.0 + k2.a - 0.5 - (fine - 0.5) * 0.9)) * 0.62 * near);
+	float trodden = smoothstep(0.75, 0.95, v_aux.z);          // feet have polished it: a shadow falls on it whole
+	c *= mix((0.66 + 0.5 * k.r) * (0.66 + 0.55 * k2.g), 0.86 + 0.16 * k.r, trodden);
+	n = normalize(n + (t * (k.b * 2.0 - 1.0 + k2.b - 0.5) + bt * (k.a * 2.0 - 1.0 + k2.a - 0.5 - (fine - 0.5) * 0.9)) * mix(0.62, 0.12, trodden) * near);
 	if (wear > 0.02) {
 		vec2 f = abs(fract(b) - 0.5);
 		float soft = clamp(fwidth(b.y) * 1.5, 0.02, 0.3);
@@ -67,10 +68,11 @@ void fragment() {
 	float clod = texture(g_noise, uv * vec2(1.1, 1.6)).r;
 	float straw = texture(g_noise, vec2(uv.x * 2.1 + uv.y * 0.9, uv.y * 13.0 - uv.x * 3.0)).b;
 	vec4 k = texture(g_rock, uv * 0.55);
-	cav = k.g;
-	c *= (0.70 + 0.42 * clod) * (0.76 + 0.36 * k.g);
+	float raw = mix(0.18, 1.0, smoothstep(0.15, 0.8, wear));  // a lived-in wall is plastered every autumn, a ruin never again
+	cav = mix(0.75, k.g, raw);
+	c *= (0.70 + 0.42 * clod) * mix(1.0, 0.76 + 0.36 * k.g, raw);
 	c = mix(c, c * 1.35 + 0.03, smoothstep(0.66, 0.80, straw) * 0.5 * near);
-	n = normalize(n + (t * (k.b * 2.0 - 1.0) + bt * (k.a * 2.0 - 1.0)) * 0.42 * near);
+	n = normalize(n + (t * (k.b * 2.0 - 1.0) + bt * (k.a * 2.0 - 1.0)) * 0.42 * raw * near);
 	// rain is rare, and remembered: dark runs below the edges
 	float run = texture(g_noise, vec2(dot(p.xz, vec2(t.x, t.z)) * 0.8 + v_aux.w, p.y * 0.05)).r;
 	c = mix(c, c * vec3(0.66, 0.60, 0.56), smoothstep(0.52, 0.76, run) * 0.5 * (1.0 - abs(face.y)));

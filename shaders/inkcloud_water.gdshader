@@ -1,13 +1,14 @@
-// Water as a painter leaves it: mostly bare paper, a few long strokes of ink and azurite running with the stream.
-// UV: x across 0..1, y metres along. UV2.x: how steeply it falls, 0 still, 1 a waterfall.
+// Streams, falls and the pool of Inkcloud Heights: blank paper with thin lines that run with the water. UV: across, metres along; UV2.x: 1 where it falls.
 shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque, blend_mix, world_vertex_coords;
 #include "lib/air.gdshaderinc"
-#include "lib/light.gdshaderinc"
+#include "lib/rock.gdshaderinc"
+#include "lib/inkcloud_brush.gdshaderinc"
 global uniform float g_time;
 uniform sampler2D u_depth : hint_depth_texture, repeat_disable, filter_nearest;
 varying vec3 v_pos;
 varying float v_fall;
+varying float v_sun;
 
 void vertex() {
 	v_pos = VERTEX;
@@ -19,26 +20,25 @@ void fragment() {
 	float run = mix(0.9, 7.5, v_fall);
 	float a = texture(g_noise, vec2(UV.x * 0.55, UV.y * mix(0.05, 0.016, v_fall) - g_time * run * 0.016)).r;
 	float b = texture(g_noise, vec2(UV.x * 1.9 + 0.3, UV.y * mix(0.13, 0.026, v_fall) - g_time * run * 0.024)).g;
-	float strokes = smoothstep(0.46, 0.66, a * 0.6 + b * 0.4);
-	vec3 deep = mix(vec3(0.030, 0.085, 0.115), vec3(0.16, 0.24, 0.27), v_fall);
-	vec3 foam = vec3(0.80, 0.80, 0.77);
-	vec3 c = mix(deep, foam, mix(0.10 + 0.35 * strokes, 0.45 + 0.55 * strokes, v_fall));
 	float z = texture(u_depth, SCREEN_UV).r;
 	vec4 q = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, z, 1.0);
 	float behind = -q.z / q.w + VERTEX.z;
-	c = mix(c, foam, (1.0 - v_fall) * smoothstep(0.45, 0.05, behind) * (0.4 + 0.6 * b));
+	// water is what the brush leaves out: thin lines run with it, and a pale wash where it is deep
+	float line = smoothstep(0.035, 0.0, abs(a - 0.5) - 0.012 * b) * smoothstep(0.40, 0.62, b);
+	float shore = (1.0 - v_fall) * smoothstep(0.5, 0.05, behind);
+	float wash = (1.0 - v_fall) * (0.12 + 0.14 * smoothstep(0.50, 0.58, b * 0.5 + a * 0.5)) * (1.0 - shore);
+	float edge;
+	float colour = pigment_at(v_pos.xz, edge);
+	vec3 pigment = mix(vec3(0.10, 0.32, 0.44), vec3(0.62, 0.74, 0.74), max(v_fall, shore));
 	float hem = smoothstep(0.0, 0.22, UV.x + (b - 0.5) * 0.2) * smoothstep(0.0, 0.22, 1.0 - UV.x + (a - 0.5) * 0.2);
-	vec3 n = normalize(vec3(a - 0.5, 2.5, b - 0.5));
-	n = mix(n, normalize(vec3(-(v_pos - eye).xz, 1.0).xzy), v_fall * 0.7);
-	vec3 rd = normalize(v_pos - eye);
-	ALBEDO = hushed(c, v_pos.xz);
-	ROUGHNESS = mix(0.18, 0.9, v_fall);
-	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	IRRADIANCE = vec4(sky_light(n), 1.0);
-	RADIANCE = vec4(sky_seen(reflect(rd, n), 0.3) * (1.0 - v_fall * 0.8), 1.0);
-	FOG = haze_at(eye, v_pos, 0.0);
-	ALPHA = mix(1.0, hem * (0.55 + 0.45 * strokes) * smoothstep(-4.0, 26.0, v_pos.y - g_sky.w), v_fall);
+	ALBEDO = painted(pigment, colour, wash, line * mix(0.45, 0.30, v_fall));
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	IRRADIANCE = vec4(g_horizon * (1.0 - SHADOW * 0.5), 1.0);
+	RADIANCE = vec4(0.0);
+	FOG = ink_haze(eye, v_pos);
+	ALPHA = mix(1.0, hem * smoothstep(-4.0, 26.0, v_pos.y - g_sky.w), v_fall);
 	v_sun = far_sun(v_pos);
-	v_trans = 0.6;
 }
-WBW_LIGHT
+INK_LIGHT
