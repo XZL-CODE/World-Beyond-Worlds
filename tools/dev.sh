@@ -1,0 +1,44 @@
+#!/bin/bash
+# Everyday commands, safe to run from several terminals at once: imports take turns, at most two pictures are drawn at a time.
+#   tools/dev.sh import                              after adding scripts with class_name, textures or sounds
+#   tools/dev.sh check                               does every script load?
+#   tools/dev.sh pack name...                        build/mesh/<name>.mesh  -> props/<name>.res   (or: all)
+#   tools/dev.sh land id...                          build/land/<id>/        -> worlds/<id>/land.res
+#   tools/dev.sh show out.png hour thing...          pictures of props or creatures, see tools/show.gd
+#   tools/dev.sh look world outdir "name;hour;ex,ey,ez;tx,ty,tz;fov"...    pictures of a world, see tools/look.gd
+#   tools/dev.sh play outdir world "order"...         plays the real game from a script and takes pictures, see tools/play.gd
+#   tools/dev.sh run args...                         run any script or scene with a (software) screen
+#   tools/dev.sh head args...                        run without a screen
+#   RES=640x360 tools/dev.sh look ...                picture size
+set -u
+cd "$(dirname "$0")/.."
+LOCK=${TMPDIR:-/tmp}/wbw-locks; mkdir -p "$LOCK"
+GODOT=${GODOT:-godot}
+quiet() { grep -vE '^$|^Godot Engine|^Vulkan|ALSA|godot-cpu-note|audio driver|^\s+at: init_' ; }
+export VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}
+export LP_NUM_THREADS=${LP_NUM_THREADS:-3}
+screen() {   # two at a time
+	while true; do
+		for i in 1 2; do
+			exec 9>"$LOCK/draw$i"
+			if flock -n 9; then
+				xvfb-run -a -s "-screen 0 2560x1600x24" "$GODOT" --path . --audio-driver Dummy --resolution "${RES:-960x540}" "$@" 2>&1 9>&- | quiet
+				return ${PIPESTATUS[0]}
+			fi
+		done
+		sleep 0.4
+	done
+}
+cmd=${1:-help}; shift || true
+case $cmd in
+	import) (flock 8; "$GODOT" --headless --path . --import 2>&1 8>&- | grep -E 'ERROR|WARN|rror:|at:' ; true) 8>"$LOCK/import" ;;
+	check)  WBW_STAY=1 "$GODOT" --headless --path . res://tools/check.tscn 2>&1 | quiet ;;
+	pack)   "$GODOT" --headless --path . -s tools/pack_mesh.gd -- "$@" 2>&1 | quiet ;;
+	land)   "$GODOT" --headless --path . -s tools/pack_land.gd -- "$@" 2>&1 | quiet ;;
+	show)   screen res://tools/show.tscn -- "$@" ;;
+	look)   screen res://tools/look.tscn -- "$@" ;;
+	play)   WBW_STAY=1 screen --fixed-fps 60 res://tools/play.tscn -- "$@" ;;
+	run)    screen "$@" ;;
+	head)   "$GODOT" --headless --path . "$@" 2>&1 | quiet ;;
+	*)      sed -n 2,15p "$0" ;;
+esac

@@ -1,0 +1,85 @@
+class_name Prop
+extends Node3D
+## A finished model standing in the world: its levels of detail, its solid parts, its lights, its marks.
+##   var house := Prop.make("house_a");  add_child(house);  house.at("door")
+
+class Glow extends OmniLight3D:
+	## A lantern's light. The sky tells all of them how far the evening has come.
+	var full := 1.0
+	var lit := 1.0
+	func evening(k: float) -> void:
+		light_energy = full * lit * lerpf(0.08, 1.0, k)
+		visible = light_energy > 0.01
+
+var data: PropData
+var meshes: Array[MeshInstance3D] = []
+var body: StaticBody3D
+var glows: Array[Glow] = []
+
+
+static func make(prop: String, solid := true, shadows := true) -> Prop:
+	var p := Prop.new()
+	p.name = prop
+	p.data = PropData.of(prop)
+	for i in p.data.levels.size():
+		var m := MeshInstance3D.new()
+		m.mesh = Mats.dress(p.data, i)
+		if i > 0:
+			m.visibility_range_begin = p.data.from[i]
+			m.visibility_range_begin_margin = 1.0
+		if i + 1 < p.data.levels.size():
+			m.visibility_range_end = p.data.from[i + 1]
+			m.visibility_range_end_margin = 1.0
+		if not shadows:
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		p.add_child(m)
+		p.meshes.append(m)
+	if solid and not p.data.shapes.is_empty():
+		p.body = StaticBody3D.new()
+		p.body.collision_layer = 2
+		p.body.collision_mask = 0
+		for i in p.data.shapes.size():
+			var c := CollisionShape3D.new()
+			c.shape = p.data.shapes[i]
+			c.transform = p.data.shape_at[i]
+			p.body.add_child(c)
+		p.add_child(p.body)
+	for l in p.data.lamps:
+		var g := Glow.new()
+		g.position = l.at
+		g.light_color = l.color
+		g.omni_range = l.reach
+		g.full = l.energy
+		g.omni_attenuation = 1.4
+		g.shadow_enabled = false
+		g.light_specular = 0.4
+		g.distance_fade_enabled = true
+		g.distance_fade_begin = 60.0
+		g.distance_fade_length = 20.0
+		g.add_to_group("evening")
+		p.add_child(g)
+		p.glows.append(g)
+	return p
+
+
+## Where a mark of the model is in the world.
+func at(mark: String) -> Transform3D:
+	return global_transform * data.marks.get(mark, Transform3D())
+
+
+func has_mark(mark: String) -> bool:
+	return data.marks.has(mark)
+
+
+## Dark until kindled: 0 out, 1 burning. Works on every PAPER and GLOW part and every light of the model.
+func set_lit(k: float) -> void:
+	for m in meshes:
+		m.set_instance_shader_parameter("i_lit", k)
+	for g in glows:
+		g.lit = k
+		g.evening(World.evening)
+
+
+func set_tint(c: Color) -> void:
+	for m in meshes:
+		m.set_instance_shader_parameter("i_tint", c)

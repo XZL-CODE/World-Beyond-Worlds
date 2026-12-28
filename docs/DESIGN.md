@@ -1,0 +1,179 @@
+# World Beyond Worlds · 界外有界
+
+*Outward, there is always another world. Inward, there is always another world.*
+*向外，界外有界；向内，界中有界。*
+
+## The idea
+
+You are a small traveller with a lantern. The first world is a sea of islands under a strange sky: ropes as thick as towers
+hang in the clouds, and something like the posts of a jetty stands beyond the horizon. When you have relit that world, a whale
+rises out of the bay and carries you up through the sky. The sky is glass. You break through it and look back: your whole world
+was a glass fishing float, moored to a jetty by a lake, in a valley far larger than anything you knew.
+
+And that valley has a sky too.
+
+**Each world's sky is the next world's scenery.** Every world you leave becomes an object you can hold, look into and step back
+into. Six worlds nest in a chain, and the chain is a ring: the last world turns out to be inside the little lantern you picked up
+in the first minute of the game.
+
+```
+W1 Drifting Isles  ⊂ glass float ⊂  W2 Celadon Valley  ⊂ penjing tray ⊂  W3 The Sandfall  ⊂ hourglass ⊂
+W4 Clockmoon Ridge ⊂ snow globe  ⊂  W5 Inkcloud Heights ⊂ painted scroll ⊂ W6 Candlestar Sea ⊂ your own lantern ⊂ W1 …
+```
+
+The old story under it: the whale of the first world is Kun 鲲, and in the last it comes back as the great bird Peng 鹏.
+
+Inward goes on for ever too: bottles, shells and teacups hold **mote worlds 芥子界**, small worlds made up on the spot, which
+hold bottles of their own.
+
+## What you do
+
+Explore → gather **glimmers 微光**, kindle **lamps 灯**, stand at **vistas 景**, help **folk 人**, clear the **Hush 寂** → every
+one of these gives **Light 光** → levels, each a choice of one boon in three → kindle the world's three **beacons 烽** →
+its **warden 灵** wakes → ride it through the sky → a new world, a new ability.
+
+| Gives Light | |
+|---|---|
+| glimmer | 5 |
+| shade cleared | 10 |
+| lamp kindled | 15 |
+| vista | 30 |
+| folk helped | 60 |
+| mote world | 80 × depth |
+| beacon | 100 |
+
+Next level costs `40 + 25 · level^1.35`. Nothing is locked behind a level; levels make you freer and stronger.
+
+**Boons** (each can be taken again and again): 步 Stride (speed) · 翼 Wing (glide longer, sink slower) · 跃 Leap (jump higher) ·
+焰 Flame (one more flame) · 心 Heart (stronger, wider pulse) · 磁 Draw (glimmers come to you from further).
+
+**Abilities**, one per world: 伞 umbrella (glide) · 跃 second leap · 疾 dash · 融 melting pulse · 风 call an updraft · 星步 fly.
+
+**The Hush 寂** is not evil, only silence: places that have lost their colour, where ink-blot **shades 影** drift. They see you
+at 14 m, come at 3.5 m/s and lunge from 3 m; a touch costs one of your five flames. Your pulse (F or click) reaches 6 m,
+held for 0.8 s it reaches 10 m and hits three times as hard. Clearing a place brings its colour back in a ring. If your flame
+goes out you wake at the last lamp you lit. Nothing is ever lost.
+
+**Kindling a beacon** turns the sky to the world's next hour and sends a ring of returning colour over the land.
+
+**Rule of colour:** vermilion belongs to the traveller and to things that matter. Nothing else may be vermilion. Flowers are
+white, pale yellow, violet or blue.
+
+## A newcomer is never lost
+
+- The first jetty has one way to go. Step cards teach one thing at a time and wait until it is done: look, walk, take the
+  lantern, gather, jump, kindle, pulse, glide.
+- One goal line is always on screen, with a count, a marker in the world and its distance.
+- **Q** sends a guide wisp along the way to the goal. Prompts show the key to press. **H** shows every control.
+- Everything can be skipped. Nothing punishes.
+- Controls: WASD move · mouse or trackpad (or arrow keys) look · Space jump, hold to glide · Shift run (dash later) · E use ·
+  F or click pulse · Q guide · M or Tab map · Esc menu. Gamepads work.
+
+## Voice
+
+Spare, warm, a little dry. People talk about their own small concerns, and the strange size of things slips in sideways. No
+lectures, no prophecy, no exclamation marks. Two or three short lines a turn. Chinese and English are both originals: say the
+same thing, each the way that language would.
+
+> 天上那几根绳子，我爷爷的爷爷就在了。没人知道它们系在哪儿。
+> Those ropes were up there in my grandfather's grandfather's day. No one knows what they're tied to.
+
+## The look
+
+The spirit of the reference scene, not its content: shin-hanga prints (Hasui, Yoshida). Deep zenith, warm horizon, paper-white
+clouds, mist between layers; craggy ledged rock with moss; cloud-pad pines; whitewashed walls, dark timber, verdigris domes,
+rope; long soft light; big quiet shapes with fine detail only up close. Never glossy, never neon, never cluttered.
+
+---
+
+## The worlds
+
+Land is 1536 m square, the playable part inside a 600 m circle. +x is east, +z is south, y up, sea level 0. A traveller is
+1.5 m tall, walks 4.2 m/s, runs 7.5 m/s, jumps 1.4 m (gap about 5 m), glides about 5:1.
+
+### W1 `isles` 浮屿海 The Drifting Isles, in a glass float
+
+An archipelago. One main island (peak, village meadow, observatory shelf, lighthouse headland, maple shoulder), a white house
+over a red bridge, and five outer isles: the great arch, whalebones, two pine skerries, a tall stack, a wreck.
+In the sky: the float's rope net, and through the haze the posts of a giant jetty.
+Hours: dawn → morning → day → golden → sunset; night after.
+
+- **Folk:** the lampkeeper Granny Deng 灯婆婆 (first lamp, gives the umbrella) · fisher 老舟 Old Zhou (his boat) · 小满 Xiaoman, a
+  child whose kite is in a pine · the painter 砚青 Yanqing under the maple (wants to hear of three views) · the astronomer
+  衡 Heng at the observatory (measures the ropes) · 瓶匠 the bottle-mender in the white house (mote worlds).
+- **Beacons:** the lighthouse (the Hush lies at its foot; climb the outside stair) · the observatory (turn three mirrors to bring
+  the sun to the brazier) · the arch (by boat; rings of light and rising air up to the crown).
+- **Warden:** the whale Kun 鲲, from the deep bay at (-214, 78). It breaches through the glass.
+
+### W2 `celadon` 青釉谷 Celadon Valley, in a penjing tray
+
+Steep, round, tree-topped limestone pinnacles standing in mist (Guilin, Huangshan) around a long lake and a river with
+waterfalls; rice terraces that mirror the sky; bamboo; tea hills. You arrive on a lakeside jetty where the first world hangs in
+its net, glowing. The mountains at the edge are too smooth and faintly crackled: they are the glazed rim of the tray. Beyond it
+stand hazy sandstone columns, palms and an arch.
+Hours: mist → rain → clear afternoon → dusk with fireflies → moonlight.
+
+- **Folk:** the ferrywoman 苇娘 Weiniang · a tea-grower 茶伯 · 阿牛 Aniu and his water buffalo · the bell monk 一声 Yisheng · the
+  porcelain-mender 素 Su, who says the hills ring when you tap them.
+- **Beacons:** the water mill (open sluices so water steps down the terraces and turns the wheel) · the bamboo temple (bells:
+  play back the phrase the wind plays) · the Cloud Terrace on the tallest pinnacle (a climb with the second leap over
+  cloud-pads and rising mist).
+- **Warden:** the red-crowned crane 鹤. New ability: second leap.
+
+### W3 `sandfall` 坠沙原 The Sandfall, in an hourglass
+
+A desert under a thread of sand that falls from the middle of the sky onto one great dune. Layered red canyons, wind-cut arches,
+a green oasis, half-buried colonnades and giant stone heads. You arrive in the ruined courtyard where the valley sits in its
+tray on a stone table. Far off: four brass pillars, glass, and outside it is snowing.
+Hours: white noon → gold → red evening → deep starlight → dawn.
+
+- **Folk:** the caravan leader 驼铃 Tuoling · 掘井人 the well-digger · the glass-blower 琉 Liu · 沙沙 Shasha, who draws maps that the
+  wind rubs out · an old camel with opinions.
+- **Beacons:** the sundial court (turn stone discs until shadows touch the right marks) · the ember road (carry a live coal
+  across the dunes from shelter to shelter through gusts) · the red canyon (a dash run over falling stones).
+- **Warden:** the sand manta 沙鳐. It swims in dunes and climbs the falling sand. New ability: dash.
+
+### W4 `clockmoon` 钟月岭 Clockmoon Ridge, in a snow globe
+
+Night, snow, blue mountains, firs and red plum. A frozen lake, a village of lit paper windows on terraces, hot springs steaming,
+great brass gears half-buried in the slopes. The moon is a clock face, stopped at five to twelve. You arrive on the clock-maker's
+terrace where the hourglass stands. Snow falls upward now and then: someone moved the globe.
+Hours: snow night → clear moonlight → northern lights → the last hour before dawn → sunrise on snow.
+
+- **Folk:** the clock-maker 更 Geng · three snow children with rabbit lanterns · 泉猴 the hot-spring macaque · the post-carrier 雪橇
+  and her dog · a fox who trades.
+- **Beacons:** the frozen lake (melt five chimes free in the right order) · the gear slope (ride and jump turning gears up the
+  works) · the lantern festival (chase a runaway light over the roofs). Each one moves the moon's hands; at twelve, dawn.
+- **Warden:** the moon moth 月蛾. New ability: a pulse that melts.
+
+### W5 `inkcloud` 墨云天 Inkcloud Heights, in a painted scroll
+
+A brush-and-ink world: black pinnacles and floating rocks over a white sea of cloud, paper sky, a sun that is a vermilion seal.
+Falling into the cloud sea lifts you softly back. At the edges, a border of brocade. Colour exists only where you have brought it.
+Hours: first wash → rain in ink → gold leaf → night wash → colour.
+
+- **Folk:** the apprentice 点点 Diandian (a blot with ambitions) · the poem-collector 拾句 · the inkstone tortoise 砚龟 · an old man
+  fishing in the blank part of the paper 留白翁.
+- **Beacons:** three great strokes left unfinished: Mountain 山 (run the stroke before the ink dries, and it becomes a bridge) ·
+  Water 水 (find the one missing word of a poem among drifting words) · Cloud 云 (climb by calling your own updrafts).
+- **Warden:** the ink dragon 墨龙, painted without eyes. Bring the vermilion and dot them. New ability: call an updraft.
+
+### W6 `candlestar` 烛星海 Candlestar Sea, in a lantern
+
+A shallow mirror sea at the end of everything, full of stars. White salt isles, crystal trees, star reeds. The things you came
+out of hang overhead as constellations: float, tray, hourglass, globe, scroll. The sky is warm paper on colossal ribs and the sun
+is a flame on a wick.
+Hours: ember dusk → deep night → star river → the flame leans close.
+
+- **Folk:** everyone you helped has a light here; a few are home (the ferrywoman's sister, the first keeper of the first lamp).
+- **Beacons:** three constellations to join by flying star to star: the Whale, the Crane, the Dragon.
+- **Warden:** Kun leaps and becomes Peng 鹏. New ability: you fly beside it, past the flame and out of the lantern's mouth onto
+  the first jetty, on the first morning. Someone small is walking there with a lantern: you, an hour ago.
+  Then the next round begins 第二轮回: same worlds, new hours, stronger Hush, your level kept.
+
+### Mote worlds 芥子界
+
+In every world a few keepsakes (a bottle, a shell, a teacup, a music box) can be entered. Inside is a small round world, radius
+60 to 90 m, made from a seed out of the biomes you have seen, with one task: gather lights before the candle ends, reach the top,
+clear the shades, fly a ring race, kindle lamps in order. Each holds another keepsake, one deeper. Depth raises shades and
+rewards without end; the deepest you have been is kept.

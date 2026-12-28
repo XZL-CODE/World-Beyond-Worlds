@@ -1,0 +1,132 @@
+# How this game is made
+
+Godot 4.8, Forward+, GDScript only. Land, models and sound are made offline by Python in `tools/bake/` and packed into Godot
+resources. No downloaded models, textures or sounds: everything is generated here (fonts excepted). Read `DESIGN.md` first.
+
+## Where things are
+
+| | |
+|---|---|
+| `core/` | the engine of the game: `main` (journey), `world` (base of every world), `sky`, `terrain`, `sea`, `scatter`, `grass`, `prop`, `mats` |
+| `core/player/` | traveller, camera, figure (all people) |
+| `core/play/` | things to do: lamps, beacons, vistas, folk, glimmers, hush, shades, updrafts, rings, boats … |
+| `core/ui/` | everything drawn over the world |
+| `worlds/<id>/` | `world.gd` (what happens there) and `land.res` (its ground) |
+| `creatures/` | wardens and animals |
+| `props/` | packed models, `PropData` |
+| `shaders/` | `lib/` is shared; `solid/<kind>.gdshader` one per material |
+| `text/` | every visible word, `["中文", "English"]` |
+| `sound/`, `art/` | baked sounds, music; textures, fonts |
+| `tools/` | `dev.sh` and the scripts it runs; `tools/bake/` the Python makers |
+
+Autoloads: `Save Text Keys Game Sound Ui`. Read the head of each file in `core/`: the comments there are the contract.
+
+## Everyday commands
+
+```bash
+tools/dev.sh import                                 # after adding a class_name script, texture or sound
+tools/dev.sh check                                  # every script loads
+python3 tools/bake/rocks.py                         # models  -> build/mesh/<name>.mesh
+tools/dev.sh pack lighthouse mirror                 #         -> props/<name>.res
+python3 tools/bake/isles.py && tools/dev.sh land isles
+tools/dev.sh show out.png morning lighthouse        # four views of props or creatures (see tools/show.gd)
+tools/dev.sh play outdir isles "at:village" "yaw:40" "shot:a" "go:observatory" "shot:b"   # plays the game (see tools/play.gd)
+```
+
+There is no graphics card here: pictures are drawn in software. `dev.sh` lets two run at a time and the rest wait their turn.
+Default size is 960×540 (`RES=640x360` is faster). A picture takes 5 to 20 s. Always look at your pictures with the Read tool and
+judge them like an art director. Write pictures and scratch files to `$OUT`, never into the repository.
+
+## Working side by side
+
+Several people build at once in the same folder.
+
+- Change only the files you own. If you need something from a shared file, work around it and say so in your report.
+- Keep your files loading at all times: write a whole working version, then improve it. If a run fails in a file that is not
+  yours, wait a minute and try again.
+- Do not touch git. Do not kill processes you did not start. Do not start watchers or servers.
+- New scripts with `class_name` need `tools/dev.sh import` once.
+
+## Conventions
+
+- Metres, seconds, radians. +x east, +y up, +z south. Things face -z. A prop's origin is on the ground, in the middle, or where its
+  comment says.
+- Physics layers: 1 land, 2 props, 3 traveller, 4 shades.
+- Code reads like the files that are there: short names, typed GDScript, `##` one-line doc comments saying what a thing is for,
+  no dead code, no debug prints, no TODOs. Signals up, calls down.
+- Every visible word goes through `Text.t("table.key")`. Never write Chinese or English into code or scenes.
+- Ids used with `Game.note(kind, id)` never change: saves depend on them.
+- Randomness that shapes the world uses a fixed seed.
+- Everything must survive leaving and re-entering a world: free what you make outside the tree (`RenderingServer`,
+  `PhysicsServer3D` rids), disconnect from autoloads when leaving (nodes do that by themselves if you connect methods, not lambdas).
+
+## Light and materials
+
+`Sky3D` holds the hour (`Hours.make(name, changes)`) and gives it to all shaders as globals (`g_sun_dir`, `g_haze`, …). Built-in
+ambient light and reflections are off: **a plain StandardMaterial3D looks black in shade**. Use `Mats.of(kind)`:
+
+`wood stone rock plaster tile metal rope cloth paint paper bark leaf glow`
+
+All include `shaders/lib/solid.gdshaderinc`: haze, hill shade, wet, snow, tide line, the Hush and the wave of colour come free.
+Vertex colour rgb is the **square root** of the linear albedo, alpha is ambient occlusion; `CUSTOM0` = wear, glow, sway, phase. The
+kit fills all of that in. For something new write your own shader and include `lib/air.gdshaderinc` + `lib/light.gdshaderinc` the
+way `solid.gdshaderinc` does (IRRADIANCE, RADIANCE, FOG, `v_sun`, `v_trans`, `WBW_LIGHT`). Effects that glow by themselves can be
+`unshaded` but should still fade with `haze_at`.
+
+Albedos are linear and stay between 0.02 and 0.8. Soft, slightly grey colours. Vermilion (0xC8321E) only for the traveller and
+for things that matter.
+
+## Models: `tools/bake/kit.py`
+
+Numpy parts, joined into a `Model`. See `trees.py`, `rocks.py` for whole examples.
+
+```python
+from kit import *
+m = Model("well")
+m.add(cylinder(0.9, 0.7), "stone", C.stone, wear=1.0, solid=True)     # material, colour; wear means joints for stone and plaster
+m.add(box(0.12, 2.2, 0.12).at(1, 1.1, 0), "wood", C.timber)
+m.lamp("paper", (0, 2.0, 0), ...)      # a light that comes on in the evening
+m.mark("bucket", (0, 0.8, 0.9), 0)     # a named place other code can ask for
+m.save()                               # build/mesh/well.mesh
+```
+
+Read kit.py for all shapes and their arguments. Silhouette first, then two or three sizes of detail; bevel big edges, vary
+repeated parts a little, let things sag, lean and wear. Budgets: small prop 300–3 000 triangles, house 8–20 k, landmark up to
+60 k (levels of detail are made for you). `solid=True` or `solid_box/cylinder/hull/mesh` for what can be bumped into or walked on;
+stairs get a ramp.
+
+## Budgets (MacBook Pro M1 Pro, 60 fps at about 1800 × 1169 upscaled)
+
+About 2.5 M triangles and 1 500 draw calls in view, under 40 lights near the camera (none with shadows but the sun), under 4 000
+particles, under 3 ms of script a frame. No per-frame allocation in loops over many things; use MultiMesh or RenderingServer for
+crowds. No more than 4 textures of your own in one shader. The renderer is Metal: no `#extension`, no arrays of samplers.
+
+## Models and marks others rely on
+
+| prop | marks | notes |
+|---|---|---|
+| `stone_lamp` | `flame` | 1.5 m stone lantern, one per rest place |
+| `beacon` | `flame` | great iron and stone brazier, 2.2 m |
+| `skiff` | `seat`, `lantern` | 4.6 m boat, floats with its waterline at y 0 |
+| `jetty` | `end` | 20 m from the origin (shore) to +z, deck 1.15 m above the water |
+| `bottle`, `shell`, `teacup`, `music_box` | `inside` | keepsakes, 0.7 m tall, on a small stone |
+| `glass_float` | | radius 1, in its rope net |
+
+## Sounds
+
+`Sound.play(name, at)`; `Sound.note(name, degree, at)` plays a tuned one on the world's scale; `Sound.loop`, `Sound.ambience`,
+`Sound.music`. `x4` means four variants, `_1` to `_4`.
+
+- steps x4: `step_grass step_path step_sand step_rock step_wood step_snow step_water`
+- traveller: `jump x2`, `land x2`, `leap`, `dash`, `umbrella_open`, `umbrella_close`, `glide` (loop), `swim x3`, `splash`, `pulse`,
+  `pulse_big`, `charge`, `hurt`, `faint`, `wake`, `gale`, `fly`
+- things: `lamp_kindle`, `beacon_open`, `beacon_kindle`, `vista`, `pickup`, `keepsake_in`, `keepsake_out`, `bounce`, `updraft` (loop),
+  `boat_creak x3`, `boat_water` (loop), `stone_turn`, `lever`, `sluice`, `gears` (loop), `door`, `ice_crack`, `ring_all`
+- silence: `hush` (loop), `shade_notice x2`, `shade_lunge`, `shade_hit`, `shade_gone x2`, `hush_clear`
+- rewards: `level`, `boon`, `ability`, `favour`
+- screen: `ui_move`, `ui_pick`, `ui_back`, `ui_open`, `ui_page`, `talk x6`
+- tuned: `n_glimmer`, `n_bell`, `n_chime`, `n_pluck`, `n_glass`, `n_drum`
+- ambience loops: `waves wind wind_high leaves rain river waterfall crickets cicadas night_birds fire snowfall sandfall clockwork stars cave`
+- creatures: `gull x3`, `whale x2`, `crane x2`, `manta x2`, `moth x2`, `dragon x2`, `peng`, `buffalo`, `camel`, `fox`, `monkey`, `songbird x4`
+- passages: `glass_ring`, `glass_break`, `paper`, `ascent_rise`, `thunder x2`
+- music: `title isles celadon sandfall clockmoon inkcloud candlestar mote ascent warden`
