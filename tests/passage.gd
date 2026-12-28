@@ -72,4 +72,4 @@ func _run() -> void:
 			get_tree().quit(1)
 			return
 	print("%.1f s: arrived in %s, %.1f s after climbing on" % [clock, main.world.id, clock - riding])
-	get_tree().quit()
+	Main.leave(get_tree())

@@ -110,7 +110,7 @@ func _run() -> void:
 		sheet.blit_rect(shots[i], Rect2i(0, 0, w, h), Vector2i(i % cols * w, i / cols * h))
 	sheet.save_png(out)
 	print("%s  size %.2v" % [out, box.size])
-	get_tree().quit()
+	Main.leave(get_tree())
 
 
 static func make(t: String) -> Node3D:

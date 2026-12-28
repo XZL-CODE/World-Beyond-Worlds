@@ -61,7 +61,7 @@ func _run() -> void:
 	if OS.has_environment("WBW_TICK"):
 		for m: String in ["CANVAS", "MESH", "SURFACE", "DRAW", "SPECIALIZATION"]:
 			print("pipelines made for %s: %d" % [m.to_lower(), Performance.get_monitor(ClassDB.class_get_integer_constant("Performance", "PIPELINE_COMPILATIONS_" + m))])
-	get_tree().quit()
+	Main.leave(get_tree())
 
 
 func step(secs: float) -> void:

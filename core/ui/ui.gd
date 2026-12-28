@@ -127,6 +127,8 @@ func step_done(id: String) -> void:
 func open(which: String) -> void:
 	if not PAGES.has(which) or (page and _stack[-1] == which):
 		return
+	if which != "title" and _stack.is_empty() and _away():
+		return
 	if which == "title":
 		if _opening or (_stack.size() and _stack[0] == "title"):
 			return
@@ -218,7 +220,15 @@ func _on_asked(what: String, about: String) -> void:
 		"quit":
 			if _stack[0] != "title":
 				Game.store()
-			get_tree().quit()
+			depart()
+
+
+## The game is closed: blank paper, until it is gone.
+func depart() -> void:
+	quiet(true)
+	_close_all()
+	Sound.still()
+	Main.leave(get_tree())
 
 
 func _leave_world() -> void:
@@ -251,11 +261,16 @@ func _on_words() -> void:
 	get_tree().call_group("inked", "refresh")
 
 
+## On the way from one world to another. Nothing that stops the world may open then.
+static func _away() -> bool:
+	return Main.it != null and is_instance_valid(Main.it) and Main.it.travelling
+
+
 ## How much blank paper lies over the world now, 0..1: what is written on it then has to be ink.
 static func on_paper() -> float:
 	if Main.it == null or not is_instance_valid(Main.it):
 		return 0.0
-	if Main.it._sheet and Main.it._sheet.visible:
+	if (Main.it._sheet and Main.it._sheet.visible) or (Main.it.travelling and Main.it.player == null):
 		return 1.0
 	return Main.it.world.post.paper if Main.it.world and Main.it.world.post else 0.0
 
@@ -286,7 +301,7 @@ func _process(delta: float) -> void:
 		_waiting.queue_redraw()
 	var open_world := World.current if World.current != null and is_instance_valid(World.current) else null
 	var playing := open_world != null and open_world.player != null
-	var away := Main.it != null and is_instance_valid(Main.it) and Main.it.travelling     # nothing that stops the world may open on a journey
+	var away := _away()
 	if playing:
 		_opening = false
 	var blank := open_world != null and open_world.paper > 0.5

@@ -76,4 +76,4 @@ func _run(name: String) -> void:
 		var img: Image = await Snap.take(get_tree(), 3)
 		img.save_png(out.path_join(q[0] + ".png"))
 		print(q[0], " ", Time.get_ticks_msec() - t0)
-	get_tree().quit()
+	Main.leave(get_tree())

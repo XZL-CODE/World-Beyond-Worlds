@@ -5,6 +5,7 @@ extends Node3D
 signal shown                          ## the paper has gone and the picture begins to appear
 
 static var it: Main
+static var going := 0                 ## since when (in milliseconds) the game is being closed, 0 while it is not
 
 var world: World
 var player: Player
@@ -26,6 +27,7 @@ func _ready() -> void:
 	Ui.title_chosen.connect(_on_title)
 	Ui.journey_chosen.connect(func(w: String) -> void: travel(w))
 	Ui.lamp_chosen.connect(_on_lamp)
+	get_tree().auto_accept_quit = false
 	if OS.has_environment("WBW_STAY"):
 		return
 	title()
@@ -33,10 +35,34 @@ func _ready() -> void:
 
 ## The window is closed: what has been done since the last lamp is kept.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and player:
-		Game.store()
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if player:
+			Game.store()
+		Ui.depart()
 	elif what == NOTIFICATION_EXIT_TREE and _job >= 0:
 		WorkerThreadPool.wait_for_task_completion(_job)     # the game is closed: no thread may outlive what it works on
+
+
+## Closes the game; nothing else may. Godot 4.8 never comes back from quit() while jobs of low priority are still queued, and the
+## pipelines it compiles in the background are such jobs (so are ours). So no new ones are asked for from now on, and the queue may run
+## empty first. Whoever asks a second time, or has waited for six seconds, is let go at once: everything has been saved.
+static func leave(tree: SceneTree, code := 0) -> void:
+	if going > 0:
+		if Time.get_ticks_msec() - going > 400:
+			OS.kill(OS.get_process_id())
+		return
+	going = maxi(Time.get_ticks_msec(), 1)
+	if is_instance_valid(it) and it._sheet:
+		it._sheet.show()
+	tree.root.disable_3d = true
+	for turn in 2:                    # what is drawn while the first one waits may have asked for a last few
+		var last := WorkerThreadPool.add_task(func() -> void: pass)
+		while not WorkerThreadPool.is_task_completed(last):
+			if Time.get_ticks_msec() - going > 6000:
+				OS.kill(OS.get_process_id())
+			await tree.process_frame
+		WorkerThreadPool.wait_for_task_completion(last)
+	tree.quit(code)
 
 
 ## A living picture of the world the traveller is in, with the title over it. A journey that has begun is ended first.

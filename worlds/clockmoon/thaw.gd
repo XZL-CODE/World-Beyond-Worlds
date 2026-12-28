@@ -83,7 +83,7 @@ func _change() -> Tween:
 func _set_k(k: float) -> void:
 	_k = k
 	_ice.visible = k > 0.02
-	var s := lerpf(0.72, 1.0, sqrt(k))
+	var s := lerpf(0.72, 1.0, sqrt(maxf(k, 0.0)))
 	_ice.scale = Vector3(s, maxf(k, 0.02), s) * _size
 
 
