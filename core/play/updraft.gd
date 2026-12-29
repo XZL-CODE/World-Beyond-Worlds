@@ -43,7 +43,7 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	_blows = move_toward(_blows, 1.0 if on else 0.0, delta * 0.8)
 	_look.visible = _blows > 0.0
-	_look.set_instance_shader_parameter("i_air", Vector4(radius, height, _blows, clampf(strength / 9.0, 0.5, 1.8) * 24.0 / maxf(height, 8.0)))
+	_look.set_instance_shader_parameter("i_air", Vector4(radius, height, _blows * (0.35 if still else 1.0), clampf(strength / 9.0, 0.5, 1.8) * 24.0 / maxf(height, 8.0)))
 	var p := World.current.player if World.current else null
 	if p:
 		var d := p.global_position - global_position
