@@ -56,8 +56,11 @@ Tests, all without a screen (`godot --headless --path . --fixed-fps 60 <scene> -
 | `res://tests/ring.tscn -- [first world]` | all six worlds, the ending and the start of the second round without closing the game, with the memory in use at every border; about half an hour |
 | `res://tests/words.tscn` | every text key exists in both languages, every letter exists in the fonts, a journey survives saving |
 | `res://tests/careless.tscn -- isles 4 7` | four minutes of a careless player, number seven: random keys, walking off in the middle of a talk, menus in mid-air, other worlds, back to the title. Asks all the time whether everything is in order; prints `ERROR` and `WRONG` lines |
-| `res://tests/mote.tscn -- play 8` | eight mote worlds in a row, one inside the other; `lands 200` only makes that many lands and looks them over, `way isles` goes into a keepsake and out again; `clumsy=1` as above |
+| `res://tests/mote.tscn -- play 8` | eight mote worlds in a row, one inside the other; `keeps 3 as=isles` goes into every keepsake of that world, three deep: the very motes a player finds there; `lands 200` only makes that many lands and looks them over, `way isles` goes into a keepsake and out again; `clumsy=1` as above |
 | `timeout 60 godot … res://tests/leave.tscn -- menu` | closes the game while a lot is still being made in the background: it must be gone within seconds. Leave the game only with `Main.leave()`: a bare `quit()` can hang for ever in Godot 4.8 |
+
+Once in a few hundred runs a test dies with `signal 11` in the sound thread, `/root: The caller thread can't call …` just before it: the engine keeps
+what that thread reads for two more frames, and in fast forward two frames are over in less than a thousandth of a second. Run it again. (While somebody plays it cannot happen: `Quality.FASTEST`.)
 
 Tests and tools keep what they save in memory (`core/save.gd`): running them never touches anybody's journey or settings.
 
@@ -103,7 +106,8 @@ ambient light and reflections are off: **a plain StandardMaterial3D looks black 
 
 All include `shaders/lib/solid.gdshaderinc`: haze, hill shade, wet, snow, tide line, the Hush and the wave of colour come free.
 Vertex colour rgb is the **square root** of the linear albedo, alpha is ambient occlusion; `CUSTOM0` = wear, glow, sway, phase. The
-kit fills all of that in. For something new write your own shader and include `lib/air.gdshaderinc` + `lib/light.gdshaderinc` the
+kit fills all of that in. Values per object (`instance uniform`) of all materials on one model lie in one row: `i_tint` 0, `i_lit` 1, `i_still` 2,
+`i_low` 3; give your own a place of its own with `instance_index(n)`. For something new write your own shader and include `lib/air.gdshaderinc` + `lib/light.gdshaderinc` the
 way `solid.gdshaderinc` does (IRRADIANCE, RADIANCE, FOG, `v_sun`, `v_trans`, `WBW_LIGHT`). Effects that glow by themselves can be
 `unshaded` but should still fade with `haze_at`.
 

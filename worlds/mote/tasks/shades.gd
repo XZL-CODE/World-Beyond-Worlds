@@ -23,13 +23,12 @@ func _have() -> int:
 
 
 func _next() -> Vector3:
-	var best := Vector3.INF
+	var left := {}
 	for id in _ids:
-		if not Game.has("hush", id):
-			var p := world.shade_in(id)
-			if p.is_finite() and (not best.is_finite() or p.distance_to(world.player.global_position) < best.distance_to(world.player.global_position)):
-				best = p
-	return best
+		var p := Vector3.INF if Game.has("hush", id) else world.shade_in(id)
+		if p.is_finite():
+			left[id] = p
+	return next_of(left) if left else Vector3.INF
 
 
 func _on_cleared(_id: String) -> void:

@@ -540,10 +540,10 @@ func _on_joined(f: String) -> void:
 	var mid := Vector3.ZERO
 	for d: Vector3 in land.lines["sky_" + f]:
 		mid += d
-	mid = eye + (mid.normalized() + out * 0.16).normalized() * 100.0
+	mid = eye + (mid.normalized() + Vector3.UP * 0.16).normalized() * 100.0      # under the middle: the words stand there
 	var a := Transform3D(Basis(), eye - out * 3.0 + Vector3.UP * 0.6).looking_at(mid)
 	var b := Transform3D(Basis(), eye).looking_at(mid)
-	player.cam.shot(a, b, 6.6, 47.0)
+	player.cam.shot(a, b, 6.6, 54.0)
 	Sound.dip(-6.0, 5.0)
 	c.stir(6.0)
 	_paint_sign(f)
@@ -816,21 +816,22 @@ func _flame_comes() -> void:
 	player.hold(false)
 
 
-## Seen from the wick-stone, if one still stands there.
+## Seen from low over the water, black before the flame and across it.
 func _kun_leaps() -> void:
 	player.hold(true)
 	Ui.quiet(true)
 	Sound.music("warden", 3.0)
-	if near(place("wick_top"), 30.0):
-		var a := Transform3D(Basis(), place("wick_top") + Vector3(3.0, 3.4, -3.0)).looking_at(DEEP + Vector3(0, 6, 0))
-		var b := Transform3D(Basis(), place("wick_top") + Vector3(-1.0, 3.0, 0.4)).looking_at(DEEP + Vector3(0, 9, 0))
-		player.cam.shot(a, b, 7.0, 40.0)
-	else:
-		player.cam.face(DEEP + Vector3.UP * 6.0, 1.6)
+	var off := (DEEP - place("wick_top")) * Vector3(1, 0, 1)
+	var away := off.normalized().rotated(Vector3.UP, 0.24)
+	var side := away.cross(Vector3.UP)
+	var a := view(DEEP + away * 66.0 + side * 5.0 + Vector3.UP * 5.0, DEEP + Vector3.UP * 19.0)
+	var b := view(DEEP + away * 60.0 - side * 5.0 + Vector3.UP * 7.0, DEEP + Vector3.UP * 21.0)
+	player.cam.shot(a, b, 9.0, 58.0)
 	await _pause(0.8)
-	await whale.breach(DEEP, 2.2)
+	await whale.breach(DEEP, atan2(-side.x, -side.z))
+	await player.cam.face(DEEP + Vector3.UP * 6.0, 0.1)
 	Game.note("story", "whale", Vector3.INF, 0)
-	player.cam.release(2.0)
+	player.cam.release(0.0)
 	Ui.quiet(false)
 	player.hold(false)
 	await Ui.poem(["candlestar.kun.1", "candlestar.kun.2"] as Array[String], 4.0)

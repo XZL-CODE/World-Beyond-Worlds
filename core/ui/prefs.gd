@@ -12,7 +12,7 @@ static func use(_root: Window) -> void:
 	Sound.volume(p.music, p.effects)
 	Keys.sensitivity = p.sensitivity
 	Keys.invert = p.invert
-	Engine.max_fps = p.fps
+	Engine.max_fps = p.fps if p.fps > 0 else Quality.FASTEST
 	if Main.it and Main.it.quality:
 		Main.it.quality.prefer()
 

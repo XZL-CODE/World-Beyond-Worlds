@@ -37,16 +37,12 @@ func goal() -> Dictionary:
 	return {text = "mote.goal.gather", at = _next, have = func() -> int: return _have, most = _at.size()}
 
 
-## The nearest light that is left.
 func _next() -> Vector3:
-	var best := _at[0]
-	var near := INF
+	var left := {}
 	for i in _at.size():
-		var d := _at[i].distance_to(world.player.global_position)
-		if not _taken[i] and d < near:
-			near = d
-			best = _at[i]
-	return best
+		if not _taken[i]:
+			left[i] = _at[i]
+	return next_of(left) if left else _at[0]
 
 
 func _physics_process(delta: float) -> void:

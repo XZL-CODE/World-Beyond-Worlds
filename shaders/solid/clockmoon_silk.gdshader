@@ -6,7 +6,7 @@ render_mode cull_back, world_vertex_coords;
 #include "../lib/light.gdshaderinc"
 #include "../lib/rock.gdshaderinc"
 global uniform float g_lamps;
-instance uniform float i_lit = 1.0;  // the light within; the great creature may turn it up before it wakes
+instance uniform float i_lit : instance_index(1) = 1.0;  // the light within; the great creature may turn it up before it wakes. The snow on it has i_tint at 0
 varying vec3 v_pos;
 varying vec3 v_n;
 varying vec4 v_aux;

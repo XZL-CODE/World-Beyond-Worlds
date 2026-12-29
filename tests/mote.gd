@@ -1,8 +1,9 @@
 extends Node
-## Tries out the mote worlds. Exit code 1 when something is wrong.
+## Tries out the mote worlds. Exit code 1 when something is wrong or an error is heard.
 ##   godot --headless --path . --fixed-fps 60 res://tests/mote.tscn -- lands 200                 only makes lands and looks them over
 ##   godot --headless --path . --fixed-fps 60 res://tests/mote.tscn -- play 36 [from] [as=celadon] [shape=bay] [task=rings] [top=air] [twists=wind+giant] [talk=1] [clumsy=1] [keyboard=1] ...
 ## play: a bot goes from one mote into the next, through every shape, every task and every mood in turn, [from] being the first of the row.
+##   godot --headless --path . --fixed-fps 60 res://tests/mote.tscn -- keeps 3 as=isles [clumsy=1] ...   into every keepsake of a big world and so many deep: the very motes one finds there
 ##   godot --headless --path . --fixed-fps 60 res://tests/mote.tscn -- way [isles]                into a keepsake of a big world, one deeper, and out again
 ## as: the world the traveller has come to. What else is named stays the same in all of them, see Game.mote.ask in worlds/mote/world.gd.
 
@@ -10,9 +11,11 @@ const Bot := preload("res://tests/bot.gd")
 const Mote := preload("res://worlds/mote/world.gd")
 const MoteLand := preload("res://worlds/mote/land.gd")
 const Moods := preload("res://worlds/mote/moods.gd")
+const Ear := preload("res://tests/careless.gd").Ear
 const MOST := 420.0                   ## seconds of play one mote may take
 
 var bad := 0
+var ear := Ear.new()
 
 
 func _ready() -> void:
@@ -21,6 +24,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	OS.add_logger(ear)
 	var a := Array(OS.get_cmdline_user_args())
 	var what: String = a.pop_front() if a.size() else "lands"
 	var n := int(a.pop_front()) if a.size() and str(a[0]).is_valid_int() else 200
@@ -28,8 +32,12 @@ func _run() -> void:
 		_lands(n)
 	elif what == "way":
 		await _way(str(a[0]) if a.size() else "isles")
+	elif what == "keeps":
+		await _keeps(n, a)
 	else:
 		await _play(n, a)
+	if not ear.quiet():
+		bad += ear.heard.size()
 	print("%d things are wrong" % bad if bad else "all is well")
 	get_tree().quit(1 if bad else 0)
 
@@ -78,6 +86,12 @@ func _look_over(land: LandData, wet: bool) -> Array[String]:
 			why.append("%s is steep: %.2f" % [k, steep])
 		if wet and low < 0.25:
 			why.append("%s lies at %.1f" % [k, low])
+	var mark: Vector3 = land.places.landmark.p
+	for i in 12:
+		var q := mark + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 12.0) * 6.5
+		if absf(land.y_at(q.x, q.z) - mark.y) > 1.6:
+			why.append("the ground round the landmark is not level")
+			break
 	var way := Way.new(land, wet)
 	way.survey()
 	var from: Vector3 = land.places.arrival.p
@@ -106,53 +120,88 @@ func _look_over(land: LandData, wet: bool) -> Array[String]:
 
 func _play(n: int, a: Array) -> void:
 	var from := int(a.pop_front()) if a.size() and str(a[0]).is_valid_int() else 0
+	var fixed := _fixed(a)
+	var home := _as(fixed)
+	Game.mote = {seed = 100 + from, kind = Mote.Vessel.KINDS[from % 7], depth = 1, keep = "test", home = home, lamp = "", at = [0, 0, 0, 0]}
+	Game.mote.ask = _ask(from, fixed)
+	var bot := await _begin("mote", fixed)
+	for i in range(from, from + n):
+		Game.mote.ask = _ask(i + 1, fixed)
+		await _through(bot, "%3d" % i)
+
+
+## The motes that wait in the keepsakes of a big world, n of each.
+func _keeps(n: int, a: Array) -> void:
+	var fixed := _fixed(a)
+	var home := _as(fixed)
+	var bot := await _begin(home, fixed)
+	var keeps := bot.main.world.find_children("Keep_*", "", false, false).map(func(k: Keepsake) -> Array: return [k.id, k.prop])
+	for k: Array in keeps:
+		Game.mote = {}
+		Game.world = home
+		Game.enter_mote(k[0], k[1], [0, 0, 0, 0])
+		await bot.main.open("mote")
+		for i in n:
+			await _through(bot, "%-11s" % k[0])
+
+
+func _fixed(a: Array) -> Dictionary:
 	var fixed := {}
 	for s: String in a:
 		fixed[s.get_slice("=", 0)] = s.get_slice("=", 1)
+	return fixed
+
+
+func _as(fixed: Dictionary) -> String:
 	var home: String = fixed.get("as", "candlestar")
 	fixed.erase("as")
 	OS.set_environment("WBW_STAY", "1")
 	seed(3)
 	Keys.bot = true
 	Game.as_if(home)
-	Game.mote = {seed = 100 + from, kind = Mote.Vessel.KINDS[from % 7], depth = 1, keep = "test", home = home, lamp = "", at = [0, 0, 0, 0]}
-	Game.mote.ask = _ask(from, fixed)
-	var main := Main.new()
-	main.name = "Main"
-	get_tree().root.add_child(main)
-	await main.open("mote")
+	return home
+
+
+func _begin(id: String, fixed: Dictionary) -> Bot:
 	var bot := Bot.new()
-	bot.main = main
+	bot.main = Main.new()
+	bot.main.name = "Main"
+	get_tree().root.add_child(bot.main)
+	await bot.main.open(id)
 	bot.talk = fixed.has("talk")
 	bot.clumsy = 0.2 if fixed.has("clumsy") else 0.0
 	bot.mouse = not fixed.has("keyboard")
 	add_child(bot)
-	for i in range(from, from + n):
-		var w := main.world as Mote
-		var t0 := bot.clock
-		var words := "%3d  %-9s %-7s %-10s %-11s %2d deep, %s" % [i, w.shape, w.task_name, w.mood_name, w.kind, w.depth, " and ".join(w.twists)]
-		Game.mote.ask = _ask(i + 1, fixed)
-		while is_instance_valid(w) and not w._done and bot.stuck == "" and bot.clock - t0 < MOST:
-			await get_tree().physics_frame
-		var met: bool = is_instance_valid(w) and w._done
-		var secs := bot.clock - t0
-		while met and not main.travelling and bot.stuck == "" and bot.clock - t0 < MOST:
-			await get_tree().physics_frame
-		var out := bot.clock - t0 - secs
-		var opening := Time.get_ticks_msec()
-		while main.travelling or main.player == null:
-			await get_tree().physics_frame
-		opening = Time.get_ticks_msec() - opening
-		var on := main.world != w
-		print("%s  %s after %3.0f s, %3.0f s to the next, which took %.1f s to open" % [words, "done" if met else "NOT DONE", secs, out, opening / 1000.0])
-		if not met or not on:
-			_wrong(bot.stuck if bot.stuck else "too long")
-			print("       ", "\n       ".join(bot.log.slice(-3)))
-			bot.stuck = ""
-			bot.goal = ""
-			Game.deeper(w.next_kind)
-			await main.open("mote")
-		bot.log.clear()
+	return bot
+
+
+## The bot does what there is to do in one mote and goes into the next.
+func _through(bot: Bot, name_of: String) -> void:
+	var main := bot.main
+	var w := main.world as Mote
+	var t0 := bot.clock
+	var words := "%s  %-9s %-7s %-10s %-11s %2d deep, %s" % [name_of, w.shape, w.task_name, w.mood_name, w.kind, w.depth, " and ".join(w.twists)]
+	while is_instance_valid(w) and not w._done and bot.stuck == "" and bot.clock - t0 < MOST:
+		await get_tree().physics_frame
+	var met: bool = is_instance_valid(w) and w._done
+	var secs := bot.clock - t0
+	while met and not main.travelling and bot.stuck == "" and bot.clock - t0 < MOST:
+		await get_tree().physics_frame
+	var out := bot.clock - t0 - secs
+	var opening := Time.get_ticks_msec()
+	while main.travelling or main.player == null:
+		await get_tree().physics_frame
+	opening = Time.get_ticks_msec() - opening
+	var on := main.world != w
+	print("%s  %s after %3.0f s, %3.0f s to the next, which took %.1f s to open" % [words, "done" if met else "NOT DONE", secs, out, opening / 1000.0])
+	if not met or not on:
+		_wrong(bot.stuck if bot.stuck else "too long")
+		print("       ", "\n       ".join(bot.log.slice(-3)))
+		bot.stuck = ""
+		bot.goal = ""
+		Game.deeper(w.next_kind)
+		await main.open("mote")
+	bot.log.clear()
 
 
 ## What the mote with this number shall be: over the numbers every shape meets every task.

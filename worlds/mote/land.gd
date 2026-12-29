@@ -11,6 +11,7 @@ const STEP := SPAN / (ROUGH - 1)
 const SHAPES: Array[String] = ["peak", "twins", "bay", "gorge", "table", "ring", "isles", "crater", "terraces", "pillars", "spiral", "hollow"]
 const RISE := 0.40                    ## the steepest a way gets
 const SPOTS := 15
+const OPEN := Vector2(6.6, 15.0)      ## the open place is level so far out, and the ground is its own again from there
 const SHORE := 1.9                    ## metres above the water at which one arrives: grass grows there, and no stones
 
 class Path:
@@ -522,7 +523,14 @@ func _name_places() -> void:
 		var d := back.normalized().rotated(side * 0.75) * 7.2
 		_land.places["nest" if side < 0.0 else "out"] = {p = _land.ground(mark.x + d.x, mark.z + d.y), yaw = 0.0}
 	var spots := _reached(arrive)
-	# the most open of them, high but not far out, is kept clear for whatever needs room
+	# the most open of them, high but not far out, is kept clear for whatever needs room. The ground there is made level for fifteen metres
+	# around, see _level_open(): that must not bite into a way that climbs past it, nor into the place the landmark stands on
+	var firm := PackedVector3Array()
+	for p in _paths:
+		for q in p.points:
+			firm.append(_spot_at(q))
+	for i in 12:
+		firm.append(_spot_at(_landmark + Vector2.from_angle(TAU * i / 12.0) * 8.0))
 	var best := -INF
 	var open := arrive
 	for p in spots:
@@ -530,6 +538,10 @@ func _name_places() -> void:
 		for i in 8:
 			var q := Vector2.from_angle(TAU * i / 8.0) * 6.0
 			score -= absf(_land.y_at(p.x + q.x, p.z + q.y) - p.y) * 1.2
+		var bite := 0.0
+		for q in firm:
+			bite = maxf(bite, absf(q.y - p.y) * smoothstep(OPEN.y, OPEN.x, Vector2(q.x - p.x, q.z - p.z).length()))
+		score -= bite * 5.0
 		if score > best:
 			best = score
 			open = p
@@ -596,11 +608,12 @@ func _reached(from: Vector3) -> Array[Vector3]:
 func _level_open() -> void:
 	var o: Vector3 = _land.places.open.p
 	var c := _land.cell
-	for j in range(int((o.z - 15.0 + SPAN * 0.5) / c), int((o.z + 15.0 + SPAN * 0.5) / c) + 2):
-		for i in range(int((o.x - 15.0 + SPAN * 0.5) / c), int((o.x + 15.0 + SPAN * 0.5) / c) + 2):
+	var r := OPEN.y
+	for j in range(int((o.z - r + SPAN * 0.5) / c), int((o.z + r + SPAN * 0.5) / c) + 2):
+		for i in range(int((o.x - r + SPAN * 0.5) / c), int((o.x + r + SPAN * 0.5) / c) + 2):
 			var d := Vector2(i * c - SPAN * 0.5 - o.x, j * c - SPAN * 0.5 - o.z).length()
 			var k := j * SIZE + i
-			_land.heights[k] = lerpf(o.y, _land.heights[k], smoothstep(6.6, 15.0, d))
+			_land.heights[k] = lerpf(o.y, _land.heights[k], smoothstep(OPEN.x, OPEN.y, d))
 
 
 ## Says how high it is, and lays the ways and places on it.

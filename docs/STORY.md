@@ -132,7 +132,7 @@ sand that really falls; the desert inside.
 
 | who | where | look and concern |
 |---|---|---|
-| 更 Geng, clock-maker | `clock_house` | thin, white brows, magnifier on the forehead, waistcoat full of tools. Can mend anything but the moon. Sets a **burning-lens** into your lantern (ability `melt`: a charged pulse melts ice and lights what is frozen). "它不是坏了。是没人催它。 / It isn't broken. Nobody has hurried it, that's all." |
+| 更 Geng, clock-maker | `clock_house` | thin, white brows, magnifier on the forehead, waistcoat full of tools. Can mend anything but the moon. Sets a **burning-lens** into your lantern (ability `melt`: a charged pulse melts ice and lights what is frozen). "月亮不是坏了，是没人催它。 / The moon isn't broken. Nobody has hurried it, that's all." |
 | 小寒 Xiaohan, 大寒 Dahan, 立春 Lichun | `square` | three snow children with rabbit lanterns, named after the last days of winter. Lichun is always late. Their game is the lantern chase. |
 | 泉猴 the macaque | `springs` | in the hot water, a folded towel on its head. Says nothing; draws in the snow. Wants a persimmon (one still hangs by the fox's door). Lets you sit in the spring: flames full, and a view. |
 | 阿橇 Aqiao, post-carrier, and 踏雪 Taxue the dog | `sledge_top` | fur hat, big bag. Letters for people in other worlds. A sledge ride from `sledge_top` to `sledge_end` along the line `sledge`, with rings. Give her a letter found in the ice. |
@@ -175,7 +175,7 @@ desk with a brush rest and an ink stone), `scroll_giant` (a hanging scroll with 
 |---|---|---|
 | 点点 Diandian, apprentice | near the first lamp | a blot with legs and ambitions (a small round black Figure or its own model `blot`). "我以后要当一座山。 / I'm going to be a mountain." Shows how one **breath of the brush** makes rising air (ability `gale`: call an updraft where you stand). |
 | 拾句 Shiju, poem-collector | `poem` | long sleeves, a basket of loose words. Has lost one word of a good line. |
-| 砚龟 the inkstone tortoise | `tortoise` | as large as a cart, a pool of ink on its back. Very old, very slow talk. Knows who the painter was: "他画到龙就停了笔。 / He came to the dragon, and put down the brush." |
+| 砚龟 the inkstone tortoise | `tortoise` | as large as a cart, a pool of ink on its back. Very old, very slow talk. Knows who the painter was: "画到龙，就停了笔。 / He came to the dragon, and put down the brush." |
 | 留白翁 Old Blank, fisherman | `blank` | an outline with a hat, sits where nothing is painted, fishes in the white. Gives the **vermilion** (`cinnabar`) for the dragon's eyes when asked at the right time. "这儿不是没画。是画好了。 / This part isn't unfinished. It's finished." |
 
 **Beacons** (each beacon brings its own colour into the picture: `colour(where, radius)`)
@@ -207,7 +207,7 @@ people; marks `desk`, `door`, `seat`), `brush_giant`, `brush_rest`, `ink_stone`,
 
 | who | where | look and concern |
 |---|---|---|
-| 荻娘 Diniang, Weiniang's elder sister | near the first lamp | like her sister, older, unhurried. Teaches the **star step** (ability `fly`): "别用力。这儿没有“下”。 / Don't try so hard. There is no down here." |
+| 荻娘 Diniang, Weiniang's elder sister | near the first lamp | like her sister, older, unhurried. Teaches the **star step** (ability `fly`): "别用力。这儿没有“下”。 / Don't try so hard. There is no “down” in this place." |
 | 初 Chu, the first keeper | `first_keeper` | a child's height and very old eyes, holds a lantern with no flame. Lit the first lamp of the first world. Wants to hear whether it still burns. |
 | 归人 the lights at home | `home` | a street of small houses on the salt. **Everyone you helped has a light here**: one floating lantern for each `Game.has("folk", …)` of every world, with that person's look in a quiet copy and one line for you. The less you helped, the darker the street, and nobody says so. |
 

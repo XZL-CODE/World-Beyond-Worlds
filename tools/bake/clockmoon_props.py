@@ -1512,8 +1512,8 @@ def works_top():
     l.add(s(rod((0.04, 0.55, 0), (0.04, 1.2, 0.05), 0.010, 5)), "metal", K.brass, wear=0.3)
     l.add(rod((-0.26, 0.17, 0), (0.26, 0.17, 0), 0.06, 10), "metal", K.brass, wear=0.4)
     l.solid((0, 0.5, 0), (0.6, 1.0, 0.8))
-    # rail on the three sides away from the steps
-    for (x0, z0), (x1, z1) in (((-X, Z), (-1.2, Z)), ((1.2, Z), (X, Z)), ((X, Z), (X, -Z)), ((X, -Z), (-X, -Z)), ((-X, -Z), (-X, Z))):
+    # rail on the three sides away from the steps, open next to the lever: from there one leaps out over the valley
+    for (x0, z0), (x1, z1) in (((-X, Z), (-1.2, Z)), ((1.2, Z), (X, Z)), ((X, -1.15), (X, -Z)), ((X, -Z), (-X, -Z)), ((-X, -Z), (-X, Z))):
         a, e = V(x0, Y, z0), V(x1, Y, z1)
         k = max(1, round(np.linalg.norm(e - a) / 1.15))
         for i in range(k + 1):

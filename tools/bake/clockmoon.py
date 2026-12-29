@@ -309,6 +309,13 @@ L.place("icefall", 26, -324)
 L.place("vista_c", 340, 190, yaw=toward((340, 190), LAKE))
 L.lists["pool"] = np.array([[x, y, z, 0, rad, 0, 0, 0] for x, z, rad, y in POOLS], F)
 
+# the great wheel (worlds/clockmoon/works.gd) hangs in a niche of the last cliff, open towards the cleft, so that one sees all of it from there
+HUB, GO = np.array([365.5, -115.1]), np.array([0.673, -0.739])
+along, off = (X - HUB[0]) * GO[0] + (Z - HUB[1]) * GO[1], -(X - HUB[0]) * GO[1] + (Z - HUB[1]) * GO[0]
+rough = 0.7 * fbm_a(X, Z, 0.35, 3, 71) + 0.5 * blocks_a(X, Z, 0.4, 72)
+niche = 101.7 - 0.16 * np.maximum(off, 0) + 7.0 * np.maximum(along - 9.3 - rough, 0) + 5.0 * np.maximum(np.maximum(off - 13 - rough, -3 - rough - off), 0)
+L.h = np.where((along > -4) & (along < 13) & (np.abs(off - 5) < 16), np.minimum(L.h, np.maximum(niche, 99.4)), L.h).astype(F)
+
 for k in L.lines:
     L.lines[k] = [[p[0], float(max(0.0, L.at(p[0], p[2]))), p[2]] for p in L.lines[k]]
 

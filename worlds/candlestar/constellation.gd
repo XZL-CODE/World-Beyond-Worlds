@@ -35,6 +35,7 @@ var _stars: Array[Prop] = []
 var _threads: Array[Beam] = []
 var _live: Beam                       ## from the last star to the lantern in the hand
 var _call: MeshInstance3D             ## the light round the star that comes next
+var _pool: MeshInstance3D             ## a ring on the water over a star that lies there: from high up one star among so many mirrored ones
 var _pearl := Vector3.ZERO
 var _pearl_at := 0                    ## the star the pearl sits at
 var _left := 0.0                      ## seconds the thread still holds
@@ -87,6 +88,8 @@ func setup(world: World, which: String, eye: Vector3, foot: Vector3) -> void:
 	add_child(_live)
 	_call = Fx.gleam(Color(1.0, 0.80, 0.46, 0.85), 5.0, 0.55)
 	add_child(_call)
+	_pool = Fx.gleam(Color(1.0, 0.80, 0.46, 1.0), 26.0, 0.4, true)
+	add_child(_pool)
 	visible = false
 	if awake:
 		_flown = 1.0
@@ -255,6 +258,8 @@ func _draw() -> void:
 		_threads[i].reach(_now[i], _now[i + 1] if i + 1 < got else _now[i])
 	_call.position = mark()
 	_call.visible = _open and not done
+	_pool.visible = _call.visible and sunk()
+	_pool.position = Vector3(_call.position.x, 0.25, _call.position.z)
 	var hand := _world.player
 	if hand and got > 0 and not done and hand.global_position.distance_to(_now[got - 1]) < 90.0:
 		_live.strength = clampf(_left / HOLD * 1.3, 0.0, 1.0) * (0.75 + 0.25 * sin(Sky3D.clock * lerpf(26.0, 3.0, clampf(_left / HOLD, 0.0, 1.0)))) if kind == "crane" else 0.8
@@ -287,6 +292,7 @@ func stir(seconds := 5.0) -> void:
 	_busy = true
 	_live.visible = false
 	_call.visible = false
+	_pool.visible = false
 	var mid := Vector3.ZERO
 	for v in _home:
 		mid += v / most

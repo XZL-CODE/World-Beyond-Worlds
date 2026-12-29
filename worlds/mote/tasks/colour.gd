@@ -38,14 +38,11 @@ func _have() -> int:
 
 
 func _next() -> Vector3:
-	var best := _at[0]
-	var near := INF
+	var left := {}
 	for i in _at.size():
-		var d := _at[i].distance_to(world.player.global_position)
-		if _lights[i].visible and d < near:
-			near = d
-			best = _at[i]
-	return best
+		if _lights[i].visible:
+			left[i] = _at[i]
+	return next_of(left) if left else _at[0]
 
 
 func _process(delta: float) -> void:

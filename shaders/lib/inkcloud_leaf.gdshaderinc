@@ -9,7 +9,7 @@ global uniform vec4 g_feet;
 global uniform vec3 g_eye;
 #include "open.gdshaderinc"
 #endif
-instance uniform float i_still = 0.0; // 1 for what is no larger than a hand: no wind reaches it
+instance uniform float i_still : instance_index(2) = 0.0; // 1 for what is no larger than a hand: no wind reaches it
 varying vec3 v_pos;
 varying vec3 v_n;
 varying vec4 v_aux;

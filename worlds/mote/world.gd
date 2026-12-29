@@ -293,13 +293,13 @@ func _lit_from_below() -> void:
 	var back := (line[maxi(line.size() - 5, 0)] - mark) * Vector3(1, 0, 1)
 	for side: float in [-1.0, 1.0]:
 		var at := mark + back.normalized().rotated(Vector3.UP, side * 0.32) * 8.2
-		put("lantern_post", land.ground(at.x, at.z), World.toward(at, mark), 1.3)
+		put("lantern_post", land.ground(at.x, at.z), World.toward(at, mark), 1.3, false)
 	var l := OmniLight3D.new()
 	l.light_color = Flame.COLOR.lerp(Color.WHITE, 0.25)
-	l.light_energy = 3.2 * smoothstep(0.2, 0.9, _look.lamps)
-	l.omni_range = 20.0
+	l.light_energy = 9.0 * smoothstep(0.2, 0.9, _look.lamps)
+	l.omni_range = 28.0
 	l.omni_attenuation = 0.9
-	l.position = mark + back.normalized() * 5.0 + Vector3.UP * 1.4
+	l.position = mark + back.normalized() * 7.0 + Vector3.UP * 2.6
 	add_child(l)
 
 
@@ -482,8 +482,10 @@ func _ways_on() -> void:
 	_free = true
 
 
-## This place, or one further round the landmark where nothing stands in the way.
+## This place, or one further round the landmark where nothing stands in the way. The middle of a rock is empty to a ball that asks what it
+## touches: so the sky has to be open above it as well.
 func _free_place(place_name: String) -> Vector3:
+	var space := get_world_3d().direct_space_state
 	var ask := PhysicsShapeQueryParameters3D.new()
 	ask.shape = SphereShape3D.new()
 	ask.shape.radius = 1.5
@@ -495,7 +497,8 @@ func _free_place(place_name: String) -> Vector3:
 		var p := mark + from.rotated(Vector3.UP, turn * 0.42 * (i % 7)) * (1.0 + 0.2 * (i / 7))
 		p.y = land.y_at(p.x, p.z)
 		ask.transform.origin = p + Vector3.UP * 1.9
-		if absf(p.y - mark.y) < 1.2 and get_world_3d().direct_space_state.intersect_shape(ask, 1).is_empty():
+		var above := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 40.0, p + Vector3.UP * 0.4, 2)
+		if absf(p.y - mark.y) < 1.2 and space.intersect_shape(ask, 1).is_empty() and space.intersect_ray(above).is_empty():
 			var there := way.walk(place("arrival"), p)
 			if there.size() and there[-1].distance_to(p) < 2.0:
 				return p

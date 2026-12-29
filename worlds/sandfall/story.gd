@@ -729,18 +729,21 @@ func goals() -> Array[Dictionary]:
 
 
 ## The beacon whose places are nearest, so that nobody is sent away in the middle of a canyon.
+func nearest_beacon() -> String:
+	if ember.carrying:
+		return "ember"
+	if chosen != "" and not Game.has("beacon", chosen):
+		return chosen
+	var far := {}
+	for k: String in PLACES:
+		if not Game.has("beacon", k):
+			far[k] = PLACES[k].map(func(q: String) -> float: return player.global_position.distance_to(place(q))).min()
+	bound_for = stay(bound_for, far) if far else ""
+	return bound_for
+
+
 func _beacon_goal() -> Dictionary:
-	var best := "ember" if ember.carrying else "" if Game.has("beacon", chosen) else chosen
-	var far := INF
-	for k: String in PLACES if best == "" else {}:
-		if Game.has("beacon", k):
-			continue
-		for q: String in PLACES[k]:
-			var d := player.global_position.distance_to(place(q))
-			if d < far:
-				far = d
-				best = k
-	match best:
+	match nearest_beacon():
 		"sundial": return _sundial_goal()
 		"ember": return _ember_goal()
 		"canyon": return _canyon_goal()
@@ -867,7 +870,7 @@ func _ascent() -> void:
 	# above and behind it as it lifts off, with the arch before it
 	await chase(great, Vector3(6, 10, 15), Vector3(8, 14, 23), Vector3(-1, 1, -10), Vector3(-1, 0, -12), 6.4, 56.0)
 	# from within the wide turn, past the one who sits there, at the oasis and the land beyond
-	await chase(great, Vector3(13, 8, -9), Vector3(20, 11, 5), Vector3(0, 0.5, -1), Vector3(0, 0, -3), 8.8, 54.0)
+	await chase(great, Vector3(16, 9, -10), Vector3(23, 12, 5), Vector3(0, 0.5, -1), Vector3(0, 0, -3), 8.8, 54.0)
 	var up: Array[Vector3] = [round_the_dune[-1]]
 	var from := atan2(-170.0, -104.0)
 	for i in range(1, 17):

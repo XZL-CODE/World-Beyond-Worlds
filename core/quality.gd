@@ -12,6 +12,7 @@ const MOST := 4.6e6
 const SMALLEST := 0.34                ## of the width of the screen: Apple's chips cannot enlarge more than three times
 const SHARE := 0.74                   ## of the time between two pictures that drawing may take: the rest is for surprises
 const STEP := 0.82
+const FASTEST := 250                  ## pictures a second when there is no other limit. Quite without one the engine may crash: it lets go of what its sound thread reads after two pictures
 
 var pixels := 2.1e6                   ## the world is drawn with about so many
 
@@ -142,7 +143,7 @@ func _built(longest := 4000) -> void:
 ## Lets the pictures come as fast as they can, to time them, or brings them back in step with the screen.
 func _race(on: bool) -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED if on else DisplayServer.VSYNC_ENABLED)
-	Engine.max_fps = 0 if on else Save.prefs.fps
+	Engine.max_fps = FASTEST if on or Save.prefs.fps <= 0 else Save.prefs.fps
 
 
 ## Milliseconds there are for one picture. A screen that shows fewer than were asked for sets the pace.

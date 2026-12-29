@@ -35,6 +35,7 @@ var beacons: Dictionary = {}          ## id -> Beacon
 var people: Dictionary = {}           ## id -> Folk
 var vistas: Dictionary = {}           ## id -> Vista
 var chosen := ""                       ## the beacon picked on the map: until it burns it is the one to go to
+var bound_for := ""                    ## the one the goal points to when none was picked
 var is_raised := false
 var paper := 0.0                      ## how much of this world is blank paper now: above a half, what is written over it is ink
 var edge := 560.0                     ## metres from the middle where the air thickens before the glass
@@ -692,15 +693,22 @@ func use_once(label: String, where: Vector3, gesture := "pick", reach := 2.4) ->
 func nearest_beacon() -> String:
 	if chosen != "" and not Game.has("beacon", chosen):
 		return chosen
-	var best := ""
-	var far := INF
+	var far := {}
 	for k: String in beacons:
 		if not Game.has("beacon", k):
-			var d: float = player.global_position.distance_to(beacons[k].global_position)
-			if d < far:
-				far = d
-				best = k
-	return best
+			far[k] = player.global_position.distance_to(beacons[k].global_position)
+	bound_for = stay(bound_for, far) if far else ""
+	return bound_for
+
+
+## Which of several things a goal shall point to: far says how far it is to each. The nearest, but once it has pointed to one it stays with
+## it until another is much nearer. What merely lies nearest changes on a winding way, and whoever followed that would turn round for ever.
+static func stay(was: Variant, far: Dictionary) -> Variant:
+	var best: Variant = null
+	for k: Variant in far:
+		if best == null or far[k] < far[best]:
+			best = k
+	return was if far.has(was) and far[best] > 0.6 * far[was] else best
 
 
 ## The end of every ride: up this curve and out through the skin of the world, just as the music breaks open in its fortieth second.

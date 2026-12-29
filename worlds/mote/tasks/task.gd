@@ -11,6 +11,7 @@ const WARM := Color(1.0, 0.72, 0.38)
 
 var world: Mote
 var over := false
+var _meant: Variant = null            ## which of the things that are left the goal points to
 
 
 func lay() -> void:
@@ -34,6 +35,15 @@ func finish() -> void:
 	if not over:
 		over = true
 		met.emit()
+
+
+## Where the goal points to: one of the places that are left, {which: where}. A climb counts three times.
+func next_of(left: Dictionary) -> Vector3:
+	var far := {}
+	for k: Variant in left:
+		far[k] = ((left[k] - world.player.global_position) * Vector3(1, 3, 1)).length()
+	_meant = World.stay(_meant, far)
+	return left[_meant]
 
 
 ## The traveller's feet are this near, on about the same height.

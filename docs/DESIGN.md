@@ -67,7 +67,8 @@ white, pale yellow, violet or blue.
 
 - The first jetty has one way to go. Step cards teach one thing at a time and wait until it is done: look, walk, take the
   lantern, gather, jump, kindle, pulse, glide.
-- One goal line is always on screen, with a count, a marker in the world and its distance.
+- One goal line is always on screen, with a count, a marker in the world and its distance. Where there is a choice it points to the
+  nearest, and stays with that one until it is done or another is much nearer: a mark that jumps to and fro leads nobody anywhere.
 - **Q** sends a guide wisp along the way to the goal. Prompts show the key to press. **H** shows every control.
 - Hands may be clumsy. Whoever just keeps the umbrella open in rising air is held in its middle and carried to the top, and
   leaves it by pushing forward. With wings, holding on alone is to stand in the air and climb slowly; push forward and one
