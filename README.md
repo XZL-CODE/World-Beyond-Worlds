@@ -118,12 +118,12 @@ Security and choose Open Anyway at the bottom. The app, too, may show a blank pa
 
 ## 画面太慢或太糊 · Too slow or too soft
 
-“自动”会在每个世界打开时量一下这台机器，再决定画多细；一直慢，就自己降一档，顺了再升回来。也可以在设置里指定省力、适中或精细。
+“自动”会在每个世界打开时量一下这台机器，再决定画多细；一直慢，就自己降下来，有余力再升上去。也可以在设置里指定省力、适中或精细。
 打开“显示性能”能看到帧数和每帧耗时。
 
 "Automatic" tries out the machine whenever a world opens and decides how finely to draw it. It steps down by itself if the
-picture stays slow, and back up when that is over. You can also choose Low, Medium or High in the settings. "Performance readout"
-shows frames a second and the time each takes.
+picture stays slow, and up again when there is time to spare. You can also choose Low, Medium or High in the settings. "Performance
+readout" shows frames a second and the time each takes.
 
 Godot 4.8 在 Apple 芯片上画灯光，比应有的慢（[引擎的已知问题](https://github.com/godotengine/godot/issues/126382)，修复已经写好，还没有发布）。
 游戏已经省着用灯了；以后出了 4.8.1 这样的小版本，还是值得更新：照第 2 步重新下载，换掉旧的；用 Homebrew 装的，输入

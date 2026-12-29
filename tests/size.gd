@@ -1,0 +1,121 @@
+extends Node
+## How large the world is drawn, over an hour of play on machines that are only numbers: the graphics chip is a formula here, and a
+## screen shows what it has finished at its next beat. Do the pictures come in time, and are they as fine as they could be?
+##   godot --headless --path . --fixed-fps 60 res://tests/size.tscn -- [part of a name]         about a minute; 1 when one of them does badly
+
+## x, y: milliseconds the chip needs whatever the size, and for a million pixels
+const MEDIUM := Vector2(4.0, 4.0)
+const SLOW := Vector2(4.0, 6.0)
+const FAST := Vector2(2.5, 1.6)
+
+var _wrong := 0
+
+
+class Machine:
+	extends Quality
+	var speed := MEDIUM
+	var load := func(_t: float) -> float: return 1.0       ## so many times as much to draw as when the world opened
+	var rest := func(_t: float) -> float: return 5.0       ## milliseconds everything but the chip takes
+	var tells := 1.0                                       ## 0: it does not say how long it works. Below 1: it works no faster than to need that much of the time
+	var wish := 60.0
+	var beat := 120.0
+	var t := 0.0
+
+	func chip() -> float:
+		return (speed.x + speed.y * minf(pixels, _whole()) / 1.0e6) * load.call(t)
+
+	## What fit() would find with nothing in its way.
+	func right() -> float:
+		return clampf((goal() * SHARE - speed.x) / speed.y * 1.0e6, LEAST, MOST)
+
+	func goal() -> float:
+		return 1000.0 / wish
+
+	func _chip_took() -> float:
+		return 0.0 if tells == 0.0 else clampf(tells * goal() if tells < 1.0 else 0.0, chip(), chip() * 3.3)
+
+	func _played() -> bool:
+		return true
+
+	func _whole() -> float:
+		return 5.9e6
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	Game.as_if("isles")
+	Keys.bot = true
+	OS.set_environment("WBW_STAY", "1")
+	Save.prefs.quality = "auto"
+	var part := " ".join(OS.get_cmdline_user_args())
+	# name, chip, how it differs from an even hour, so much of the right size on the average, seconds of slow pictures, steps
+	var cases := [
+		["an even hour", MEDIUM, {}, 1.0, 0, 1],
+		["an even hour, slower chip", SLOW, {}, 1.0, 30, 16],
+		["a place 1.45 times as heavy, from the fifth minute on", MEDIUM, {load = func(t: float) -> float: return 1.45 if t > 300.0 else 1.0}, 0.75, 40, 20],
+		["warmer and slower for twenty minutes, then cool again", MEDIUM, {load = func(t: float) -> float: return 1.0 + 0.5 * clampf(t / 1200.0, 0.0, 1.0) - 0.5 * clampf((t - 2000.0) / 600.0, 0.0, 1.0)}, 0.8, 70, 16],
+		["saving power for a quarter of an hour", MEDIUM, {load = func(t: float) -> float: return 1.8 if t > 600.0 and t < 1500.0 else 1.0}, 0.75, 100, 20],
+		["four heavy spells of twelve seconds", MEDIUM, {load = func(t: float) -> float: return 2.2 if t < 1600.0 and fmod(t, 400.0) > 300.0 and fmod(t, 400.0) < 312.0 else 1.0}, 0.75, 60, 28],
+		["heavy and light by turns", MEDIUM, {load = func(t: float) -> float: return 1.7 if fmod(t, 6.0) < 3.0 else 1.0}, 0.6, 40, 20],
+		["now and then a long picture", MEDIUM, {rest = func(t: float) -> float: return 60.0 if fmod(t, 4.0) < 0.02 else (1300.0 if fmod(t, 60.0) < 0.02 else 5.0)}, 1.0, 9999, 1],
+		["everything but the chip is slow for a minute", MEDIUM, {rest = func(t: float) -> float: return 25.0 if t > 120.0 and t < 180.0 else 5.0}, 0.75, 70, 16],
+		["fit() met a busy moment", FAST, {begins = 0.9e6}, 0.5, 5, 8],
+		["a wish for 120 pictures", FAST, {wish = 120.0}, 0.9, 30, 16],
+	]
+	for beat: float in [120.0, 60.0]:
+		for tells: float in [1.0, 0.7, 0.0]:
+			print("a screen of %d pictures a second; the chip %s" % [beat, "does not say how long it works" if tells == 0.0 else ("says how long it works" if tells == 1.0 else "saves power: it always works for most of the time")])
+			for c: Array in cases:
+				# a chip that saves power hides that it could do more, and the wish of 120 needs a screen for it
+				if (not part.is_empty() and part not in c[0]) or (tells == 0.7 and c[2].has("begins")) or (beat < 120.0 and c[2].has("wish")):
+					continue
+				_hour(c, beat, tells)
+				await get_tree().process_frame
+	print("all in order" if _wrong == 0 else "WRONG: %d" % _wrong)
+	get_tree().quit(1 if _wrong else 0)
+
+
+## Up to three pictures are under way at once: one is being made ready, one is with the chip, and one waits for the screen.
+func _hour(c: Array, beat: float, tells: float) -> void:
+	var q := Machine.new()
+	add_child(q)
+	q.set_process(false)
+	q.speed = c[1]
+	q.beat = beat
+	q.tells = tells
+	for k: String in c[2]:
+		if k != "begins":
+			q.set(k, c[2][k])
+	q.use(c[2].get("begins", q.right()))
+	var tick := 1000.0 / beat
+	var begun := 0.0                 # milliseconds: when the last picture was begun, when the chip was done with it, when it was shown,
+	var done := Vector2.ZERO         # and the one before
+	var shown := Vector2.ZERO
+	var was := q.pixels
+	var steps := 0
+	var slow := 0.0
+	var sum := 0.0
+	while q.t < 3600.0:
+		var begin := maxf(maxf(begun + q.rest.call(q.t), begun + 1000.0 / q.wish), maxf(done.y, shown.y))
+		var ready := maxf(done.x, begin + q.rest.call(q.t)) + q.chip()
+		var next := maxf(ready if beat > 100.0 else ceilf(ready / tick - 0.001) * tick, shown.x + tick)      # the faster screen waits for a picture
+		done = Vector2(ready, done.x)
+		shown = Vector2(next, shown.x)
+		var took := (begin - begun) / 1000.0
+		begun = begin
+		q.t = begin / 1000.0
+		q._process(took)
+		sum += q.pixels * took
+		if took * 1000.0 > q.goal() * 1.05 and q.chip() > q.goal():
+			slow += took
+		if q.pixels != was:
+			was = q.pixels
+			steps += 1
+	var mean := sum / q.t
+	var fine: bool = mean >= float(c[3]) * q.right() * 0.99 and slow <= float(c[4]) and steps <= int(c[5])
+	_wrong += 0 if fine else 1
+	print("  %s  %-54s %.2f million pixels would be right, %.2f on the average, %.2f in the end, %2d steps, too slow for %.0f s" % ["ok   " if fine else "WRONG", c[0], q.right() / 1.0e6, mean / 1.0e6, q.pixels / 1.0e6, steps, slow])
+	q.free()

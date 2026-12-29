@@ -317,6 +317,9 @@ func settled(longest := 12.0) -> void:
 	while _settling:
 		await get_tree().process_frame
 	_settling = true
+	# whoever looks at another window meanwhile finds the paper still there: nothing is drawn now, so nothing can get ready either
+	while not DisplayServer.window_can_draw():
+		await get_tree().process_frame
 	var calm := 0
 	var began := Time.get_ticks_msec()
 	var last := began
