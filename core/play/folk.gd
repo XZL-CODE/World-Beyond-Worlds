@@ -37,7 +37,6 @@ var _wait := 0.0
 var _work := 0.0
 var _greeted := false
 var _said := 0
-var _told := false                   ## of whoever passed by outside
 var _up := 1.75                      ## height of the mark
 
 
@@ -120,8 +119,7 @@ func talk() -> void:
 func chat() -> void:
 	var lines := Text.keys("%s.%s.idle." % [world.id, id])
 	var news := Text.keys("%s.%s.seen." % [world.id, id])
-	if not news.is_empty() and not _told and Game.has("story", "passed"):
-		_told = true
+	if not news.is_empty() and Game.has("story", "passed") and Game.note("story", "seen." + id, Vector3.INF, 0):
 		await Ui.talk(self, news)
 	elif lines.is_empty():
 		figure.play("nod")

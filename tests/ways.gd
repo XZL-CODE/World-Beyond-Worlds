@@ -2,7 +2,8 @@ extends Node
 ## Does the wisp's way lead everywhere? From the place of arrival to every beacon, lamp, person, thing to use and rising air, back again,
 ## and from each to the next: it has to come near, take no step that nobody can take, and go through no wall. And from wherever one may
 ## have fallen, hollows and ledges too, back to where one arrived. And from a few steps beside each of them, straight over there and not
-## the long way round. Exit code 1 when it does not.
+## the long way round. And from the edge of a bridge or the ground below it, on from there and not first down or up to what the map takes
+## for the floor. Exit code 1 when it does not.
 ##   godot --headless --path . --fixed-fps 60 res://tests/ways.tscn -- sandfall
 
 const NEAR := 5.0                     ## metres from the goal at which the way may end
@@ -56,7 +57,8 @@ func _run() -> void:
 			there += 1                          # it helps those up who fell into a hole
 			continue
 		var out := _look(k, from, at)
-		var back := _look(k + ", back", at, from) if not up else true
+		var feet_at := _stand(at + Vector3.UP * 0.5)
+		var back := _look(k + ", back", at if feet_at == Vector3.INF else feet_at, from) if not up else true
 		var on := _look(k + ", from %.0v" % last, last, at) if not up else true
 		var feet := world.way.walk(from, at)
 		if not up and feet.size() and feet[-1].distance_to(at) < NEAR + 3.0:
@@ -66,7 +68,7 @@ func _run() -> void:
 		else:
 			bad += 1
 	print("%s: %d places, %d can be walked to and back, %d cannot" % [a[0], to.size(), there, bad])
-	bad += _from_beside(to)
+	bad += _from_beside(to) + _from_decks(from)
 	var shut := _from_anywhere(from) if world.way.lowest == -INF else 0          # islands over a sea of clouds have ways of their own
 	Main.leave(get_tree(), 1 if bad or shut else 0)
 
@@ -119,6 +121,31 @@ func _from_beside(to: Array) -> int:
 				astray += 1
 				_tell("%s, seen from %.0v" % [t[0], a], "a way of %.0f m instead of %.0f at %.0v" % [long, a.distance_to(at), at])
 	print("%s: from %d of %d places beside a goal the wisp does not go straight there" % [world.id, astray, n])
+	return astray
+
+
+## From the edges of bridges, stones and floors, and from the ground below them, where the map has another floor in mind.
+func _from_decks(home: Vector3) -> int:
+	seed(11)
+	var astray := 0
+	var n := 0
+	var cells: Array = world.way._deck.keys()
+	cells.sort()
+	for i in mini(1500, cells.size() * 20):
+		var c: Vector2i = cells[randi() % cells.size()]
+		var m := world.way._spot(c) + Vector2.from_angle(randf() * TAU) * randf_range(0.0, 2.4)
+		var a := _stand(Vector3(m.x, world.way._deck[c] + (1.0 if i % 2 else -2.0), m.y))
+		if n >= 200 or a == Vector3.INF or absf(a.y - world.way.floor_at(a.x, a.z)) < 3.0:
+			continue
+		n += 1
+		var w := world.way.find(a, home)
+		for p in w:
+			var flat := Vector2(p.x - a.x, p.z - a.z).length()
+			if flat < 3.0 and absf(p.y - a.y) > 7.0 + 1.2 * flat:      # up to the bridge right above one is still the right hint
+				astray += 1
+				_tell("from the edge of a bridge or below one, %.1v" % a, "the way begins %.1f m off, at %.1v" % [p.y - a.y, p])
+				break
+	print("%s: from %d of %d places at the edge of a bridge or below one the way does not begin underfoot" % [world.id, astray, n])
 	return astray
 
 

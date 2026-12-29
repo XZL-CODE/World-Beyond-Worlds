@@ -19,7 +19,8 @@ extends Node
 ##   pace:name                                 milliseconds everything but the drawing takes for one picture here (run it with --headless)
 ##   tour[:secs]                               a picture from every lamp, beacon and vista, both ways, and how long drawing takes there
 ##   speed:name[,secs]                         how long pictures take on this machine, drawn for real one after the other (5 s without a number)
-##   fit                                       has the game find the picture size for this machine, as it does for a player, and tells which
+##   fit                                       full screen from now on; has the game find the picture size for this machine, as it does for a
+##                                             player, and tells which
 ##   do:expression    say:expression           run or print a GDScript expression; world, player, game, ui, main, tree are known
 ##   title                                     open the title instead of a world (first order only)
 ## The traveller has what the worlds before this one give: abilities, about six levels each.
@@ -319,7 +320,11 @@ func speed(where: String, secs: float) -> void:
 
 
 func fit() -> void:
+	Prefs.fullscreen(get_tree().root)          # as large as people play it; the Mac takes a second to get there
 	_draw_for_real(true)
+	var until := Time.get_ticks_msec() + 2500
+	while Time.get_ticks_msec() < until:
+		await get_tree().process_frame
 	OS.unset_environment("WBW_STAY")
 	await main.quality.fit()
 	OS.set_environment("WBW_STAY", "1")

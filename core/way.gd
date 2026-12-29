@@ -208,7 +208,7 @@ func survey() -> void:
 			var worn := _land.mask.get_pixel(int((x / _land.span + 0.5) * m), int((z / _land.span + 0.5) * m)).r
 			if _sea and y < DEEP:
 				_grid.set_point_weight_scale(c, 4.0)
-			elif up > STEEP and (worn < 0.3 or up > CLIFF):
+			elif y < lowest or up > STEEP and (worn < 0.3 or up > CLIFF):
 				_grid.set_point_solid(c)
 			else:
 				_grid.set_point_weight_scale(c, (1.0 + 5.0 * up * up) * (0.5 if worn > 0.3 else 1.0))
@@ -272,8 +272,9 @@ func find(from: Vector3, to: Vector3) -> PackedVector3Array:
 		if p.is_empty() or _there(p[p.size() - 1], to):
 			return p
 		# feet alone do not get there: down through the air from the edge, or up by a stair or on rising air
-		if cut and from.y > to.y + 6.0:
-			return _brink(from) + PackedVector3Array([to])
+		var brink := _brink(from) if cut and from.y > to.y + 6.0 else PackedVector3Array()
+		if brink.size() > 1:
+			return brink + PackedVector3Array([to])
 		var end := p[p.size() - 1]
 		if end.y > to.y + 6.0:
 			return p + PackedVector3Array([to])
@@ -380,25 +381,30 @@ func lift_to(to: Vector3) -> Array:
 ## The way on foot, from wherever one has got to. In a cleft or on a ledge the squares of the map are too coarse and it knows no way on:
 ## then the way out of there comes first. known: what walk() has said already.
 func _on_foot(from: Vector3, to: Vector3, known := PackedVector3Array()) -> PackedVector3Array:
-	var p := known if known.size() else walk(from, to)
 	var cut := _cut_off(from)
-	if p.size() and _there(p[p.size() - 1], to) and not cut:
+	if cut:
+		var off := _out(from, to, true)
+		if off.size():
+			return off
+		off = _brink(from)
+		if off.size() > 1:
+			return off + PackedVector3Array([to])      # nothing but cliffs all round
+	var p := known if known.size() else walk(from, to)
+	if cut or (p.size() and _there(p[p.size() - 1], to)):
 		return p
-	var out := _out(from, to, cut)
-	if out.is_empty() and cut:
-		return _brink(from) + PackedVector3Array([to])      # nothing but cliffs all round
+	var out := _out(from, to)
 	return out if out.size() else p
 
 
-## Whether the nearest square of the map lies across a gorge from here, or up a wall.
+## Whether the nearest square of the map lies across a gorge from here, or up a wall. Not on a bridge or a stone above the land, nor below
+## a deck: there the nearest square is the right one to go by.
 func _cut_off(from: Vector3) -> bool:
 	var a := _beside(from)
-	if a == _cell(from):
+	var above := from.y - floor_at(from.x, from.z)
+	if a == _cell(from) or above >= 3.0 or above < -2.0:
 		return false
 	var m := _spot(a)
-	var y := floor_at(from.x, from.z)
-	if from.y - y < 3.0:
-		y = from.y
+	var y := from.y
 	var n := maxi(1, ceili(Vector2(m.x - from.x, m.y - from.z).length()))
 	for i in range(1, n + 1):
 		var next: float = _kept[a].y if i == n and _kept.has(a) else floor_at(lerpf(from.x, m.x, float(i) / n), lerpf(from.z, m.y, float(i) / n))
@@ -536,7 +542,7 @@ func walk(from: Vector3, to: Vector3) -> PackedVector3Array:
 			break
 		left = away
 		long = cells.size()
-		out = _line(cells, from if a != _cell(from) else Vector3(from.x, NAN, from.z), b, to)
+		out = _line(cells, from, a != _cell(from), b, to)
 		closed = _walled(out, from, to)
 		if closed == NOWHERE or closed == a or closed == b:
 			break
@@ -595,10 +601,10 @@ func _count_parts() -> void:
 
 
 ## The way through these squares with its corners cut. A start with a height has its own square still before it.
-func _line(cells: Array[Vector2i], from: Vector3, b: Vector2i, to: Vector3) -> PackedVector3Array:
+func _line(cells: Array[Vector2i], from: Vector3, first: bool, b: Vector2i, to: Vector3) -> PackedVector3Array:
 	var last := cells[cells.size() - 1]
 	var out := PackedVector3Array([Vector3(from.x, NAN, from.z)])
-	for i in range(1 if is_nan(from.y) else 0, cells.size() - 1):
+	for i in range(0 if first else 1, cells.size() - 1):
 		out.append(_step_in(cells[i]))
 	if last != b or b != _cell(to):
 		out.append(_step_in(last))
@@ -609,6 +615,15 @@ func _line(cells: Array[Vector2i], from: Vector3, b: Vector2i, to: Vector3) -> P
 	for i in out.size():
 		if is_nan(out[i].y):
 			out[i].y = floor_at(out[i].x, out[i].z)
+	# At the edge of a bridge the map knows only the depth, below a deck only the deck: evenly from the feet to where it is right again.
+	for k in out.size():
+		var far := Vector2(out[k].x - from.x, out[k].z - from.z).length()
+		if far > 12.0:
+			break
+		if absf(out[k].y - from.y) < 3.0 + far:
+			for i in k:
+				out[i].y = lerpf(from.y, out[k].y, Vector2(out[i].x - from.x, out[i].z - from.z).length() / maxf(far, 0.1))
+			break
 	return out
 
 
@@ -767,7 +782,7 @@ func _part(c: Vector2i, h: PackedFloat32Array) -> void:
 
 
 ## Where the way from or to this place begins: the nearest square one can stand in that is about as high and in sight from there,
-## not the one below the cliff or behind the wall.
+## not the one below the cliff or behind the wall, nor the bridge above one's head.
 func _beside(p: Vector3) -> Vector2i:
 	var c := _cell(p)
 	var y := floor_at(p.x, p.z)
@@ -782,7 +797,7 @@ func _beside(p: Vector3) -> Vector2i:
 				if maxi(absi(i), absi(j)) == r and _grid.is_in_boundsv(q) and not _grid.is_point_solid(q):
 					var m := _spot(q)
 					var at := Vector3(m.x, _kept[q].y if _kept.has(q) else floor_at(m.x, m.y), m.y)
-					if absf(at.y - y) < 3.0:
+					if absf(at.y - y) < 3.0 and not (at.y - y > WALL and _deck.has(q)):
 						ring.append([Vector2(at.x - p.x, at.z - p.z).length_squared(), q, at])
 		ring.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 		for q: Array in ring:

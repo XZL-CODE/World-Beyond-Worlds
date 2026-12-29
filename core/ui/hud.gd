@@ -5,7 +5,7 @@ extends Control
 const EDGE := 52.0
 const CARD := Vector2(430, 0)
 const WASH := 0.44                   ## how dark the thin ink is that lies under words straight on the picture
-const NAMED := 5.2                    ## seconds after which the name of a world is as good as gone again
+const NAMED := 5.8                    ## seconds after which the name of a world is as good as gone again
 
 signal steps_skipped
 
@@ -368,13 +368,22 @@ func toast(key: String, args: Dictionary) -> void:
 	_toasts.add_child(row)
 	while _toasts.get_child_count() > 3:
 		_toasts.get_child(0).free()
-	if not Ink.calm:
-		w.position.x = 24
+	_tell(row)
+
+
+## The line comes, stays until it can have been read, and goes. While the name of a world stands there it waits, and one that is on its way
+## when such a name comes begins anew after it: the last letters of a long one reach over to here.
+func _tell(row: Control) -> void:
+	var w: Words = row.get_child(0)
+	if row.has_meta("tween"):
+		(row.get_meta("tween") as Tween).kill()
 	var t := row.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	row.set_meta("tween", t)
 	if _naming and _naming.is_valid():
-		t.tween_interval(maxf(0.01, NAMED - _naming.get_total_elapsed_time()))      # the last letters of a long name reach over to here
+		t.tween_property(row, "modulate:a", 0.0, 0.2)
+		t.tween_interval(maxf(0.01, NAMED - 0.2 - _naming.get_total_elapsed_time()))
 	t.tween_property(row, "modulate:a", 1.0, 0.35)
-	t.parallel().tween_property(w, "position:x", 0.0, 0.35)
+	t.parallel().tween_property(w, "position:x", 0.0, 0.35).from(0.0 if Ink.calm else 24.0)
 	t.tween_interval(3.2 + w.text.length() * (0.09 if Text.lang == "zh" else 0.035))
 	t.tween_property(row, "modulate:a", 0.0, 0.6)
 	t.tween_callback(row.queue_free)
@@ -422,6 +431,9 @@ func place(key: String, under: String) -> void:
 	t.tween_property(_place, "modulate:a", 0.0, 1.2)
 	t.tween_callback(_place.queue_free)
 	_naming = t if big else null
+	if big:
+		for row: Control in _toasts.get_children():
+			_tell(row)
 
 
 ## ---- step cards, left

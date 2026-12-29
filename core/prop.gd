@@ -7,9 +7,12 @@ class Glow extends OmniLight3D:
 	## A lantern's light. The sky tells all of them how far the evening has come.
 	var full := 1.0
 	var lit := 1.0
+	var by_day := 0.08                   ## what is left of it in broad daylight
 	func evening(k: float) -> void:
-		light_energy = full * lit * lerpf(0.08, 1.0, k)
+		light_energy = full * lit * maxf(by_day, lerpf(0.08, 1.0, k) * smoothstep(0.0, 0.1, k))
 		visible = light_energy > 0.01
+
+const SHARED := 2.6                  ## metres within which the windows of a house share one light
 
 var data: PropData
 var meshes: Array[MeshInstance3D] = []
@@ -44,11 +47,12 @@ static func make(prop: String, solid := true, shadows := true) -> Prop:
 			c.transform = p.data.shape_at[i]
 			p.body.add_child(c)
 		p.add_child(p.body)
-	for l in p.data.lamps:
+	for l in _lamps(p.data):
 		var g := Glow.new()
+		g.by_day = 1.0 if l.kind == "always" else 0.0      # nobody would see it, and it costs as much as at night
 		g.position = l.at
 		g.light_color = l.color
-		g.omni_range = l.reach
+		g.omni_range = l.reach * (1.0 if l.kind != "window" else 0.85 if l.at.y < 4.0 else 0.65)      # from up there none falls on the ground
 		g.full = l.energy
 		g.omni_attenuation = 1.4
 		g.shadow_enabled = false
@@ -60,6 +64,21 @@ static func make(prop: String, solid := true, shadows := true) -> Prop:
 		p.add_child(g)
 		p.glows.append(g)
 	return p
+
+
+## The lamps of a model, but windows right beside or above each other share one light, the lowest of them, whose light lies on the ground.
+## A light costs as much of the graphics chip's time as it covers of the picture, and one house can have fourteen windows.
+static func _lamps(d: PropData) -> Array[Dictionary]:
+	var row := d.lamps.duplicate()
+	row.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at.y < b.at.y)
+	var out: Array[Dictionary] = []
+	for l: Dictionary in row:
+		var near := out.filter(func(o: Dictionary) -> bool: return o.kind == "window" and l.kind == "window" and o.at.distance_to(l.at) < SHARED)
+		if near.is_empty():
+			out.append(l.duplicate())
+		else:
+			near[0].energy += l.energy * 0.25
+	return out
 
 
 ## A grey box for a model that is still being made; every mark is where it stands.

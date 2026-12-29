@@ -125,10 +125,20 @@ Security and choose Open Anyway at the bottom. The app, too, may show a blank pa
 picture stays slow, and back up when that is over. You can also choose Low, Medium or High in the settings. "Performance readout"
 shows frames a second and the time each takes.
 
+Godot 4.8 在 Apple 芯片上画灯光，比应有的慢（[引擎的已知问题](https://github.com/godotengine/godot/issues/126382)，修复已经写好，还没有发布）。
+游戏已经省着用灯了；以后出了 4.8.1 这样的小版本，还是值得更新：`brew upgrade --cask godot`。
+
+Godot 4.8 takes longer over lights on Apple chips than it should (a [known fault of the engine](https://github.com/godotengine/godot/issues/126382);
+the mend is written but not released yet). The game already goes easy on lights, but a later 4.8.x is worth installing when it comes:
+`brew upgrade --cask godot`.
+
 ## 画面不对，或者打不开 · If something looks wrong, or it does not open
 
-换另一条画图的路试试（用 Vulkan 代替 Metal，慢一些）；应用要先放进“应用程序”。
-Try the other way of drawing (Vulkan instead of Metal, a little slower). The app has to be in Applications for this.
+换另一条画图的路试试（用 Vulkan 代替 Metal，慢一些）：打开终端，输入 `cd `（后面有个空格），把这个文件夹拖进去，按回车，再运行
+第一行。玩的是应用，就先把它放进“应用程序”，再运行第二行。
+
+Try the other way of drawing (Vulkan instead of Metal, a little slower): open Terminal, type `cd ` with a space after it, drag this
+folder in, press Return, and run the first line. If you play the app, put it into Applications and run the second line.
 
 ```bash
 ./play.command --rendering-driver vulkan

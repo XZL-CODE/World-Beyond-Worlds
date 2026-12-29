@@ -731,7 +731,7 @@ class Model:
         self.shapes.append({"type": "hull", "points": np.asarray(points, float).reshape(-1, 3)})
 
     def lamp(self, kind, at, color=(1.0, 0.62, 0.28), energy=1.0, reach=7.0):
-        """kind: 'lamp' burns in the dark hours, 'window' too but dimmer, 'beacon' only once kindled, 'always' always"""
+        """kind: 'lamp' burns in the dark hours, 'window' too (close together they share one light, see core/prop.gd), 'always' by day as well"""
         self.lamps.append({"kind": kind, "at": list(map(float, at)), "color": list(map(float, color)), "energy": float(energy), "reach": float(reach)})
 
     def mark(self, name, at, yaw=0.0):

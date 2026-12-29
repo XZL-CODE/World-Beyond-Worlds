@@ -248,6 +248,9 @@ func _ride_up(bot: Node, w: World, p: Player) -> bool:
 
 func _bells(bot: Node, w: World, p: Player) -> bool:
 	var want: int = w.bells.wanted()
+	if want < 0 or p.spot == w.bells._spots[want] or p.global_position.distance_to(_been) > 0.5:
+		_been = p.global_position
+		_here_since = bot.clock
 	if want < 0:
 		return p.global_position.distance_to(w.temple.global_position) < 8.0
 	var at: Vector3 = w.bells.stand(want)
@@ -257,6 +260,14 @@ func _bells(bot: Node, w: World, p: Player) -> bool:
 		var d := at - p.global_position
 		if d.length() > 9.0:
 			return false
-		bot.turn(p, Vector3(d.x, 0, d.z), 0.3)
+		var way := Vector3(d.x, 0, d.z)
+		var monk: Vector3 = (w.people.yisheng.global_position - p.global_position) * Vector3(1, 0, 1)
+		var beside := way.normalized().cross(monk).y
+		if absf(beside) < 0.9 and monk.length() < way.length() and monk.dot(way) > 0.0:
+			way = way.rotated(Vector3.UP, 0.9 if beside < 0.0 else -0.9)      # he sits in the middle of them: round him
+		if bot.clock - _here_since > 1.5:       # up on something, or against it: off, another way every time
+			way = Vector3.FORWARD.rotated(Vector3.UP, int(bot.clock / 1.2) * TAU * 0.382)
+			bot.press("jump", 0.25, 0.3)
+		bot.turn(p, way, 0.3)
 		Keys.bot_move = Vector2(0, 0.7)
 	return true

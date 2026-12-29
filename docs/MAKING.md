@@ -59,7 +59,7 @@ Tests, all without a screen (`godot --headless --path . --fixed-fps 60 <scene> -
 | `res://tests/story.tscn -- isles 14 [again] [round2] [clumsy] [keyboard]` | a bot that knows only what a newcomer sees plays a world to its end, in at most so many minutes of play; `round2` is the second time round the ring; `again` closes and reopens the game on the way. Riddles are solved in `tests/plays/<world>.gd`. An error of the engine or of a script on the way counts as a failure |
 | … `-- isles 40 clumsy` | the same with a person's hands instead of a machine's: 0.2 s late, a mouse with a pace of its own that never rests quite on the mark, keys that are only down or up; with `keyboard`, no mouse at all. **Run this whenever something has to be hit, caught, ridden or landed on**: what only a perfect player can do passes every other test |
 | … `-- isles 14 seed7 "do:…" "after:8:…"` | another roll of the dice: without it every run has nearly the same luck. **After a change to ways, goals or riddles play the world with ten of them**: what holds up one traveller in thirty shows in no other way. An expression before the first step (`world`, `player`, `game` …), or when the bot has played for eight seconds: puts it into a corner to see it get out |
-| `res://tests/ways.tscn -- isles` | the wisp's way: from the arrival to every beacon, lamp, person, thing and rising air, back, and from each to the next. It has to come near, take no step that nobody can take, and go through no wall. Then from 250 places at random, hollows and ledges too, back to the arrival and to a beacon, and never up a wall |
+| `res://tests/ways.tscn -- isles` | the wisp's way: from the arrival to every beacon, lamp, person, thing and rising air, back, and from each to the next. It has to come near, take no step that nobody can take, and go through no wall. Then from 250 places at random, hollows and ledges too, back to the arrival and to a beacon, and never up a wall; and from the edges of bridges and the ground below them, beginning underfoot |
 | `res://tests/passage.tscn -- isles` | the warden and the ride out of the world, until the next one is entered |
 | `res://tests/homecoming.tscn` | the ending |
 | `res://tests/ring.tscn -- [first world]` | all six worlds, the ending and the start of the second round without closing the game, with the memory in use at every border; about half an hour |
@@ -69,8 +69,9 @@ Tests, all without a screen (`godot --headless --path . --fixed-fps 60 <scene> -
 | `res://tests/mote.tscn -- play 8` | eight mote worlds in a row, one inside the other; `keeps 3 as=isles` goes into every keepsake of that world, three deep: the very motes a player finds there; `lands 200` only makes that many lands and looks them over, `way isles` goes into a keepsake and out again; `clumsy=1` as above |
 | `timeout 60 godot … res://tests/leave.tscn -- menu` | closes the game while a lot is still being made in the background: it must be gone within seconds. Leave the game only with `Main.leave()`: a bare `quit()` can hang for ever in Godot 4.8 |
 
-Once in a few hundred runs a test dies with `signal 11` in the sound thread, `/root: The caller thread can't call …` just before it: the engine keeps
-what that thread reads for two more frames, and in fast forward two frames are over in less than a thousandth of a second. Run it again. (While somebody plays it cannot happen: `Quality.FASTEST`.)
+Once in a few hundred runs a test dies with `signal 11` in the sound thread, `/root: The caller thread can't call …` just before it, or
+stands still for ever without using the processor: the engine keeps what that thread reads for two more frames, and in fast forward two
+frames are over in a few thousandths of a second. Run it again. (While somebody plays it cannot happen: `Quality.FASTEST`.)
 
 Tests and tools keep what they save in memory (`core/save.gd`): running them never touches anybody's journey or settings.
 
@@ -166,7 +167,7 @@ from kit import *
 m = Model("well")
 m.add(cylinder(0.9, 0.7), "stone", C.stone, wear=1.0, solid=True)     # material, colour; wear means joints for stone and plaster
 m.add(box(0.12, 2.2, 0.12).at(1, 1.1, 0), "wood", C.timber)
-m.lamp("paper", (0, 2.0, 0), ...)      # a light that comes on in the evening
+m.lamp("lamp", (0, 2.0, 0), ...)       # a light that comes on in the evening; "window" for one behind glass, "always" for a forge
 m.mark("bucket", (0, 0.8, 0.9), 0)     # a named place other code can ask for
 m.save()                               # build/mesh/well.mesh
 ```
@@ -178,9 +179,10 @@ stairs get a ramp.
 
 ## Budgets (MacBook Pro M1 Pro, 60 fps at about 1800 × 1169 upscaled)
 
-About 2.5 M triangles and 1 500 draw calls in view, under 40 lights near the camera (none with shadows but the sun), under 4 000
-particles, under 3 ms of script a frame. No per-frame allocation in loops over many things; use MultiMesh or RenderingServer for
-crowds. No more than 4 textures of your own in one shader. The renderer is Metal: no `#extension`, no arrays of samplers.
+About 2.5 M triangles and 1 500 draw calls in view, under 40 lights near the camera (none with shadows but the sun; what they cost is
+how often they cover the picture, so keep `reach` short), under 4 000 particles, under 3 ms of script a frame. No per-frame allocation
+in loops over many things; use MultiMesh or RenderingServer for crowds. No more than 4 textures of your own in one shader. The renderer
+is Metal: no `#extension`, no arrays of samplers.
 
 ## Two faults that took long to be seen
 
