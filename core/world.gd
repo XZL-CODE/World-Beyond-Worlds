@@ -204,6 +204,7 @@ func raise() -> void:
 	add_child(beyond)
 	way = Way.new(land, has_sea())
 	await lay()
+	get_tree().call_group("evening", "evening", evening)      # some lamps have been changed since they were put down
 	_set_down_cradle()
 	life = Life.new()
 	life.world = self

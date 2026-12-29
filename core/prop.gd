@@ -8,6 +8,8 @@ class Glow extends OmniLight3D:
 	var full := 1.0
 	var lit := 1.0
 	var by_day := 0.08                   ## what is left of it in broad daylight
+	func _ready() -> void:
+		evening(World.evening)
 	func evening(k: float) -> void:
 		light_energy = full * lit * maxf(by_day, lerpf(0.08, 1.0, k) * smoothstep(0.0, 0.1, k))
 		visible = light_energy > 0.01

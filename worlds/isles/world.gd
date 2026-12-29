@@ -373,8 +373,8 @@ func _people() -> void:
 	if not Game.has("item", "oar"):
 		pickup("oar", "oar", "oar", at(-58.4, 106.5, 0.25), 0.9)
 	if not Game.has("item", "kite"):
-		pickup("kite", "kite", "kite", place("kite") + Vector3.UP * 0.25, 0.6)
-		_still_air(place("kite"), 6.0, 9.0)
+		var calm := _still_air(place("kite"), 6.0, 9.0)
+		pickup("kite", "kite", "kite", place("kite") + Vector3.UP * 0.25, 0.6).picked.connect(func(_id: String) -> void: calm.on = false)
 	if Game.has("folk", "zhou"):
 		_float_boat()
 	else:

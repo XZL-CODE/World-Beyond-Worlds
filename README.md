@@ -126,11 +126,13 @@ picture stays slow, and back up when that is over. You can also choose Low, Medi
 shows frames a second and the time each takes.
 
 Godot 4.8 在 Apple 芯片上画灯光，比应有的慢（[引擎的已知问题](https://github.com/godotengine/godot/issues/126382)，修复已经写好，还没有发布）。
-游戏已经省着用灯了；以后出了 4.8.1 这样的小版本，还是值得更新：`brew upgrade --cask godot`。
+游戏已经省着用灯了；以后出了 4.8.1 这样的小版本，还是值得更新：照第 2 步重新下载，换掉旧的；用 Homebrew 装的，输入
+`brew upgrade --cask godot`。自己导出的 App 要再导出一次。
 
 Godot 4.8 takes longer over lights on Apple chips than it should (a [known fault of the engine](https://github.com/godotengine/godot/issues/126382);
 the mend is written but not released yet). The game already goes easy on lights, but a later 4.8.x is worth installing when it comes:
-`brew upgrade --cask godot`.
+download it again as in step 2 and replace the old one, or with Homebrew: `brew upgrade --cask godot`. An app you exported yourself has
+to be exported again.
 
 ## 画面不对，或者打不开 · If something looks wrong, or it does not open
 
