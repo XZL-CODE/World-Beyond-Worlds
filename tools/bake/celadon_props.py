@@ -671,12 +671,37 @@ def landing():
 # ---------------------------------------------------------------- the ferry
 
 
-def ferry():
-    """9.4 m, flat and patient: a low roof of reeds on hoops, a lantern at the bow, a long oar behind. y 0 is the waterline, the bow at -z"""
-    m = Model("ferry")
-    rng = m.rng = np.random.default_rng(5)
+def _ferry_lines():
+    """its hull, the pin on the stern that carries the oar, and where the hands of whoever rows take hold of it"""
     H = Hull(9.4, lambda t: 1.06 * np.clip(np.sin(PI * (0.17 + 0.66 * t)), 0, 1) ** 0.55, lambda t: -0.20 + 0.66 * ease(0.66, 1.06, t) + 0.52 * ease(0.27, -0.06, t),
              lambda t: 0.40 + 0.52 * ease(0.55, 1.05, t) + 0.42 * ease(0.34, -0.05, t), [(0.0, 0.0), (0.80, 0.01), (0.90, 0.24), (0.96, 0.62), (1.0, 1.0)], 0.75)
+    return H, V(0.36, H.sheer(0.0) + 0.08, 4.62), V(0.06, H.at(0.1, 0.80)[1] + 1.0, 3.19)
+
+
+def ferry_oar():
+    """5 m: it goes about its pin, which is the origin, and is drawn as it lies at rest. The hands hold it at "hold" and "hold2" """
+    m = Model("ferry_oar")
+    rng = m.rng = np.random.default_rng(5)
+    _, pin, a = _ferry_lines()
+    a = a - pin
+    d = norm(-a)
+    m.add(tube([a, a * 0.4, V(0, 0, 0), d * 1.7], [0.026, 0.032, 0.038, 0.034], 8), "wood", W.plank * 1.15)
+    side = norm(np.cross(d, (0.25, 1, 0)))
+    q = [d * k for k in (1.55, 2.0, 2.8, 3.5)]
+    ww = [0.045, 0.10, 0.135, 0.12]
+    m.add(slab([p - side * w for p, w in zip(q, ww)], [p + side * w for p, w in zip(q, ww)], 0.035, rng=rng), "wood", W.plank)
+    m.add(rod(a + d * 0.05 - side * 0.13, a + d * 0.05 + side * 0.13, 0.020, 7), "wood", W.post)
+    m.add(tube(curve([a + d * 0.42, a + d * 0.42 + V(0.02, -0.16, 0.0), a + d * 0.42 + V(0.0, -0.34, 0.02)], 6), 0.010, 5), "rope", W.cord)
+    m.mark("hold", a + d * 0.05)
+    m.mark("hold2", a + d * 0.27)
+    return m.save(rays=40, far=0.6, floor=None)
+
+
+def ferry():
+    """9.4 m, flat and patient: a low roof of reeds on hoops, a lantern at the bow. y 0 is the waterline, the bow at -z. The oar is ferry_oar"""
+    m = Model("ferry")
+    rng = m.rng = np.random.default_rng(5)
+    H, pin, _ = _ferry_lines()
     oiled = lambda j, side: W.cypress * (1.05 if j < 3 else 1.35)
     H.skin(m, 4, 0.03, oiled, rng, n=18)
     for side in (-1, 1):                                 # rubbing strake and rail
@@ -746,20 +771,9 @@ def ferry():
     culm(s, (0.93, 0.98, 4.1), (1.02, 1.04, -3.6), 0.030, rng, W.green_cane, seg=7)
     for z in (2.4, -1.05):
         tie(s, (0.98, 0.99, z), (0, 0, 1), 0.04, 0.05)
-    # stern: the oar on its pin, where she stands
+    # stern: the pin of the oar, and where she stands
     y = H.at(0.1, 0.80)[1]
-    pin = V(0.36, H.sheer(0.0) + 0.08, 4.62)
-    a, e = V(0.10, y + 1.22, 3.05), V(0.78, -0.62, 7.1)
-    d = norm(e - a)
-    m.add(tube([a, a + (pin - a) * 0.6, pin, pin + d * 0.9], [0.026, 0.032, 0.038, 0.034], 8), "wood", W.plank * 1.15)
-    side = norm(np.cross(d, (0.25, 1, 0)))
-    blade = pin + d * 0.75
-    q = [blade, blade + d * 0.5, blade + d * 1.2, blade + d * 1.85]
-    ww = [0.045, 0.10, 0.135, 0.12]
-    m.add(slab([p - side * w for p, w in zip(q, ww)], [p + side * w for p, w in zip(q, ww)], 0.035, rng=rng), "wood", W.plank)
-    m.add(rod(a + d * 0.05 - side * 0.17, a + d * 0.05 + side * 0.17, 0.020, 7), "wood", W.post)
     m.add(rod(pin - V(0, 0.25, 0), pin + V(0, 0.09, 0), 0.026, 7), "wood", W.cypress)
-    m.add(tube(curve([a + d * 0.2, (0.24, y + 0.6, 3.5), (0.32, y + 0.05, 3.62)], 6), 0.010, 5), "rope", W.cord)
     # what she keeps aboard
     k = At(m)
     pot(k, "jar", 0.17, rng, "celadon", (-0.62, y + 0.0, 3.15), wear=0.25)
@@ -782,7 +796,8 @@ def ferry():
     m.solid_hull([(x, y_, z) for x, y_ in ((-0.74, 1.92), (0.74, 1.92), (0, 2.13), (0, 2.02)) for z in (2.35, -1.0)])
     m.mark("seat", (-0.80, 0.59, -0.6), -PI / 2)
     m.mark("bow", (0, H.at(0.84, 0.8)[1], H.at(0.84, 0.8)[2]), 0.0)
-    m.mark("stand", (0.0, y, 3.45), 0.0)
+    m.mark("stand", (-0.17, y, 3.38), 0.0)
+    m.mark("pin", pin)
     return m.save(rays=40, far=1.0, floor=None)
 
 
@@ -2563,7 +2578,7 @@ def fish_trap():
     return m.save(rays=36, far=0.5)
 
 
-MAKERS = [float_post, landing, ferry, bamboo_house_a, bamboo_house_b, mill, mill_wheel, sluice, sluice_gate, sluice_wheel, flume, temple, bronze_bell, moon_gate, tea_pavilion, mender_house,
+MAKERS = [float_post, landing, ferry, ferry_oar, bamboo_house_a, bamboo_house_b, mill, mill_wheel, sluice, sluice_gate, sluice_wheel, flume, temple, bronze_bell, moon_gate, tea_pavilion, mender_house,
           buffalo, buffalo_up, buffalo_head, buffalo_tail, buffalo_up_tail, lotus, glaze_shard, lake_step, cloud_pad, cloud_terrace, scarecrow, fish_trap]
 
 if __name__ == "__main__":

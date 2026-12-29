@@ -1,6 +1,6 @@
 # 界外有界 · World Beyond Worlds
 
-![](docs/pictures/isles.jpg)
+![天的外头有人划船经过 Someone is rowing past, outside the sky](docs/pictures/passer.jpg)
 
 一个小小的旅人，提着一盏灯，在一座码头的尽头醒来。把这个世界重新点亮，就会有什么醒过来，带你穿过天空。穿过去回头一看：
 整个世界，原来只是更大的世界里的一件小东西。六个世界，一个套着一个；往外走，界外有界，往里看，界中有界。
@@ -8,6 +8,8 @@
 A small traveller with a lantern wakes at the end of a jetty. Light a world again and something wakes in it, and carries you out
 through the sky. Then you look back, and the whole of it was one small thing in a larger world. Six worlds, one inside another.
 Outward there is always another world, and inward there is too.
+
+![浮屿海 The Drifting Isles](docs/pictures/isles.jpg)
 
 用 Godot 4.8 做的开放世界游戏，中文和英文都是原文。画面、模型、音乐、声响全部由这个仓库里的代码生成，没有下载来的素材（字体除外）。
 

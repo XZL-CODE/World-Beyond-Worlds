@@ -9,14 +9,14 @@ const Cloud := preload("res://worlds/celadon/cloud.gd")
 
 ## How everybody looks. World 6 shows them again.
 const PEOPLE := {
-	weiniang = {robe = 0x4B6A5A, under = 0xDDD6C2, trim = 0x8FA58E, hat = "wide", hat_col = 0xB59F6C, hair = 0x3A3633, age = 0.6, cut = "short", legs = 0x3C4A48, sash = 0x7A6244, eyes = "narrow", brows = "soft"},
+	weiniang = Sculler.LOOK,
 	chabo = {robe = 0x77786A, under = 0xE0D8C2, hat = "straw", hair = 0xC9C5BB, beard = 0.5, age = 0.8, wrinkles = true, apron = 0x3E587A, cut = "short", legs = 0x4B4A40, girth = 1.06, brows = "thick", eyes = "smile", pack = "basket"},
 	aniu = {robe = 0xB8A47A, under = 0xE6DEC8, hair = 0x1E1B1A, hat = "topknot", size = 0.72, age = 0.0, eyes = "wide", cheeks = 0xDB9C80, cut = "short", legs = 0x5B6A62, sash = 0x4E6A78, brows = "soft"},
 	yisheng = {robe = 0x8E8C86, under = 0xD6D2C6, trim = 0x5E5C58, hat = "bald", age = 0.5, cut = "long", sash = 0x4A4744, brows = "thick", eyes = "droop", size = 1.05},
 	su = {robe = 0x5C7A84, under = 0xE4DFD0, hair = 0xBDB8B0, hat = "bun", age = 0.9, apron = 0xD9D3C4, hold = "brush", eyes = "narrow", wrinkles = true, size = 0.92, brows = "worried"},
 }
 const DAFU := {beast = "buffalo", size = 1.5}
-const THINGS: Array[String] = ["float_post", "glass_float", "landing", "ferry", "pier_small", "lake_step", "bamboo_house_a", "bamboo_house_b", "mill", "mill_wheel", "sluice", "sluice_gate",
+const THINGS: Array[String] = ["float_post", "glass_float", "landing", "ferry", "ferry_oar", "pier_small", "lake_step", "bamboo_house_a", "bamboo_house_b", "mill", "mill_wheel", "sluice", "sluice_gate",
 	"sluice_wheel", "flume", "temple", "bronze_bell", "moon_gate", "tea_pavilion", "mender_house", "buffalo", "buffalo_up", "buffalo_head", "buffalo_tail", "lotus", "glaze_shard", "cloud_pad",
 	"cloud_terrace", "scarecrow", "fish_trap", "stone_lamp", "beacon", "bell", "lantern_post", "bench", "basket", "signpost", "sampan", "crane", "teacup", "shell", "bottle", "music_box"]
 
@@ -387,7 +387,7 @@ func _talk_weiniang() -> void:
 		await f.say("celadon.weiniang.crane.")
 	else:
 		await _again(f)
-		await small_talk(f, 4)
+		await f.chat()
 		# whoever has not been over the lake yet only has to speak to her
 		if ferry.ready_to_go and not done("crossed") and await Ui.choose(["ui.use.board", "celadon.weiniang.stay"] as Array[String]) == 0:
 			ferry.board()
@@ -403,7 +403,7 @@ func _talk_chabo() -> void:
 	var f: Folk = people.chabo
 	await _again(f)
 	if Game.has("folk", "chabo"):
-		await small_talk(f, 3)
+		await f.chat()
 	elif Game.has("hush", "tea"):
 		await f.say("celadon.chabo.thanks.")
 		f.thank()
@@ -419,7 +419,7 @@ func _talk_aniu() -> void:
 	var f: Folk = people.aniu
 	await _again(f)
 	if Game.has("folk", "aniu"):
-		await small_talk(f, 3)
+		await f.chat()
 	elif Game.bag.get("lotus", 0) >= 3:
 		_dafu_rises()
 		f.figure.play("cheer")
@@ -470,7 +470,7 @@ func _talk_yisheng() -> void:
 	var f: Folk = people.yisheng
 	await _again(f)
 	if Game.has("folk", "yisheng"):
-		await small_talk(f, 3)
+		await f.chat()
 	elif bells.done:
 		await f.say("celadon.yisheng.thanks.")
 		f.thank()
@@ -486,7 +486,7 @@ func _talk_su() -> void:
 	var f: Folk = people.su
 	await _again(f)
 	if Game.has("folk", "su"):
-		await small_talk(f, 4)
+		await f.chat()
 	elif Game.bag.get("shard", 0) >= 5:
 		await f.say("celadon.su.all.")
 		await _mend_the_sky()

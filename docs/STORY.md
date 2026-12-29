@@ -68,7 +68,7 @@ mist onto the lake shore at `ferry_b`, walks two steps, folds. Up along the lake
 the glazed rim: no glass here, only a wall of green glaze sinking away beneath, and beyond it warm wind and sand. White.
 
 **Models** (`tools/bake/celadon_props.py`): `float_post` (a leaning post with an iron hook; mark `hook`), `landing` (stone and plank landing
-12 m, marks `end`, `lamp`, `boat`), `ferry` (long flat boat with a reed roof; marks `seat`, `stand`, `lantern`), `bamboo_house_a`,
+12 m, marks `end`, `lamp`, `boat`), `ferry` (long flat boat with a reed roof; marks `seat`, `stand`, `lantern`, `pin`), `ferry_oar` (turns on that pin; marks `hold`, `hold2`), `bamboo_house_a`,
 `bamboo_house_b` (raised on posts, thatch, lit paper windows; marks `door`, `porch`), `mill` (house over the stream with a wheel 7 m
 across as its own prop `mill_wheel`, axis x, mark `axle` on the mill; marks `door`, `beacon`), `sluice` (stone cheeks, wooden gate as
 own prop `sluice_gate`, hand wheel `sluice_wheel`; marks `gate`, `wheel`), `flume` (wooden water channel, 6 m pieces), `temple` (bell hall

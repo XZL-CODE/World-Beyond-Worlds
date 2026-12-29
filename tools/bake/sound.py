@@ -691,6 +691,20 @@ def _(i):
     return reverb((x + sub) * loud * (1 + 0.10 * np.sin(TAU * 3.1 * t)), "sky", 0.5)
 
 
+@sound("giant_oar", -24, 3, quality=3.5)
+def _(i):
+    """outside the glass somebody as large as a mountain leans on an oar: the pin groans, then the blade goes through the water"""
+    d, long = 6.0, rand(1.9, 2.4)
+    n = int(round(long * SR))
+    rate = np.interp(np.linspace(0, 1, n), [0, 0.45, 1], [4.0, rand(7.0, 9.0), 3.0]) * (1 + 0.6 * (drift(long, 9) - 0.5))
+    knocks = np.diff(np.floor(np.cumsum(rate) / SR), prepend=0) * rand(0.45, 1, n)
+    wood = ring(0.7, rand(66, 78), (1, 1.55, 2.3, 3.2, 4.4, 6.1), (0.8, 1, 0.85, 0.6, 0.35, 0.2), (0.42, 0.36, 0.26, 0.18, 0.13, 0.09))
+    groan = signal.fftconvolve(knocks * swell(long, long * 0.35, long * 0.5), wood)
+    water = noise(4.2, lambda t, f: smooth(t / 1.4) * smooth((4.0 - t) / 2.4) * (bump(f, 150 + 110 * np.sin(np.clip(t / 4.2, 0, 1) * np.pi), 0.7) + 0.16 * bump(f, 620, 0.6)))
+    x = mix(d, (0.05, groan / np.abs(groan).max(), 1.0), (1.3, water / np.abs(water).max(), 0.34))
+    return reverb(low(x, 2600, 1), "sky", 0.45)
+
+
 @sound("crane", -20, 2)
 def _(i):
     x = np.zeros(int(round(2.6 * SR)))

@@ -521,7 +521,7 @@ func _talk_shiju() -> void:
 	var f: Folk = people.shiju
 	await _again(f)
 	if Game.has("folk", "shiju"):
-		await small_talk(f, 3)
+		await f.chat()
 	elif Game.has("story", "inkcloud.shiju") and Game.bag.has("word"):
 		await f.say("inkcloud.shiju.thanks.")
 		Game.give("word")
@@ -541,7 +541,7 @@ func _talk_yangui() -> void:
 		Game.note("story", "inkcloud.yangui.last", Vector3.INF, 0)
 		await f.say("inkcloud.yangui.last.")
 	elif Game.has("folk", "yangui"):
-		await small_talk(f, 3)
+		await f.chat()
 	elif Game.bag.has("great_brush"):
 		var b := put("brush_giant", f.position + f.global_basis * PEOPLE_POOL, 0.0, 1.0, false)
 		b.rotation = Vector3(0.22, 0.4, 0.12)
@@ -575,7 +575,7 @@ func _talk_liubai() -> void:
 		await f.say("inkcloud.liubai.after.")
 		_send_ferry()
 	elif Game.has("folk", "liubai"):
-		await small_talk(f, 3)
+		await f.chat()
 	elif not Game.has("story", "inkcloud.liubai"):
 		await f.say("inkcloud.liubai.hello.")
 		Game.note("story", "inkcloud.liubai", Vector3.INF, 0)

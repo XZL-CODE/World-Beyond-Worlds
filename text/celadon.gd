@@ -62,6 +62,7 @@ const LINES := {
 	"weiniang.idle.2": ["湖有名字以前我就在划了。后来人家给它起名字，也没来问我。", "I was rowing before the lake had a name. Then they gave it one. Nobody consulted me."],
 	"weiniang.idle.3": ["有些夜里水面往一边斜，就斜一点点。茶碗端起来那样。", "Some nights the whole lake leans to one side. Only a little. The way a teacup does when it's lifted."],
 	"weiniang.idle.4": ["这桨换过三回柄，两回叶。还是那把桨。", "This oar has had three new handles and two new blades. It's the same oar."],
+	"weiniang.idle.5": ["那浮子里头，有些晚上亮着一点。我还当是只萤火虫。", "Some evenings there's a speck of light inside that float. I took it for a firefly."],
 	"weiniang.stay": ["再待一会儿", "Not yet"],
 	"weiniang.crane.1": ["她回来了。你上去吧，别让她等。我划我的。", "She's back. Go on up, don't keep her waiting. I've got rowing to do."],
 	"weiniang.pass.1": ["苇娘：水往北走，你也往北走。", "Weiniang: The water's going north. So are you, by the look of it."],

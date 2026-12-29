@@ -105,19 +105,23 @@ func talk() -> void:
 	if on_talk.is_valid():
 		await on_talk.call()
 	else:
-		var lines := Text.keys("%s.%s.idle." % [world.id, id])
-		if lines.is_empty():
-			figure.play("nod")
-			await get_tree().create_timer(0.8, false).timeout
-		else:
-			var line: Array[String] = [lines[_said % lines.size()]]
-			_said += 1
-			await Ui.talk(self, line)
+		await chat()
 	talking = false
 	if is_instance_valid(p):
 		p.figure.gaze = Vector3.INF
 		p.cam.release(1.2)
 		p.hold(false)
+
+
+## Small talk: "<world>.<id>.idle.1" and so on, one line a time, in turn. Whoever has nothing to say nods.
+func chat() -> void:
+	var lines := Text.keys("%s.%s.idle." % [world.id, id])
+	if lines.is_empty():
+		figure.play("nod")
+		await get_tree().create_timer(0.8, false).timeout
+	else:
+		_said += 1
+		await Ui.talk(self, [lines[(_said - 1) % lines.size()]] as Array[String])
 
 
 func _over_shoulder(p: Player) -> Transform3D:

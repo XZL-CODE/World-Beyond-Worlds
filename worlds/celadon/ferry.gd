@@ -19,7 +19,9 @@ var _berths: Array[Transform3D] = []
 var shores_at: Array[Vector3] = []      ## where one steps out at each
 var _ways: Array[Curve3D] = []        ## from the south landing to the north one, and back
 var _seat: Node3D
-var _stand := Vector3(0, 0.5, 3.45)
+var _oar: Sculler
+var _stand := Vector3.ZERO            ## on the boat, beside the oar
+var _rows := 0.0                      ## how much she is rowing, 0..1
 var step_in: Spot
 var calls: Array[Spot] = []
 var _wake: Wake
@@ -31,7 +33,6 @@ var _stroke := 0.0
 var _moving := false
 var _asleep := false                  ## the picture is closed, now the far shore may come near
 var _napping := false
-var _crossings := 0
 
 
 ## berths: how the boat lies at each landing; shores: where one steps out there; way: over the lake, both ends included.
@@ -45,8 +46,9 @@ func setup(w: World, ferrywoman: Folk, berths: Array[Transform3D], shores: Array
 	_ways.append(Warden.path(way, 0.6))
 	var boat := w.put("ferry", Vector3.ZERO)
 	boat.reparent(self, false)
-	if boat.has_mark("stand"):
-		_stand = boat.data.marks.stand.origin
+	_stand = boat.data.marks.stand.origin
+	_oar = Sculler.new(boat.data, Prop.make("ferry_oar", false))
+	add_child(_oar)
 	_seat = Node3D.new()
 	_seat.position = Vector3(-0.35, FLOOR, -0.6)
 	add_child(_seat)
@@ -166,16 +168,17 @@ func _solid(on: bool) -> void:
 
 
 func _talk_on_the_way() -> void:
-	_crossings += 1
-	var first := not Game.has("story", "celadon.crossed")
 	var lines: Array[String] = ["celadon.weiniang.come.1", "celadon.weiniang.row.1", "celadon.weiniang.row.2", "celadon.weiniang.row.3"]
-	if not first:
-		lines = ["celadon.weiniang.idle.%d" % ((_crossings - 1) % 4 + 1)]
+	if Game.has("story", "celadon.crossed"):
+		lines = [""]                             # whatever comes to her mind
 	for line in lines:
 		await get_tree().create_timer(3.0 if line == lines[0] else 7.0, false).timeout
 		if not riding or _napping:
 			return
-		await Ui.talk(who, [line] as Array[String])
+		if line:
+			await Ui.talk(who, [line] as Array[String])
+		else:
+			await who.chat()
 		if riding and not _napping:
 			Ui.hint("celadon.use.nap")
 
@@ -250,6 +253,7 @@ func _go(way: Curve3D, from: float, to: float, pace: float) -> void:
 	_speed = 0.0
 	_moving = false
 	who.set_physics_process(true)
+	who.figure.holds.assign([Vector3.INF, Vector3.INF])
 
 
 func _nap() -> void:
@@ -271,6 +275,7 @@ func _physics_process(delta: float) -> void:
 	_clock += delta
 	_float()
 	Sound.loop("boat_water", clampf(_speed / PACE, 0.0, 1.0) * 0.6, self)
+	_rows = move_toward(_rows, 1.0 if _moving else 0.0, delta * 1.5)
 	if _moving:
 		_stroke += delta
 		if _stroke > SCULL:
@@ -288,13 +293,16 @@ func _process(delta: float) -> void:
 
 func _float() -> void:
 	var y: float = _world.sea.surface(_place.x, _place.z, _world.sky.now.sea.w).x
-	var push := sin(_stroke / SCULL * TAU) * (1.0 if _moving else 0.0)
+	var her := _oar.go(_stroke / SCULL, _rows)
+	var push := _oar.push
 	global_transform = Transform3D(Basis(Vector3.UP, _yaw + push * 0.012) * Basis(Vector3.RIGHT, sin(_clock * 0.9) * 0.006 + 0.004 * push)
 		* Basis(Vector3.BACK, sin(_clock * 1.15) * 0.012 + push * 0.018), Vector3(_place.x, y + 0.02, _place.z))
 	if who and (_moving or ready_to_go):
-		who.global_position = to_global(_stand + Vector3(push * 0.10 if _moving else 0.0, 0, 0))
+		who.global_position = to_global(her.origin)
 		if _moving:
-			who.rotation.y = _yaw + push * 0.16
+			var turned := her.basis.get_euler().y
+			who.rotation.y = lerp_angle(who.rotation.y, _yaw + turned, smoothstep(0.0, 1.0, _rows))
+			who.figure.holds.assign(_oar.grips(Transform3D(Basis(Vector3.UP, who.rotation.y - _yaw), her.origin)))
 			who.figure.lean = Vector2(push * 0.5, 0.25)
 			who.figure.state = "walk"
 			who.figure.speed = 0.0

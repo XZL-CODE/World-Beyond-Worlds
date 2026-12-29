@@ -3,6 +3,7 @@ extends World
 ## Also the worked example for the other worlds: how it looks, what stands where, who lives there, what happens.
 
 const Mirrors := preload("res://worlds/isles/mirrors.gd")
+const Ferrywoman := preload("res://worlds/isles/passer.gd")
 const LAKE := 150.0                    ## so far under this sea lies the water of the next world, in which the glass float swims
 const JETTY := Vector3(-222, -LAKE, -2676)       ## where a jetty of that world stands in it: seen from the side, or it would be a mere block
 const TREES: Array[String] = ["pine_0", "pine_1", "pine_2", "pine_3", "pine_4"]
@@ -15,7 +16,7 @@ const IRISES: Array[String] = ["iris_0", "iris_1"]
 const CRAGS: Array[String] = ["crag_0", "crag_1", "crag_2", "crag_3", "crag_4", "crag_5"]
 const BOULDERS: Array[String] = ["boulder_0", "boulder_1", "boulder_2", "boulder_3", "boulder_4", "boulder_5"]
 const THINGS: Array[String] = ["maple", "jetty", "house_a", "house_b", "house_c", "house_d", "lighthouse", "observatory", "obs_terrace", "mirror", "white_house",
-	"hut", "gate", "shrine", "pavilion", "arch_rock", "bridge_red", "whale_ribs", "whale_skull", "wreck", "stone_lamp", "beacon", "skiff", "sampan", "well", "garden_bed"]
+	"hut", "gate", "shrine", "pavilion", "arch_rock", "bridge_red", "whale_ribs", "whale_skull", "wreck", "stone_lamp", "beacon", "skiff", "sampan", "well", "garden_bed", "ferry", "ferry_oar"]
 const ARCH := Vector3(-288, 0, 204)
 const BERTH := Vector3(-100, 0, 115)
 const BREEZE := Vector2(0.5, 146.5)
@@ -42,6 +43,7 @@ var boat: Boat
 var rings: Rings
 var landing: Updraft                  ## the still air over the arch
 var whale: Warden
+var passer: Passer                    ## the ferrywoman of the next world, out on her lake
 var _moored: Prop                     ## Zhou's boat while it has no oar
 var _awake := false                   ## the whale has been called
 var _home := false                    ## the end is being told
@@ -87,6 +89,8 @@ func lay() -> void:
 	sea.mat.set_shader_parameter("u_rim", 1.5)
 	sky.outer = LAKE
 	sky.apply()
+	passer = Ferrywoman.new(self, -LAKE)
+	beyond.add_child(passer)
 	scatter.add(land, "pine", TREES, 1300.0, 0.2)
 	await breathe()
 	scatter.add(land, "bush", BUSHES, 260.0)
@@ -440,14 +444,14 @@ func _talk_deng() -> void:
 	elif Game.count("beacon") >= 3 and not Game.finished():
 		await f.say("isles.deng.bay.")
 	else:
-		await small_talk(f, 3)
+		await f.chat()
 	_marks()
 
 
 func _talk_zhou() -> void:
 	var f: Folk = people.zhou
 	if Game.has("folk", "zhou"):
-		await small_talk(f, 3)
+		await f.chat()
 	elif Game.bag.has("oar"):
 		await f.say("isles.zhou.gift.")
 		Game.give("oar")
@@ -472,7 +476,7 @@ func _float_boat() -> void:
 func _talk_man() -> void:
 	var f: Folk = people.man
 	if Game.has("folk", "man"):
-		await small_talk(f, 2)
+		await f.chat()
 	elif Game.bag.has("kite"):
 		f.figure.play("cheer")
 		await f.say("isles.man.thanks.")
@@ -487,7 +491,7 @@ func _talk_man() -> void:
 func _talk_yan() -> void:
 	var f: Folk = people.yan
 	if Game.has("folk", "yan"):
-		await small_talk(f, 2)
+		await f.chat()
 	elif Game.count("vista") >= 3:
 		if not Game.has("story", "yan"):
 			await f.say("isles.yan.hello.")
@@ -504,7 +508,7 @@ func _talk_yan() -> void:
 func _talk_heng() -> void:
 	var f: Folk = people.heng
 	if Game.has("folk", "heng"):
-		await small_talk(f, 2)
+		await f.chat()
 	elif not mirrors.done:
 		await f.say("isles.heng.wait." if Game.has("story", "heng") else "isles.heng.hello.")
 		Game.note("story", "heng", Vector3.INF, 0)
@@ -525,7 +529,7 @@ func _talk_heng() -> void:
 func _talk_li() -> void:
 	var f: Folk = people.li
 	if Game.has("folk", "li"):
-		await small_talk(f, 2)
+		await f.chat()
 	elif Game.count("keep") > 0:
 		await f.say("isles.li.thanks.")
 		f.thank()
@@ -798,6 +802,7 @@ func _ascent() -> void:
 	var round_the_isles: Array[Vector3] = [BERTH_OF_WHALE + Vector3(0, -2.45, 0), Vector3(-158, -2.4, 8), Vector3(-214, -2.3, -30), Vector3(-262, -2.2, 44), Vector3(-226, -2.2, 150),
 		Vector3(-140, -2.2, 236), Vector3(-20, -2.2, 262), Vector3(96, -2.2, 268), Vector3(190, -2.6, 214)]
 	whale.carry(Warden.path(round_the_isles), 30.0, true, false)
+	passer.come_by(deg_to_rad(215.0), -1.0, 1300.0)               # whom one is on the way to
 	chase(whale, Vector3(15, 7, 21), Vector3(12, 6, 26), Vector3(0, 2, -6), Vector3(0, 3, -14), 9.0, 50.0)
 	await _pause(8.8)
 	await chase(whale, Vector3(-16, 5, 10), Vector3(-20, 9, 18), Vector3(6, 3, -14), Vector3(26, 9, -30), 10.0, 56.0)

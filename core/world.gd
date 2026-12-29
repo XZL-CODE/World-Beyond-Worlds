@@ -666,13 +666,6 @@ func _pause(seconds: float) -> void:
 	await get_tree().create_timer(seconds, false).timeout
 
 
-## Small talk when all is done: "<world>.<folk>.idle.1" to that many, one line a time, in turn.
-func small_talk(f: Folk, lines: int) -> void:
-	var n: int = f.get_meta("said", 0)
-	f.set_meta("said", n + 1)
-	await Ui.talk(f, ["%s.%s.idle.%d" % [id, f.id, n % lines + 1]] as Array[String])
-
-
 ## Teaches a new ability, with its picture on the screen.
 func gift(ability: String) -> void:
 	if not Game.can(ability):

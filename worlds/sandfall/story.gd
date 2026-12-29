@@ -573,7 +573,7 @@ func _talk_shasha() -> void:
 		await f.say("sandfall.shasha.wait.")
 	else:
 		f.set_meta("asked", 0)
-		await small_talk(f, 3)
+		await f.chat()
 	_marks()
 
 
@@ -600,7 +600,7 @@ func _talk_tuoling() -> void:
 	var f: Folk = people.tuoling
 	if Game.has("folk", "tuoling"):
 		if not await _said_already(f):
-			await small_talk(f, 3)
+			await f.chat()
 	elif Game.bag.has("camel_bell"):
 		Sound.note("n_bell", 7, people.laotuo.global_position)
 		Sound.play("camel", people.laotuo.global_position)
@@ -629,7 +629,7 @@ func _talk_laotuo() -> void:
 		await f.say("sandfall.laotuo.hello.")
 		f.thank()
 	else:
-		await small_talk(f, 4)
+		await f.chat()
 	_marks()
 
 
@@ -637,7 +637,7 @@ func _talk_jing() -> void:
 	var f: Folk = people.jing
 	if Game.has("folk", "jing"):
 		if not await _said_already(f):
-			await small_talk(f, 3)
+			await f.chat()
 	elif Game.bag.has("bucket"):
 		await f.say("sandfall.jing.thanks.")
 		Sound.play("cave", f.global_position, -10.0)
@@ -656,7 +656,7 @@ func _talk_liu() -> void:
 	var f: Folk = people.liu
 	if Game.has("folk", "liu"):
 		if not await _said_already(f):
-			await small_talk(f, 3)
+			await f.chat()
 	elif Game.has("keep", "bottle"):
 		await f.say("sandfall.liu.thanks.")
 		f.thank()

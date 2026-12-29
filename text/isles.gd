@@ -67,6 +67,7 @@ const LINES := {
 	"man.thanks.2": ["下次我把线放长一点。", "Next time I'll give it more string."],
 	"man.idle.1": ["灯婆婆说我长大就不问了。我都长大一岁了。", "Granny Deng says I'll stop asking when I'm bigger. I've been bigger for a whole year."],
 	"man.idle.2": ["你看过自己的灯里面吗？我看了。有个很小的码头。", "Have you looked inside your lantern? I have. There's a very small jetty."],
+	"man.idle.3": ["海外头过去了一座房子，草顶的，前头挑着一盏灯。我喊了，它没听见。", "A house went by, out past the end of the sea. It had a straw roof and a lamp in front. I shouted, but it didn't hear me."],
 
 	"yan.name": ["砚青", "Yanqing"],
 	"yan.hello.1": ["别动。……好了，你刚才站得正合适。", "Don't move. … There. You were standing in just the right place."],
@@ -153,5 +154,6 @@ const LINES := {
 
 	"toast.wind": ["石拱脚下起风了", "The wind is rising at the foot of the arch"],
 	"toast.mirrors": ["光走到火盆了", "The light has reached the brazier"],
+	"toast.passer": ["天的外头，有人划船经过", "Someone is rowing past, outside the sky"],
 	"toast.view": ["给砚青看过的风景：{n} / 3", "Views for Yanqing: {n} / 3"],
 }

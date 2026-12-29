@@ -407,7 +407,7 @@ func _talk_geng() -> void:
 		_note("geng.moved")
 		await f.say("clockmoon.geng.moved.")
 	else:
-		await small_talk(f, 4)
+		await f.chat()
 	_marks()
 
 
@@ -430,7 +430,7 @@ func _talk_child(who: String) -> void:
 	elif Game.count("beacon") >= 3:
 		await f.say("clockmoon.%s.dawn." % who)
 	else:
-		await small_talk(f, 3)
+		await f.chat()
 	_marks()
 
 
@@ -481,7 +481,7 @@ func _talk_macaque() -> void:
 	var f: Folk = people.macaque
 	await _again(f)
 	if Game.has("folk", "macaque"):
-		await small_talk(f, 3)
+		await f.chat()
 	elif Game.bag.has("persimmon"):
 		f.figure.play("cheer")
 		Sound.play("monkey", f.global_position)
@@ -511,7 +511,7 @@ func _talk_aqiao() -> void:
 	elif not Game.has("folk", "aqiao"):
 		await f.say("clockmoon.aqiao.wait.")
 	else:
-		await small_talk(f, 4)
+		await f.chat()
 	_marks()
 
 
@@ -545,7 +545,7 @@ func _talk_fox() -> void:
 		await f.say("clockmoon.fox.wait.")
 		Ui.toast("clockmoon.toast.owe", {n = maxi(0, _owed() - Game.count("glimmer"))})
 	else:
-		await small_talk(f, 5)
+		await f.chat()
 	_marks()
 
 

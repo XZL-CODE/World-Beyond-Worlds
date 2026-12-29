@@ -106,7 +106,8 @@ Land is 1536 m square, the playable part inside a circle of 560 m round the midd
 An archipelago. One main island (peak, village meadow, observatory shelf, lighthouse headland, maple shoulder), a white house
 over a red bridge, and five outer isles: the great arch, whalebones, two pine skerries, a tall stack, a wreck.
 In the sky: the float's rope net, and through the haze the posts of a giant jetty. From the peak, and far more from the whale's
-back, one sees over the rim of this sea into the lake the float swims in, where every ripple is a hill.
+back, one sees over the rim of this sea into the lake the float swims in, where every ripple is a hill. When the first lamp burns, and
+every few minutes after that, the ferrywoman of W2 rows by out there with her lantern, as large as a mountain.
 Hours: dawn → morning → day → golden → sunset; night after.
 
 - **Folk:** the lampkeeper Granny Deng 灯婆婆 (first lamp, gives the umbrella) · fisher 老舟 Old Zhou (his boat) · 小满 Xiaoman, a

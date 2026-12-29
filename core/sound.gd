@@ -37,7 +37,7 @@ const REACHES := {
 	dragon = [50.0, 1400.0], peng = [60.0, 1600.0], buffalo = [10.0, 180.0], camel = [10.0, 180.0], monkey = [10.0, 180.0],
 	fox = [9.0, 160.0], songbird = [8.0, 110.0], thunder = [60.0, 1600.0], glass_ = [30.0, 900.0], ring_all = [30.0, 900.0],
 	waterfall = [16.0, 260.0], sandfall = [22.0, 420.0], waves = [12.0, 180.0], river = [9.0, 120.0], gears = [10.0, 160.0],
-	fire = [3.5, 40.0], updraft = [8.0, 110.0], boat_ = [6.0, 70.0],
+	fire = [3.5, 40.0], updraft = [8.0, 110.0], boat_ = [6.0, 70.0], giant_ = [500.0, 6000.0],
 }
 
 ## Sounds the music bows to: [decibels down, seconds].

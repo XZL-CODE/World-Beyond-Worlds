@@ -349,7 +349,7 @@ func _talk_diniang() -> void:
 	elif Game.count("beacon") >= 3:
 		await f.say("candlestar.diniang.late.")
 	else:
-		await small_talk(f, 4)
+		await f.chat()
 	_marks()
 
 
@@ -375,7 +375,7 @@ func _let_go() -> void:
 func _talk_chu() -> void:
 	var f: Folk = people.chu
 	if Game.has("folk", "chu"):
-		await small_talk(f, 3)
+		await f.chat()
 	elif not Game.has("hush", "keeper"):
 		await f.say("candlestar.chu.dark.")
 	else:

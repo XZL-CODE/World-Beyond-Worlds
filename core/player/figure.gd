@@ -23,6 +23,7 @@ var state := "walk"                  ## walk air glide swim dash fly ride sit sl
 var lean := Vector2.ZERO             ## x turning, y speeding up: -1..1
 var gaze := Vector3.INF              ## a point to look at, or INF
 var perch := 0.0                     ## height of the seat above the origin for sit, ride and row; 0 is the ground itself
+var holds: Array[Vector3] = [Vector3.INF, Vector3.INF]     ## what the left and the right hand hold on to, seen from the origin. INF: nothing
 
 var look: Dictionary                 ## what it was made from
 var build: FigureBuild
@@ -45,6 +46,8 @@ var _skel: Skeleton3D
 var _body: MeshInstance3D
 var _glow: Prop.Glow
 var _umbrella: FigureUmbrella
+var _held: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _grip := Vector2.ZERO            # how far each hand has got hold of it
 var _tails: Array[Scarf] = []
 var _weight := {&"walk": 1.0}
 var _pose := FigurePose.new()
@@ -404,6 +407,10 @@ func _place(delta: float) -> void:
 	if _gesture == "hurt":
 		shut = 1.0
 	_bones[B.EYES] = head * Transform3D(Basis.from_scale(Vector3(1.0 + 0.1 * shut, 1.0 - 0.88 * shut, 1.0)), B.SKULL - B.NECK + Vector3(clampf(-_look_at.x, -0.6, 0.6) * 0.012, look.eye_y - _look_at.y * 0.010, -B.HEAD_R.z))
+	for i in 2:
+		_grip[i] = move_toward(_grip[i], 1.0 if holds[i].is_finite() else 0.0, delta * 2.5)
+		if holds[i].is_finite():
+			_held[i] = rig_basis.inverse() * holds[i]
 	_arm(0, chest, p.hand_l, p.wrist_l)
 	_arm(1, chest, p.hand_r, p.wrist_r)
 	_leg(0, hips, p.foot_l, p.toe_l, p.knee)
@@ -448,7 +455,7 @@ func _arm(s: int, chest: Transform3D, hand: Vector3, wrist: Vector3) -> void:
 	var side := s * 2 - 1
 	var first := B.ARM_L + s * 3
 	var a := chest * (build.shoulder(s) - B.WAIST)
-	var b := chest * (hand - B.WAIST)
+	var b := (chest * (hand - B.WAIST)).lerp(_held[s], smoothstep(0.0, 1.0, _grip[s]))
 	var reach := (B.UPPER + B.FORE) * 1.18
 	if a.distance_to(b) > reach:
 		b = a + (b - a).normalized() * reach
