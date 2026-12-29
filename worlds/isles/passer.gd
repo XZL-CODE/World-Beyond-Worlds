@@ -2,6 +2,7 @@ extends Passer
 ## Weiniang of Celadon rows past with her ferry, out on the lake on which this world floats.
 
 const STROKE := 8.5                   ## seconds
+const GLANCE := Vector2(400, 950)     ## where on her way she looks at the glass: she stands far behind the middle of the boat
 
 var _oar: Sculler
 var _oar_image := Node3D.new()
@@ -46,6 +47,10 @@ func pose(delta: float) -> void:
 		b.transform = her
 	_late += delta
 	if _late > 0.04:
+		# for a moment she looks over: is that a speck of light in the float?
+		var eye := get_viewport().get_camera_3d()
+		var sees := at > GLANCE.x and at < GLANCE.y and eye != null
+		_who.gaze = _who.global_transform * ((giant.transform * her).affine_inverse() * eye.global_position) if sees else Vector3.INF
 		_who.holds.assign(_oar.grips(her))
 		_who.lean = Vector2(_oar.push * 0.5, 0.25)
 		_who.advance(minf(_late, 0.1) * 0.35)

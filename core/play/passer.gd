@@ -158,7 +158,7 @@ func _process(delta: float) -> void:
 			go_away()
 			return
 		pose(delta)
-		if at > -told and not Game.has("story", "passer") and not world.player.held:
+		if at > -told and not Game.has("story", "passer") and world.player and not world.player.held:
 			Game.note("story", "passer", Vector3.INF, 0)
 			Ui.toast(world.id + ".toast.passer")
 	elif Game.count("lamp") > 0 and world.player and not world.player.held:
