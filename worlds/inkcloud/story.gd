@@ -1107,6 +1107,7 @@ func _ride() -> void:
 		Vector3(46, 104, 170), Vector3(6, 108, 130), Vector3(-44, 112, 92), Vector3(-104, 118, 66), Vector3(-168, 112, 92), Vector3(-226, 104, 146), Vector3(-300, 66, 200), Vector3(-372, 30, 262), Vector3(-404, 26, 330), Vector3(-360, 34, 392), Vector3(-280, 46, 400),
 		Vector3(-196, 60, 350), Vector3(-128, 84, 262), Vector3(-104, 108, 160), Vector3(-120, 132, 50), Vector3(-136, 150, -70)]
 	_grown_blot(Vector3(-250, -3, 340))
+	passer.come_by(deg_to_rad(-6.0), 1.0, 3600.0)       # she looks into the painting when they turn north to the peak, and is gone before the paper gives way
 	dragon.carry(Warden.path(over), 52.0, true, false)
 	chase(dragon, Vector3(15, 4, 13), Vector3(14, 6, 20), Vector3(0, 1, -5), Vector3(0, 2, -12), 8.0, 54.0)
 	await _pause(7.8)

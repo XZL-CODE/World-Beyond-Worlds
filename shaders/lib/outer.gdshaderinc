@@ -3,6 +3,7 @@ global uniform vec3 g_sea_deep;
 uniform sampler2D u_wave_a : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D u_wave_b : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform vec4 u_posts[6];        // what stands on that sand and throws a shadow: x, z, how thick, how high
+uniform vec4 u_walkers[4];      // and who walks over it, a man and three camels behind him: x, z, how many times larger than life, heading
 const float OUTER = 95.0;       // as many times larger is everything out there, see jetty_giant in worlds/isles/world.gd
 
 // the ripples of water.gdshaderinc once more, so many times as long and accordingly slow
@@ -48,6 +49,38 @@ float outer_dunes(vec2 p, vec2 px, vec2 py, float w) {
 	return slow.g * 190.0 + mid.r * 46.0 + ripple * 5.2 * mix(0.45, 1.3, mid.b) * smoothstep(0.42, 0.10, w / LONG);
 }
 
+// How much of a round mass (its middle, its half sizes) lies between o and the sun: 1 all of it. soft: how unsharp its edge has become
+float shaded_by(vec3 o, vec3 to_sun, vec3 mid, vec3 half_size, float soft) {
+	vec3 a = (o - mid) / half_size, b = to_sun / half_size;
+	return 1.0 - smoothstep(1.0 - soft, 1.0 + soft, length(a - b * dot(a, b) / dot(b, b)));
+}
+
+// What the caravan leaves of the sun at p. to: how far a shadow reaches for every metre of height, and where to; w: length of a pixel
+float past_walkers(vec2 p, vec2 to, float w) {
+	float sun = 1.0;
+	for (int i = 0; i < 4; i++) {
+		vec4 who = u_walkers[i];
+		if (who.z < 1.0) continue;
+		vec2 q = (p - who.xy) / who.z;
+		if (abs(q.x * to.y - q.y * to.x) > 2.8 * length(to)) continue;
+		vec2 ahead = vec2(sin(who.w), -cos(who.w)), right = vec2(cos(who.w), sin(who.w));
+		vec3 o = vec3(dot(q, right), 0.0, -dot(q, ahead)), l = vec3(-dot(to, right), 1.0, dot(to, ahead));
+		float soft = min(0.12 + 2.0 * w / who.z, 0.9);
+		if (i == 0) {
+			sun *= 1.0 - shaded_by(o, l, vec3(0.0, 0.72, 0.0), vec3(0.30, 0.80, 0.30), soft);
+			continue;
+		}
+		sun *= 1.0 - shaded_by(o, l, vec3(0.0, 1.38, 0.0), vec3(0.42, 0.50, 1.05), soft);
+		sun *= 1.0 - shaded_by(o, l, vec3(0.0, 1.85, -0.33), vec3(0.20, 0.32, 0.24), soft) * (i < 3 ? 1.0 : 0.0);
+		sun *= 1.0 - shaded_by(o, l, vec3(0.0, 1.85, 0.46), vec3(0.20, 0.30, 0.24), soft) * (i < 3 ? 1.0 : 0.0);
+		sun *= 1.0 - shaded_by(o, l, vec3(0.0, 1.62, -1.45), vec3(0.20, 0.62, 0.32), soft);
+		sun *= 1.0 - shaded_by(o, l, vec3(0.0, 2.10, -1.98), vec3(0.14, 0.17, 0.42), soft);
+		sun *= 1.0 - 0.8 * shaded_by(o, l, vec3(0.0, 0.55, -0.62), vec3(0.30, 0.65, 0.16), soft);
+		sun *= 1.0 - 0.8 * shaded_by(o, l, vec3(0.0, 0.55, 0.70), vec3(0.30, 0.65, 0.18), soft);
+	}
+	return sun;
+}
+
 // v, vx, vy, eye, level: as for the water. What stands on it (the tray, round and 620 m wide) keeps the light from the sand beside it.
 vec3 outer_sand(vec3 v, vec3 vx, vec3 vy, vec3 eye, float level) {
 	vec3 d = normalize(v);
@@ -72,6 +105,7 @@ vec3 outer_sand(vec3 v, vec3 vx, vec3 vy, vec3 eye, float level) {
 		float s = length(vec2(q.x * to.y - q.y * to.x, 0.0) / far + vec2(0.0, a - clamp(a, 0.0, max(post.w * far - post.z, 0.0))));
 		sun *= 1.0 - smoothstep(post.z + soft, post.z - soft, s) * step(1.0, post.z);
 	}
+	sun *= past_walkers(p, to, w);
 	float open = 0.45 + 0.55 * smoothstep(560.0, 1150.0, length(p));
 	vec3 c = mix(vec3(0.560, 0.355, 0.225), vec3(0.720, 0.510, 0.345), smoothstep(40.0, 190.0, h));      // the sands of World 3
 	c *= sky_light(n) * open + g_sun_col / PI * max(dot(n, g_sun_dir), 0.0) * sun;

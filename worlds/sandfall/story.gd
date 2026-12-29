@@ -865,6 +865,7 @@ func _ascent() -> void:
 	var round_the_dune: Array[Vector3] = [great.global_position, _swim(-60, -282), _swim(40, -236), _swim(150, -176), _swim(206, -60), _swim(208, 60), _swim(170, 168), _swim(80, 232), _swim(-30, 238),
 		at(-100, 226, 9.0), at(-160, 212, 37.0), _over(-222, 184, 21.0), _over(-262, 122, 25.0), _over(-268, 36, 27.0), _over(-232, -44, 29.0), _over(-170, -104, 32.0)]
 	great.carry(Warden.path(round_the_dune), 45.0, true, false)
+	passer.leave()                                                 # the pictures of this ride look down: one would see nothing of them but skirts
 	chase(great, Vector3(6.5, 5.5, 9.5), Vector3(8, 7.5, 16), Vector3(0, 1.5, -4), Vector3(0, 1, -8), 9.0, 50.0)
 	await _pause(8.8)
 	# the inner side of the turn is where its back is seen. From before its head, back at the one who sits there and the wake behind

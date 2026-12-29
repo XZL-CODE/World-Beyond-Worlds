@@ -63,6 +63,7 @@ const LINES := {
 	"geng.idle.2": ["雪有时候往上落。那是有人把我们拿起来了。扶好茶杯就行。", "Now and then the snow falls upward. That's somebody picking us up. You just hold on to your cup."],
 	"geng.idle.3": ["那只沙漏早就在平台上了。我每天翻它一回，怕里头的人闷。", "That hourglass was on the terrace before I was. I turn it once a day, in case they're bored in there."],
 	"geng.idle.4": ["钟停了，人就爱说从前。其实从前也是差五分。", "When a clock stops, people start talking about the old days. It was five to twelve then too."],
+	"geng.idle.5": ["今晚雪又往上落。我开窗看了，外头是一只很大的眼睛，挺和气的。我把窗关了，怕它难为情。", "The snow went up again tonight, so I opened a window. There was an eye out there, a very large one, quite kind. I shut the window. I thought it might be embarrassed."],
 	"geng.dawn.1": ["十二点。原来过了十二点，是早上。", "Twelve. So that's what comes after. Morning."],
 	"geng.dawn.2": ["湖边那棵红梅，你去看看。它比我还能等。", "Go and look at the red plum by the lake. It has waited longer than I have."],
 	"geng.pass.1": ["老更：门是自己冻上的。不是我的错。", "Old Geng: That door froze by itself. It wasn't my doing."],
@@ -104,6 +105,7 @@ const LINES := {
 	"lichun.idle.1": ["我总是最后一个到。可是我一到，雪就软了。", "I'm always the last to come. But when I do, the snow goes soft."],
 	"lichun.idle.2": ["红梅树上有个大茧。我敲过，里面有人翻了个身。", "There's a big cocoon up in the red plum. I knocked. Somebody turned over."],
 	"lichun.idle.3": ["泉里的猴子不说话。它画画给我看，画的是一个大房间。", "The monkey in the spring doesn't talk. It drew me a picture. It was a very big room."],
+	"lichun.idle.4": ["平台上那只沙漏，沙子里有人。红红的一点，也提着灯。我把灯举高了让它看，就又落在后头了。", "There's somebody in the sand, in the hourglass on the terrace. Just a red dot, with a lantern. I held mine up so it could see. Then I had to run."],
 	"lichun.dawn.1": ["这次我没迟到吧？", "I wasn't late this time, was I?"],
 	"lichun.pass.1": ["立春：等等我。", "Lichun: Wait for me."],
 	"lichun.again.1": ["你又来啦。……我为什么说“又”？", "You're back. … Why did I say “back”?"],
@@ -153,6 +155,7 @@ const LINES := {
 	"fox.idle.3": ["钟楼那根绳子，拉一下，湖会答应你。它就这么点礼貌。", "Pull the rope in the bell tower and the lake will answer. It's all the manners it has."],
 	"fox.idle.4": ["老更年轻的时候，来问过我月亮怎么修。我说真话太贵，他就去学手艺了。", "Old Geng came to me once, when he was young, to ask how to mend the moon. I told him the price. He took up a trade instead."],
 	"fox.idle.5": ["最真的那句不卖。你走到底，自己会看见。", "The truest one isn't for sale. Go far enough and you'll see it for yourself."],
+	"fox.idle.6": ["这句打折：雪往上落，是因为有个老人家走路不看道。他道过歉的。话说得慢，还没传到。", "This one's reduced. The snow falls upward because an old gentleman out there doesn't look where he's going. He did apologise. He talks slowly, so it hasn't got here yet."],
 	"fox.pass.1": ["狐：随便看。", "The Fox: Do look round."],
 	"fox.again.1": ["这盏灯在我这儿押过。奇怪，账本上写的日子还没到。", "That lantern was in pawn with me once. Odd. The date in the ledger hasn't come yet."],
 
@@ -210,7 +213,8 @@ const LINES := {
 	"toast.sledge": ["左右倾身，穿过亮圈", "Lean left and right, and take it through the rings"],
 	"toast.rings": ["穿过了 {n} / {most} 个圈", "Rings: {n} / {most}"],
 	"toast.owe": ["还欠狐狸 {n} 点微光", "Glimmers you still owe the fox: {n}"],
-	"toast.upward": ["雪往上落了。有人把我们拿了起来", "The snow is falling upward. Somebody has picked us up"],
+	"toast.upward": ["雪往上落了。外头有什么碰了我们一下", "The snow is falling upward. Something out there has bumped into us"],
+	"toast.passer": ["天的外头，有座山提着灯在走", "Beyond the sky a mountain is walking, and it carries a lantern"],
 	"toast.moon.1": ["月亮走了一步", "The moon has taken a step"],
 	"toast.moon.2": ["月亮又走了一步。还差一点点", "Another step. Not far now"],
 }

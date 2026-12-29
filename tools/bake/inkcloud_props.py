@@ -1344,18 +1344,20 @@ def blot_head():
 
 SHELL = (0.80, 1.06)                          # half width, half length of the tortoise's shell
 NECK = V(0, 0.60, 0.93)                       # its joint, in the frame that looks towards the viewer
+NAPE = V(0, 0.60, 0.46)                       # where the skull sits on the neck, seen from that joint
 
 
-def tortoise():
-    """砚龟 without head and tail: an old carved inkstone that got up one day. The deep end of its pool is over its shoulders"""
-    m, rng, h = build("tortoise", 571)
+def tortoise(walking=False):
+    """砚龟 without head and tail: an old carved inkstone that got up one day. The deep end of its pool is over its shoulders.
+    walking: without the legs too, which are parts of their own (tortoise_walking.py)"""
+    m, rng, h = build("tortoise_walking" if walking else "tortoise", 571)
     rx, rz = SHELL
     skin = hexcol(0x6E6F66)
 
     def body(P):
         d = egg(P, (0, 0.50, 0), (rx * 0.86, 0.26, rz * 0.92))
         for sx in (-1, 1):
-            for z, r in ((0.66, 1.0), (-0.66, 0.95)):
+            for z, r in () if walking else ((0.66, 1.0), (-0.66, 0.95)):
                 splay = 0.10 * np.sign(z)
                 leg = limb(P, [(sx * 0.50, 0.55, z * 0.9), (sx * 0.66, 0.34, z + splay * 0.6), (sx * 0.68, 0.07, z + splay)], [0.23 * r, 0.185 * r, 0.185 * r])
                 leg += 0.010 * np.sin(P[:, 1] * 62) * ease(0.10, 0.16, P[:, 1]) * ease(0.40, 0.28, P[:, 1])   # folds of old skin
@@ -1406,10 +1408,11 @@ def tortoise():
     return age(m, 0.008, 4.0).save(rays=40, far=1.2)
 
 
-def tortoise_head():
-    """the long neck and the wise grey head. Origin in the joint; the eyes are 0.75 m in front of it and 0.72 m above"""
-    m = Model("tortoise_head")
-    at = At(m, yaw=PI)
+def tortoise_head(only=""):
+    """the long neck and the wise grey head. Origin in the joint; the eyes are 0.75 m in front of it and 0.72 m above.
+    only: "neck", or "skull" with its origin where it sits on the neck (tortoise_walking.py)"""
+    m = Model("tortoise_walking_" + only if only else "tortoise_head")
+    at = At(m, tuple(V(0, -NAPE[1], NAPE[2])) if only == "skull" else (0, 0, 0), yaw=PI)
     skin = hexcol(0x84857A)
     H = V(0, 0.68, 0.62)                        # middle of the skull
 
@@ -1417,6 +1420,10 @@ def tortoise_head():
         x, y, z = P.T
         d = limb(P, [(0, 0, -0.10), (0, 0.10, 0.14), (0, 0.30, 0.30), (0, 0.50, 0.38), (0, 0.63, 0.48)], [0.185, 0.165, 0.140, 0.125, 0.125])
         d += 0.012 * np.sin((y * 0.85 + z * 0.5) * 48) * ease(0.62, 0.45, y)                    # rings of an old neck
+        if only == "neck":
+            return d
+        if only == "skull":
+            d = np.linalg.norm(P - NAPE, axis=1) - 0.13
         q = P - H
         k = smin(egg(q, (0, 0.02, 0), (0.158, 0.135, 0.20)), egg(q, (0, -0.035, 0.17), (0.105, 0.085, 0.14)), 0.07)
         k = smin(k, egg(q, (0, -0.055, 0.285), (0.045, 0.062, 0.045)), 0.05)                    # beak
@@ -1427,6 +1434,8 @@ def tortoise_head():
         mouth = np.maximum(np.abs(q[:, 1] + 0.075 - 0.25 * np.abs(x) - 0.10 * (0.2 - q[:, 2]) ** 2) - 0.006, -(q[:, 2] - 0.02))
         return np.maximum(d, -np.where(np.abs(x) < 0.16, mouth, 1.0))
     at.add(grain_uv(surface(fn, (-0.26, -0.24, -0.34), (0.26, 0.92, 1.02), 0.027)), "inkbrush", lambda p: skin * (0.62 + 0.40 * ease(-0.1, 0.8, p[:, 1]) + 0.12 * cloud(p, 4, 2))[:, None], wear=0.15)
+    if only == "neck":
+        return m.save(rays=32, far=0.3, floor=None)
     for k in (-1, 1):
         e = H + V(k * 0.128, 0.012, 0.118)
         n = norm((k * 0.86, 0.10, 0.52))
@@ -1442,7 +1451,8 @@ def tortoise_head():
         at.add(sphere(0.007, 6, 5).at(H + V(k * 0.02, -0.022, 0.315)), "inkbrush", INK)
     for x, l in ((-0.035, 0.15), (0.0, 0.22), (0.035, 0.16)):  # a beard, thin as three strokes
         stroke(at, [H + V(x, -0.10, 0.20), H + V(x * 1.2, -0.10 - l * 0.55, 0.215), H + V(x * 0.8, -0.10 - l, 0.18)], 0.012, lift, PAPER, 0.0, seg=5)
-    m.mark("eyes", (0, H[1] + 0.02, -H[2] - 0.12))
+    if not only:
+        m.mark("eyes", (0, H[1] + 0.02, -H[2] - 0.12))
     return m.save(rays=32, far=0.3, floor=None)
 
 

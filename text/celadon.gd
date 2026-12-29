@@ -91,6 +91,7 @@ const LINES := {
 	"aniu.idle.1": ["我爬到最上头那层，看见天边有一道亮亮的边。大福不让我再走了。", "From the top field you can see a shiny edge, right round everything. Dafu wouldn't let me go any further."],
 	"aniu.idle.2": ["大福每天反刍的时候都朝着北边。那边有很大很大的柱子，下雾就没了。", "Dafu always faces north when he chews. There are enormous pillars over there. When it's misty they go away."],
 	"aniu.idle.3": ["田是一格一格的，云也是一格一格的。大福是一整个的。", "The fields come in squares, and so do the clouds. Dafu comes all in one."],
+	"aniu.idle.4": ["有骆驼从山后头过，每一匹都比山大。最后那匹是小的，它看大福，大福也看它，看了好久。", "There were camels going along behind the hills, bigger than the hills. The last one was only little. He looked at Dafu, and Dafu looked at him, for ages."],
 	"aniu.pass.1": ["阿牛：嘘，它在想事情。", "Aniu: Shh. He's thinking."],
 	"aniu.again.1": ["大福认得你。它只有看见认识的人，才两只耳朵一起动。", "Dafu knows you. He only moves both ears at once for people he knows."],
 
@@ -105,6 +106,7 @@ const LINES := {
 	"yisheng.idle.1": ["有一年冬天，钟响了一声，声音是从天外头来的。", "One winter there was a note, and it came from outside the sky."],
 	"yisheng.idle.2": ["鹤走那天，我正数到一万两千。", "I'd got to twelve thousand the day the crane left."],
 	"yisheng.idle.3": ["少说一句，就多听见一声。", "One word less, one bell more."],
+	"yisheng.idle.4": ["有一声不是这五口钟的。它在外头走，一路走一路响。我给它另记了一行。", "One of them isn't from here. It walks by, outside. I keep a separate line for it."],
 	"yisheng.pass.1": ["一声：……", "Yisheng: …"],
 	"yisheng.again.1": ["你来过。那天的数，我多记了一个。", "You have been here. My count that day was one too many."],
 
@@ -126,6 +128,7 @@ const LINES := {
 	"item.lotus": ["荷花", "A lotus"],
 	"item.shard": ["一片天青色的釉", "A shard of sky"],
 
+	"toast.passer": ["山外头，有一队骆驼走过去", "A string of camels is going by, beyond the hills"],
 	"toast.water": ["水到下一层了", "The water has reached the next terrace"],
 	"toast.dry": ["闸后头是干的，水还在上面", "Nothing behind it but a gurgle. The water is still further up"],
 	"toast.dafu": ["大福躺在闸板上，眼睛都没睁", "Dafu is lying across the sluice. He doesn't open his eyes"],

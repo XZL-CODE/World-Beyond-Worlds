@@ -3,6 +3,7 @@ extends World
 
 const Crowd := preload("res://worlds/celadon/crowd.gd")
 const Waters := preload("res://worlds/celadon/waters.gd")
+const Caravan := preload("res://worlds/celadon/passer.gd")
 const MAINS: PackedInt32Array = [0, 4, 8, 12, 16]        ## which of the hill's levels are terrace_1 to terrace_5
 const SANDS := 200.0                                     ## how far below the lake lies the desert the tray stands on
 const SLEEPER := Vector3(-1170, -SANDS, 675)             ## one of the stone faces of that desert, over the south-western rim
@@ -23,6 +24,7 @@ const SLABS: Array[String] = ["celadon_slab_0", "celadon_slab_1", "celadon_slab_
 const BOULDERS: Array[String] = ["boulder_0", "boulder_1", "boulder_2", "boulder_3", "boulder_4", "boulder_5"]
 
 var crowd: Crowd
+var passer: Caravan                                      ## the caravan of the next world, out on its sand
 var fields: ShaderMaterial                               ## the water on the terraces
 var spills: Array[MeshInstance3D] = []                   ## the thread of water below each sluice
 
@@ -141,6 +143,8 @@ func lay() -> void:
 		giant.material_override = sands
 		giant.set_instance_shader_parameter("i_leaf", 1.0 if giant.mesh in palms else 0.0)
 		giant.set_instance_shader_parameter("i_haze", 0.42 if giant.mesh in palms else (0.34 if giant.position == SLEEPER else 0.5))
+	passer = Caravan.new(self, SANDS, [sands, sky._sky_mat] as Array[ShaderMaterial])
+	beyond.add_child(passer)
 	await breathe()
 	scatter.add(land, "pillar", PILLARS, 1300.0, 0.0)
 	scatter.add(land, "blossom", BLOSSOMS, 700.0, 0.15)

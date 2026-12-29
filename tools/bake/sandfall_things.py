@@ -188,9 +188,9 @@ def baggage(m, rng):
     m.add(tube(curve([c + V(0, 0.09, 0), c + V(0.06, 0.16, -0.10), c + V(0.14, 0.24, -0.20)], 4), 0.008, 5), "rope", C.cord)
 
 
-def camel():
+def camel(name="camel", laden=True):
     """the lead camel on his feet: 2.1 m to the humps, one of which has given up a little"""
-    m, rng = Model("camel"), np.random.default_rng(201)
+    m, rng = Model(name), np.random.default_rng(201)
     J = V(0, 2.02, -1.66)
     line = neck_line((0, 1.36, -0.80), J)
     def f(P):
@@ -218,8 +218,9 @@ def camel():
     locks(m, f, np.array([line[1] + (line[4] - line[1]) * t + V(x, 0.02, -0.30) for t, x in zip(rng.uniform(0, 0.93, 70), rng.uniform(-0.11, 0.11, 70))]), paint, down, rng, 0.22, 0.055, 0.12, 0.02)
     for s in (-1, 1):
         locks(m, f, scatter(rng, 50, (s * 0.24 - 0.14, 0.74, -0.78), (s * 0.24 + 0.14, 1.12, -0.45)), paint, down, rng, 0.20, 0.06, 0.25, 0.02)
-    saddle_rug(m, f, 1.30, 0.05, rng)
-    baggage(m, rng)
+    if laden:
+        saddle_rug(m, f, 1.30, 0.05, rng)
+        baggage(m, rng)
     m.solid_hull([(x, y, z) for x in (-0.36, 0.36) for y in (0.9, 1.7) for z in (-1.0, 1.0)])
     for x in (-0.23, 0.23):
         for z in (-0.62, 0.72):
@@ -229,6 +230,11 @@ def camel():
     m.mark("back", (0, 1.76, 0.06))
     m.mark("bell", (0, 0.80, -1.42))
     return m.save(rays=36, far=0.9)
+
+
+def camel_young():
+    """one who carries nothing yet and walks last: only seen as a giant from Celadon Valley, whose passer.gd makes him small and his humps low"""
+    return camel("camel_young", False)
 
 
 def camel_lying():
@@ -936,7 +942,7 @@ def bell_frame():
     return m.save(rays=32, far=0.8, floor=None)
 
 
-MAKERS = [camel, camel_lying, camel_head, camel_tail, camel_whole, camel_bell, stone_head, stone_head_b, stone_head_c, coal, canyon_slab, well_dig, bucket_old, map_stone, hand_drum, bell_frame]
+MAKERS = [camel, camel_young, camel_lying, camel_head, camel_tail, camel_whole, camel_bell, stone_head, stone_head_b, stone_head_c, coal, canyon_slab, well_dig, bucket_old, map_stone, hand_drum, bell_frame]
 
 if __name__ == "__main__":
     want = sys.argv[1:]

@@ -2,6 +2,7 @@ extends World
 ## World 3, the Sandfall: a desert inside an hourglass, around a thread of sand that falls out of the middle of the sky.
 
 const Air := preload("res://worlds/sandfall/air.gd")
+const Children := preload("res://worlds/sandfall/passer.gd")
 
 const PALMS: Array[String] = ["sandfall_palm_0", "sandfall_palm_1", "sandfall_palm_2"]
 const POPLARS: Array[String] = ["sandfall_poplar_0", "sandfall_poplar_1", "sandfall_poplar_2"]
@@ -17,10 +18,11 @@ const BRIDGE: Array[String] = ["sandfall_bridge"]
 const POOL_REACH := 48.0
 
 var air: Air
+var passer: Children                  ## three children of the next world, on their way home past the glass
 
 
 func props() -> Array[String]:
-	return PALMS + POPLARS + TAMARISKS + THORNS + REEDS + TUMBLE + CRAGS + SLABS + HOODOOS + ARCHES + BRIDGE
+	return PALMS + POPLARS + TAMARISKS + THORNS + REEDS + TUMBLE + CRAGS + SLABS + HOODOOS + ARCHES + BRIDGE + (["hourglass_post", "rabbit_hand", "rabbit_stick"] as Array[String])
 
 
 func stages() -> Array[String]:
@@ -123,6 +125,8 @@ func lay() -> void:
 	air.name = "Air"
 	add_child(air)
 	air.setup(place("dune_top"), land.lists.plume)
+	passer = Children.new(self)
+	beyond.add_child(passer)
 	_fill_pool()
 	await breathe()
 	for row: Array in [["palm", PALMS, 900.0, 0.2, true], ["poplar", POPLARS, 1100.0, 0.25, true], ["tamarisk", TAMARISKS, 500.0, -1.0, true],

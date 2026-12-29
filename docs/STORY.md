@@ -80,6 +80,9 @@ one-legged table; marks `beacon`, `seat`), `scarecrow`, `fish_trap`.
 Beyond the rim, on the desert 200 m below the lake, stand the land's own `celadon_colonnade` and the `ruin_arch` and palms of W3. One
 sees that sand from the heights, and at the end from the crane's back, when it flies out over the rim. In the south-west lies one of
 W3's stone faces: from the valley floor a round hill like any other, from the Cloud Terrace somebody asleep.
+Behind all of these Tuoling's caravan of W3 goes by (`passer.gd`, 480 times its size, 350 when one is high up): `camel` with `camel_head`, `camel_tail`, `camel_bell`, last in the
+row `camel_young` (the same without its load, marks `neck`, `tail`, `bell`), and `hand_lantern`. `giant_walker.gdshader` bends hip, knee and neck
+of the standing models, and `outer_sand()` lays their shadows on the sand. The young one turns its head to the valley as it passes.
 
 ---
 
@@ -121,7 +124,9 @@ into the neck of the glass: narrower, brighter, and through (`Pane`, glass, brea
 `sundial_gnomon` (9 m needle), `sundial_ring` (bronze ring with grips), `shelter` (a leaning wall and a brazier; marks `brazier`, `lee`),
 `coal` (glowing, in a clay cup), `canyon_slab` (3.2 × 2.4 m, flat top at y 0), `glass_kiln` (domed kiln with a glow; marks `door`, `shelf`),
 `glass_rack`, `well_dig` (shaft with a tripod and spoil heap; marks `inside`, `rope`), `bucket_old`, `map_stone`, `hand_drum`, `carpet`,
-`oasis_house` (marks `door`, `roof`). Beyond the glass: `brass_pillar`, `globe_window` (a great dark window frame with snow behind).
+`oasis_house` (marks `door`, `roof`). Beyond the glass (`sandfall_passers.py`, `worlds/sandfall/passer.gd`): `hourglass_post` (the posts of World 4's
+`hourglass`, in its measure, 1500 times as large), `rabbit_hand` (the rabbit lantern without its wheels, to carry; mark `flame`), `rabbit_stick` (mark `end`).
+`brass_pillar` and `globe_window` (a great dark window frame with snow behind) are made and stand nowhere.
 
 ---
 
@@ -163,7 +168,10 @@ teeth, flat enough to stand on), `gear_mid` (6 m), `gear_wall` (standing, axis z
 `rabbit_lantern`, `macaque` (in the pose of sitting in water; `macaque_head` with the towel), `fox` (sitting upright, scarf; `fox_head`, `fox_tail`), `fox_shop` (hollow tree with a door, marks `door`,
 `sign`), `persimmon`, `spring_bath` (stone rim, bamboo spout; mark `seat`), `cocoon` (3 m, hangs from its origin), `letter_ice`, `snowman`,
 `stone_lantern_snow`, `rope_line` (paper lanterns on a line, 12 m), `snow_shaker` (a tiny globe). Beyond the glass: `desk_giant` (edge of a
-desk with a brush rest and an ink stone), `scroll_giant` (a hanging scroll with ink hills, lit by a lamp at night: the world to come).
+desk with a brush rest and an ink stone), `desk_long` (its long side, in the east), `scroll_giant` (a hanging scroll with ink hills, lit by a
+lamp at night: the world to come). On the long side walks 砚龟 Yangui of World 5 (`passer.gd`, 400 times his size): `tortoise_walking` (marks
+`neck`, `tail`), `tortoise_walking_neck`, `_skull`, `_arm`, `_shin`, `_foot`, `_rod` (mark `end`, where his lantern hangs), all made by
+`tortoise_walking.py` from the very shapes of `inkcloud_props.py`. When he bumps into the globe (`bumped`), the snow falls upward.
 
 ---
 
@@ -197,7 +205,8 @@ leaving wet ink in the air, up to the seal that is the sun, and through the pape
 people; marks `desk`, `door`, `seat`), `brush_giant`, `brush_rest`, `ink_stone`, `ink_gate` (marks `middle`), `ink_pavilion` (marks `middle`, `seat`),
 `poem_rock` (a flat face 6 × 3 m; marks `gap_1`, `gap_2`, `gap_3`), `blot` (Diandian: round, two legs; `blot_head`), `tortoise` (mark `pool`; `tortoise_head`, `tortoise_tail`), `ink_boat`, `fishing_rod`,
 `ink_house` (marks `door`), `cinnabar` (a small lacquer box, vermilion), `ink_box`, `seal_stone` (2 m, carved), `paper_lantern_ink`,
-`rock_step` (a floating flat stone 2.4 m), `small_cloud` (a cloud one can stand on, 3 m). Beyond the paper: `lantern_glow` is made by the sky.
+`rock_step` (a floating flat stone 2.4 m), `small_cloud` (a cloud one can stand on, 3 m). Behind the paper: the light and the shadow of 荻娘 Diniang of
+World 6 (`passer.gd`), no model of its own: her Figure is drawn as a small flat picture, and `inkcloud_shadow.gdshader` lays it on the sky.
 
 ---
 
@@ -232,7 +241,8 @@ with the hour changed.
 **Models** (`candlestar_props.py`): `scroll_stand` (marks `land`), `salt_house_a`, `salt_house_b` (small, white, one lit window; marks `door`, `step`),
 `star_node` (a star one can touch, 1.2 m, glass and light), `keeper_lamp` (the first lamp, tall, unlit until the end; marks `flame`, `seat`),
 `wick_rail` (railing for the wick's top), `horn_brazier` is not needed (`beacon` stands on the horns), `salt_bridge`, `float_lantern`
-(paper boat lantern), `moon_boat` (marks `seat`), `chair_small`. In the sky, drawn as constellations by the land: float, tray, hourglass, globe, scroll.
+(paper boat lantern), `moon_boat` (marks `seat`), `chair_small`. The shadow on the paper (`bearer.gd`) needs no model: it is the traveller's own figure
+with its own bones, drawn as an outline and laid on the paper by the sky. In the sky, drawn as constellations by the land: float, tray, hourglass, globe, scroll.
 
 ---
 

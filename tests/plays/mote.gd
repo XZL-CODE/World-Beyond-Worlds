@@ -89,11 +89,12 @@ static func _flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
-func _run(bot: Node, p: Player, to: Vector3) -> void:
+func _run(bot: Node, p: Player, to: Vector3, aside := 0.0) -> void:
 	var d := Vector3(to.x - p.global_position.x, 0, to.z - p.global_position.z)
 	var push := clampf(d.length() / 1.2, 0.3, 1.0)
-	if not bot.mouse and d.length() < 8.0:
-		# the camera turns slowly without a mouse: small steps are made to all sides instead
+	if d.length() < (aside if bot.mouse else 8.0):
+		# the camera turns slowly without a mouse: small steps are made to all sides instead. And whoever turns to a drum
+		# at arm's length and runs goes round it for ever, mouse or not
 		var side := d.normalized().rotated(Vector3.UP, -p.cam.yaw)
 		Keys.bot_move = Vector2(side.x, -side.z) * push
 		return
@@ -147,7 +148,7 @@ func _drums(bot: Node, w: World, p: Player) -> void:
 		if Vector2(to.x - here.x, to.z - here.z).length() > 5.0:
 			bot.go(p, w, w.land.ground(to.x, to.z), 1.0 / 60.0)
 			return
-		_run(bot, p, to)
+		_run(bot, p, to, 2.5)
 		if Vector2(to.x - here.x, to.z - here.z).length() < 2.6:
 			bot.press("jump", 0.2, 0.5)
 		return
@@ -157,7 +158,7 @@ func _drums(bot: Node, w: World, p: Player) -> void:
 	for q: Vector3 in drums.map(func(d: Node3D) -> Vector3: return d.position) + [w.task.top]:
 		if q.y < high + 0.2:
 			to = q
-	_run(bot, p, to)
+	_run(bot, p, to, 2.5)
 
 
 ## From stone to stone: to the edge, a leap, and down in the middle of the next.

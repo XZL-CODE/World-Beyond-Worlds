@@ -22,11 +22,12 @@ PROMISED = {
         "scarecrow": [], "fish_trap": []},
     "sandfall": {
         "tray": ["land"], "stone_table": [], "ruin_court": ["table"], "ruin_column": [], "ruin_column_broken": [], "ruin_column_fallen": [], "ruin_arch": [],
-        "ruin_hall": ["beacon", "altar"], "stone_head": [], "tent_a": ["door", "seat"], "tent_b": ["door", "seat"], "camel": ["neck", "tail"],
+        "ruin_hall": ["beacon", "altar"], "stone_head": [], "tent_a": ["door", "seat"], "tent_b": ["door", "seat"], "camel": ["neck", "tail", "bell"], "camel_young": ["neck", "tail", "bell"],
         "camel_lying": ["neck", "tail"], "camel_head": ["eyes"], "camel_tail": [], "camel_bell": [],
         "sundial_floor": ["gnomon", "plinth", "beacon"] + many("sign", 12), "sundial_gnomon": [], "sundial_ring": [], "shelter": ["brazier", "lee"],
         "coal": [], "canyon_slab": [], "glass_kiln": ["door", "shelf"], "glass_rack": [], "well_dig": ["inside", "rope"], "bucket_old": [], "map_stone": [],
-        "hand_drum": ["inside"], "carpet": [], "oasis_house": ["door", "roof"], "brass_pillar": [], "globe_window": []},
+        "hand_drum": ["inside"], "carpet": [], "oasis_house": ["door", "roof"], "brass_pillar": [], "globe_window": [],
+        "rabbit_hand": ["flame"], "rabbit_stick": ["end"], "hourglass_post": []},
     "clockmoon": {
         "hourglass": ["land", "neck", "sand"], "clock_terrace": ["stand", "lamp"], "clock_house": ["door", "bench"], "snow_house_a": ["door", "ridge_a", "ridge_b"],
         "snow_house_b": ["door", "ridge_a", "ridge_b"], "snow_house_c": ["door", "ridge_a", "ridge_b"], "bell_tower": ["bell", "rope", "top"], "chime": [],
@@ -34,7 +35,9 @@ PROMISED = {
         "dog": ["neck", "tail"], "dog_run": ["neck", "tail"], "dog_head": ["eyes"], "dog_tail": [], "rabbit_lantern": [], "macaque": ["neck"],
         "macaque_head": ["eyes"], "fox": ["neck", "tail"], "fox_head": ["eyes"], "fox_tail": [], "fox_shop": ["door", "sign"], "persimmon": [],
         "spring_bath": ["seat"], "cocoon": [], "letter_ice": [], "snowman": [], "stone_lantern_snow": [], "rope_line": [], "snow_shaker": ["inside"],
-        "desk_giant": [], "scroll_giant": []},
+        "desk_giant": [], "desk_long": [], "scroll_giant": [],
+        "tortoise_walking": ["neck", "tail"], "tortoise_walking_neck": [], "tortoise_walking_skull": [], "tortoise_walking_arm": [], "tortoise_walking_shin": [],
+        "tortoise_walking_foot": [], "tortoise_walking_rod": ["end"]},
     "inkcloud": {
         "snow_globe": ["land"], "scholar_rock": ["top"], "studio": ["desk", "door", "seat"], "brush_giant": [], "brush_rest": [], "ink_stone": [],
         "ink_gate": ["middle"], "ink_pavilion": ["middle", "seat"], "poem_rock": many("gap", 3), "blot": ["neck"], "blot_head": ["eyes"],

@@ -221,7 +221,7 @@ crowds. No more than 4 textures of your own in one shader. The renderer is Metal
 - screen: `ui_move`, `ui_pick`, `ui_back`, `ui_open`, `ui_page`, `talk x6`
 - tuned: `n_glimmer`, `n_bell`, `n_chime`, `n_pluck`, `n_glass`, `n_drum`
 - ambience loops: `waves wind wind_high leaves rain river waterfall crickets cicadas night_birds fire snowfall sandfall clockwork stars cave`
-- creatures: `gull x3`, `whale x2`, `crane x2`, `manta x2`, `moth x2`, `dragon x2`, `peng`, `buffalo`, `camel`, `fox`, `monkey`, `songbird x4`, `giant_oar x3`, `giant_tread x3`
+- creatures: `gull x3`, `whale x2`, `crane x2`, `manta x2`, `moth x2`, `dragon x2`, `peng`, `buffalo`, `camel`, `fox`, `monkey`, `songbird x4`, `giant_oar x3`, `giant_step x3`, `giant_knock`, `giant_tread x3`, `giant_paper`
 - passages: `glass_ring`, `glass_break`, `paper`, `ascent_rise`, `thunder x2`
 - music: `title isles celadon sandfall clockmoon inkcloud candlestar mote ascent warden`
 

@@ -592,7 +592,7 @@ func tick(delta: float) -> void:
 			stars[f].open()
 	if _stray:
 		_drift(delta)
-	if whale == null and not Ui.speech.busy():
+	if whale == null and not Ui.speech.busy() and not passer.passing:       # while the shadow stands there its steps are heard
 		_step -= delta
 		if _step < 0.0:
 			_footfall()
@@ -869,6 +869,7 @@ func _kun_leaps() -> void:
 func _ride() -> void:
 	var short := Game.cycle > 1
 	_leaving = true
+	passer.pale(6.0)
 	Ui.goal("")
 	Ui.quiet(true)
 	player.held = true

@@ -47,6 +47,7 @@ const LINES := {
 	"toast.wind": ["风认得你了，留在这里不走了", "The wind knows you by now. It will stay here"],
 	"toast.cloud": ["你唤来的风留在这里了", "The wind you called stays here now"],
 	"toast.brush": ["大笔自己来了", "The great brush has come by itself"],
+	"toast.passer": ["纸的背面，有人提着灯过来了", "Behind the paper, somebody is coming with a light"],
 	"toast.fish": ["钓到一点光。它又游走了", "A bite. It was a light, and it swam off again"],
 	"toast.hint.1": ["它游走了，不大高兴。看看题目，诗人住在哪儿", "It swims off, offended. The word should sound like “tell”"],
 	"toast.hint.2": ["它游走了，不大高兴。月光是从松枝的缝里漏下来的", "It swims off, offended. Which way does water go?"],
@@ -120,6 +121,7 @@ const LINES := {
 	"shiju.idle.1": ["画里的诗都是题上去的。写诗的人比我们大得多，手也重。", "The poems here were written on afterwards. Whoever wrote them was a good deal bigger than we are, and leaned on the brush."],
 	"shiju.idle.2": ["夜里能听见有人念。念得很慢，隔一层纸。", "At night you can hear somebody reading. Slowly, through the paper."],
 	"shiju.idle.3": ["空白的地方别去填。我填过一次，被钓鱼的骂了。", "Don't fill in the blank parts. I did once. The fisherman had words with me."],
+	"shiju.idle.4": ["天背后走过去一个人，弯下腰看了看。我正拣着字，一下子看清了好几个。", "Somebody walked by behind the sky, and stooped to look. I was hunting for words just then. I found four of them by her lamp."],
 
 	"yangui.name": ["砚龟", "The Inkstone Tortoise"],
 	"yangui.pass.1": ["砚龟：……早。", "The Tortoise: … Morning."],
@@ -135,6 +137,7 @@ const LINES := {
 	"yangui.idle.1": ["他画我的时候……打了个哈欠。所以我是这样。", "He yawned … when he painted me. Hence all this."],
 	"yangui.idle.2": ["纸外面有一盏灯。他夜里画画……我们就亮。", "There's a lamp outside the paper. When he painted at night … we were lit."],
 	"yangui.idle.3": ["山是一天画完的。我……是一个冬天。", "The mountains took him a day. I took … a winter."],
+	"yangui.idle.4": ["夜里我沿桌子走走。走到那只雪球……总要碰一下。里头的雪就乱了。……等它落好，我才走。", "At night I take a walk along the desk. There's a glass ball with snow in it … and I always walk into it. I wait until the snow … has settled. Then I go on."],
 
 	"liubai.name": ["留白翁", "Old Blank"],
 	"liubai.pass.1": ["留白翁：小声点。白的也会被吓跑。", "Old Blank: Quietly. You can scare off white, too."],
@@ -151,6 +154,7 @@ const LINES := {
 	"liubai.idle.1": ["他只给我勾了个边。省墨，也省事。", "He only did my outline. It saves ink. It saves trouble, too."],
 	"liubai.idle.2": ["钓什么？钓白。今天的比昨天的白一点。", "What do I catch? White. Today's is a little whiter than yesterday's."],
 	"liubai.idle.3": ["山怕没画完，水怕没画完。你问问空的地方，它怕什么。", "The mountain worries that it isn't finished. So does the water. Ask an empty place what it worries about."],
+	"liubai.idle.4": ["她的灯一过，白的就不那么白了。我收竿，等她走。", "When she goes by with that lamp, the white isn't so white. I take in my line and wait till she's past."],
 
 	"item.brush": ["点点的笔", "Diandian's brush"],
 	"item.word": ["一个“外”字", "The word “outside”"],

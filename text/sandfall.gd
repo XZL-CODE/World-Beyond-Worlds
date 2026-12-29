@@ -61,6 +61,7 @@ const LINES := {
 	"shasha.idle.1": ["奶奶小时候，大沙丘没这么高。她说是她变矮了。", "The great dune was lower when my grandmother was small. She says it's only that she's shrunk."],
 	"shasha.idle.2": ["你们那边的山是绿的？那得用多少种绿。", "Your hills are green? How many greens does that take?"],
 	"shasha.idle.3": ["我试过数落下来的沙。数到睡着了。醒来接着数，也没人说我数错。", "I tried counting the sand as it falls. I fell asleep. I went on from where I was, and nobody said it was wrong."],
+	"shasha.idle.4": ["有个小孩在玻璃外头往里看，提着只会亮的兔子。我冲她挥手，举的是棍子，怕她看不见。", "A little girl looked in through the glass. She had a rabbit with a light in it. I waved my stick, in case my hand was too small to see."],
 	"shasha.late.1": ["别站远，来看。北边的沙盆在动，我一早画了三次，三次都不一样。", "Come and look. The hollow in the north won't hold still. I've drawn it three times today and it's been three different hollows."],
 	"shasha.again.1": ["这盏灯我画过。画在哪张上，风知道。", "I've drawn that lantern before. Which map it was on, you'd have to ask the wind."],
 
@@ -75,6 +76,7 @@ const LINES := {
 	"tuoling.idle.1": ["我们往北走，走到玻璃，掉头。祖父也这么走。玻璃没让过路，也没赶过人。", "We go north as far as the glass and turn round. My grandfather did the same. The glass never let us by, and it never sent us off."],
 	"tuoling.idle.2": ["外头下着雪。我见过一回真的雪，是贴着玻璃看的。看着很渴。", "It snows out there. I had my nose to the glass once and watched it. It made me thirsty."],
 	"tuoling.idle.3": ["沙漠不大。是走得慢，它才大。", "It isn't a large desert. It's walking slowly that makes it large."],
+	"tuoling.idle.4": ["老院子的石桌上有一盘青山。有时候天黑了，里头会亮起一盏灯。路过那儿，我都把步子放轻。", "There's a dish of green hills on the stone table, in the old court. Some nights a light comes on in it. I go by on the sides of my feet."],
 	"tuoling.late.1": ["骆驼今天都朝北趴着。你往北去吧，替我们看一眼。", "The camels are all lying with their noses to the north today. Go that way. Have a look for the rest of us."],
 	"tuoling.again.1": ["你坐过这儿。不是今年。茶还是这个茶。", "You've sat here before. Not this year. It's the same tea."],
 
@@ -87,6 +89,7 @@ const LINES := {
 	"laotuo.idle.2": ["上头落空那天，会有人把它翻过来。我见过。那天我站着睡，醒来还是站着。", "The day it runs out up there, somebody turns it over. I've seen it done. I was asleep on my feet, and I woke up on my feet."],
 	"laotuo.idle.3": ["驮过盐，驮过绸子，驮过一架琴。最重的是一封信，他一路上都在叹气。", "I've carried salt, and silk, and a harp. The heaviest was a letter. He sighed over it the whole way."],
 	"laotuo.idle.4": ["你走路不响。带盏灯是对的，不然没人知道你来过。", "You don't make a sound when you walk. It's as well you've a lantern, or nobody'd know you'd been."],
+	"laotuo.idle.5": ["石桌上那盘山，我凑近闻过一回。有水味。里头还有谁，也在慢慢嚼着什么。", "I put my nose to those hills once, the ones in the dish. Water, mostly. And somebody in there was chewing."],
 	"laotuo.again.1": ["又是你。上一次，沙丘还要矮一头。", "You again. The dune was a head lower, last time."],
 
 	"jing.name": ["掘井人老井", "Old Jing"],
@@ -100,6 +103,7 @@ const LINES := {
 	"jing.idle.1": ["人家问我挖到水怎么办。喝呗。", "They ask me what I'll do when I strike water. Drink it."],
 	"jing.idle.2": ["往上挖是一样的，就是土老往脸上掉。所以我往下。", "Digging up would come to the same thing, but you get it all in your face. So I dig down."],
 	"jing.idle.3": ["昨晚有个很小的月亮掉在井底。我没捞，那是人家的。", "Last night there was a very small moon at the bottom. I left it alone. It belongs to someone."],
+	"jing.idle.4": ["前天玻璃外头过去三双脚，最后那双是跑着的。哪儿都有这么一个。", "Three pairs of feet went by outside the other day, and the last pair was running. There's one of those everywhere."],
 	"jing.late.1": ["井壁在抖。不是我挖的。北边有个大东西翻身。", "The shaft's shaking, and it isn't me. There's something large turning over, up north."],
 	"jing.again.1": ["这盏灯照过我的井底。我记得那道影子，不记得是谁提着。", "That lantern's lit the bottom of my well before. I remember the shadow it made. I don't remember who was holding it."],
 
@@ -162,4 +166,5 @@ const LINES := {
 	"toast.slabs": ["沙子在宽处又顶起了几块石板", "The sand has pushed up a slab in each of the wide gaps"],
 	"toast.hall": ["石殿听见了", "The hall has heard"],
 	"toast.stones": ["压地图的石头：{n} / 3", "Stones for the map: {n} / 3"],
+	"toast.passer": ["玻璃外面下着雪，有人提着灯走过", "It is snowing outside the glass, and there are lanterns going by"],
 }

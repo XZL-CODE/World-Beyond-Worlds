@@ -25,7 +25,7 @@ func _ready() -> void:
 	leaf.sorting_offset = -5000.0
 	seal = _show(QuadMesh.new(), "inkcloud_seal")
 	seal.scale = Vector3.ONE * SEAL_FAR * tan(deg_to_rad(SEAL_WIDE * 0.5)) * 2.2
-	seal.sorting_offset = -3000.0
+	seal.sorting_offset = -2900.0        # over the shadow behind the paper (passer.gd)
 	add_child(contour())
 	_stream("spring", 1.3)
 	_stream("brook", 1.5)

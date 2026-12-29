@@ -2,6 +2,7 @@ extends World
 ## World 6, the Candlestar Sea: a mirror sea at the end of everything, inside a small paper lantern.
 
 const Heavens := preload("res://worlds/candlestar/heavens.gd")
+const Bearer := preload("res://worlds/candlestar/bearer.gd")
 const TREES: Array[String] = ["candlestar_crystal_0", "candlestar_crystal_1", "candlestar_crystal_2", "candlestar_crystal_3"]
 const REEDS: Array[String] = ["candlestar_reed_0", "candlestar_reed_1", "candlestar_reed_2"]
 const FLOWERS: Array[String] = ["candlestar_flower_0", "candlestar_flower_1", "candlestar_flower_2"]
@@ -11,6 +12,7 @@ const LANTERN := "candlestar_lantern"
 const BEGUN: Array[String] = ["whale", "crane", "dragon"]      ## the constellations still to be joined
 
 var heavens: Heavens
+var passer: Bearer                     ## the shadow on the paper, of whoever carries this world
 
 var _afloat: Array[Node3D] = []
 var _homes := PackedVector3Array()
@@ -113,6 +115,8 @@ func lay() -> void:
 	heavens.tell(ground_mat)
 	heavens.tell(sea.mat)
 	heavens.apply(sky.now)
+	passer = Bearer.new(self)
+	add_child(passer)
 	for s in BEGUN:
 		heavens.set_sign(s, 0.4, 0.0)
 	await breathe()

@@ -7,6 +7,9 @@ uniform vec4 u_signs[8];                 // each constellation: brightness, how 
 uniform vec4 u_heaven = vec4(1.0, 1.0, 0.2, 1.0);           // river, nebula, paper glow, gold dust
 uniform vec4 u_flame = vec4(1.0, 1.0, 0.0, 1.0);            // size, brightness, the way it leans, light in the lantern's mouth
 uniform vec3 u_paper = vec3(1.0, 0.56, 0.25);
+uniform sampler2D u_bearer : repeat_disable, filter_linear; // the shadow of whoever carries the lantern: r how dark, g their own light
+uniform vec4 u_bearer_at = vec4(0.0);                       // the foot of that picture on the paper, and how many metres it is wide and tall
+uniform vec4 u_bearer_eye = vec4(0.0);                      // where it is looked at from, and how much of it is there
 const vec3 LANTERN = vec3(600.0, 1050.0, 600.0);            // half axes of the paper body; its mouth is open above 1000 m
 
 float breath() { return 1.0 + 0.05 * sin(TIME * 0.43) + 0.03 * sin(TIME * 1.07 + 1.3); }
@@ -116,6 +119,23 @@ vec4 flame(vec3 d) {
 	return mix(lit, vec4(char_, 1.0), wick * 0.92 * sat(u_flame.y * 2.5));      // goes with the painted flame when the near one takes its place
 }
 
+// The shadow on the paper at h: how dark it is there, the light of its lantern, the light round about it, how high in the picture.
+// It is thrown from the eye, so that no curve of the paper bends it; the mirror asks for the same place and finds the same.
+vec4 bearer(vec3 h) {
+	vec3 to = u_bearer_at.xyz - u_bearer_eye.xyz;
+	vec2 ahead = normalize(to.xz + vec2(0.0, 1e-4));
+	vec3 q = h - u_bearer_eye.xyz;
+	float far = dot(q.xz, ahead);
+	if (far < 1.0) return vec4(0.0);
+	q *= dot(to.xz, ahead) / far;
+	vec2 p = vec2(dot(q.xz, vec2(-ahead.y, ahead.x)), u_bearer_eye.y + q.y - u_bearer_at.y) / u_bearer_at.w;
+	vec2 off = (p - vec2(0.0, 0.42)) * vec2(1.25, 1.0);
+	float round_ = exp(-dot(off, off) * 7.0);
+	vec2 edge = smoothstep(vec2(0.5, 0.52), vec2(0.42, 0.46), abs(p - vec2(0.0, 0.5)));
+	vec2 seen = textureLod(u_bearer, vec2(p.x + 0.5, 1.0 - p.y), 0.0).rg * edge.x * edge.y;
+	return vec4(seen, round_, p.y) * vec4(vec3(u_bearer_eye.w), 1.0);
+}
+
 // the lantern's body: glowing paper, ribs of bamboo, ink; and the open mouth far above. Laid over the sky behind it
 vec3 lantern(vec3 c, vec3 ro, vec3 rd) {
 	vec3 o = ro / LANTERN, v = rd / LANTERN;
@@ -130,6 +150,9 @@ vec3 lantern(vec3 c, vec3 ro, vec3 rd) {
 	float turn = atan(h.x, -h.z);          // the seam lies in the south
 	float near = max(dot(out_, g_sun_dir), 0.0);
 	float light = (pow(max(near, 0.0), 14.0) * 1.0 + pow(max(near, 0.0), 3.0) * 0.42 + 0.085) * u_heaven.z * breath();
+	vec4 who = u_bearer_eye.w > 0.0 ? bearer(h) : vec4(0.0);
+	light += who.z * (0.07 + 0.50 * u_heaven.z);
+	float shade = who.x * smoothstep(-5.0, 70.0, h.y);           // the feet are lost in the haze over the sea
 	// long fibres, one web of them near and one far
 	float x = turn / (2.0 * PI);
 	vec2 bend = textureLod(g_noise, vec2(x * 4.0, h.y / 900.0), 1.0).rg - 0.5;
@@ -140,6 +163,7 @@ vec3 lantern(vec3 c, vec3 ro, vec3 rd) {
 	vec3 paper = u_paper * light * (0.72 + 0.5 * pulp + 0.30 * fibre);
 	float ink = textureLod(u_ink, disc(out_), 0.0).b;
 	paper *= 1.0 - 0.62 * ink;
+	paper = mix(paper, paper * mix(vec3(0.13, 0.10, 0.09), vec3(0.34, 0.27, 0.24), smoothstep(0.25, 0.75, who.w)), shade) + u_paper * who.y * (0.16 + 0.9 * u_heaven.z);
 	// bamboo: eighteen great staves with their knots, hoops between them, and thin canes the paper is pasted on
 	float bay = x * 18.0;
 	float side = (fract(bay) - 0.5) * 2.0 * PI / 18.0 * length(h.xz);
@@ -151,10 +175,10 @@ vec3 lantern(vec3 c, vec3 ro, vec3 rd) {
 	float hoop = smoothstep(4.4, 3.2, hoop_y) * (1.0 - stave);
 	float cane = smoothstep(1.5, 0.5, abs(fract(h.y / 21.5) - 0.5) * 21.5) * (1.0 - stave) * (1.0 - hoop);
 	float show = mix(0.10, 1.0, smoothstep(6.0, 260.0, h.y)) * min(1.0, 0.30 + u_heaven.z);
-	float cover = sat(light * 1.15) * mix(0.35, 1.0, up);
+	float cover = max(sat(light * 1.15) * mix(0.35, 1.0, up), shade);
 	c = mix(c, c * 0.25, cover) + paper * mix(0.22, 1.0, up);
 	c *= 1.0 - 0.10 * cane * show - 0.30 * ink * (1.0 - cover) * smoothstep(0.0, 40.0, h.y);
-	vec3 pole = u_paper * vec3(0.42, 0.34, 0.26) * light * (0.55 + 0.45 * sqrt(max(1.0 - round_ * round_, 0.0))) * (1.0 - 0.45 * smoothstep(2.2, 0.8, knot));
+	vec3 pole = u_paper * vec3(0.42, 0.34, 0.26) * light * (0.55 + 0.45 * sqrt(max(1.0 - round_ * round_, 0.0))) * (1.0 - 0.45 * smoothstep(2.2, 0.8, knot)) * (1.0 - 0.40 * shade);
 	pole += u_paper * light * 0.55 * smoothstep(0.62, 0.95, abs(round_));
 	c = mix(c, pole + c * 0.16, max(stave * 0.88, hoop * 0.62) * show);
 	// the mouth: a hoop with the flame's light on it, and beyond it another night, clouds, a few large stars and a little morning

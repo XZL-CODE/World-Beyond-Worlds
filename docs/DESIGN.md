@@ -123,7 +123,8 @@ Steep, round, tree-topped limestone pinnacles standing in mist (Guilin, Huangsha
 waterfalls; rice terraces that mirror the sky; bamboo; tea hills. You arrive on a lakeside jetty where the first world hangs in
 its net, glowing. The mountains at the edge are too smooth and faintly crackled: they are the glazed rim of the tray. Beyond it
 stand hazy sandstone columns, palms and an arch, and far below them lies the desert that is to be the next world. One round hill out
-there turns out, from high enough, to have a face.
+there turns out, from high enough, to have a face. After the first lamp, and every few minutes from then on, the caravan of W3 crosses that
+desert: Tuoling with a lantern on his staff and three camels on one rope, heads and humps above the rim, the whole of them from high up.
 Hours: mist → rain → clear afternoon → dusk with fireflies → moonlight.
 
 - **Folk:** the ferrywoman 苇娘 Weiniang · a tea-grower 茶伯 · 阿牛 Aniu and his water buffalo · the bell monk 一声 Yisheng · the
@@ -137,7 +138,8 @@ Hours: mist → rain → clear afternoon → dusk with fireflies → moonlight.
 
 A desert under a thread of sand that falls from the middle of the sky onto one great dune. Layered red canyons, wind-cut arches,
 a green oasis, half-buried colonnades and giant stone heads. You arrive in the ruined courtyard where the valley sits in its
-tray on a stone table. Far off: four brass pillars, glass, and outside it is snowing.
+tray on a stone table. Far off: the four turned posts of the hourglass, glass, and outside it is snowing. Three children of World 4 go home past
+it now and then with paper rabbits that shine, as tall as the sky; the smallest stops, bends down to the glass and looks in at the traveller.
 Hours: white noon → gold → red evening → deep starlight → dawn.
 
 - **Folk:** the caravan leader 驼铃 Tuoling · 掘井人 the well-digger · the glass-blower 琉 Liu · 沙沙 Shasha, who draws maps that the
@@ -151,7 +153,8 @@ Hours: white noon → gold → red evening → deep starlight → dawn.
 
 Night, snow, blue mountains, firs and red plum. A frozen lake, a village of lit paper windows on terraces, hot springs steaming,
 great brass gears half-buried in the slopes. The moon is a clock face, stopped at five to twelve. You arrive on the clock-maker's
-terrace where the hourglass stands. Snow falls upward now and then: someone moved the globe.
+terrace where the hourglass stands. Snow falls upward now and then: outside, along the edge of the desk, the inkstone tortoise of the
+next world goes for his walk with a lantern, as large as a mountain range, and walks into the globe; then he stops and looks in.
 Hours: snow night → clear moonlight → northern lights → the last hour before dawn → sunrise on snow.
 
 - **Folk:** the clock-maker 更 Geng · three snow children with rabbit lanterns · 泉猴 the hot-spring macaque · the post-carrier 雪橇
@@ -164,6 +167,8 @@ Hours: snow night → clear moonlight → northern lights → the last hour befo
 
 A brush-and-ink world: black pinnacles and floating rocks over a white sea of cloud, paper sky, a sun that is a vermilion seal.
 Whoever falls is lifted softly back to where they slipped. At the edges, a border of brocade. Colour exists only where you have brought it.
+After the first lamp, and every few minutes from then on, a golden light comes through the paper of the sky and with it the shadow of 荻娘 Diniang
+of W6, who walks past the scroll with her lantern, stops, and bends over the painting; for as long as she looks, the hills have a gilded side.
 Hours: first wash → rain in ink → gold leaf → night wash → colour.
 
 - **Folk:** the apprentice 点点 Diandian (a blot with ambitions) · the poem-collector 拾句 · the inkstone tortoise 砚龟 · an old man
@@ -176,7 +181,8 @@ Hours: first wash → rain in ink → gold leaf → night wash → colour.
 
 A shallow mirror sea at the end of everything, full of stars. White salt isles, crystal trees, star reeds. The things you came
 out of hang overhead as constellations: float, tray, hourglass, globe, scroll. The sky is warm paper on colossal ribs and the sun
-is a flame on a wick.
+is a flame on a wick. Now and then the shadow of whoever carries the lantern stands on the paper, taller than any horn of salt, with hat, scarf and
+umbrella: it walks, jumps and flies when the traveller does, and nobody says why (`worlds/candlestar/bearer.gd`).
 Hours: ember dusk → deep night → star river → the river grows warm → the flame leans close.
 
 - **Folk:** everyone you helped has a light here; a few are home (the ferrywoman's sister, the first keeper of the first lamp).

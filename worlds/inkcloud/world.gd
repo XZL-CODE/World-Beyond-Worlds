@@ -4,6 +4,7 @@ extends World
 ## the story calls colour(at, radius), and the last hour gives it to the whole sheet.
 
 const Dabs := preload("res://worlds/inkcloud/dabs.gd")
+const Shadow := preload("res://worlds/inkcloud/passer.gd")
 
 const PINES: Array[String] = ["inkcloud_pine_0", "inkcloud_pine_1", "inkcloud_pine_2", "inkcloud_pine_3", "inkcloud_pine_4"]
 const BARE: Array[String] = ["inkcloud_bare_0", "inkcloud_bare_1", "inkcloud_plum"]
@@ -19,6 +20,7 @@ const BOULDERS: Array[String] = ["inkcloud_boulder_0", "inkcloud_boulder_1", "in
 var sheet: InkSheet
 var colours: InkColours
 var dabs: Dabs                       ## the chains of stones in the air
+var passer: Passer                   ## a light and a shadow behind the paper: the ferrywoman's sister, out on the next world's shore
 var _stood := Vector3.ZERO           ## where the traveller last had ground under the feet
 var _solid_to := 0                    ## what stops the traveller; nothing does while the cloud carries
 var _carry := Vector3.INF            ## where the cloud is taking the traveller, INF when it is not
@@ -124,6 +126,8 @@ func lay() -> void:
 	add_child(colours)
 	ground_mat.shader = load("res://shaders/inkcloud_ground.gdshader")
 	InkSheet.brush(ground_mat, grass)
+	passer = Shadow.new(self)
+	beyond.add_child(passer)
 	await breathe()
 	scatter.add(land, "span", SPANS, 1400.0, 0.0)
 	dabs = Dabs.new()

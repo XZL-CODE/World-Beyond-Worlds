@@ -659,6 +659,26 @@ tuned("n_glass", "glass", 72, 3.4, 0.6, -23)
 tuned("n_drum", "tongue", 48, 2.4, 0.7, -21)
 
 
+@sound("giant_snow", -30, 4)
+def _(i):
+    """outside the glass a child as tall as the sky treads deep snow: it gives slowly, creaks low, and lies still"""
+    d = 3.2
+    x = noise(d, lambda t, f: smooth(t / 0.12) * np.exp(-np.maximum(t - 0.12, 0) / 0.42) * (bump(f, 240 - 60 * np.minimum(t, 1), 0.8) + 0.25 * bump(f, 760, 0.6)))
+    x = x / np.abs(x).max() * 0.6 + crumbs(d, 130, 150, 620, lambda u: 0.05 + 0.95 * u ** 1.4, (0.03, 0.10), 0.5) * 0.5
+    put(x, 0.02, thud(rand(38, 46), 0.42), 0.9)
+    return reverb(low(x, 1300, 1), "sky", 0.4)
+
+
+@sound("giant_giggle", -29)
+def _(i):
+    """she laughs, out there: what comes through the glass is a few small notes that ring in it"""
+    x = np.zeros(int(4.6 * SR))
+    for k, (m, at) in enumerate(((A4, 0), (D5, 0.17), (G5, 0.31), (D5, 0.52), (A5, 0.66))):
+        put(x, 0.05 + at, struck("glass", m, 3.0, 0.45), 0.5 / (1 + 0.15 * k))
+        put(x, 0.05 + at, struck("chime", m - 12, 2.6, 0.4), 0.22)
+    return reverb(low(x, 3200, 1), "sky", 0.5)
+
+
 # ---------------------------------------------------------------- creatures
 
 def far(x, space="valley", wet=0.35):
@@ -703,6 +723,63 @@ def _(i):
     water = noise(4.2, lambda t, f: smooth(t / 1.4) * smooth((4.0 - t) / 2.4) * (bump(f, 150 + 110 * np.sin(np.clip(t / 4.2, 0, 1) * np.pi), 0.7) + 0.16 * bump(f, 620, 0.6)))
     x = mix(d, (0.05, groan / np.abs(groan).max(), 1.0), (1.3, water / np.abs(water).max(), 0.34))
     return reverb(low(x, 2600, 1), "sky", 0.45)
+
+
+@sound("giant_paper", -27, quality=3.5)
+def _(i):
+    """behind the paper sky somebody leans close: the whole sheet gives a little, as deep as a sail"""
+    d = 7.0
+    sag = whoosh(d, ((0, 70), (2.6, 170), (4.4, 130), (d, 60)), 0.8, swell(d, 2.6, 4.2, 1.5))
+    folds = low(leaf(d, ((1.5, 0.7, 0.5), (2.9, 0.9, 1.0), (4.6, 0.8, 0.45)), 0.7), 900, 2)
+    x = sag / np.abs(sag).max() + 0.55 * folds / np.abs(folds).max()
+    return reverb(low(x, 1500, 1), "sky", 0.45)
+
+
+@sound("giant_tread", -30, 3, quality=3.5)
+def _(i):
+    """outside the paper a foot is set down: more a push of the air than a sound, then the lantern's paper gives a little"""
+    d = 2.2
+    t = times(d)
+    f = 41 + 20 * np.exp(-t / 0.07) + rand(-2, 2)
+    push = np.sin(TAU * np.cumsum(f) / SR) * smooth(t / 0.035) * np.exp(-t / 0.30)
+    body = np.sin(TAU * np.cumsum(f * 2.02) / SR) * smooth(t / 0.030) * np.exp(-t / 0.15)
+    paper = noise(d, lambda t, f: smooth(t / 0.12) * np.exp(-t / 0.35) * bump(f, rand(190, 240), 0.6))
+    x = push + 0.42 * body + 0.16 * paper / np.abs(paper).max()
+    return reverb(low(x, 420, 1), "sky", 0.28)
+
+
+@sound("giant_bell", -26, 2, quality=3.5)
+def _(i):
+    """beyond the valley a camel as high as a mountain nods, and the bell at its neck gives one stroke, soft as from the next country"""
+    d, f = 9.0, (58.3, 65.4)[i]
+    t = times(d)
+    x = sum(g * np.sin(TAU * f * k * t * (1 + 0.0004 * n) + n) * np.exp(-t / long) for n, (k, g, long) in
+            enumerate(((1, 0.55, 3.4), (2, 1.0, 2.6), (2.41, 0.55, 1.9), (3.01, 0.45, 1.5), (4.1, 0.26, 0.9), (5.43, 0.14, 0.5))))
+    x *= smooth(t / 0.035) * (1 + 0.12 * np.sin(TAU * 0.9 * t)) * smooth((d - t) / 1.5)
+    return reverb(low(x, 1100, 1), "sky", 0.5)
+
+
+@sound("giant_step", -27, 3, quality=3.5)
+def _(i):
+    """outside the glass something as heavy as a hill sets down a soft foot: the desk takes it, and gives a little"""
+    d = 3.4
+    board = ring(1.5, rand(43, 49), (1, 1.52, 2.36, 3.4, 5.2), (1, 0.75, 0.42, 0.2, 0.08), (0.55, 0.42, 0.28, 0.18, 0.1))
+    sole = noise(0.7, lambda t, f: bump(f, 170, 0.8) * smooth(t / 0.10) * np.exp(-t / 0.16))
+    gives = creak(1.1, rand(52, 60), rand(44, 50))
+    x = mix(d, (0.06, board / np.abs(board).max(), 0.8), (0.0, sole / np.abs(sole).max(), 0.5), (0.55, gives / np.abs(gives).max(), 0.10))
+    return reverb(low(x, 1100, 1), "sky", 0.4)
+
+
+@sound("giant_knock", -20, 1, quality=3.5)
+def _(i):
+    """he walks into the globe: one deep knock of shell on lacquered wood, and the whole glass answers very faintly"""
+    d = 6.0
+    knock = ring(2.6, 41, (1, 1.48, 2.21, 3.05, 4.3, 6.2), (1, 0.8, 0.6, 0.38, 0.2, 0.1), (0.95, 0.7, 0.42, 0.26, 0.16, 0.08))
+    again = ring(1.6, 47, (1, 1.5, 2.3, 3.4), (1, 0.6, 0.35, 0.15), (0.5, 0.35, 0.2, 0.12))
+    sole = noise(0.5, lambda t, f: bump(f, 240, 0.9) * smooth(t / 0.012) * np.exp(-t / 0.09))
+    glass = ring(4.5, 392, (1, 2.32, 4.25), (1, 0.5, 0.2), (2.2, 1.3, 0.7))
+    x = mix(d, (0.05, knock / np.abs(knock).max(), 1.0), (0.05, sole / np.abs(sole).max(), 0.35), (0.62, again / np.abs(again).max(), 0.28), (0.10, glass / np.abs(glass).max(), 0.035))
+    return reverb(low(x, 2400, 1), "sky", 0.45)
 
 
 @sound("crane", -20, 2)

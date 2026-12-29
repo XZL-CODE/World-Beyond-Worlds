@@ -1169,6 +1169,11 @@ def clock_terrace():
 # ---------------------------------------------------------------- the hourglass
 
 
+# Half of a post of the hourglass, (radius, height) up to its middle: foot, neck, bead, belly. Out in the Sandfall one sees it from inside, 1500 times as large.
+POST = [(0, 0.10), (0.045, 0.10), (0.05, 0.13), (0.034, 0.15), (0.03, 0.18), (0.042, 0.21), (0.031, 0.25), (0.031, 0.35), (0.033, 0.388), (0.047, 0.410), (0.047, 0.424), (0.033, 0.446),
+        (0.029, 0.465), (0.037, 0.505), (0.049, 0.560), (0.050, 0.595), (0.040, 0.660), (0.030, 0.715), (0.030, 0.738), (0.046, 0.770), (0.052, 0.800), (0.052, 0.850)]
+
+
 def hourglass():
     """1.7 m: two plates of dark wood bound in brass, four turned posts, two blown bulbs. A desert lies in the lower one"""
     m = Model("hourglass")
@@ -1183,8 +1188,7 @@ def hourglass():
             m.add(f(icosphere(1).scale(0.017).move(0.44, 0.116, 0).rot_y(i * TAU / 8 + PI / 8)), "metal", trim, wear=0.25)
         for i in range(4):
             m.add(f(sphere(0.05, 12, 7).scale(1, 0.6, 1).move(0.42, -0.012, 0).rot_y((i + 0.5) * TAU / 4)), "metal", trim, wear=0.4)
-    turned = [(0, 0.10), (0.045, 0.10), (0.05, 0.13), (0.034, 0.15), (0.03, 0.18), (0.042, 0.21), (0.030, 0.25), (0.034, 0.40), (0.042, 0.62), (0.032, 0.74), (0.046, 0.77), (0.052, 0.80), (0.052, 0.85)]
-    turned += [(r, 1.70 - y) for r, y in turned[::-1][1:]]
+    turned = POST + [(r, 1.70 - y) for r, y in POST[::-1][1:]]
     for i in range(4):
         g = lambda p: p.move(0.495, 0, 0).rot_y((i + 0.5) * TAU / 4)
         m.add(g(lathe(turned, 14, 0.7)), "wood", wood)
@@ -1803,6 +1807,23 @@ def desk_giant():
         y = (0, 11, 20)[i]
         far(box(w, t - 1.2, d, 1.5).rot_y(0.1 * i - 0.1).move(196, y + t / 2, -48), hexcol(c))
     m.save(rays=24, far=60.0, floor=None)
+
+
+def desk_long():
+    """the long side of the same desk, 6 km from end to end along z, in metres as large as they look from inside the globe: past it leads the way
+    of the tortoise. y 0 is the top, x 0 the edge that looks at the globe (-x)"""
+    m, rng, h = build("desk_long", 165)
+    wood = hexcol(0x6A4D3A)
+    x = 0.0
+    for i, w in enumerate((230, 262, 214, 244)):                                      # four boards
+        for k in range(6):
+            c = wood * (1.0 + 0.10 * np.sin(i * 2.4 + k * 1.7))
+            m.add(box(w - 4, 70, 998, 6 if i else 16, seg=2, div=(3, 1, 12)).at((x + w / 2, -35, -2500 + 1000 * k)), "leaf", c)
+        x += w
+    m.add(box(x - 40, 60, 5990).at((x / 2 + 10, -52, 0)), "leaf", wood * 0.25)       # seen between the boards
+    m.add(box(9, 7, 5990, 2).at((-1.5, -30, 0)), "leaf", hexcol(0xA8885A))           # a thread of brass let into the edge
+    m.add(box(60, 130, 5990, 8).at((70, -130, 0)), "leaf", wood * 0.7)
+    m.save(rays=16, far=80.0, floor=None, lods=False)
 
 
 def round_corner(w, h, r, n=4):
@@ -2676,7 +2697,7 @@ def cocoon():
 
 ALL = {f.__name__: f for f in (hourglass, clock_terrace, clock_house, snow_house_a, snow_house_b, snow_house_c, bell_tower, chime, chime_ice, gear_big, gear_mid, gear_wall, gear_axle, works_drum,
                                works_top, sledge, dog, dog_run, dog_head, dog_tail, rabbit_lantern, macaque, macaque_head, fox, fox_head, fox_tail, fox_shop, persimmon, spring_bath, cocoon,
-                               letter_ice, snowman, stone_lantern_snow, rope_line, snow_shaker, desk_giant, scroll_giant)}
+                               letter_ice, snowman, stone_lantern_snow, rope_line, snow_shaker, desk_giant, desk_long, scroll_giant)}
 if __name__ == "__main__":
     for k in sys.argv[1:] or ALL:
         ALL[k]()

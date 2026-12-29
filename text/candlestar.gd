@@ -53,6 +53,8 @@ const LINES := {
 	"diniang.idle.2": ["水只到脚踝。船也没嫌过。", "The water only comes to your ankles. The boat has never complained."],
 	"diniang.idle.3": ["那团火我看了很多年。它没变小，也没说还剩多少。", "I've watched that flame for years. It hasn't got any smaller. It hasn't said how much is left, either."],
 	"diniang.idle.4": ["苇娘说摇完这趟就来。她每一趟都这么说。", "My sister says she'll come after this crossing. She says it every crossing."],
+	"diniang.idle.5": ["那影子走走停停，像是在等谁。我还没见过它走到人前头去。", "It stops and it starts, that shadow, as if it were waiting for somebody. I've never once seen it go on ahead."],
+	"diniang.idle.6": ["架上那幅画，提灯走过去的时候，山会亮一边。我每回都弯腰看看，像有个戴斗笠的。", "The painting on the stand. When I go past it with a light, the hills turn gold down one side. I always stoop to look. I think there's somebody in it, in a straw hat."],
 	"diniang.late.1": ["火低下来，是要有人出门了。", "When the flame comes down like that, somebody is about to leave."],
 	"diniang.late.2": ["水才到脚踝。它不知道，它一直当海游。", "It's only ankle deep. Nobody has told it. It's always swum here as if it were the sea."],
 	"diniang.pass.1": ["荻娘：头几步凉，走走就暖了。", "Diniang: Cold for the first few steps. Then it's warm."],
@@ -74,6 +76,7 @@ const LINES := {
 	"chu.idle.1": ["站着等和坐着等，一样久。坐着好些。", "Waiting takes as long sitting down as it does standing up. Sitting is nicer."],
 	"chu.idle.2": ["点灯那天，我就这么高。现在还是。", "I was this tall the day I lit it. I still am."],
 	"chu.idle.3": ["油是跟一位灯婆婆借的。她那年八岁。", "I borrowed the oil from Granny Deng. She was eight."],
+	"chu.idle.4": ["站了这么久，头一回看见提灯的人。那顶斗笠，有点眼熟。", "All the time I've stood here, and only now I see who carries the lantern. I feel I know that hat."],
 	"chu.pass.1": ["初：你的火苗也往左歪。", "Chu: Your flame leans to the left as well."],
 	"chu.again.1": ["这盏灯，你上回提着的时候……不对，没有上回。", "Last time you came by with that lantern … no. There wasn't a last time."],
 
@@ -96,6 +99,7 @@ const LINES := {
 
 	"toast.loose": ["线松了。回到还亮着的那颗，接着来", "The thread came loose. Go on from the last star still lit"],
 	"toast.patient": ["线又松了。这回它肯多等一会儿", "The thread came loose again. It will wait a little longer now"],
+	"toast.passer": ["纸外头站着一个人，影子落在了天上", "Someone is standing outside the paper. Their shadow falls across the sky"],
 	"toast.settled": ["它到家了", "It has found its door"],
 
 	"item.lantern": ["走失的灯", "The lantern that strayed"],

@@ -69,5 +69,13 @@ func set_sign(sign_name: String, bright: float, drawn := 1.0) -> void:
 		m.set_shader_parameter("u_signs", _signs)
 
 
+## The shadow of whoever carries the lantern (bearer.gd): its picture, where on the paper and how large, seen from where and how much.
+func shade(picture: Texture2D, at: Vector4, eye: Vector4) -> void:
+	for m in _mats:
+		m.set_shader_parameter("u_bearer", picture)
+		m.set_shader_parameter("u_bearer_at", at)
+		m.set_shader_parameter("u_bearer_eye", eye)
+
+
 func star(sign_name: String, index: int) -> Vector3:
 	return land.lines["sky_" + sign_name][index]

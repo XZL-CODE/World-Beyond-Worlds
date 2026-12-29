@@ -7,6 +7,7 @@ const Chimes := preload("res://worlds/clockmoon/chimes.gd")
 const Works := preload("res://worlds/clockmoon/works.gd")
 const Runaway := preload("res://worlds/clockmoon/runaway.gd")
 const Sledge := preload("res://worlds/clockmoon/sledge.gd")
+const Tortoise := preload("res://worlds/clockmoon/passer.gd")
 
 const PEOPLE := {
 	geng = {robe = 0x4C4A52, under = 0xDCD3C0, vest = 0x6E4F36, trim = 0xB8965A, hair = 0xE8E4DC, hat = "bald", brows = "thick", beard = 0.22, age = 0.95, wrinkles = true, eyes = "narrow", girth = 0.86, size = 1.02, pouch = 0x4A3424, sash = 0x8A6A3C},
@@ -23,6 +24,7 @@ const GLASS := 800.0                 ## the ball this world lies in, round (0, 3
 const HOURGLASS := Vector3(40, 66.59, 375)
 const BATH := Vector3(190.6, 0, 117.6)     ## where one sits in the hot water
 const LETTER := Vector3(17, 0, -315)
+const DESK := -90.0                  ## so high lies the top of the desk outside
 
 var chimes: Chimes
 var works: Works
@@ -32,6 +34,7 @@ var door: Thaw                       ## the ice on the clock-maker's door
 var runners: Thaw                    ## and on the sledge
 var letter: Thaw
 var cocoon: MoonMoth
+var passer: Tortoise                 ## who bumps into the globe now and then
 
 var _ices: Array[Thaw] = []
 var _tower: Prop
@@ -47,13 +50,15 @@ var _up := false                      ## on the moth's back
 var _step := -1                      ## of the gear slope one stood on last
 var _low := false                    ## in the cutting through it, not on it
 var _on_lake := false                 ## near enough to the middle to see the chimes
-var _upward := 150.0                 ## seconds until the snow falls upward again
+var _upward := 0.0                   ## seconds until the snow may fall upward again
 
 
 func props() -> Array[String]:
 	return super() + (["hourglass", "clock_terrace", "clock_house", "snow_house_a", "snow_house_b", "snow_house_c", "bell_tower", "chime", "chime_ice", "gear_big", "gear_mid", "gear_wall",
 		"gear_axle", "works_drum", "works_top", "sledge", "dog", "dog_run", "dog_head", "dog_tail", "rabbit_lantern", "macaque", "macaque_head", "fox", "fox_head", "fox_tail", "fox_shop", "persimmon",
-		"spring_bath", "letter_ice", "letter", "snowman", "stone_lantern_snow", "rope_line", "snow_shaker", "desk_giant", "scroll_giant", "moth_moon", "moth_moon_cocoon"] as Array[String])
+		"spring_bath", "letter_ice", "letter", "snowman", "stone_lantern_snow", "rope_line", "snow_shaker", "desk_giant", "desk_long", "scroll_giant",
+		"tortoise_walking", "tortoise_walking_neck", "tortoise_walking_skull", "tortoise_walking_arm", "tortoise_walking_shin", "tortoise_walking_foot", "tortoise_walking_rod", "tortoise_tail",
+		"paper_lantern_ink", "moth_moon", "moth_moon_cocoon"] as Array[String])
 
 
 func cradle() -> Dictionary:
@@ -289,10 +294,15 @@ func _lay_letter() -> void:
 
 ## The room this globe stands in, at its true size.
 func _outside() -> void:
-	beyond.stand("desk_giant", Vector3(0, -90, -1500), 0.0, 3.0)
-	var scroll := beyond.stand("scroll_giant", Vector3(1500, 1390, 300), PI * 0.5, 2.4) as MeshInstance3D
+	beyond.stand("desk_giant", Vector3(0, DESK, -1500), 0.0, 3.0)
+	var scroll := beyond.stand("scroll_giant", Vector3(1800, 1660, 360), PI * 0.5, 2.88) as MeshInstance3D
 	scroll.set_instance_shader_parameter("i_lamp", 1.25)
 	scroll.set_instance_shader_parameter("i_air", 0.8)      # a lamp lights it: it needs no clearer air
+	passer = Tortoise.new(self, DESK, Vector3(1760, 640, 360))
+	passer.may_bump = func() -> bool: return _upward <= 0.0 and not _filming and not _awake
+	passer.bumped.connect(_snow_upward)
+	beyond.add_child(passer)
+	passer.desk(PropData.of("desk_long").levels[0], Vector3(806, DESK, 0))
 
 
 func _lights() -> void:
@@ -865,13 +875,11 @@ func tick(delta: float) -> void:
 	if player == null:
 		return
 	_upward -= delta
-	if _upward < 0.0 and not _filming and not _awake:
-		_upward = 230.0
-		_snow_upward()
 
 
-## Somebody has picked the globe up, or bumped the desk: for a while the snow falls upward.
+## The tortoise outside has bumped into the globe: for a while the snow falls upward.
 func _snow_upward() -> void:
+	_upward = 230.0
 	player.cam.shake(0.22, 1.6)
 	Sound.play("stone_turn", Vector3.INF, -8.0, 0.35)
 	if not _done("upward"):
@@ -1021,10 +1029,12 @@ func _ascent() -> void:
 	var tour: Array[Vector3] = [from, from + out * 16.0 + Vector3.UP * 7.0, Vector3(64, 26, 96), Vector3(18, 34, 142), Vector3(-26, 46, 176), Vector3(-72, 58, 158), Vector3(-92, 40, 92),
 		Vector3(-66, 17, 30), Vector3(-14, 7.5, -26), Vector3(44, 9, -66), Vector3(118, 42, -92), Vector3(206, 84, -58), Vector3(292, 128, -78), Vector3(340, 158, -150)]
 	cocoon.carry(Warden.path(tour), 38.0, true, false)
+	passer.come_near(1.0, 420.0)                                  # he sees them off
+	passer.looks = 30.0
 	await chase(cocoon, Vector3(11, 5, 16), Vector3(9, 5, 20), Vector3(0, 1, -3), Vector3(0, 0, -8), 8.0, 50.0)
 	await chase(cocoon, Vector3(-9, 9, 21), Vector3(-12, 13, 22), Vector3(2, -3, -10), Vector3(6, -10, -14), 9.0, 58.0)
 	await chase(cocoon, Vector3(9, 3.2, 20), Vector3(12, 2.4, 19), Vector3(0, 0, -6), Vector3(-2, 0.5, -8), 9.0, 54.0)
-	await chase(cocoon, Vector3(-15, 7, 17), Vector3(-18, 12, 20), Vector3(4, -4, -12), Vector3(8, -8, -20), 12.0, 58.0)
+	await chase(cocoon, Vector3(-15, 6, 17), Vector3(-15, 5, 21), Vector3(4, 0, -12), Vector3(5, 7, -24), 12.0, 58.0)
 	if not is_inside_tree():
 		return
 	# up: once round the bowl, then straight at the clock, across its face, and out above it

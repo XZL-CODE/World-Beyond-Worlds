@@ -921,6 +921,8 @@ func _ascent() -> void:
 	add_child(puffs)
 	puffs.along(curve, 80, 120.0)
 	puffs.come(8.0)
+	passer.grow(passer.WHOLE)
+	passer.come_by(deg_to_rad(350.0), 1.0, 3200.0)          # whom one is on the way to, behind the pillars
 	get_tree().create_timer(17.0, false).timeout.connect(puffs.go.bind(22.0))      # a clear night beyond the rim
 	Sound.ambience({wind = 0.7, wind_high = 0.5}, 6.0)
 	await break_out(curve, null, [
