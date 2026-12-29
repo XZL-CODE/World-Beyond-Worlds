@@ -75,7 +75,20 @@ func _richness() -> int:
 
 func _scale(many: float) -> void:
 	var w := get_window()
-	w.scaling_3d_scale = clampf(sqrt(many / maxf(1.0, w.size.x * w.size.y)), SMALLEST, 1.0)
+	w.scaling_3d_scale = whole(w.size, clampf(sqrt(many / maxf(1.0, w.size.x * w.size.y)), SMALLEST, 1.0))
+
+
+## The engine sorts lamps into tiles of 32 pixels and leaves out a last tile that is only one to three pixels wide or high: no lamp
+## would shine there, and a black line would run along the edge. So the picture is a few lines smaller then, or larger where it may not.
+static func whole(size: Vector2, k: float) -> float:
+	var step := (-1.0 if k > SMALLEST + 0.03 else 1.0) / maxf(size.y, 1.0)
+	for i in 40:
+		var x := fposmod(size.x * k, 32.0)
+		var y := fposmod(size.y * k, 32.0)
+		if (x < 0.98 or x > 4.02) and (y < 0.98 or y > 4.02):
+			break
+		k += step
+	return k
 
 
 func _wish() -> String:
