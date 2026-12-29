@@ -237,7 +237,7 @@ func wait_for_rider() -> void:
 	spot.rank = 2
 	add_child(spot)
 	spot.on_use = func() -> void: await _climb_on(p)
-	while p.mode != Player.Mode.RIDE and is_inside_tree():
+	while not carries(p) and is_inside_tree():
 		var q := to_local(p.global_position)
 		var at := Vector3(clampf(q.x, -2.6, 2.6), 0, clampf(q.z, _seat_at.z - 0.6, _seat_at.z + 1.8))
 		spot.position = Vector3(at.x, seat.position.y + 0.3 - absf(at.x) * 0.1, at.z)

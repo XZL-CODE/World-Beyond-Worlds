@@ -183,7 +183,7 @@ func _rabbit_way() -> Array[PackedVector3Array]:
 	var x := foot.x
 	var first := PackedVector3Array([at(-21, 193), at(-15, 191), at(-13, 187.5), at(-24, 189), at(-33, 187), at(-40, 191), at(-43, 197)])
 	var second := PackedVector3Array([at(-46, 201), at(-58, 208), at(-66, 224), at(-58, 238), at(-49, 247), at(-47.5, 256), at(x - 3.0, foot.z + 0.6), at(x, foot.z - 0.2), Vector3(x, 39.3, foot.z - 3.4),
-		_ridge("a", 0.13), _ridge("a", 0.0), _ridge("b", 0.05), _ridge("b", 0.95), _ridge("c", 0.95), _ridge("c", 0.3)])
+		_ridge("a", 0.23), _ridge("a", 0.0), _ridge("b", 0.05), _ridge("b", 0.95), _ridge("c", 0.95), _ridge("c", 0.3)])
 	var third := PackedVector3Array([_ridge("c", 0.0), _ridge("e", 0.05), _ridge("e", 0.5), _ridge("e", 0.95), _ridge("f", 0.95), _ridge("f", 0.1), _ridge("g", 0.9), _ridge("g", 0.1), at(44, 194), at(14, 190), at(-17, 192)])
 	return [first, second, third]
 
@@ -422,12 +422,12 @@ func _talk_child(who: String) -> void:
 			await f.say("clockmoon.%s.before." % who)
 	elif not _done("rabbit.3"):
 		await f.say("clockmoon.%s.chase." % who)
-	elif Game.count("beacon") >= 3:
-		await f.say("clockmoon.%s.dawn." % who)
 	elif not Game.has("folk", who):
 		f.figure.play("cheer")
 		await f.say("clockmoon.%s.thanks." % who)
 		f.thank()
+	elif Game.count("beacon") >= 3:
+		await f.say("clockmoon.%s.dawn." % who)
 	else:
 		await small_talk(f, 3)
 	_marks()
@@ -596,6 +596,7 @@ func _melted(step: String) -> void:
 ## ------------------------------------------------------------------ the lake
 
 func _pull_rope() -> void:
+	player.hold(true)                    # at once: nobody pulls twice
 	player.figure.play("pick")
 	Sound.play("lever", _tower.global_position)
 	await _pause(0.5)
@@ -604,7 +605,6 @@ func _pull_rope() -> void:
 	var eye := _tower.global_position + Vector3.UP * 11.5 + (place("lake_mid") - _tower.global_position).normalized() * 6.0
 	var a := view(eye, Vector3(0, 6, -40))
 	_filming = true
-	player.hold(true)
 	player.cam.shot(a, a.translated(Vector3.UP * 2.0), 6.4, 52.0)
 	await _pause(0.9)
 	await chimes.play_all(0.95)
@@ -800,7 +800,7 @@ func _beacon_goal() -> Dictionary:
 				_on_lake = near(place("lake_mid"), 130.0 if _on_lake else 105.0)
 				var first: Vector3 = chimes.ice[_nearest_chime()].global_position + Vector3.UP
 				return {text = "clockmoon.goal.lake.first" if _on_lake else "clockmoon.goal.lake.way", at = first}
-			if not _done("rope"):
+			if not _done("rope") and chimes.early < 2:      # by then the mark shows the chime itself
 				return {text = "clockmoon.goal.lake.rope", at = _tower.global_position + Vector3.UP * 1.0}
 			return {text = "clockmoon.goal.lake.order", at = place("lake_mid") + Vector3.UP * 3.0 if chimes.early < 2 else chimes.ice[chimes.next()].global_position + Vector3.UP, to = chimes.ice[chimes.next()].global_position}
 		"gears":

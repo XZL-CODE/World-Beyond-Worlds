@@ -46,7 +46,7 @@ func wait_for_rider() -> void:
 	spot.rank = 2
 	seat.add_child(spot)
 	spot.on_use = func() -> void: p.ride(seat)
-	while p.mode != Player.Mode.RIDE and is_inside_tree():
+	while not carries(p) and is_inside_tree():
 		await frame()
 	spot.queue_free()
 	mounted.emit()

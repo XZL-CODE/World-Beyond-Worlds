@@ -42,14 +42,16 @@ void fragment() {
 	vec3 d = normalize(v_dir);
 	vec3 c = sky_base(d, 1.0);
 	float s = dot(d, g_sun_dir);
-	if (g_sky.x > 0.001) c += starfield(d) * g_sky.x * smoothstep(-0.02, 0.22, d.y);
+	if (g_sky.x > 0.001 && d.y > -0.02) c += starfield(d) * g_sky.x * smoothstep(-0.02, 0.22, d.y);
 	if (g_sky.z > 0.5) {
 		vec3 x = normalize(cross(g_sun_dir, vec3(0.0, 1.0, 0.0)));
 		vec2 q = vec2(dot(d, x), dot(d, cross(x, g_sun_dir))) / 0.040;
 		float r = length(q);
-		float sea = texture(g_noise, q * 0.11 + 0.31).r * 0.65 + texture(g_noise, q * 0.31).g * 0.35;
-		vec3 face = mix(vec3(0.95, 0.93, 0.84), vec3(0.50, 0.54, 0.60), smoothstep(0.42, 0.62, sea)) * (1.0 - 0.28 * r * r);
-		if (s > 0.0) c = mix(c, face * 0.95, smoothstep(1.0, 0.965, r));
+		if (s > 0.0 && r < 1.0) {
+			float sea = texture(g_noise, q * 0.11 + 0.31).r * 0.65 + texture(g_noise, q * 0.31).g * 0.35;
+			vec3 face = mix(vec3(0.95, 0.93, 0.84), vec3(0.50, 0.54, 0.60), smoothstep(0.42, 0.62, sea)) * (1.0 - 0.28 * r * r);
+			c = mix(c, face * 0.95, smoothstep(1.0, 0.965, r));
+		}
 		c += vec3(0.16, 0.19, 0.24) * exp(-max(r - 1.0, 0.0) * 1.1) * step(0.0, s) * 0.35;
 	} else {
 		c += g_sun_col * 7.0 * smoothstep(0.99965, 0.99986, s);
@@ -57,8 +59,10 @@ void fragment() {
 	vec4 cl = clouds(d);
 	c = cl.rgb + cl.a * c;
 	// under the horizon the sea takes over; keep it calm where the water has not been drawn. Behind the glass lies the sea of the next world
-	vec3 below = haze_col(d) * 0.92;
-	c = mix(c, below, smoothstep(0.0, -0.05, d.y));
-	if (d.y < 0.0) c = mix(c, below * 0.35 + g_mid * 0.30 + g_sea_deep, g_rock_mix.z * 0.55 * smoothstep(0.0, -0.006, d.y));
+	if (d.y < 0.0) {
+		vec3 below = haze_col(d) * 0.92;
+		c = mix(c, below, smoothstep(0.0, -0.05, d.y));
+		c = mix(c, below * 0.35 + g_mid * 0.30 + g_sea_deep, g_rock_mix.z * 0.55 * smoothstep(0.0, -0.006, d.y));
+	}
 	ALBEDO = c;
 }

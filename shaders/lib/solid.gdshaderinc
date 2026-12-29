@@ -142,7 +142,7 @@ void fragment() {
 		c *= mix(1.0, (0.93 + 0.1 * hash12(floor(b))) * mix(0.8, 1.0, joint), wear);
 	}
 	float streak = texture(g_noise, vec2(dot(p.xz, vec2(t.x, t.z)) * 0.9 + v_aux.w, p.y * 0.045)).r;
-	c *= 0.70 + 0.42 * grime + 0.0 * streak;
+	c *= 0.70 + 0.42 * grime;
 	c = mix(c, c * vec3(0.62, 0.60, 0.55), smoothstep(0.50, 0.78, streak) * 0.55 * (1.0 - abs(n.y)));
 	n = normalize(n + (texture(g_noise, uv * 0.9).rgb - 0.5) * 0.12);
 	rough = 0.88;
@@ -150,7 +150,7 @@ void fragment() {
 #elif defined(TILE)
 	// barrel tiles: u runs down the slope, v across it
 	float across = fract(uv.y / 0.21);
-	float course = fract(uv.x / 0.30 + 0.0);
+	float course = fract(uv.x / 0.30);
 	float far_k = smoothstep(0.9, 0.25, fwidth(uv.y) / 0.21);
 	float hump = sin(across * PI);
 	float slope_t = cos(across * PI);
@@ -236,7 +236,11 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.0;
 	IRRADIANCE = vec4(sky_light(n), 1.0);
 	vec3 r = reflect(rd, n);
+#ifdef LEAF
+	vec3 env = mix(g_amb_down * 0.3, sky_glimpsed(r, rough), smoothstep(-0.3, 0.15, r.y));
+#else
 	vec3 env = rough > 0.7 ? sky_light(r) * PI * 0.55 : mix(g_amb_down * 0.3, sky_seen(r, rough), smoothstep(-0.3, 0.15, r.y));
+#endif
 	RADIANCE = vec4(env, 1.0);
 	vec3 em = glow * (1.0 - hush);
 	em += c * (wave_glow(p) + water_light(p, n) * ao / PI) + wave_glow(p) * 0.12;

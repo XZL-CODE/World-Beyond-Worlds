@@ -251,7 +251,7 @@ func wait_for_rider() -> void:
 	spot.rank = 2
 	add_child(spot)
 	spot.on_use = func() -> void: await _climb_on(p)
-	while p.mode != Player.Mode.RIDE and is_inside_tree():
+	while not carries(p) and is_inside_tree():
 		# the way up is at either shoulder, wherever one stands
 		var q := to_local(p.global_position)
 		var side := 1.0 if q.x >= 0.0 else -1.0

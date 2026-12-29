@@ -48,7 +48,7 @@ const LINES := {
 	"weiniang.hello.1": ["那边网里挂着的，你从里头来的？", "That thing hanging in its net back there. You came out of it?"],
 	"weiniang.hello.2": ["难怪一身海味。我天天从它底下过，没听见里头有人。", "That explains the smell of salt. I row past it every day and never heard a soul inside."],
 	"weiniang.hello.3": ["我摆渡，三十年没载过人了。船里没有客，只能算块木头。", "I'm the ferry. I haven't carried anyone in thirty years. With nobody in it, a ferry is only wood."],
-	"weiniang.gift.1": ["鹤落下来的。它走的那天，钟也不响了。", "The crane dropped it. The day she left, the bells went quiet too."],
+	"weiniang.gift.1": ["鹤落下来的。她走的那天，钟也不响了。", "The crane dropped it. The day she left, the bells went quiet too."],
 	"weiniang.gift.2": ["揣着它，脚底下轻。跳起来，半空里还能再跳一回。", "Keep it on you and your feet weigh less. Jump, and there's a second jump waiting in the air."],
 	"weiniang.after.1": ["岸边水浅，上了客就搁底。我把船撑到外头，你踩石墩过来。", "It's too shallow here with a passenger. I'll take her out past the stones. Come across on those."],
 	"weiniang.after.2": ["掉下去也不要紧。水是温的。", "Don't mind falling in. The water's warm."],

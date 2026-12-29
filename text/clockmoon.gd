@@ -65,7 +65,7 @@ const LINES := {
 	"geng.idle.4": ["钟停了，人就爱说从前。其实从前也是差五分。", "When a clock stops, people start talking about the old days. It was five to twelve then too."],
 	"geng.dawn.1": ["十二点。原来过了十二点，是早上。", "Twelve. So that's what comes after. Morning."],
 	"geng.dawn.2": ["湖边那棵红梅，你去看看。它比我还能等。", "Go and look at the red plum by the lake. It has waited longer than I have."],
-	"geng.pass.1": ["老更：门冻上了。不是我的错。", "Old Geng: The door froze. It wasn't my doing."],
+	"geng.pass.1": ["老更：门是自己冻上的。不是我的错。", "Old Geng: That door froze by itself. It wasn't my doing."],
 	"geng.again.1": ["这盏灯里的镜子，磨得像我的手艺。可我没给过谁。", "The glass in that lantern is ground the way I grind it. But I've never given one away."],
 
 	"xiaohan.name": ["小寒", "Xiaohan"],

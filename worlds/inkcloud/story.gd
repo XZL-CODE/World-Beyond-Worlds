@@ -774,8 +774,9 @@ func tick(delta: float) -> void:
 
 
 ## On a chain of stones the camera looks over the hat, so that the next stone is seen behind the one underfoot. Hands go first.
+## Whoever flies off goes where the camera looks: it must not draw them down.
 func _look_down(delta: float) -> void:
-	if dabs.on() and not player.held and player.cam._idle > 0.5:
+	if dabs.on() and player.mode != Player.Mode.FLY and not player.held and player.cam._idle > 0.5:
 		player.cam.pitch = lerpf(player.cam.pitch, -0.36, 1.0 - exp(-delta * 2.2))
 
 
@@ -927,7 +928,7 @@ func _on_crossed(i: int) -> void:
 	await _picture(view(eye, Vector3(4, 92, 118)), view(Vector3(44, 112, 186), Vector3(2, 98, 110)), 5.5, "inkcloud.bridge.1")
 
 
-## Leans by the desk in the studio until something is to be painted again.
+## Leans by the beacon of the mountain until something is to be painted again.
 func _rest_brush() -> void:
 	great_brush.position = at(-5.0, 97.5)
 	great_brush.rotation = Vector3(0.14, 0.5, -0.10)

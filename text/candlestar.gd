@@ -55,7 +55,7 @@ const LINES := {
 	"diniang.idle.4": ["苇娘说摇完这趟就来。她每一趟都这么说。", "My sister says she'll come after this crossing. She says it every crossing."],
 	"diniang.late.1": ["火低下来，是要有人出门了。", "When the flame comes down like that, somebody is about to leave."],
 	"diniang.late.2": ["水才到脚踝。它不知道，它一直当海游。", "It's only ankle deep. Nobody has told it. It's always swum here as if it were the sea."],
-	"diniang.pass.1": ["头几步凉，走走就暖了。", "Cold for the first few steps. Then it's warm."],
+	"diniang.pass.1": ["荻娘：头几步凉，走走就暖了。", "Diniang: Cold for the first few steps. Then it's warm."],
 	"diniang.again.1": ["这盏灯我见过。……在谁手上来着。", "I've seen that lantern before. … Now, in whose hand was it?"],
 
 	"chu.name": ["初", "Chu"],
@@ -74,7 +74,7 @@ const LINES := {
 	"chu.idle.1": ["站着等和坐着等，一样久。坐着好些。", "Waiting takes as long sitting down as it does standing up. Sitting is nicer."],
 	"chu.idle.2": ["点灯那天，我就这么高。现在还是。", "I was this tall the day I lit it. I still am."],
 	"chu.idle.3": ["油是跟一位灯婆婆借的。她那年八岁。", "I borrowed the oil from Granny Deng. She was eight."],
-	"chu.pass.1": ["你的火苗也往左歪。", "Your flame leans to the left as well."],
+	"chu.pass.1": ["初：你的火苗也往左歪。", "Chu: Your flame leans to the left as well."],
 	"chu.again.1": ["这盏灯，你上回提着的时候……不对，没有上回。", "Last time you came by with that lantern … no. There wasn't a last time."],
 
 	"look.1": ["灯里有一点光，看着离得很远。", "There is a light inside it that looks a long way off."],
@@ -87,7 +87,7 @@ const LINES := {
 	"sign.crane": ["它拍了一下翅膀。哪儿也不去，就是拍一下。", "One beat of the wings. It isn't going anywhere. It just wanted to."],
 	"sign.dragon": ["它翻了个身，把珠子压在下巴底下。", "It turns over, and tucks the pearl under its chin."],
 
-	"kun.1": ["水才到脚踝，它还是来了。", "The water is a foot deep. It has come all the same."],
+	"kun.1": ["水才到脚踝，它还是来了。", "The water is only ankle deep. It has come all the same."],
 	"kun.2": ["它记得你坐在哪儿。", "It remembers where you sit."],
 	"peng.1": ["鳍长到头，就是翅膀。", "A fin, if it goes on long enough, is a wing."],
 	"peng.2": ["从这里起，它叫鹏。", "From here on, its name is Peng."],

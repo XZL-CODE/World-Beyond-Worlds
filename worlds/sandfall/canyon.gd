@@ -194,12 +194,14 @@ func _slab(i: int, s: float, side: float, skew: float) -> Slab:
 
 ## A stone comes up in the middle of every wide gap, and from now on belongs there.
 func _help(i: int) -> void:
-	for b in _fill_gaps(i):
+	var new := _fill_gaps(i)
+	for b in new:
 		b.state = 4
 		b.y = -1.7
 		Fx.burst("dust", b.home, {size = 1.2, color = Color(0.72, 0.50, 0.36, 0.7)})
 	Game.note("story", "sandfall.stones_%d" % (i + 1), Vector3.INF, 0)
-	Ui.toast("sandfall.toast.slabs")
+	if new:                               # the first stream has no wide gaps: there they only hold longer
+		Ui.toast("sandfall.toast.slabs")
 
 
 func _fill_gaps(i: int) -> Array[Slab]:
@@ -419,6 +421,6 @@ func _sweep(p: Player, i: int, s: float) -> void:
 	if not bells.has(i + 1):
 		_falls[i] += 1
 		if _falls[i] == 1:
-			Ui.toast("sandfall.toast.leap")
+			Ui.toast(World.winged("sandfall.toast.leap"))
 		if _falls[i] == 2:
 			_help(i)

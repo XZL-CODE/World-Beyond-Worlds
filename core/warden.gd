@@ -33,6 +33,11 @@ func _init() -> void:
 	add_child(seat)
 
 
+## Whether the traveller is on this creature, or climbing on: not in some boat.
+func carries(p: Player) -> bool:
+	return p.mode == Player.Mode.RIDE and p.seat and is_ancestor_of(p.seat)
+
+
 ## The next frame in which the world moves: it does not while a page is open. Every movement here awaits this.
 func frame() -> void:
 	await get_tree().process_frame

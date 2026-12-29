@@ -31,7 +31,7 @@ func _lines() -> void:
 		if l.size() != 2 or str(l[0]).strip_edges() == "" or str(l[1]).strip_edges() == "":
 			bad("%s: a language is missing" % k)
 			continue
-		if han.search(l[1]) and not k.ends_with(".sign") and not k.begins_with("ui.title") and not k.begins_with("ui.set.lang"):
+		if han.search(l[1]) and not k.ends_with(".sign") and not k.begins_with("ui.title") and not k.begins_with("ui.set.lang") and k != "story.credits.under":
 			bad("%s: Chinese letters in the English line: %s" % [k, l[1]])
 		var a := slot.search_all(l[0]).map(func(m: RegExMatch) -> String: return m.get_string(1))
 		var b := slot.search_all(l[1]).map(func(m: RegExMatch) -> String: return m.get_string(1))

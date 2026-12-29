@@ -144,7 +144,7 @@ func wait_for_rider() -> void:
 	spot.position = Vector3(0, 0.6, 0)
 	seat.add_child(spot)
 	spot.on_use = func() -> void: await _climb_on(p)
-	while p.mode != Player.Mode.RIDE and is_inside_tree():
+	while not carries(p) and is_inside_tree():
 		await frame()
 	spot.queue_free()
 	mounted.emit()

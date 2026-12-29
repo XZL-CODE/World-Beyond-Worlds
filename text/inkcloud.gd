@@ -22,6 +22,7 @@ const LINES := {
 	"goal.water.kindle": ["点燃“水”的烽火", "Kindle the beacon of the water"],
 	"goal.cloud.way": ["去云下的平台，最高的山就在它上头", "Go to the terrace below the clouds, under the highest peak"],
 	"goal.cloud.climb": ["唤风升起，撑着伞飘到下一朵云上头，再收伞", "Call the wind, sail over the next cloud under the umbrella, then fold it"],
+	"goal.cloud.climb.wings": ["从一朵云飞到下一朵云，一直飞上山顶", "Fly from cloud to cloud, up to the top of the peak"],
 	"goal.cloud.kindle": ["点燃“云”的烽火", "Kindle the beacon of the cloud"],
 	"goal.boat": ["雾边泊着一只空船，坐上去", "An empty boat lies at the edge of the mist. Step in"],
 	"goal.blank": ["和钓鱼的老人说话", "Talk to the old man fishing"],
@@ -84,7 +85,7 @@ const LINES := {
 	"poem.whole.2": ["竹喧归浣女，莲动下渔舟。", "and lilies move. A boat comes home."],
 
 	"diandian.name": ["点点", "Diandian"],
-	"diandian.pass.1": ["让一让，山要过路。", "Make way. Mountain coming through."],
+	"diandian.pass.1": ["点点：让一让，山要过路。", "Diandian: Make way. Mountain coming through."],
 	"diandian.dark.1": ["先点灯。天这么暗，我这么黑，我自己都找不着我。", "Lamp first. It's dark and I'm black. I keep losing myself."],
 	"diandian.again.1": ["你这盏灯我见过。……不可能，我昨天才干。", "I know that lantern. … Can't be. I only dried yesterday."],
 	"diandian.hello.1": ["别踩。我现在小，可是我以后要当一座山。", "Mind your feet. I'm small now, but I'm going to be a mountain."],
@@ -105,7 +106,7 @@ const LINES := {
 	"diandian.last.2": ["我打算站到海里去。海里缺一座。", "I'm going to go and stand in the sea. It's short of one."],
 
 	"shiju.name": ["拾句", "Shiju"],
-	"shiju.pass.1": ["脚下留神，有字。", "Careful. Words underfoot."],
+	"shiju.pass.1": ["拾句：脚下留神，有字。", "Shiju: Careful. Words underfoot."],
 	"shiju.again.1": ["这盏灯……我记得一句写它的，开头想不起来了。", "That lantern. There's a line about one like it. I've lost how it starts."],
 	"shiju.hello.1": ["我捡句子。大风天最好，好句子都不结实。", "I collect lines. Windy days are best. The good ones come loose."],
 	"shiju.hello.2": ["前面潭边的石头上有一首，掉了三个字，在水边游着呢。它们只认自己的位子。", "There's a poem on the rock by the pool, over the stones. Three words have dropped out, and they're swimming about. They only fit where they fit."],
@@ -119,7 +120,7 @@ const LINES := {
 	"shiju.idle.3": ["空白的地方别去填。我填过一次，被钓鱼的骂了。", "Don't fill in the blank parts. I did once. The fisherman had words with me."],
 
 	"yangui.name": ["砚龟", "The inkstone tortoise"],
-	"yangui.pass.1": ["……早。", "… Morning."],
+	"yangui.pass.1": ["砚龟：……早。", "The tortoise: … Morning."],
 	"yangui.again.1": ["你……来过。灯也来过。别问，我记得的事……都没有字。", "You have … been here. So has the lantern. Don't ask. What I remember … has no words to it."],
 	"yangui.hello.1": ["慢……一点说。我才听到上一句。", "Slower … please. I'm still on the last thing you said."],
 	"yangui.hello.2": ["他在我背上蘸墨，蘸了一辈子。画到龙，就停了笔。", "He wet his brush on my back, all his life. He came to the dragon, and put down the brush."],
@@ -134,7 +135,7 @@ const LINES := {
 	"yangui.idle.3": ["山是一天画完的。我……是一个冬天。", "The mountains took him a day. I took … a winter."],
 
 	"liubai.name": ["留白翁", "Old Blank"],
-	"liubai.pass.1": ["小声点。白的也会被吓跑。", "Quietly. You can scare off white, too."],
+	"liubai.pass.1": ["留白翁：小声点。白的也会被吓跑。", "Old Blank: Quietly. You can scare off white, too."],
 	"liubai.again.1": ["又是你。我没见过你，可是又是你。", "You again. I've never seen you before, and it's you again."],
 	"liubai.hello.1": ["这儿不是没画。是画好了。", "This part isn't unfinished. It's finished."],
 	"liubai.hello.2": ["坐一会儿。不用做什么，十口气的工夫。来这儿的人都做不到。", "Sit a while. You don't have to do anything. Ten breaths. Nobody who comes here can manage it."],

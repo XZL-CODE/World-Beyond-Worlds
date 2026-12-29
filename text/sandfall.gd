@@ -45,7 +45,7 @@ const LINES := {
 	"plinth.3": ["傍晚的影子，还给月亮。", "Evening's I give back to the moon."],
 
 	"shasha.name": ["沙沙", "Shasha"],
-	"shasha.pass.1": ["别踩，那是一条河。", "Mind your feet. That's a river."],
+	"shasha.pass.1": ["沙沙：别踩，那是一条河。", "Shasha: Mind your feet. That's a river."],
 	"shasha.dark.1": ["灯黑着，我都看不清河画到哪儿了。你有火，对吧。", "I can't see where I've got to with the river. You've a light. Do the lamp, would you."],
 	"shasha.hello.1": ["你是从桌上那个盘子里来的。我看见了，草丛里先冒出一盏灯。", "You came out of the tray on the table. I saw. First there was a lantern in the grass."],
 	"shasha.hello.2": ["这是地图。这是河，这是大沙丘，这里是——", "This is my map. That's the river, that's the great dune, and this here is—"],
@@ -65,7 +65,7 @@ const LINES := {
 	"shasha.again.1": ["这盏灯我画过。画在哪张上，风知道。", "I've drawn that lantern before. Which map it was on, you'd have to ask the wind."],
 
 	"tuoling.name": ["驼铃", "Tuoling"],
-	"tuoling.pass.1": ["茶是热的，凳子是沙的。", "The tea is hot. The seats are sand."],
+	"tuoling.pass.1": ["驼铃：茶是热的，凳子是沙的。", "Tuoling: The tea is hot. The seats are sand."],
 	"tuoling.hello.1": ["坐。我们也在坐。坐了四天了。", "Sit. We're all sitting. It's been four days."],
 	"tuoling.hello.2": ["老驼的铃掉了。它不走，后头三十匹就都不走。", "The old one has lost his bell. He won't walk without it, and the thirty behind won't walk without him."],
 	"tuoling.hello.3": ["掉在石拱那边，影子尽头。它说的。它没说错过，就是说得慢。", "It's by the stone arch, where the shadow ends. So he says. He's never been wrong, only slow."],
@@ -79,7 +79,7 @@ const LINES := {
 	"tuoling.again.1": ["你坐过这儿。不是今年。茶还是这个茶。", "You've sat here before. Not this year. It's the same tea."],
 
 	"laotuo.name": ["老驼", "The Old Camel"],
-	"laotuo.pass.1": ["（它看了你一眼，又看了看远处。）", "(It looks at you, and then at something further off.)"],
+	"laotuo.pass.1": ["（老驼看了你一眼，又看了看远处。）", "(The old camel looks at you, and then at something further off.)"],
 	"laotuo.shy.1": ["（老驼慢慢嚼着，什么也没说。它朝驼铃那边斜了一眼。）", "(The old camel chews, and says nothing. It slides an eye towards Tuoling.)"],
 	"laotuo.hello.1": ["他走开了？好。他在的时候，我是一匹骆驼。", "Has he gone off? Good. When he's here I'm a camel."],
 	"laotuo.hello.2": ["铃不是掉的，是我放在那儿的。总得有人去看看石拱。", "I didn't lose the bell. I put it there. Somebody ought to go and look at that arch."],
@@ -90,7 +90,7 @@ const LINES := {
 	"laotuo.again.1": ["又是你。上一次，沙丘还要矮一头。", "You again. The dune was a head lower, last time."],
 
 	"jing.name": ["掘井人老井", "Old Jing"],
-	"jing.pass.1": ["站开点儿，要扬土了。", "Stand back a bit. There's dirt coming up."],
+	"jing.pass.1": ["老井：站开点儿，要扬土了。", "Old Jing: Stand back a bit. There's dirt coming up."],
 	"jing.hello.1": ["别往下看，看我就行。下头没什么，就是深。", "Don't look down there, look at me. There's nothing to see. It's only deep."],
 	"jing.hello.2": ["挖了四十年。前年开始，底下有蛙叫。", "Forty years I've been digging. The year before last I began to hear frogs."],
 	"jing.hello.3": ["我那只桶，前天借风吹到西边石头脸那儿去了。没桶，土就上不来，我也上不来。", "The wind borrowed my bucket and left it with the stone faces, over west. With no bucket the dirt can't come up. Nor can I."],
@@ -104,7 +104,7 @@ const LINES := {
 	"jing.again.1": ["这盏灯照过我的井底。我记得那道影子，不记得是谁提着。", "That lantern's lit the bottom of my well before. I remember the shadow it made. I don't remember who was holding it."],
 
 	"liu.name": ["琉", "Liu"],
-	"liu.pass.1": ["左边烫，右边也烫。", "That side's hot. So is this one."],
+	"liu.pass.1": ["琉：左边烫，右边也烫。", "Liu: That side's hot. So is this one."],
 	"liu.hello.1": ["等一下，这口气还没吹完。……好了。", "Wait. I'm in the middle of a breath. … There."],
 	"liu.hello.2": ["我烧玻璃。沙子进去，天出来。小一点的天。", "I make glass. Sand goes in and sky comes out. A small one."],
 	"liu.hello.3": ["架子上那只刚凉。里头我没放东西，可昨晚它起雾了。你进去看看，回来告诉我是什么天气。", "The one on the shelf has only just cooled. I put nothing in it, and last night it misted up. Go in and look. Tell me what sort of weather it has."],
@@ -158,6 +158,7 @@ const LINES := {
 	"toast.eased": ["风小了些。一听见风声，就躲到石头后面", "The wind has eased a little. When you hear it coming, get behind a stone"],
 	"toast.bells": ["钟响了：{n} / 5", "Bells rung: {n} / 5"],
 	"toast.leap": ["跳起来，半空再跳一下，还差一截就撑伞飘过去", "Jump, jump again in the air, and let the umbrella carry you the rest of the way"],
+	"toast.leap.wings": ["跳起来，在空中按住，飞过去", "Jump, hold on in the air, and fly across"],
 	"toast.slabs": ["沙子在宽处又顶起了几块石板", "The sand has pushed up a slab in each of the wide gaps"],
 	"toast.hall": ["石殿听见了", "The hall has heard"],
 	"toast.stones": ["压地图的石头：{n} / 3", "Stones for the map: {n} / 3"],

@@ -93,12 +93,15 @@ void fragment() {
 	vec3 n = normalize(vec3(-sl.x, 1.0, -sl.y));
 	vec3 r = reflect(rd, n);
 	r.y = abs(r.y) + 0.002;
-	vec3 sky = sky_seen(r, 0.18);
-	float m = sat(dot(r, u_moon));
-	sky += vec3(0.95, 0.90, 0.76) * u_moonlight * (0.75 * smoothstep(0.9968, 0.9985, m) + 0.40 * pow(max(m, 0.0), 420.0) + 0.10 * pow(max(m, 0.0), 40.0));
 	float dither = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 	vec4 seen = mirror(VERTEX, normalize((VIEW_MATRIX * vec4(r, 0.0)).xyz), 0.35 + 0.65 * dither, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
-	vec3 refl = mix(sky, seen.rgb, seen.a);
+	vec3 refl = seen.rgb;
+	if (seen.a < 1.0) {
+		vec3 sky = sky_seen(r, 0.18);
+		float m = sat(dot(r, u_moon));
+		sky += vec3(0.95, 0.90, 0.76) * u_moonlight * (0.75 * smoothstep(0.9968, 0.9985, m) + 0.40 * pow(max(m, 0.0), 420.0) + 0.10 * pow(max(m, 0.0), 40.0));
+		refl = mix(sky, seen.rgb, seen.a);
+	}
 	float nv = max(-dot(n, rd), 0.02);
 	float F = 0.03 + 0.85 * pow(max(1.0 - nv, 0.0), 4.2);
 	vec3 col = mix(body, refl, F);

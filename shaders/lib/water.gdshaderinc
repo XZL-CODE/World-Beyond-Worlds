@@ -23,32 +23,31 @@ vec2 ripples(vec2 p, float d) {
 	return s;
 }
 float view_z(vec2 uv, mat4 inv_proj) {
-	vec4 v = inv_proj * vec4(uv * 2.0 - 1.0, textureLod(u_depth, uv, 0.0).r, 1.0);
-	return -v.z / v.w;
+	// the two rows that count; they do not ask where on the screen
+	float z = textureLod(u_depth, uv, 0.0).r;
+	return -(inv_proj[2].z * z + inv_proj[3].z) / (inv_proj[2].w * z + inv_proj[3].w);
 }
-vec3 to_uv(vec3 v, mat4 proj) {
-	vec4 c = proj * vec4(v, 1.0);
-	return vec3(c.xy / c.w * 0.5 + 0.5, -v.z);
-}
+vec3 on_line(vec4 c, float z) { return vec3(c.xy / c.w * 0.5 + 0.5, -z); }
 // What a mirror ray meets on screen. rgb and how much to trust it
 vec4 mirror(vec3 from, vec3 dir, float jitter, mat4 proj, mat4 inv_proj) {
 	const int STEPS = 18;
 	float len = 0.35 + from.z * -0.05;
-	vec3 at = from;
+	// a straight line stays one on the screen: its place there is a + b * t before the division
+	vec4 a = proj * vec4(from, 1.0), b = proj * vec4(dir, 0.0);
 	float t = len * jitter;
 	float before = 0.0;
 	for (int i = 0; i < STEPS; i++) {
-		vec3 q = to_uv(from + dir * t, proj);
+		vec3 q = on_line(a + b * t, from.z + dir.z * t);
 		if (q.z < 0.05 || any(lessThan(q.xy, vec2(0.0))) || any(greaterThan(q.xy, vec2(1.0)))) return vec4(0.0);
 		float gap = q.z - view_z(q.xy, inv_proj);
 		if (gap > 0.0) {
 			float lo = before, hi = t;
 			for (int k = 0; k < 5; k++) {
 				float m = 0.5 * (lo + hi);
-				q = to_uv(from + dir * m, proj);
+				q = on_line(a + b * m, from.z + dir.z * m);
 				if (q.z - view_z(q.xy, inv_proj) > 0.0) hi = m; else lo = m;
 			}
-			q = to_uv(from + dir * hi, proj);
+			q = on_line(a + b * hi, from.z + dir.z * hi);
 			gap = q.z - view_z(q.xy, inv_proj);
 			if (gap < 0.6 + q.z * 0.04 + (hi - lo) * 2.0) {
 				vec2 e = smoothstep(vec2(0.0), vec2(0.08), q.xy) * smoothstep(vec2(1.0), vec2(0.92), q.xy);

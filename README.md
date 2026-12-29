@@ -63,7 +63,7 @@ the title page. The journey saves itself.
 | 疾行（第三界学会）Dash (learned in the third world) | Shift 点一下 Tap Shift | LB |
 | 唤风（第五界学会）Call the wind (learned in the fifth) | R | Y |
 | 请一点光带路 Ask a wisp for the way | Q | ↑ |
-| 升级以后选一样心得 Choose a boon after a level | B | B |
+| 升级以后挑一样本领 Choose a boon after a level | B | B |
 | 地图，还有各界的界图 Map, and the nest of worlds | M | ⧉ |
 | 留影：镜头随你飞，照片存进「图片」文件夹 Take a picture: fly the camera, it is saved in your Pictures folder | P | ← |
 | 所有操作 All controls | H | ↓ |

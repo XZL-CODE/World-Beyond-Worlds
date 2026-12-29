@@ -189,7 +189,7 @@ func wait_for_rider() -> void:
 	_spot.rank = 2
 	add_child(_spot)
 	_spot.on_use = func() -> void: await _climb_on(p)
-	while p.mode != Player.Mode.RIDE and is_inside_tree():
+	while not carries(p) and is_inside_tree():
 		_offer_wing(p)
 		await frame()
 	_spot.queue_free()

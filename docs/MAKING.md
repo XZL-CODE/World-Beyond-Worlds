@@ -123,6 +123,8 @@ above a half the interface changes over).
 
 The game runs on Metal, which is stricter than the software renderer here: `pow()` of anything below zero is not a number there and shows
 as black or white specks. Write `pow(max(x, 0.0), k)`, and `x * x` for squares; `dev.sh check` finds the rest.
+`texture()`, `dFdx` and `fwidth` ask the neighbouring pixels: inside a condition that one pixel meets and the next does not, use `textureLod()`,
+or see to it that the result counts for nothing where the condition ends.
 
 Albedos are linear and stay between 0.02 and 0.8. Soft, slightly grey colours. Vermilion (0xC8321E) only for the traveller and
 for things that matter.

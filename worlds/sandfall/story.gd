@@ -268,7 +268,7 @@ func _carried(most: int) -> Dictionary:
 	if far < d.radius + 2.0 and off.y > d.height * 0.72:
 		_borne += 1
 		return _carried(most)
-	var aloft := player.mode in [Player.Mode.GLIDE, Player.Mode.AIR]
+	var aloft := player.mode in [Player.Mode.GLIDE, Player.Mode.AIR] and player.global_position.y > land.y_at(player.global_position.x, player.global_position.z) + 6.0      # a hop is not a flight
 	if off.x < -30.0 or far > (75.0 if _borne == 0 else 400.0 if aloft else 90.0):
 		return {}
 	return {text = "sandfall.goal.devil.first" if _borne == 0 else "sandfall.goal.devil.next", at = d.global_position + Vector3.UP * (1.0 if _borne == 0 or not aloft else 26.0)}
@@ -424,11 +424,15 @@ func _touch() -> void:
 	player.hold(false)
 
 
+func _on_stone(_id: String) -> void:
+	Ui.toast("sandfall.toast.stones", {"n": Game.bag.get("map_stone", 0)})
+
+
 ## Things that lie where one would otherwise not look.
 func _corners() -> void:
 	for q: Array in [["stone_a", at(-326, 249, 0.02)], ["stone_b", at(279.5, -99, 0.02)], ["stone_c", at(110, -341, 0.02)]]:
 		if not Game.has("item", q[0]):
-			pickup(q[0], "map_stone", "map_stone", q[1], 0.7)
+			pickup(q[0], "map_stone", "map_stone", q[1], 0.7).picked.connect(_on_stone)
 	if not Game.has("item", "camel_bell"):
 		pickup("camel_bell", "camel_bell", "camel_bell", at(-143, 206, 0.05), 0.4)
 	if not Game.has("item", "bucket"):

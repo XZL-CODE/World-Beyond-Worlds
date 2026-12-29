@@ -6,16 +6,20 @@ global uniform vec3 g_rock_cool;
 global uniform vec3 g_rock_seam;   // the ochre in the bedding lines
 global uniform vec4 g_rock_mix;    // bedding strength, lichen, tide line, overall brightness
 
+// how much each of the three sides counts. What would be less than a fiftieth is nothing at all, and need not be looked up:
+// ground up to 24 degrees steep has only one side
 vec3 tri_w(vec3 n) {
 	vec3 w = pow(abs(n), vec3(5.0));
+	w = max(w / (w.x + w.y + w.z) - 0.02, 0.0);
 	return w / (w.x + w.y + w.z);
 }
 // r tone, g crevice to edge; the slope is added into nn
 vec4 tri_rock(vec3 p, vec3 w, float s, float bump, inout vec3 nn) {
 	bump *= ROCK_SLOPE;
-	vec4 x = texture(g_rock, p.zy * s);
-	vec4 y = texture(g_rock, p.xz * s);
-	vec4 z = texture(g_rock, p.xy * s);
+	vec4 x = vec4(0.5), y = vec4(0.5), z = vec4(0.5);
+	if (w.x > 0.0) x = texture(g_rock, p.zy * s);
+	if (w.y > 0.0) y = texture(g_rock, p.xz * s);
+	if (w.z > 0.0) z = texture(g_rock, p.xy * s);
 	vec2 bx = x.ba * 2.0 - 1.0, by = y.ba * 2.0 - 1.0, bz = z.ba * 2.0 - 1.0;
 	nn += bump * (vec3(0.0, bx.y, bx.x) * w.x + vec3(by.x, 0.0, by.y) * w.y + vec3(bz.x, bz.y, 0.0) * w.z);
 	return x * w.x + y * w.y + z * w.z;

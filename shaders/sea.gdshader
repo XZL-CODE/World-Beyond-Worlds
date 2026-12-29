@@ -10,7 +10,7 @@ global uniform float g_time;
 
 global uniform vec3 g_eye;
 uniform vec2 u_grid = vec2(0.22, 9.2);   // inner radius, log of the outer over it
-uniform float u_shore = 1.0;             // surf along the coast
+uniform float u_shore = 1.0;             // surf along the coast, 0..1
 varying vec3 v_pos;
 
 vec3 sea(vec2 p, float bed) {
@@ -74,25 +74,28 @@ void fragment() {
 	float nv = clamp(abs(dot(n, rd)), 0.02, 1.0);
 	vec3 r = reflect(rd, n);
 	r.y = abs(r.y) + 0.002;
-	vec3 sky = sky_seen(r, clamp(sigma * 1.6, 0.05, 0.95));
 	vec3 rv = normalize((VIEW_MATRIX * vec4(r, 0.0)).xyz);
 	float dither = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 	vec4 m = mirror(VERTEX, rv, 0.35 + 0.65 * dither, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
-	vec3 refl = mix(sky, m.rgb, m.a);
+	vec3 refl = m.rgb;
+	if (m.a < 1.0) refl = mix(sky_seen(r, clamp(sigma * 1.6, 0.05, 0.95)), m.rgb, m.a);
 	float F = 0.02 + 0.98 * pow(max(1.0 - nv, 0.0), 5.0 * exp(-2.69 * sigma)) / (1.0 + 22.7 * pow(max(sigma, 0.0), 1.5));
 	vec3 col = mix(body, refl, F);
 
 	// surf: rings that push up the shore with a sharp front and lace behind it
-	vec2 q = p + sl * 0.5 + TIME * vec2(0.02, 0.013);
-	float coarse = smoothstep(0.42, 0.86, texture(g_noise, q * 0.16).b);
-	float web = max(coarse, 0.8 * smoothstep(0.45, 0.85, texture(g_noise, q * 0.47 + 0.3).b));
-	float phase = dep * 1.15 + TIME * 0.13 + patchy * 1.6 + texture(g_noise, p * 0.021).r * 1.4;
-	float fr = fract(phase);
-	float front = smoothstep(0.0, 0.07, fr) * smoothstep(0.8, 0.07, fr);
-	float shore = u_shore * (exp(-dep * 1.05) * front * (0.16 + web) * 1.35 + smoothstep(0.24, 0.0, dep) * 0.6) * smoothstep(240.0, 90.0, d);
-	float contact = smoothstep(0.10, 0.0, vert) * step(zw, zo) * smoothstep(60.0, 14.0, d);
 	float cap = smoothstep(0.80, 1.35, length(sl) * 2.1 + patchy * 0.5) * g_sea.y;
-	float foam = sat(max(shore - 0.06, contact * (0.12 + 0.75 * web)) + cap * (0.3 + web));
+	float contact = smoothstep(0.10, 0.0, vert) * step(zw, zo) * smoothstep(60.0, 14.0, d);
+	float foam = 0.0;
+	if (dep < 3.2 || contact > 0.0 || cap > 0.0) {     // over deeper water the surf comes to less than the 0.06 taken off it
+		vec2 q = p + sl * 0.5 + TIME * vec2(0.02, 0.013);
+		float coarse = smoothstep(0.42, 0.86, texture(g_noise, q * 0.16).b);
+		float web = max(coarse, 0.8 * smoothstep(0.45, 0.85, texture(g_noise, q * 0.47 + 0.3).b));
+		float phase = dep * 1.15 + TIME * 0.13 + patchy * 1.6 + texture(g_noise, p * 0.021).r * 1.4;
+		float fr = fract(phase);
+		float front = smoothstep(0.0, 0.07, fr) * smoothstep(0.8, 0.07, fr);
+		float shore = u_shore * (exp(-dep * 1.05) * front * (0.16 + web) * 1.35 + smoothstep(0.24, 0.0, dep) * 0.6) * smoothstep(240.0, 90.0, d);
+		foam = sat(max(shore - 0.06, contact * (0.12 + 0.75 * web)) + cap * (0.3 + web));
+	}
 
 	float hush = hush_at(p);
 	col = mix(col, vec3(0.80, 0.83, 0.82) * light / PI, foam * 0.92);

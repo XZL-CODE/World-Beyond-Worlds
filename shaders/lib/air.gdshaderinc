@@ -1,5 +1,5 @@
 // The air every world shares: a hand-painted sky gradient, the haze that hangs in it, the light it gives.
-// All values are linear and set once per frame by LookDirector (core/look.gd).
+// All values are linear and set whenever the hour changes by Sky3D (core/sky.gd).
 #define PI 3.14159265
 
 global uniform vec3 g_sun_dir;   // towards the sun, or the moon at night
@@ -79,6 +79,13 @@ vec3 sky_seen(vec3 d, float rough) {
 	vec4 c = clouds_soft(d, 0.004 + rough * 0.05);
 	return c.rgb + c.a * sky_base(d, 0.3 * (1.0 - rough));
 }
+// the same with the clouds looked up once instead of five times: for leaves, which shine little and each its own way
+vec3 sky_glimpsed(vec3 d, float rough) {
+	d.y = abs(d.y);
+	d = normalize(d);
+	vec4 c = clouds(d);
+	return c.rgb + c.a * sky_base(d, 0.3 * (1.0 - rough));
+}
 
 // length of the view ray that lies inside the glass dome
 float inside_len(vec3 ro, vec3 rd, float d) {
@@ -128,6 +135,7 @@ float far_sun(vec3 p) {
 	vec2 uv = land_uv(p.xz);
 	float top = textureLod(g_shade, uv, 0.0).r * g_land.w + g_land.z;
 	float hill = smoothstep(top - 2.5, top + 2.5, p.y + 1.2);
+	if (g_weather.w <= 0.0 || hill <= 0.0) return hill;     // no clouds that cast shadows, or no sun they could take
 	vec2 q = p.xz + g_sun_dir.xz / max(g_sun_dir.y, 0.15) * (120.0 - p.y);
 	float c = textureLod(g_noise, q * 0.00085 + TIME * vec2(0.0011, 0.0005), 0.0).r * 0.7 + textureLod(g_noise, q * 0.0031 - TIME * 0.0007, 0.0).g * 0.3;
 	return hill * (1.0 - g_weather.w * smoothstep(0.50, 0.66, c));
@@ -136,8 +144,10 @@ float far_sun(vec3 p) {
 // The Hush takes the colour out of a place; kindled light brings it back in a widening ring.
 float hush_at(vec2 p) {
 	float h = textureLod(g_hush, p / g_land.x + 0.5, 0.0).r;
+	if (h <= 0.24) return 0.0;       // the grain frays its edge by 0.11 at most: nothing to look up before and behind that
+	if (h >= 0.73) return 1.0;
 	float grain = textureLod(g_noise, p * 0.05, 0.0).r - 0.5;
-	return smoothstep(0.35, 0.62, h + grain * 0.22 * step(0.02, h) * step(h, 0.98));
+	return smoothstep(0.35, 0.62, h + grain * 0.22);
 }
 vec3 hushed(vec3 c, vec2 p) {
 	float k = hush_at(p);

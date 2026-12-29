@@ -44,9 +44,9 @@ English are both originals. The strange size of things slips in sideways. A few 
 
 | who | where | look and concern |
 |---|---|---|
-| 苇娘 Weiniang, ferrywoman | `ferry_a`; her boat `ferry` | reed hat, green robe, a long oar. Has rowed since before the lake had a name. Gives the **crane feather** (ability `leap2`): "鹤落下来的。它走的那天，钟也不响了。 / The crane dropped it. The day she left, the bells went quiet too." Rows you across to `ferry_b` whenever asked. Her elder sister went on ahead "to where the lights go" (world 6). |
+| 苇娘 Weiniang, ferrywoman | `ferry_a`; her boat `ferry` | reed hat, green robe, a long oar. Has rowed since before the lake had a name. Gives the **crane feather** (ability `leap2`): "鹤落下来的。她走的那天，钟也不响了。 / The crane dropped it. The day she left, the bells went quiet too." Rows you across to `ferry_b` whenever asked. Her elder sister went on ahead "to where the lights go" (world 6). |
 | 茶伯 Chabo, tea-grower | `tea` | straw hat, blue apron, 60s. The tea has lost its smell. Clear the hush on his hill, then he pours a cup: a glimmering **teacup** keepsake stands in his pavilion. |
-| 阿牛 Aniu and the buffalo | near `sluice_3` | a boy of ten. The buffalo 大福 Dafu lies on the sluice path and will not move; it wants three lotus from the lake (`lotus` pickups at the shore below the terraces, or by the ferry). It then gets up, and gives you a look. |
+| 阿牛 Aniu and the buffalo | near `sluice_3` | a boy of ten. The buffalo 大福 Dafu lies on the sluice path and will not move; it wants three lotus (`lotus` pickups), which open in the third terrace as soon as it has water. It then gets up, and gives you a look. |
 | 一声 Yisheng, bell monk | `temple` | bald, grey robe, 40s. Speaks in single sentences. "钟不是我敲的。我只是数。 / I don't ring them. I only count." |
 | 素 Su, porcelain-mender | `mender` | grey hair in a bun, fine brushes behind the ear. Mends the sky: five **shards of glaze** (`glaze_shard`) have fallen at the far edges (rim, `falls`, tops of hills). When all are back she taps a mountain with a knuckle, and it rings. "你听，是空的。 / Hear that? Hollow." |
 

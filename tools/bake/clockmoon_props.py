@@ -111,15 +111,15 @@ def drift(at, hx, hz, high, wide, seed=0, gaps=()):
     heap(at, smooth_normals(sheet(q, (0, 1, 0))))
 
 
-def bank(at, w, high, run, seed=0, corner=1.1):
+def bank(at, w, high, run, seed=0):
     """a drift the wind has piled against a wall: up to `high` where the eave hangs at z = 0, filled in back to the wall, with a soft foot from z = run on.
-    One walks up its crest. On the left it runs out long, on the right, where the wall ends at `corner`, it breaks off in a lip"""
-    # from the long foot over the crest to the lip and down under it: how far from the middle, how high, how much of it leans out
-    edge = np.array([(-3.05, -0.10, 0), (-2.70, 0.02, 0), (-2.35, 0.10, 0), (-2.00, 0.25, 0), (-1.65, 0.47, 0), (-1.30, 0.70, 0), (-0.95, 0.88, 0), (-0.55, 0.975, 0), (0.0, 1.0, 0), (0.55, 1.0, 0),
-                     (0.98, 0.995, 0.2), (1.24, 0.96, 0.8), (1.36, 0.90, 1), (1.36, 0.82, 1), (1.27, 0.74, 0.7), (1.20, 0.62, 0.25), (1.24, 0.46, 0), (1.42, 0.28, 0), (1.74, 0.12, 0), (2.15, 0.02, 0),
-                     (2.50, -0.10, 0)]) * [w / 4.4, 1, 1]
-    mild = edge.copy()               # towards its foot the lip smooths out
-    mild[9:] = np.stack([np.linspace(0.45, 2.6, 12) * w / 4.4, np.interp(np.linspace(0.45, 2.6, 12), -edge[::-1, 0] * 0.88 * 4.4 / w, edge[::-1, 1]), 0 * edge[9:, 0]], 1)
+    One walks up its crest. On the left it runs out long, on the right, in the lee, it falls off steeply under the crest, like a dune"""
+    # from the long foot over the crest and down its lee side: how far from the middle, how high
+    edge = np.array([(-3.05, -0.10), (-2.70, 0.02), (-2.35, 0.10), (-2.00, 0.25), (-1.65, 0.47), (-1.30, 0.70), (-0.95, 0.88), (-0.55, 0.975), (0.0, 1.0), (0.45, 1.0),
+                     (0.72, 0.985), (0.88, 0.94), (0.99, 0.865), (1.09, 0.76), (1.19, 0.63), (1.30, 0.485), (1.44, 0.335), (1.61, 0.20), (1.82, 0.10), (2.10, 0.02),
+                     (2.40, -0.10)]) * [w / 4.4, 1]
+    mild = edge.copy()               # towards its foot the crest smooths out
+    mild[9:] = np.stack([np.linspace(0.45, 2.6, 12) * w / 4.4, np.interp(np.linspace(0.45, 2.6, 12), -edge[::-1, 0] * 0.88 * 4.4 / w, edge[::-1, 1])], 1)
 
     def q(nv, fine=True):
         v = np.linspace(0, 1, nv)
@@ -127,14 +127,12 @@ def bank(at, w, high, run, seed=0, corner=1.1):
         crest = 0.5 * np.log1p(np.exp(high * (1 - z / (run * 0.97)) / 0.5)) - 0.06 * ease(0, 1.5, z) - 0.12 * ease(run + 0.2, run + 1.2, z)
         crest = np.minimum(crest, high - 0.55 * ease(-0.45, -1.0, z))
         thick = np.clip(crest / high, 0, 1)
-        bow = 0.16 * np.sin(z * 1.15 + seed)
+        bow = 0.16 * np.sin(z * 1.15 + seed) * ease(-0.2, 1.4, z)
         k = ease(0.35, 1.5, crest)[:, None, None]
         form = mild[None] * (1 - k) + edge[None] * k
         out = form[..., 0] * (0.74 + 0.26 * thick[:, None] ** 0.6) * np.sqrt(1 - 0.92 * np.clip((z - run + 0.6) / 1.8, 0, 1) ** 2)[:, None]
-        out = out + form[..., 2] * (0.26 * thick * (1 + 0.5 * np.sin(z * 2.1 + seed * 2)))[:, None] * fine
         y = np.where(form[..., 1] > 0, form[..., 1] * crest[:, None], form[..., 1] * 1.2)
         x = out + bow[:, None]
-        y = y - np.maximum(y + 0.1, 0) * ease(corner - 0.45, corner + 0.02, x) * ease(0.95, 0.0, z)[:, None]     # round the corner of the house the wind has kept it low
         y = y - 0.10 * (np.clip(z - run + 0.9, 0, 3)[:, None] * x) ** 2 * (y > 0)
         p = np.stack([x, y, np.repeat(z[:, None], len(edge), 1)], -1)
         if fine:
@@ -637,10 +635,10 @@ def snow_house_a():
     m, rng, h = build("snow_house_a", 141)
     hx, hz, F, T = 4.6, 3.1, 0.45, 2.75
     plinth(h, hx, hz, F, rng)
-    r = gassho(h, hx, hz, 2.45, 7.7, rng, bare=[(1, -2.3, 3.0, 0.62), (-1, 1.0, 2.0, 0.78)], stairs=(-1, -3.6))
+    r = gassho(h, hx, hz, 2.45, 7.7, rng, bare=[(1, -2.3, 3.0, 0.62), (-1, 1.0, 2.0, 0.78)], stairs=(-1, -2.6))
     walls(h, hx, hz, F, T, rng, wainscot=0.55, posts=1.55, post=0.17,
           front=[way(0.9, 1.6, 1.95, "screens"), win(-1.1, 0.72, 1.5, 1.1, 1.1), win(-3.3, 0.72, 1.4, 1.1), win(3.2, 0.72, 1.5, 1.1, 1.0)],
-          back=[win(1.6, 0.85, 1.2, 0.9, 0.8), win(-1.0, 0.95, 0.9, 0.7), win(3.4, 0.95, 0.9, 0.7)],
+          back=[win(0.25, 0.85, 1.2, 0.9, 0.8), win(-1.6, 0.95, 0.9, 0.7), win(-3.4, 0.95, 0.9, 0.7)],
           left=[win(-1.3, 0.75, 1.1, 1.05), win(1.2, 0.75, 1.1, 1.05, 0.8)], right=[win(0.0, 0.75, 1.9, 1.05, 0.9)])
     for sg in (-1, 1):
         s = h.sub((sg * hx, 0, 0), sg * PI / 2)
@@ -666,14 +664,14 @@ def snow_house_a():
     jar(h.sub((2.45, 0.35, hz + 0.35)), 0.2, 0.42)
     stool(h.sub((1.95, 0.42, hz + 0.45)), 0.15, 0.3)
     # the bank of snow behind, up to the treads
-    bank(h.sub((-3.6, 0, -r.run - 0.35), PI), 4.4, 2.95, 4.4, 5)
-    k = h.sub((-3.6, r.top - 0.1, 0.45))
+    bank(h.sub((-2.6, 0, -r.run - 0.35), PI), 4.4, 2.95, 4.4, 5)
+    k = h.sub((-2.6, r.top - 0.1, 0.45))
     k.add(rod((0.35, 0.0, -0.25), (0.30, 1.15, -0.32), 0.02, 6), "wood", K.pale)
     k.add(box(0.36, 0.4, 0.03, 0.01).rot_x(0.05).move(0.29, 1.32, -0.33), "wood", K.grey)
     h.mark("door", (0.9, 0.44, hz + 0.45))
     h.mark("ridge_a", (-r.long + 0.6, r.top + 0.02, 0), PI / 2)
     h.mark("ridge_b", (r.long - 0.6, r.top + 0.02, 0), -PI / 2)
-    h.mark("up", (-3.6, 0.05, -r.run - 4.6), PI)
+    h.mark("up", (-2.6, 0.05, -r.run - 4.6), PI)
     return age(m, 0.025, 1.0).save(rays=32)
 
 
@@ -683,7 +681,7 @@ def snow_house_b():
     hx, hz, F, T = 3.9, 3.35, 0.45, 2.75       # hx along the ridge, which runs from the front to the back
     g = h.sub((0, 0, 0), -PI / 2)              # x of this frame points to the front
     plinth(g, hx, hz, F, rng)
-    r = gassho(g, hx, hz, 2.45, 8.5, rng, bare=[(-1, 0.8, 2.6, 0.55)], stairs=(1, -2.7), ends=1.1)
+    r = gassho(g, hx, hz, 2.45, 8.5, rng, bare=[(-1, 0.8, 2.6, 0.55)], stairs=(-1, -1.7), ends=1.1)
     walls(g, hx, hz, F, T, rng, wainscot=0.55, posts=1.6, post=0.17,
           right=[way(-1.75, 1.0, 1.95), win(0.15, 0.7, 1.5, 1.15, 1.2), win(2.1, 0.7, 1.5, 1.15)],
           left=[win(-1.4, 0.85, 1.2, 0.9, 0.8), win(1.3, 0.85, 1.2, 0.9)],
@@ -727,11 +725,11 @@ def snow_house_b():
             t.add(rod((k * 0.17, 0.02, z), (k * 0.15, 0.18, z), 0.014, 5), "wood", K.pale)
     for i in range(3):
         t.add(box(0.115, 0.025, 0.86, 0.006).move((i - 1) * 0.125, 0.19, -0.02), "wood", tone(rng, K.grey, 0.2))
-    bank(h.sub((r.run + 0.35, 0, -2.7), PI / 2), 4.4, 2.95, 4.4, 6)
+    bank(h.sub((r.run + 0.35, 0, -1.7), PI / 2), 4.4, 2.95, 4.4, 6)
     h.mark("door", (-1.75, 0.32, hx + 0.45))
     h.mark("ridge_a", (0, r.top + 0.02, r.long - 0.6), PI)
     h.mark("ridge_b", (0, r.top + 0.02, -r.long + 0.6), 0)
-    h.mark("up", (r.run + 4.6, 0.05, -2.7), PI / 2)
+    h.mark("up", (r.run + 4.6, 0.05, -1.7), PI / 2)
     return age(m, 0.025, 4.0).save(rays=32)
 
 

@@ -29,12 +29,14 @@ void fragment() {
 	vec3 n = normalize(vec3(-sl.x, 1.0, -sl.y));
 	vec3 r = reflect(rd, n);
 	r.y = abs(r.y) + 0.002;
-	vec3 sky = sky_seen(r, 0.06);
+	vec4 m = vec4(0.0);
 	if (d < 170.0) {
 		vec3 rv = normalize((VIEW_MATRIX * vec4(r, 0.0)).xyz);
-		vec4 m = mirror(VERTEX, rv, 0.35 + 0.65 * fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))), PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
-		sky = mix(sky, m.rgb, m.a * smoothstep(170.0, 120.0, d));
+		m = mirror(VERTEX, rv, 0.35 + 0.65 * fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))), PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+		m.a *= smoothstep(170.0, 120.0, d);
 	}
+	vec3 sky = m.rgb;
+	if (m.a < 1.0) sky = mix(sky_seen(r, 0.06), m.rgb, m.a);
 	float lit = far_sun(p);
 	vec3 light = g_sun_col * lit * max(g_sun_dir.y, 0.05) + sky_light(vec3(0.0, 1.0, 0.0)) * PI;
 	vec3 mud = mix(g_sand_a, g_sand_b, mid) * vec3(0.62, 0.60, 0.52) * (0.6 + 0.5 * fine) * light / PI;

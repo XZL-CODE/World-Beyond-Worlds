@@ -15,7 +15,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 p = UV * vec2(1.0, 1.0);
+	vec2 p = UV;
 	float beat = 0.92 + 0.08 * sin(g_time * 2.4);
 	float drop = length(p * vec2(1.0, 0.86)) / 0.36;
 	float body = smoothstep(1.0, 0.86, drop);

@@ -10,6 +10,8 @@ var radius: float
 var toward: Vector3
 var mat: ShaderMaterial
 
+var _near: float
+var _skin: MeshInstance3D
 var _shards: MultiMeshInstance3D
 var _at: Array[Transform3D] = []
 var _go: PackedVector3Array
@@ -20,6 +22,7 @@ var _t := -1.0
 ## toward: from the middle of the ball to where it will be broken. near: metres at which it begins to be seen.
 func _init(ball := 820.0, way_out := Vector3.UP, paper := false, near := 420.0) -> void:
 	radius = ball
+	_near = near
 	toward = way_out.normalized()
 	name = "Pane"
 	mat = ShaderMaterial.new()
@@ -45,11 +48,11 @@ func _init(ball := 820.0, way_out := Vector3.UP, paper := false, near := 420.0) 
 			var p := i * (parts + 1) + k
 			for j: int in [p, p + 1, p + parts + 1, p + 1, p + parts + 2, p + parts + 1]:
 				st.add_index(j)
-	var m := MeshInstance3D.new()
-	m.mesh = st.commit()
-	m.material_override = mat
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(m)
+	_skin = MeshInstance3D.new()
+	_skin.mesh = st.commit()
+	_skin.material_override = mat
+	_skin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_skin)
 
 
 func _basis() -> Basis:
@@ -106,6 +109,10 @@ func _burst() -> void:
 
 func _process(delta: float) -> void:
 	if _t < 0.0:
+		# from further off nothing is to be seen of it, and yet it would be worked out for the whole sky
+		var eye := get_viewport().get_camera_3d()
+		if eye:
+			_skin.visible = mat.get_shader_parameter("u_crack") != null or radius - eye.global_position.distance_to(global_position) < _near
 		return
 	_t += delta
 	mat.set_shader_parameter("u_gone", minf(1.0, _t / 0.5))
