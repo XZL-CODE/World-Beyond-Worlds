@@ -488,6 +488,24 @@ func _elsewhere() -> void:
 		key(KEY_META, false)
 		await seconds(0.3)
 		check("Cmd with a letter speaks to the system, not to the game", Ui._stack, [])
+		var floor_y := p.global_position.y
+		var top := floor_y
+		key(KEY_META, true)
+		key(KEY_SPACE, true)
+		for i in 30:
+			await pictures(1)
+			top = maxf(top, p.global_position.y)
+		key(KEY_SPACE, false)
+		key(KEY_META, false)
+		await seconds(0.2)
+		check("Cmd with the jump key does not jump", top < floor_y + 0.15)
+		var here := p.global_position
+		key(KEY_CTRL, true)
+		hold("forward", true)
+		await seconds(0.8)
+		hold("forward", false)
+		key(KEY_CTRL, false)
+		check("who holds Ctrl can walk", p.global_position.distance_to(here) > 1.2)
 	Game.book("beacon")["one"] = true
 	main.travel("isles")
 	await seconds(1.2)

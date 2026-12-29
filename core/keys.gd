@@ -37,7 +37,7 @@ var bot_look := Vector2.ZERO
 
 var _motion := Vector2.ZERO
 var _holders: Array[Object] = []
-var _order := Vector2i(-1, -1)        ## the picture and the step in which Cmd or Ctrl came with a key
+var _order := Vector2i(-1, -1)        ## the picture and the step that would see a key which came with Cmd
 var _nudge := 0.0                     ## how far the mouse has gone since the gamepad was last touched
 
 
@@ -69,7 +69,7 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		# in points of the screen: a small window must not turn faster than a large one
 		_motion += e.screen_relative / DisplayServer.screen_get_max_scale()
-	if e is InputEventKey and e.pressed and not e.echo and (e.meta_pressed or e.ctrl_pressed):
+	if e is InputEventKey and e.pressed and not e.echo and e.meta_pressed:
 		_leave_to_system(e)
 		return
 	var now := pad
@@ -88,9 +88,10 @@ func _input(e: InputEvent) -> void:
 		device_changed.emit(pad)
 
 
-## Cmd or Ctrl with a letter speaks to the system (hide, minimise, quit), not to the traveller.
+## Cmd with a letter speaks to the system (hide, minimise, quit), not to the traveller. Ctrl does not: many hold it to crouch, and
+## have to be able to walk. The engine shows a key to the picture it came in, but to the step after it.
 func _leave_to_system(e: InputEventKey) -> void:
-	_order = Vector2i(Engine.get_process_frames(), Engine.get_physics_frames())
+	_order = Vector2i(Engine.get_process_frames(), Engine.get_physics_frames() + 1)
 	for a in InputMap.get_actions():
 		if e.is_action(a):
 			Input.action_release(a)

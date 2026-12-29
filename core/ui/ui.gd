@@ -208,6 +208,7 @@ func _stands_still() -> bool:
 
 
 func _on_asked(what: String, about: String) -> void:
+	elsewhere = false                    # whoever chooses is here, too: a gamepad speaks to a window without the keys
 	match what:
 		"back":
 			Sound.play("ui_back")
@@ -430,9 +431,12 @@ func _notification(what: int) -> void:
 		elsewhere = true
 		if not Keys.bot:
 			Keys.drop()
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE       # between two worlds no page would set it free
 		_wait.call_deferred()            # while the tree passes this on, nothing can be added to it
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
 		elsewhere = false
+		if not Keys.bot and Keys.playing():
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 ## Someone looks at another window, or the gamepad is gone: the journey waits, in the middle of a talk or a flight too.

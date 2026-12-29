@@ -77,7 +77,10 @@ func arrival() -> Transform3D:
 
 func lay() -> void:
 	ground_mat.shader = load("res://shaders/isles_ground.gdshader")
-	beyond.stand("net_giant", Vector3(0, 30, 0), 0.35, 842.0)      # clear of the glass, or the ropes would stick through it
+	var net := beyond.stand("net_giant", Vector3(0, 30, 0), 0.35, 842.0)      # clear of the glass, or the ropes would stick through it
+	var rope := ShaderMaterial.new()
+	rope.shader = load("res://shaders/giant_rope.gdshader")
+	net.material_override = rope
 	beyond.stand("jetty_giant", Vector3(-1500, -150, -2300), 0.55, 95.0)
 	scatter.add(land, "pine", TREES, 1300.0, 0.2)
 	await breathe()

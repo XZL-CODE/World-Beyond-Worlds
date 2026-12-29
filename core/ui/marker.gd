@@ -46,9 +46,9 @@ func _process(delta: float) -> void:
 	if cam and far > NEAR:
 		_find(cam)
 		var off := (_where - size * 0.5).length() / size.y
-		_seen = maxf(0.0, _seen + (delta if off < 0.2 and _arrow < 0.5 else -delta * 0.7))
-		_seen = minf(_seen, 5.0)
 		var reading := _arrow < 0.5 and (Ui.verses.busy or Ui.names.get_child_count() > 0)     # not in the middle of a poem or a name
+		if not reading:                  # and what is not shown has not been looked at
+			_seen = clampf(_seen + (delta if off < 0.2 and _arrow < 0.5 else -delta * 0.7), 0.0, 5.0)
 		to = 1.0 if _seen < 3.5 and not reading else 0.0
 	_alpha = move_toward(_alpha, to, delta * 2.2)
 	if _alpha > 0.0 or visible:

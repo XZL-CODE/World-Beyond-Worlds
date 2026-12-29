@@ -94,7 +94,8 @@ Several people build at once in the same folder.
 - The same at 30 and at 120 pictures a second: a share of the way left is `1.0 - exp(-delta * k)`, never a fixed number, and what follows
   something in motion goes the way `Cam._after` does. What is moved in `_process` or by a tween switches physics interpolation off for
   itself; what moves in physics steps keeps it, or it would jerk on a quick screen.
-- Keys are asked through `Keys.hit()` in play and `Keys.struck()` on pages: both leave Cmd and Ctrl with a letter to the system.
+- Keys are asked through `Keys.hit()` in play and `Keys.struck()` on pages: both leave a key that comes with Cmd to the system. One
+  that comes with Ctrl counts, because many hold it to crouch.
 - The two clocks of the shaders, `g_time` and `TIME`, begin anew after four hours (`Sky3D.ROUND`, `time_rollover_secs`). Later than that
   32 bits no longer tell one picture from the next.
 - After an `await` the world, the traveller or the node itself may be gone: ask `is_instance_valid()` or `is_inside_tree()`.

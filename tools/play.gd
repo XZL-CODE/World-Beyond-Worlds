@@ -10,6 +10,9 @@ extends Node
 ##   wait:secs    ready (until a journey is over)    shot:name    hour:name    learn:glide    level:5    note:lamp,first
 ##   cam:ex,ey,ez,tx,ty,tz[,fov]               a camera of its own (y as +2 means above the ground); cam:  gives it back
 ##   to:ex,ey,ez,tx,ty,tz,fov,secs             that camera sets off for there and gets there in so many seconds: for a film
+##   round:name[,up]                           all round from the traveller's eyes, or so many metres above the feet: six pictures in one,
+##                                             without words, with the levels of detail a MacBook draws: for finding what looks wrong far away
+##   rounds:vistas  (or beacons, lamps)        the same from every one of them
 ##   film:name,secs[,fps]                      that many seconds from now on as <name>.mp4 (use a small RES; needs ffmpeg)
 ##   cost:name                                 how many triangles and draw calls this view takes on a MacBook's screen
 ##   survey                                    the same from every lamp, beacon and vista, both ways (use a small RES)
@@ -138,6 +141,13 @@ func order(k: String, v: String) -> void:
 				await get_tree().process_frame
 			await step(0.5)
 		"shot": await shot(v)
+		"round": await all_round(v.get_slice(",", 0), float(v.get_slice(",", 1)) if v.contains(",") else 1.9)
+		"rounds":
+			var of: Dictionary = main.world.get(v)
+			for id: String in of:
+				_beside(of[id].global_position, 0)
+				await step(1.0)
+				await all_round("%s_%s" % [v.trim_suffix("s"), id], 1.9)
 		"film": await film(v.get_slice(",", 0), float(v.get_slice(",", 1)), int(v.get_slice(",", 2)) if v.count(",") > 1 else 15)
 		"cost": print(_told(v, await cost()))
 		"survey": await survey()
@@ -216,6 +226,35 @@ func shot(shot_name: String) -> void:
 	print("shot %s at %.1f s of play; drawing it took %.1f s, %.0f s since the start" % [shot_name, clock, (Time.get_ticks_msec() - t) / 1000.0, Time.get_ticks_msec() / 1000.0])
 
 
+## The first picture looks to -z, the next ones each a sixth further to the right.
+func all_round(shot_name: String, up: float) -> void:
+	var w := get_window()
+	var lod := w.mesh_lod_threshold
+	var was := w.get_camera_3d()
+	var c := Camera3D.new()
+	c.far = 4000.0
+	c.fov = 38.0
+	main.world.add_child(c)
+	c.global_position = main.player.global_position + Vector3.UP * up
+	c.make_current()
+	w.mesh_lod_threshold = w.size.x / 1833.0
+	Ui.visible = false
+	var all: Image = null
+	for i in 6:
+		c.rotation = Vector3(deg_to_rad(5.0), -TAU / 6.0 * i, 0.0)
+		await step(0.05)
+		var one: Image = await Snap.take(get_tree(), 3)
+		if all == null:
+			all = Image.create(one.get_width() * 2, one.get_height() * 3, false, one.get_format())
+		all.blit_rect(one, Rect2i(Vector2i.ZERO, one.get_size()), Vector2i(i % 2, i / 2) * one.get_size())
+	all.save_jpg(out.path_join(shot_name + ".jpg"), 0.9)
+	print("round %s from %.1v" % [shot_name, c.global_position])
+	Ui.visible = true
+	w.mesh_lod_threshold = lod
+	was.make_current()
+	c.queue_free()
+
+
 ## What moves, moves as it does in play: only the clock of the engine counts here, however long a picture takes.
 func film(film_name: String, secs: float, fps: int) -> void:
 	var t := Time.get_ticks_msec()
@@ -262,6 +301,13 @@ func _told(where: String, c: Vector4) -> String:
 	return "%-26s %5.2f M triangles %5d draws   shadows %5.2f M %5d   together %5.2f M %5d" % [where, c.x / 1e6, c.y, c.z / 1e6, c.w, (c.x + c.z) / 1e6, c.y + c.w]
 
 
+## Sets the traveller down beside a lamp, beacon or view point. way: 0 looks towards the middle of the world, 1 away from it.
+func _beside(at: Vector3, way: int) -> void:
+	var w := main.world
+	var low := absf(at.y - w.land.y_at(at.x, at.z)) < 3.0
+	main.player.warp(w.at(at.x + 1.0, at.z + 1.0) if low else at + Vector3(0.6, 0.3, 0.6), atan2(at.x, at.z) + PI * way)
+
+
 func survey() -> void:
 	var w := main.world
 	var from := {arrival = w.arrival().origin}
@@ -271,8 +317,7 @@ func survey() -> void:
 	var found: Array[Array] = []
 	for id: String in from:
 		for way in 2:
-			var d: Vector3 = from[id] - Vector3(0, 0, 0)
-			main.player.warp(w.at(from[id].x + 1.0, from[id].z + 1.0) if absf(from[id].y - w.land.y_at(from[id].x, from[id].z)) < 3.0 else from[id] + Vector3(0.6, 0.3, 0.6), atan2(d.x, d.z) + PI * way)
+			_beside(from[id], way)
 			await step(0.2)
 			found.append(["%s %s" % [id, ["inwards", "outwards"][way]], await cost()])
 			print(_told(found[-1][0], found[-1][1]))

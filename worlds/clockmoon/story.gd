@@ -292,6 +292,7 @@ func _outside() -> void:
 	beyond.stand("desk_giant", Vector3(0, -90, -1500), 0.0, 3.0)
 	var scroll := beyond.stand("scroll_giant", Vector3(1500, 1390, 300), PI * 0.5, 2.4) as MeshInstance3D
 	scroll.set_instance_shader_parameter("i_lamp", 1.25)
+	scroll.set_instance_shader_parameter("i_air", 0.8)      # a lamp lights it: it needs no clearer air
 
 
 func _lights() -> void:
