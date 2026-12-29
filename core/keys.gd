@@ -120,7 +120,7 @@ func hold_pointer(who: Object, on: bool) -> void:
 	if on:
 		_holders.append(who)
 	var free := not _holders.is_empty()
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if free or bot else Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if free or bot or Ui.elsewhere else Input.MOUSE_MODE_CAPTURED
 	_motion = Vector2.ZERO
 	pointer_changed.emit(free)
 

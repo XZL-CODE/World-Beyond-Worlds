@@ -4,7 +4,8 @@ extends Node
 ## smaller than the screen and brought up to its full size by the graphics chip; words and pages are always drawn at full size.
 ##   await fit()        call it while blank paper lies over the picture
 ## On "auto" fit() tries out how fast this machine draws the world that has just opened, and settles on a size. After that the
-## size goes down a step at a time when the picture stays slow, and comes back up to what fit() found once it has been smooth for a while.
+## size goes down a step at a time when the picture stays slow, and comes back up to what fit() found once it has been smooth for a while;
+## and further, if the graphics chip turns out to have time to spare.
 
 const PIXELS := {low = 1.0e6, medium = 2.1e6, high = 4.2e6}
 const LEAST := 0.9e6                  ## fewer than this looks torn
@@ -21,12 +22,20 @@ var _turn := 0                        ## counts the fittings: a newer one ends t
 var _goal := 1000.0 / 60.0            ## milliseconds there are for one picture
 var _late := 0.0                      ## seconds the picture has been slow
 var _took := 0.0                      ## milliseconds a picture takes lately
-var _before := 0.0                    ## the same just before the last step down
-var _stepped := 0                     ## when that was
+var _found := 2.1e6                   ## what fit() found
+var _best := 2.1e6                    ## what has gone well since: steps up lead back to it
+var _top := MOST                      ## more than fit() found, and it was too much
+var _steps := 0                       ## down, in a row, and it is not known yet whether they help
+var _from := 2.1e6                    ## pixels before them
+var _before := 0.0                    ## milliseconds a picture took then
 var _rest := 0.0                      ## seconds before looking again
-var _best := 2.1e6                    ## what fit() found: no step goes above it
+var _leave := 60.0                    ## the same when fewer pixels have been no help; longer every time
 var _smooth := 0.0                    ## seconds since the last step
 var _patience := 60.0                 ## so many of them before a step up; longer every time that was too early
+var _heard := 0.0                     ## seconds the graphics chip has been timed before more pixels than ever
+var _chip := PackedFloat32Array()     ## milliseconds it took for each picture meanwhile
+var _racing := false                  ## the pictures come as fast as they can
+var _unseen := false                  ## and the pointer is free meanwhile, but not to be seen
 var _rich := -1                       ## how good shadows are, see use()
 
 
@@ -45,11 +54,19 @@ func _ready() -> void:
 	use(PIXELS.get(_said.get_slice(" ", 0), PIXELS.medium))
 
 
+func _exit_tree() -> void:
+	if _racing:
+		_race(false)
+
+
 ## Draws the world with this many pixels, and with as much grass and shadow as goes with that. Other shadows make the graphics chip
 ## build its programs anew, which takes a moment: so this is for when nobody is looking.
 func use(many: float) -> void:
-	_best = clampf(many, LEAST, MOST)
-	_draw(_best)
+	_found = clampf(many, LEAST, MOST)
+	_best = _found
+	_top = MOST
+	_steps = 0
+	_draw(_found)
 	var rich := _richness()
 	if rich == _rich:
 		return
@@ -108,9 +125,10 @@ func fit() -> void:
 	var mine := _turn
 	_rest = 4.0
 	_late = 0.0
-	_before = 0.0
 	_smooth = 0.0
 	_patience = 60.0
+	_leave = 60.0
+	_heard = 0.0
 	if PIXELS.has(Save.prefs.quality):
 		_race(false)
 		use(PIXELS[Save.prefs.quality])
@@ -120,7 +138,11 @@ func fit() -> void:
 	await _built()
 	if mine != _turn:
 		return
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	_race(true)
+	await get_tree().create_timer(0.3).timeout
+	if mine != _turn:
+		return
 	var few := await _try(LEAST)
 	if mine != _turn:
 		return
@@ -153,8 +175,18 @@ func _built(longest := 4000) -> void:
 		seen = n
 
 
-## Lets the pictures come as fast as they can, to time them, or brings them back in step with the screen.
+## Lets the pictures come as fast as they can, to time them, or brings them back in step with the screen. On a Mac they may come many
+## times slower while the pointer is caught, so it is free for that moment, with nothing to be seen of it.
 func _race(on: bool) -> void:
+	_racing = on
+	if on and not _unseen and Keys.playing() and not Keys.bot:
+		_unseen = true
+		Input.set_custom_mouse_cursor(ImageTexture.create_from_image(Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)))
+		Keys.hold_pointer(self, true)
+	elif not on and _unseen:
+		_unseen = false
+		Input.set_custom_mouse_cursor(null)
+		Keys.hold_pointer(self, false)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED if on else DisplayServer.VSYNC_ENABLED)
 	Engine.max_fps = FASTEST if on or Save.prefs.fps <= 0 else Save.prefs.fps
 
@@ -195,23 +227,66 @@ func _process(delta: float) -> void:
 	_took = lerpf(_took, delta * 1000.0, 0.05)
 	_late = _late + delta if delta * 1000.0 > _goal * 1.2 else maxf(0.0, _late - delta * 0.7)
 	_smooth += delta
+	if _smooth > 20.0:
+		_steps = 0                                   # the last ones have helped
 	if _late > 2.5:
-		_late = 0.0
+		_down()
+	elif pixels < _best:
+		if _smooth > _patience and _late == 0.0:
+			_smooth = 0.0                            # whatever was slow may be over
+			_draw(minf(pixels / STEP, _best))
+	elif pixels < _top * 0.8 and _smooth > _patience / 3.0:
+		_listen(delta)
+
+
+## The picture has been slow for a while: fewer pixels. A screen shows a new picture only at its next beat, so one step alone may
+## change nothing that can be seen: the next ones are larger. When three of them have not helped, something else is slow, and they
+## are taken back.
+func _down() -> void:
+	_late = 0.0
+	_smooth = 0.0
+	_heard = 0.0
+	if pixels > _found * 1.01:
+		_top = pixels
+		_best = maxf(_found, pixels * STEP)
+	if _steps > 0 and _took > _before * 0.95 and (_steps == 3 or pixels <= LEAST):
+		_steps = 0
+		_rest = _leave
+		_leave = minf(_leave * 2.0, 960.0)
+		_draw(minf(_from, _best))
+		return
+	if pixels <= LEAST:
 		_rest = 5.0
-		_smooth = 0.0
-		var now := Time.get_ticks_msec()
-		if _before > 0.0 and now - _stepped < 20000 and _took > _before * 0.95:
-			# the last step did not help: something else is slow, so take it back and leave the picture be for a while
-			_before = 0.0
-			_rest = 60.0
-			_draw(pixels / STEP)
-		elif pixels > LEAST:
-			_before = _took
-			_stepped = now
-			_patience = minf(_patience * 2.0, 960.0)
-			_draw(pixels * STEP)
-	elif _smooth > _patience and pixels < _best and _late == 0.0:
-		# whatever was slow may be over
-		_smooth = 0.0
-		_before = 0.0
-		_draw(minf(pixels / STEP, _best))
+		return
+	if _steps == 0:
+		_from = pixels
+		_before = _took
+		_patience = minf(_patience * 2.0, 960.0)
+	_steps += 1
+	_rest = 3.0
+	var chip := _chip_took()                         # where it tells, it may say that one step will not do
+	_draw(pixels * (clampf(_goal * 0.9 / chip, 0.55, STEP) if chip > _goal else pow(STEP, _steps)))
+
+
+## fit() may have met a busy moment. After a smooth while the graphics chip is timed for ten seconds, and if it has time to spare
+## there is more to be had. Where it does not tell, and the picture is not fine, only a try can.
+func _listen(delta: float) -> void:
+	if _heard == 0.0:
+		_chip.clear()
+	_heard += delta
+	_chip.append(_chip_took())
+	if _heard < 10.0:
+		return
+	_heard = 0.0
+	_smooth = 0.0
+	_chip.sort()
+	var took := _chip[_chip.size() * 9 / 10]
+	var room := _goal * SHARE / took if took > 0.0 else 0.0       # so many times as much could be drawn
+	if room > 1.0 / STEP or (room == 0.0 and pixels < PIXELS.medium):
+		_best = minf(pixels * clampf(room, 1.0 / STEP, 1.5), _top * STEP if _top < MOST else MOST)
+		_draw(_best)
+
+
+## Milliseconds the graphics chip took for the last picture; 0 where it does not tell.
+func _chip_took() -> float:
+	return RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())

@@ -21,9 +21,10 @@ func _ready() -> void:
 	_measure()
 
 
-## The graphics chip is only timed while somebody reads it.
+## Has the graphics chip timed. It goes on when the readout is gone: Quality looks at it as well.
 func _measure() -> void:
-	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), visible)
+	if visible:
+		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 
 
 func _process(delta: float) -> void:
