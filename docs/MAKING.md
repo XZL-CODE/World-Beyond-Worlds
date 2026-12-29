@@ -40,6 +40,8 @@ tools/dev.sh play outdir isles "at:village" "yaw:40" "shot:a" "go:observatory" "
 RES=320x180 tools/dev.sh play outdir isles survey   # triangles and draw calls as seen from every lamp, beacon and vista
 RES=640x360 tools/dev.sh play outdir isles "cam:49,14,290,1,20,104,44" "to:30,9,262,1,16,104,44,4" "film:sea,4,15"   # four seconds as an mp4
 tools/dev.sh head --fixed-fps 60 res://tools/play.tscn -- outdir isles "at:village" "pace:village"   # milliseconds for all but the drawing
+godot --path . --fixed-fps 60 res://tools/play.tscn -- outdir isles fit tour   # on the machine one plays on: the picture size the game chooses
+                                                    # there, and for every lamp, beacon and vista a picture and how long drawing it takes
 python3 tools/bake/isles_plants.py sow              # plants World 1 anew without shaping its ground again (then: land isles)
 ```
 

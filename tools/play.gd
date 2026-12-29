@@ -17,6 +17,9 @@ extends Node
 ##   cost:name                                 how many triangles and draw calls this view takes on a MacBook's screen
 ##   survey                                    the same from every lamp, beacon and vista, both ways (use a small RES)
 ##   pace:name                                 milliseconds everything but the drawing takes for one picture here (run it with --headless)
+##   tour[:secs]                               a picture from every lamp, beacon and vista, both ways, and how long drawing takes there
+##   speed:name[,secs]                         how long pictures take on this machine, drawn for real one after the other (5 s without a number)
+##   fit                                       has the game find the picture size for this machine, as it does for a player, and tells which
 ##   do:expression    say:expression           run or print a GDScript expression; world, player, game, ui, main, tree are known
 ##   title                                     open the title instead of a world (first order only)
 ## The traveller has what the worlds before this one give: abilities, about six levels each.
@@ -151,7 +154,10 @@ func order(k: String, v: String) -> void:
 		"film": await film(v.get_slice(",", 0), float(v.get_slice(",", 1)), int(v.get_slice(",", 2)) if v.count(",") > 1 else 15)
 		"cost": print(_told(v, await cost()))
 		"survey": await survey()
+		"tour": await tour(float(v) if v else 1.5)
 		"pace": await pace(v)
+		"speed": await speed(v.get_slice(",", 0), float(v.get_slice(",", 1)) if v.contains(",") else 5.0)
+		"fit": await fit()
 		"hour":
 			main.world.sky.set_hour(main.world.hour(v))
 			main.world.sky.refresh_shade()
@@ -281,6 +287,55 @@ func pace(where: String) -> void:
 	print("%-26s %.2f ms a picture in the middle, %.2f one in twenty, %.2f at worst" % [where, took[300], took[570], took[599]])
 
 
+## Drawn as in play and as fast as this machine can, while the traveller does whatever was ordered last.
+func speed(where: String, secs: float) -> void:
+	var w := get_window()
+	var view := w.get_viewport_rid()
+	var most := Engine.max_fps
+	_draw_for_real(true)
+	Engine.max_fps = 0
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	RenderingServer.viewport_set_measure_render_time(view, true)
+	for i in 30:
+		await get_tree().process_frame
+	var took := PackedFloat32Array()
+	var chip := PackedFloat32Array()
+	var began := Time.get_ticks_usec()
+	var last := began
+	while last - began < secs * 1.0e6:
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		took.append((now - last) / 1000.0)
+		chip.append(RenderingServer.viewport_get_measured_render_time_gpu(view))
+		last = now
+	RenderingServer.viewport_set_measure_render_time(view, false)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+	Engine.max_fps = most
+	_draw_for_real(false)
+	took.sort()
+	chip.sort()
+	print("%-22s %6.1f ms a picture in the middle, %6.1f one in twenty, %6.1f at worst; the graphics chip %6.1f; drawn with %d x %d for %d x %d" % [where, took[took.size() / 2],
+		took[took.size() * 19 / 20], took[-1], chip[chip.size() / 2], roundi(w.size.x * w.scaling_3d_scale), roundi(w.size.y * w.scaling_3d_scale), w.size.x, w.size.y])
+
+
+func fit() -> void:
+	_draw_for_real(true)
+	OS.unset_environment("WBW_STAY")
+	await main.quality.fit()
+	OS.set_environment("WBW_STAY", "1")
+	_draw_for_real(false)
+	print("fitted on %s with %s, enlarged by %s: %.2f million pixels, for a picture every %.1f ms" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_driver_name(),
+		"MetalFX" if Quality.scaler() == Viewport.SCALING_3D_MODE_METALFX_TEMPORAL else "FSR2", main.quality.pixels / 1.0e6, main.quality.goal()])
+
+
+func _draw_for_real(on: bool) -> void:
+	if on:
+		RenderingServer.render_loop_enabled = true
+		get_tree().root.disable_3d = false
+	else:
+		Snap.blind(get_tree())
+
+
 ## Triangles and draw calls of the view: x, y in the picture itself, z, w in the shadow maps. Which level of a mesh is drawn goes by
 ## the pixels it covers, so the threshold is set as if the picture were as wide as the game draws it on "medium".
 func cost() -> Vector4:
@@ -304,16 +359,34 @@ func _told(where: String, c: Vector4) -> String:
 ## Sets the traveller down beside a lamp, beacon or view point. way: 0 looks towards the middle of the world, 1 away from it.
 func _beside(at: Vector3, way: int) -> void:
 	var w := main.world
-	var low := absf(at.y - w.land.y_at(at.x, at.z)) < 3.0
-	main.player.warp(w.at(at.x + 1.0, at.z + 1.0) if low else at + Vector3(0.6, 0.3, 0.6), atan2(at.x, at.z) + PI * way)
+	var there := w.at(at.x + 1.0, at.z + 1.0) if absf(at.y - w.land.y_at(at.x, at.z)) < 3.0 else at + Vector3(0.6, 0.3, 0.6)
+	there.y = maxf(there.y, at.y)          # on a jetty and not under it
+	main.player.warp(there, atan2(at.x, at.z) + PI * way)
 
 
-func survey() -> void:
+func _places() -> Dictionary:
 	var w := main.world
 	var from := {arrival = w.arrival().origin}
 	for of: Dictionary in [w.lamps, w.beacons, w.vistas]:
 		for id: String in of:
 			from[id] = of[id].global_position
+	return from
+
+
+func tour(secs: float) -> void:
+	var from := _places()
+	for id: String in from:
+		for way in 2:
+			_beside(from[id], way)
+			await step(1.0)
+			var here: String = "%s_%s_%s" % [main.world.id, id, ["in", "out"][way]]
+			await speed(here, secs)
+			var img: Image = await Snap.take(get_tree(), 3)
+			img.save_jpg(out.path_join(here + ".jpg"), 0.88)
+
+
+func survey() -> void:
+	var from := _places()
 	var found: Array[Array] = []
 	for id: String in from:
 		for way in 2:
