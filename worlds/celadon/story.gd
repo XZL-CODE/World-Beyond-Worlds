@@ -921,6 +921,7 @@ func _ascent() -> void:
 	add_child(puffs)
 	puffs.along(curve, 80, 120.0)
 	puffs.come(8.0)
+	get_tree().create_timer(17.0, false).timeout.connect(puffs.go.bind(22.0))      # a clear night beyond the rim
 	Sound.ambience({wind = 0.7, wind_high = 0.5}, 6.0)
 	await break_out(curve, null, [
 		[Vector3(17, 4, 19), Vector3(22, 9, 24), Vector3(0, 0, -8), Vector3(-8, -6, -14), 10.0, 56.0],

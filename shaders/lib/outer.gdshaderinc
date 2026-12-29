@@ -2,7 +2,7 @@
 global uniform vec3 g_sea_deep;
 uniform sampler2D u_wave_a : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D u_wave_b : repeat_enable, filter_linear_mipmap_anisotropic;
-uniform vec4 u_posts[5];        // what stands on that sand and throws a shadow: x, z, how thick, how high
+uniform vec4 u_posts[6];        // what stands on that sand and throws a shadow: x, z, how thick, how high
 const float OUTER = 95.0;       // as many times larger is everything out there, see jetty_giant in worlds/isles/world.gd
 
 // the ripples of water.gdshaderinc once more, so many times as long and accordingly slow
@@ -65,11 +65,12 @@ vec3 outer_sand(vec3 v, vec3 vx, vec3 vy, vec3 eye, float level) {
 	float sun = smoothstep(560.0, 700.0, distance(p, off * along));
 	vec2 to = off / 230.0;
 	float far = max(length(to), 1e-3);
-	for (int i = 0; i < 5; i++) {
+	for (int i = 0; i < 6; i++) {
 		vec4 post = u_posts[i];
 		vec2 q = p - post.xy;
-		float a = dot(q, to) / far, s = abs(q.x * to.y - q.y * to.x) / far, soft = 5.0 + w + 0.02 * max(a, 0.0);
-		sun *= 1.0 - smoothstep(post.z + soft, post.z - soft, s) * smoothstep(-post.z, 0.0, a) * smoothstep(post.w * far + soft, post.w * far - soft, a) * step(1.0, post.z);
+		float a = dot(q, to) / far, soft = 5.0 + w + 0.02 * max(a, 0.0);
+		float s = length(vec2(q.x * to.y - q.y * to.x, 0.0) / far + vec2(0.0, a - clamp(a, 0.0, max(post.w * far - post.z, 0.0))));
+		sun *= 1.0 - smoothstep(post.z + soft, post.z - soft, s) * step(1.0, post.z);
 	}
 	float open = 0.45 + 0.55 * smoothstep(560.0, 1150.0, length(p));
 	vec3 c = mix(vec3(0.560, 0.355, 0.225), vec3(0.720, 0.510, 0.345), smoothstep(40.0, 190.0, h));      // the sands of World 3

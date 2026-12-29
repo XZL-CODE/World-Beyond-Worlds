@@ -121,7 +121,8 @@ Hours: dawn → morning → day → golden → sunset; night after.
 Steep, round, tree-topped limestone pinnacles standing in mist (Guilin, Huangshan) around a long lake and a river with
 waterfalls; rice terraces that mirror the sky; bamboo; tea hills. You arrive on a lakeside jetty where the first world hangs in
 its net, glowing. The mountains at the edge are too smooth and faintly crackled: they are the glazed rim of the tray. Beyond it
-stand hazy sandstone columns, palms and an arch, and far below them lies the desert that is to be the next world.
+stand hazy sandstone columns, palms and an arch, and far below them lies the desert that is to be the next world. One round hill out
+there turns out, from high enough, to have a face.
 Hours: mist → rain → clear afternoon → dusk with fireflies → moonlight.
 
 - **Folk:** the ferrywoman 苇娘 Weiniang · a tea-grower 茶伯 · 阿牛 Aniu and his water buffalo · the bell monk 一声 Yisheng · the

@@ -76,6 +76,7 @@ const LINES := {
 	"chabo.idle.1": ["头一泡倒掉，第二泡给客人，第三泡给自己。第四泡给山。", "First pour, throw it out. Second is for the guest, third is for me. The fourth goes to the hill."],
 	"chabo.idle.2": ["山是有人浇水的。不下雨的年头，早上石头也是湿的。", "Somebody waters these hills. There are years with no rain, and the rocks are still wet in the morning."],
 	"chabo.idle.3": ["茶树长到这么高，就不长了。年年像有人剪过。", "The bushes get this high and no higher. Every year, as if they'd been trimmed."],
+	"chabo.idle.4": ["西南边那座圆山，我爷爷说是个人，睡着了。我们采茶，从来不高声。", "That round hill out to the south-west? Somebody asleep, my grandfather used to say. We've never raised our voices when we pick."],
 	"chabo.pass.1": ["茶伯：慢点走，踩的是明年的茶。", "Chabo: Mind where you step. That's next year's tea."],
 	"chabo.again.1": ["你喝过我的茶吧？我记得这盏灯搁在桌上，杯子我没数错。", "You've had my tea before. I remember that lantern on the table, and I never miscount the cups."],
 

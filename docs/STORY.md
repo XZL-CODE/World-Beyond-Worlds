@@ -78,7 +78,8 @@ from its origin), `moon_gate`, `tea_pavilion` (marks `table`, `seat`), `mender_h
 sherd of crackled glaze), `cloud_pad` (a round pad of cloud and pine, 3 m), `cloud_terrace` (a stone platform with a rail and a
 one-legged table; marks `beacon`, `seat`), `scarecrow`, `fish_trap`.
 Beyond the rim, on the desert 200 m below the lake, stand the land's own `celadon_colonnade` and the `ruin_arch` and palms of W3. One
-sees that sand from the heights, and at the end from the crane's back, when it flies out over the rim.
+sees that sand from the heights, and at the end from the crane's back, when it flies out over the rim. In the south-west lies one of
+W3's stone faces: from the valley floor a round hill like any other, from the Cloud Terrace somebody asleep.
 
 ---
 
