@@ -106,6 +106,8 @@ var _boards: Array[AnimatableBody3D] = []
 var _hub := Vector3.ZERO
 var _hub_yaw := 0.0
 var _turn := 0.0                     ## sixths of a turn of the great wheel
+var _seen := 0                       ## what has been shown to somebody it carries: 1 the way up, 2 the way on
+var _aboard := 0.0                   ## seconds somebody has stood still on one of its boards
 var _landing := Vector3.ZERO
 var _beat := 0.0
 var _count := 0
@@ -573,6 +575,31 @@ func _clock(delta: float) -> void:
 	_great.rotate_object_local(Vector3.BACK, _turn * TAU / 6.0)
 	for k in 6:
 		_boards[k].transform = _board(k)
+	_look_in(_world.player, delta)
+
+
+## Two rims turn to either side of whoever stands on a board, and from behind the nearer one hides everything. So the camera comes round
+## and looks in from outside, between them, and near the top along the gallery. Hands that walk are left alone.
+func _look_in(p: Player, delta: float) -> void:
+	var high := -INF
+	if p.is_on_floor() and p.global_position.distance_to(_hub) < RADIUS + 4.0:
+		for b in _boards:
+			var on := b.global_transform.affine_inverse() * p.global_position
+			if absf(on.x) < 1.9 and absf(on.z) < 1.6 and absf(on.y) < 0.6:
+				high = (b.global_position.y - _hub.y) / RADIUS
+	if high == -INF:
+		_aboard = 0.0
+		_seen = 0
+		return
+	_aboard = _aboard + delta if Keys.move().length() < 0.1 and not p.held else 0.0
+	if _aboard < 0.3:
+		return
+	if _seen == 0 and high < 0.4:
+		_seen = 1
+		p.cam.face(p.global_position - Basis(Vector3.UP, _hub_yaw).x * 10.0 + Vector3.UP * 1.0, 1.4)
+	elif _seen < 2 and high > 0.6:
+		_seen = 2
+		p.cam.face(_landing + Vector3.UP * 1.2, 1.3)
 
 
 ## The sound of it: each group has its own beat, and they fit.

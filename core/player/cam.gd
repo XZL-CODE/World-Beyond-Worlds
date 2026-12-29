@@ -8,6 +8,8 @@ const REST := -0.14                  ## the pitch it comes back to by itself
 const LOW := 0.35                    ## least height above ground and water
 const ROOM := 0.24                   ## the ball that must fit between things
 const ALONG := 7                     ## places tried between traveller and camera
+const LIFT := 0.5                    ## the most it is lifted off its line from one frame to the next
+const SOON := 0.25                   ## seconds it thinks ahead: a cliff about to come between is met softly
 
 var player: Player
 var yaw := 0.0                       ## the way it looks: 0 is towards -z
@@ -19,6 +21,7 @@ var _focus := Vector3.ZERO           ## follows the traveller softly
 var _ahead := Vector3.ZERO
 var _speed := 0.0
 var _heading := 0.0
+var _going := Vector3.ZERO           ## how the traveller moves, a little smoothed
 var _far := 5.2                      ## the distance wanted now, eased
 var _near := 1.0                     ## how much of it there is room for
 var _near_v := 0.0
@@ -34,6 +37,7 @@ var _clock := 0.0
 var _pose := Transform3D.IDENTITY    ## the picture that has taken over, its lens, and how far it has
 var _pose_fov := 50.0
 var _taken := 0.0
+var _own := Vector3.ZERO              ## where the lens is when no scene has it
 var _take := 0                       ## counts pictures and turns, so a new one ends the one before
 var _turn := 0
 var _ball := SphereShape3D.new()
@@ -70,6 +74,7 @@ func settle() -> void:
 	_focus = _target()
 	_ahead = Vector3.ZERO
 	_speed = 0.0
+	_going = Vector3.ZERO
 	_raise = 0.0
 	_near = 1.0
 	_far = _wanted()
@@ -106,6 +111,7 @@ func _follow(delta: float) -> void:
 	_focus.y = lerpf(_focus.y, to.y, 1.0 - exp(-delta * (7.0 + 9.0 * clampf(gap - 0.3, 0.0, 1.5))))
 	var v := (_focus - was) / delta
 	var flat := Vector2(v.x, v.z)
+	_going = _going.lerp(v.limit_length(30.0), 1.0 - exp(-delta * 10.0))
 	_speed = lerpf(_speed, flat.length(), 1.0 - exp(-delta * 4.0))
 	var side := Basis(Vector3.UP, yaw).x
 	var lead := side * clampf(v.dot(side) * 0.11, -0.9, 0.9) + Vector3.UP * clampf(v.y * 0.07, -0.9, 0.3)
@@ -141,19 +147,16 @@ func _place(at_once := false) -> void:
 	var head := _target()
 	var from := _focus + _ahead
 	from = head + (from - head) * _free(head, from - head)
+	from = head.lerp(from, clampf((from.y - _floor(from)) / 0.6, 0.0, 1.0))
 	var back := look.z * _far
 	# over rising ground the camera is lifted; where that is not enough it comes closer
-	var lift_to := 0.0
-	var part := 1.0
-	for i in range(1, ALONG + 1):
-		var t := float(i) / ALONG
-		var p := from + back * t
-		var need := (_floor(p) + LOW - p.y) / t
-		if need > 2.2 and i > 1:
-			part = float(i - 1) / ALONG
-			break
-		lift_to = maxf(lift_to, need)
-	lift_to = clampf(lift_to, 0.0, 2.2)
+	var room := _room_behind(from, back)
+	var soon := _going * SOON
+	if soon.length() > 0.8:
+		soon *= minf(_free(from, soon), _above_ground(from, soon))
+		var then := _room_behind(from + soon, back)
+		room = Vector2(minf(room.x, then.x), maxf(room.y, then.y))
+	var lift_to := room.y
 	if at_once:
 		_raise = lift_to
 		_raise_v = 0.0
@@ -161,19 +164,29 @@ func _place(at_once := false) -> void:
 		_raise_v = _spring(_raise, _raise_v, lift_to, 13.0 if lift_to > _raise else 4.0, delta)
 		_raise += _raise_v * delta
 	back.y += _raise
-	part = minf(part, _free(from, back))
+	var part := minf(room.x, _free(from, back))
+	if soon.length() > 0.4:
+		part = minf(part, _free(from + soon, back))
 	if at_once:
 		_near = part
 		_near_v = 0.0
 	else:
 		_near_v = _spring(_near, _near_v, part, 18.0 if part < _near else 3.5, delta)
 		_near = clampf(_near + _near_v * delta, 0.05, 1.0)
+	# the springs take a moment and a cliff does not wait: nearer at once, never up over its edge
+	var clear := _above_ground(from, back * _near)
+	if clear < 1.0:
+		_near = maxf(_near * clear, 0.05)
+		_near_v = minf(_near_v, 0.0)
 	var eye := from + back * _near
-	eye.y = maxf(eye.y, _floor(eye) + 0.14)
+	var ground := _floor(eye)
+	if eye.y < ground + 0.6:
+		eye.y = maxf(eye.y, ground + 0.14 / maxf(_flat(eye), 0.35))
 	if _raise > 0.01 or _near < 0.99:
 		var d := from - eye
 		if d.length() > 0.2:
 			look = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, lerpf(pitch, asin(clampf(d.normalized().y, -1.0, 1.0)), 0.75))
+	_own = eye
 	player.figure.visible = _taken > 0.5 or eye.distance_to(from) > 0.75
 	var here := Transform3D(look, eye)
 	var lens := 58.0 + _wide
@@ -200,8 +213,54 @@ func _floor(p: Vector3) -> float:
 	return maxf(player.world.land.y_at(p.x, p.z), player.world.water_at(p))
 
 
+## The room for the lens behind a place: x is how much of the way back there is, 0..1, y how far it must be lifted over rising ground.
+func _room_behind(from: Vector3, back: Vector3) -> Vector2:
+	var lift := 0.0
+	for i in range(1, ALONG + 1):
+		var t := float(i) / ALONG
+		var p := from + back * t
+		var need := (_floor(p) + LOW - p.y) / t
+		if need > 2.2 and i > 1:
+			return Vector2(float(i - 1) / ALONG, clampf(lift, 0.0, 2.2))
+		lift = maxf(lift, need)
+	return Vector2(1.0, clampf(lift, 0.0, 2.2))
+
+
+## How much of the way back lies above the ground, give or take what the lens may be lifted, 0..1.
+func _above_ground(from: Vector3, back: Vector3) -> float:
+	var good := 0.0
+	for i in range(1, ALONG + 1):
+		var bad := float(i) / ALONG
+		if _under(from + back * bad):
+			for k in 5:
+				var mid := (good + bad) * 0.5
+				if _under(from + back * mid):
+					bad = mid
+				else:
+					good = mid
+			return good
+		good = bad
+	return 1.0
+
+
+## Too low for the lens. Beside a steep wall what counts is the way to the wall, not down to the ground, and nothing is lifted over it.
+func _under(p: Vector3) -> bool:
+	var above := p.y - _floor(p)
+	if above > 1.4:
+		return false
+	var flat := _flat(p)
+	return above < 0.2 / flat - lerpf(0.0, 0.06 + LIFT, smoothstep(0.35, 0.8, flat))
+
+
+## 1 on level ground and on water, towards 0 on a wall.
+func _flat(p: Vector3) -> float:
+	if player.world == null or player.world.land == null or player.world.water_at(p) > player.world.land.y_at(p.x, p.z):
+		return 1.0
+	return maxf(player.world.land.normal_at(p.x, p.z).y, 0.15)
+
+
 ## How much of the way back is free of things, 0..1. Thin trunks are let past the lens.
-func _free(from: Vector3, back: Vector3) -> float:
+func _free(from: Vector3, back: Vector3, trunks := true) -> float:
 	var space := get_world_3d().direct_space_state
 	var skip: Array[RID] = []
 	_cast.motion = back
@@ -213,10 +272,15 @@ func _free(from: Vector3, back: Vector3) -> float:
 			return 1.0
 		_cast.transform.origin = from + back * free[1]
 		var hit := space.get_rest_info(_cast)
-		if hit.is_empty() or not _thin(hit.rid):
+		if hit.is_empty() or not (trunks and _thin(hit.rid)):
 			return maxf(free[0], 0.08)
 		skip.append(hit.rid)
 	return 1.0
+
+
+## Can the lens fly from here to there? A scene may end close to a wall, so the last half metre does not count.
+func _clear(from: Vector3, to: Vector3) -> bool:
+	return (1.0 - _free(from, to - from, false)) * from.distance_to(to) < 0.5
 
 
 ## A trunk or a post and nothing else: a house with posts must not be let past with them.
@@ -231,9 +295,12 @@ func _thin(body: RID) -> bool:
 ## ------------------------------------------------------------------ pictures
 
 ## A moving picture: from one place to another, eased. Await it; then more shots, or release().
+## From where the lens is at present it flies there in a straight line, and cuts if a wall, a pillar or a hill lies on the way.
 func shot(from: Transform3D, to: Transform3D, seconds: float, lens := 50.0) -> void:
 	_take += 1
 	var mine := _take
+	if from.is_equal_approx(global_transform) and not _clear(from.origin, to.origin):
+		from = to
 	_taken = 1.0
 	_pose_fov = lens
 	_pose = from
@@ -252,7 +319,7 @@ func release(seconds := 1.4) -> void:
 	_take += 1
 	var mine := _take
 	var was := _taken
-	var t := 0.0
+	var t := 0.0 if _clear(_pose.origin, _own) else seconds
 	_idle = 0.0
 	while t < seconds and mine == _take:
 		await get_tree().process_frame

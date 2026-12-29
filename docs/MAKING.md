@@ -165,6 +165,7 @@ crowds. No more than 4 textures of your own in one shader. The renderer is Metal
 | `Pane` | the skin of a world (glass or paper): cracks and gives way with `await shatter()` |
 | `Puffs` | clouds to fly through, along a curve |
 | `World.chase()` | a camera travelling with a warden; `World.view(eye, target)` makes a camera's place |
+| `player.cam` | `shot(from, to, seconds, lens)` is a moving picture, `release()` gives the camera back. A flight that starts where the lens is, or goes back to it, cuts by itself when a wall or a pillar lies on the way. `face(at)` only turns the traveller's own camera to something and leaves it in their hands |
 | `Trace` | records the traveller's first minute, and plays it back at the very end |
 | `world.way` | where one can walk: the wisp's way and the bot's. It knows the ground, the paths and what stands about; tell it what one walks on above the land with `way.bridge(from, to, half_width, cliff)`. Where its map knows no way out of a cleft, it searches the land itself, a metre at a time |
 | `Beast` | an animal as a person: `folk("laotuo", {beast = "camel_lying", size = 1.4}, at, yaw)`, a puppet of `<name>`, `<name>_head`, `<name>_tail` |

@@ -43,6 +43,7 @@ func _run() -> void:
 			_tell("%s is done" % id, bot.clock - began, t0)
 			id = main.world.id
 			began = bot.clock
+			bot._calm = 0.0          # the scenes between two worlds are long, and nobody is lost in them
 		if Game.cycle > 1 and main.world.get("_home") and not main.player.held:
 			await _hands_at_home()
 	var over: bool = Game.cycle > 1 and Game.count("beacon", "isles") > 0

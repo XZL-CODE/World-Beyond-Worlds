@@ -685,7 +685,7 @@ func _nearest_on_trail(p: Vector3) -> float:
 
 ## ------------------------------------------------------------------ one's own lantern
 
-## Set down on the stone and looked into: it is the first world, very small. When all the fires burn, something stirs in its bay.
+## Set down on the wick and looked into: it is the first world, very small. When all the fires burn, something stirs in its bay.
 func _look_inside() -> void:
 	var late := Game.count("beacon") >= 3 and not Game.has("story", "candle")
 	var p := player
@@ -697,6 +697,7 @@ func _look_inside() -> void:
 	p.figure.play("pick")
 	await _pause(0.4)
 	p.figure.show_thing("has_lantern", 0.0)
+	p.pose = "kneel"
 	var light := put("hand_lantern", there, p.rotation.y, 1.0, false)
 	Sound.play("land", there, -14.0)
 	var inside := Tiny.new("isles", 0.52)
@@ -706,29 +707,42 @@ func _look_inside() -> void:
 	add_child(inside)
 	inside.make()
 	p.figure.gaze = there
+	# from the other side: the small world before the lens, and over it the face that looks in; then down into it
 	var side := ahead.cross(Vector3.UP)
-	var a := Transform3D(Basis(), there - ahead * 0.55 + side * 1.0 + Vector3.UP * 0.95).looking_at(there + Vector3.UP * 0.2)
-	var b := Transform3D(Basis(), there - ahead * 0.62 + side * 0.40 + Vector3.UP * 0.72).looking_at(there + Vector3.UP * 0.13)
-	await p.cam.shot(p.cam.global_transform, a, 1.6, 46.0)
-	p.cam.shot(a, b, 5.0, 46.0)
+	var a := view(there + ahead * 1.50 + side * 0.80 + Vector3.UP * 0.60, there - ahead * 0.30 + Vector3.UP * 0.45)
+	var b := view(there + ahead * 1.30 + side * 0.50 + Vector3.UP * 0.86, there - ahead * 0.25 + Vector3.UP * 0.40)
+	await p.cam.shot(p.cam.global_transform, a, 1.6, 50.0)
+	p.cam.shot(a, b, 5.0, 50.0)
 	Sound.dip(-9.0, 6.0)
 	Sound.play("keepsake_in", there, -8.0)
 	await _pause(0.9)
 	# the paper goes, and what is inside takes its room
 	light.visible = false
 	inside.visible = true
+	var shine := OmniLight3D.new()        # the light it held stays
+	shine.light_color = Color(1.0, 0.68, 0.38)
+	shine.light_energy = 0.55
+	shine.omni_range = 2.4
+	shine.omni_attenuation = 1.4
+	shine.shadow_enabled = false
+	add_child(shine)
+	shine.position = there + Vector3.UP * 0.6
 	Fx.burst("light", there + Vector3.UP * 0.15, {size = 0.5})
 	create_tween().tween_property(inside, "scale", Vector3.ONE, 1.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await _pause(1.9)
 	Game.note("keep", "lantern", there, 40)
 	if late:
-		await _stir_within(inside)
+		await _stir_within(inside, ahead)
 	else:
-		await Ui.talk(null, ["candlestar.look.1", "candlestar.look.2", "candlestar.look.3"] as Array[String])
+		await Ui.talk(null, ["candlestar.look.1"] as Array[String])
+		p.cam.shot(p.cam.global_transform, _down_into(there, ahead), 3.0, 50.0)
+		await Ui.talk(null, ["candlestar.look.2", "candlestar.look.3"] as Array[String])
 	create_tween().tween_property(inside, "scale", Vector3.ONE * 0.14, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	await p.cam.shot(p.cam.global_transform, a, 1.4, 46.0)
+	await p.cam.shot(p.cam.global_transform, a, 1.4, 50.0)
 	inside.queue_free()
 	light.queue_free()
+	shine.queue_free()
+	p.pose = ""
 	p.figure.play("pick")
 	p.figure.show_thing("has_lantern", 1.0)
 	p.figure.gaze = Vector3.INF
@@ -739,18 +753,30 @@ func _look_inside() -> void:
 	p.hold(false)
 
 
-func _stir_within(inside: Tiny) -> void:
+func _down_into(there: Vector3, ahead: Vector3) -> Transform3D:
+	return view(there + ahead * 0.56 + ahead.cross(Vector3.UP) * 0.36 + Vector3.UP * 0.62, there - ahead * 0.05 + Vector3.UP * 0.12)
+
+
+func _stir_within(inside: Tiny, ahead: Vector3) -> void:
+	var cam := player.cam
 	var bay := inside.spot(Vector3(-214, 4, 78))
 	var ring := Fx.gleam(Color(0.80, 0.92, 1.0, 1.0), 0.08, 1.2, true)
 	inside.add_child(ring)
 	ring.position = bay
 	await Ui.talk(null, ["candlestar.look.2"] as Array[String])
+	var over := cam.global_transform
+	var close := _down_into(inside.position, ahead)
+	cam.shot(over, close, 2.6, 50.0)
+	await _pause(0.8)
 	Sound.play("splash", Vector3.INF, -16.0, 1.9)
 	create_tween().tween_method(func(k: float) -> void: ring.set_instance_shader_parameter("i_gleam", Vector4(0.08 + 0.18 * k, 1.2, 0.0, 1.0)), 0.0, 1.0, 2.0)
 	await _pause(1.2)
 	await Ui.talk(null, ["candlestar.stir.1"] as Array[String])
+	# and the face looks up, out over the sea
 	Sound.play("whale", DEEP, 6.0)
-	player.cam.shake(0.012, 1.6)
+	player.figure.gaze = DEEP + Vector3.UP * 20.0
+	cam.shot(close, over, 1.8, 50.0)
+	cam.shake(0.012, 1.6)
 	await _pause(1.6)
 	await Ui.talk(null, ["candlestar.stir.2"] as Array[String])
 
