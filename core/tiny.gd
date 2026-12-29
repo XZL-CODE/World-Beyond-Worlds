@@ -20,6 +20,7 @@ var _looks := {}                      ## see World.small()
 var _arrays := []
 var _marks := {}                      ## prop -> [transform, ...]
 var _lights: Array[Vector3] = []
+var _burns := []                       ## what burns there: a copy, for the thread may not read what the game writes
 var _job := -1                        ## the thread that reads the land
 
 
@@ -32,6 +33,7 @@ func _init(world_id := "isles", metres := 1.0, ball_metres := 0.0) -> void:
 
 ## Reads the land on a thread, then shows it. Await it, or let it come when it comes.
 func make() -> void:
+	_burns = (Game.lights.get(id, []) as Array).duplicate()
 	_job = WorkerThreadPool.add_task(_read)
 	while _job >= 0 and not WorkerThreadPool.is_task_completed(_job):
 		await get_tree().process_frame
@@ -200,7 +202,7 @@ func _read() -> void:
 			at.y = h[clampi(roundi((at.z + REACH) / step), 0, grid) * (grid + 1) + clampi(roundi((at.x + REACH) / step), 0, grid)]
 			at.y = maxf(at.y, 0.0) if sea else at.y
 		(_marks.get_or_add(l[0], []) as Array).append(Transform3D(Basis(Vector3.UP, l[2] if l.size() > 2 else 0.0).scaled(Vector3.ONE * k * (l[3] if l.size() > 3 else 1.6)), Vector3(at.x * k, at.y * k * tall, at.z * k)))
-	for p: Array in Game.lights.get(id, []):
+	for p: Array in _burns:
 		_lights.append(Vector3(p[0] * k, p[1] * k * tall, p[2] * k))
 	w.free()
 

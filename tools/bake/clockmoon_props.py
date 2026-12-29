@@ -134,7 +134,7 @@ def bank(at, w, high, run, seed=0, corner=1.1):
         out = out + form[..., 2] * (0.26 * thick * (1 + 0.5 * np.sin(z * 2.1 + seed * 2)))[:, None] * fine
         y = np.where(form[..., 1] > 0, form[..., 1] * crest[:, None], form[..., 1] * 1.2)
         x = out + bow[:, None]
-        y = y - np.maximum(y + 0.1, 0) * ease(corner - 0.05, corner + 0.55, x) * ease(0.4, -0.8, z)[:, None]     # round the corner of the house the wind has kept it low
+        y = y - np.maximum(y + 0.1, 0) * ease(corner - 0.45, corner + 0.02, x) * ease(0.95, 0.0, z)[:, None]     # round the corner of the house the wind has kept it low
         y = y - 0.10 * (np.clip(z - run + 0.9, 0, 3)[:, None] * x) ** 2 * (y > 0)
         p = np.stack([x, y, np.repeat(z[:, None], len(edge), 1)], -1)
         if fine:
