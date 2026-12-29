@@ -70,7 +70,7 @@ func _hop(bot: Node, w: World, p: Player, to: Vector3) -> void:
 			bot.press("jump", 0.34, 0.06)
 	elif p.velocity.y < 1.5 and to.y > p.global_position.y - 1.0 and not p._leapt:
 		bot.press("jump", 0.34, 0.06)
-	elif d.length() > 1.2 and p.velocity.y < 0.0 and p._leapt or d.length() > 9.0:
+	elif p.velocity.y < 0.0 and d.length() > (1.2 if p._leapt else 4.0) or d.length() > 9.0:
 		bot.hold("jump")
 
 
@@ -223,7 +223,7 @@ func _ride(bot: Node, w: World, p: Player, i: int) -> bool:
 			return true
 	if not p.is_on_floor() and here.y > k._step_y[i] + 2.0:
 		var on_to: Vector3 = wheels[_next].position + Vector3.UP * 0.3 if _next < wheels.size() else up
-		_hop(bot, w, p, on_to if here.y > on_to.y - 3.0 else from)      # not from below, against the wheel
+		_hop(bot, w, p, on_to if here.y > on_to.y - 3.0 else (k.foot(3) if i == 3 else from))      # not from below, against the wheel
 		return true
 	if _cross(bot, w, p, i):
 		return true

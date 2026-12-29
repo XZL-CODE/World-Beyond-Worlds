@@ -795,5 +795,5 @@ func _on_step(..._foot: Array) -> void:
 	var under: Object = get_last_slide_collision().get_collider() if get_slide_collision_count() else null
 	var on := "water" if _depth > 0.08 and global_position.y < _surface else world.footing(global_position, under)
 	Sound.play("step_" + on, global_position, lerpf(-11.0, -3.0, clampf(figure.speed / 7.5, 0.0, 1.0)))
-	if on == "water":
-		Fx.burst("ripple", Vector3(global_position.x, _surface, global_position.z))
+	if on == "water":                     # a story may call the ground water where the world knows of none
+		Fx.burst("ripple", Vector3(global_position.x, maxf(_surface, global_position.y), global_position.z))

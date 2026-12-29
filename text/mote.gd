@@ -17,7 +17,7 @@ const LINES := {
 	"goal.on": ["走进那件小东西，再深一重，光也更多；走进光柱，就回去了", "Step into the next little world for more light, or into the pillar of light to go back"],
 
 	"use.out": ["顺着光回去", "Leave by the light"],
-	"use.up": ["顺着光，回到那块石上", "Back up to that stone"],
+	"use.up": ["顺着光，回到石阶上", "Follow the light back up"],
 
 	"toast.candle": ["烛尽了，又自己亮起来。只溜走了几点光。", "The candle went out and lit itself again. Only a few lights slipped away."],
 	"toast.rings": ["光环合上了。下一道还亮着，它等你。", "The rings closed, all but the next. That one will wait."],

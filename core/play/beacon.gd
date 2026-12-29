@@ -172,16 +172,20 @@ func _views(way: Vector3, who: Player) -> Array[Transform3D]:
 	var best: Array[Transform3D] = []
 	var least := INF
 	for turn: float in [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3]:
-		for s: float in [1.0, -1.0]:
+		for k in 4:
 			var back := way.rotated(Vector3.UP, turn)
-			var side := back.cross(Vector3.UP) * s
-			var a := world.view(global_position + back * 6.5 + side * 2.6 + Vector3.UP * 2.2, fire)
-			var b := world.view(global_position + back * 19.0 + side * 7.0 + Vector3.UP * 4.5, fire + Vector3.UP * 4.5)
+			var side := back.cross(Vector3.UP) * (1.0 if k % 2 == 0 else -1.0)
+			var up := 1.6 if k > 1 else 0.0                    # over a low wall
+			var a := world.view(global_position + back * 6.5 + side * 2.6 + Vector3.UP * (2.2 + up), fire)
+			var bad := absf(turn) * 0.6 + 0.1 * k + _hidden(a, fire, who)
+			if bad >= least:
+				continue
+			var b := world.view(global_position + back * 19.0 + side * 7.0 + Vector3.UP * (4.5 + up), fire + Vector3.UP * 4.5)
 			var out := b.origin - a.origin
 			var free := _sight(a.origin, b.origin, who)
 			if free < 1.0:
 				b = world.view(a.origin + out * maxf(free - 1.5 / out.length(), 0.0), fire + Vector3.UP * lerpf(1.0, 4.5, free))
-			var bad := absf(turn) * 0.6 + (0.1 if s < 0.0 else 0.0) + _hidden(a, fire, who) + 0.5 * _hidden(b, fire, who) + 2.0 * (1.0 - free)
+			bad += 0.5 * _hidden(b, fire, who) + 2.0 * (1.0 - free)
 			if bad < least:
 				least = bad
 				best = [a, b]
@@ -193,11 +197,13 @@ func _views(way: Vector3, who: Player) -> Array[Transform3D]:
 ## How much of a picture is lost to what stands in the way: 0 for a free view.
 func _hidden(eye: Transform3D, fire: Vector3, who: Player) -> float:
 	var bad := 0.0
-	for to: Vector3 in [fire + Vector3.UP * 0.6, who.global_position + Vector3.UP * 1.3]:
+	for to: Vector3 in [fire + Vector3.UP * 0.6, who.global_position + Vector3.UP * 1.3, who.global_position + Vector3.UP * 0.6]:
 		if (1.0 - _sight(eye.origin, to, who)) * eye.origin.distance_to(to) > 1.7:
-			bad += 3.0
-	for x: float in [-0.75, -0.5, -0.25, 0.25, 0.5, 0.75]:
-		bad += 0.8 * (1.0 - _sight(eye.origin, eye * Vector3(x * 4.5, 0, -4.5), who))
+			bad += 2.0
+	var deep := eye.origin.distance_to(fire) * 0.7
+	for x: float in [-0.7, -0.42, -0.14, 0.14, 0.42, 0.7]:
+		for y: float in [-0.26, 0.0, 0.26]:
+			bad += 0.4 * (1.0 - _sight(eye.origin, eye * (Vector3(x, y, -1.0) * deep), who))
 	return bad
 
 

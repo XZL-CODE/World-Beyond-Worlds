@@ -76,7 +76,8 @@ func goal() -> Dictionary:
 	return {text = "mote.goal.top." + kind, at = top + Vector3.UP * 1.0, to = top}
 
 
-## Whoever falls off the stair need not climb it again: where they land a light leads back to the highest stone they stood on.
+## Whoever falls off the stair need not climb it again: where they land a light leads back up, to the stone after the highest one they
+## stood on. So every fall brings one a stone farther, and nobody climbs for ever.
 func _mind_falls() -> void:
 	var p := world.player
 	if p == null or p.held:
@@ -103,6 +104,7 @@ func _back_up() -> void:
 	p.hold(true)
 	await Main.it.cover(0.4)
 	if is_instance_valid(p) and not Main.it.travelling:
+		_on = mini(_on + 1, steps.size() - 2)
 		var to := steps[_on]
 		p.warp(to + Vector3.UP * 0.1, World.toward(to, steps[mini(_on + 1, steps.size() - 1)]))
 		p.hold(false)

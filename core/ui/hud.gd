@@ -96,7 +96,7 @@ func _process(delta: float) -> void:
 	_burn(delta)
 	_goal_awake = maxf(0.0, _goal_awake - delta)
 	_toasts.process_mode = Node.PROCESS_MODE_PAUSABLE if is_visible_in_tree() else Node.PROCESS_MODE_DISABLED
-	_goal_text.self_modulate.a = move_toward(_goal_text.self_modulate.a, 1.0 if _goal_awake > 0.0 else _rest(0.8), delta * 0.6)
+	_goal_text.self_modulate.a = move_toward(_goal_text.self_modulate.a, 1.0 if _goal_awake > 0.0 else _rest(0.92), delta * 0.6)
 	var far := int(marker.metres())
 	if far != _metres:
 		_metres = far
@@ -269,7 +269,7 @@ func _wash_goal() -> void:
 	var box := _goal_text.filled()
 	box.position.x -= 620.0
 	box.size.y += 38.0          # the line with the way still to go
-	Ink.wash(_goal, box, WASH)
+	Ink.wash(_goal, box, WASH * 1.4)      # over white clouds, too, one has to read at a glance where to go
 
 
 func _draw_goal() -> void:

@@ -17,11 +17,11 @@ the code in this repository; nothing was downloaded, except the typefaces.
 ## 开始玩 · Play
 
 1. 把这个仓库拿到电脑上：在 GitHub 页面点「Code → Download ZIP」再解开，或者用 `git clone --depth 1`（不带历史），都是约 200 MB。
-   仓库里要有 `play.command`；没有，就先在页面左上角换到放着游戏的分支。
+   里头要有 `play.command`；没有，就是拿错了分支：先在页面左上角换到放着游戏的分支再下载，或者给 `git clone` 加上 `-b 分支名`。
 
    Get this repository onto your computer: Code → Download ZIP on the GitHub page, then unzip it, or `git clone --depth 1`, which
-   leaves out the history. Either is about 200 MB. It must contain `play.command`; if it does not, first switch to the branch that
-   holds the game, at the top left of the page.
+   leaves out the history. Either is about 200 MB. It must contain `play.command`. If it does not, that was another branch: switch to the
+   one that holds the game at the top left of the page before you download, or add `-b` and its name to `git clone`.
 
 2. 装 Godot 4.8 或更新的版本：到 [godotengine.org/download/macos](https://godotengine.org/download/macos) 下载（普通版，不用 .NET 版），
    解开后把 Godot 拖进「应用程序」。装了 Homebrew 的话，一行也行。

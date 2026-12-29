@@ -253,7 +253,7 @@ func find(from: Vector3, to: Vector3) -> PackedVector3Array:
 				down.reverse()
 				return down + walk(c[0], to)
 		var p := _on_foot(from, to)
-		if p.is_empty() or p[p.size() - 1].distance_to(to) < 6.0:
+		if p.is_empty() or _there(p[p.size() - 1], to):
 			return p
 		# feet alone do not get there: down through the air from the edge, or up by a stair or on rising air
 		var end := p[p.size() - 1]
@@ -332,10 +332,15 @@ func lift_to(to: Vector3) -> Array:
 ## then the way out of there comes first.
 func _on_foot(from: Vector3, to: Vector3) -> PackedVector3Array:
 	var p := walk(from, to)
-	if p.size() and p[p.size() - 1].distance_to(to) < 6.0:
+	if p.size() and _there(p[p.size() - 1], to):
 		return p
 	var out := _out(from, to)
 	return out if out.size() else p
+
+
+## Whether one is as good as there at the end of a way: beside the goal, not at the foot of a ledge below it.
+func _there(end: Vector3, to: Vector3) -> bool:
+	return end.distance_to(to) < 6.0 and absf(end.y - minf(to.y, floor_at(to.x, to.z))) < 2.5
 
 
 ## Out of a place that is shut in on the map, a metre at a time over the land itself: up what feet can climb, down over any edge, to the
@@ -364,7 +369,7 @@ func _out(from: Vector3, to: Vector3) -> PackedVector3Array:
 		var square := _cell(on)
 		if not room.has(square) and not _grid.is_point_solid(square) and (not _is_room(square, room) or room.has(goal)):
 			var rest := walk(on, to)
-			if rest.is_empty() or rest[rest.size() - 1].distance_to(to) >= 6.0:
+			if rest.is_empty() or not _there(rest[rest.size() - 1], to):
 				return PackedVector3Array()     # out in the open, and there is no way from there either
 			var out := PackedVector3Array()
 			while c != edge[0]:

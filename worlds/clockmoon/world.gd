@@ -22,6 +22,7 @@ var _moon: MeshInstance3D
 var _veil: MeshInstance3D
 var _aurora: MeshInstance3D
 var _ice: ShaderMaterial
+var _springs: Array[Transform3D] = []
 
 
 func props() -> Array[String]:
@@ -137,16 +138,22 @@ func turn_hands(to: float, seconds := 6.0) -> void:
 	create_tween().tween_property(self, "moon_time", to, seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
 
+## Only the springs are open water, and one can stand in them.
+func water_at(p: Vector3) -> float:
+	for pool in _springs:
+		if Vector2(p.x - pool.origin.x, p.z - pool.origin.z).length() < pool.basis.x.x + 1.0 and land.y_at(p.x, p.z) < pool.origin.y:
+			return pool.origin.y
+	return -INF
+
+
 ## What feet land on: the lake is bare ice, the springs are warm water, all else is snow.
 func footing(p: Vector3, floor_body: Object = null) -> String:
 	if floor_body and floor_body != terrain.collider:
 		return "wood"
 	if p.y < 0.2 and land.y_at(p.x, p.z) < 0.0:
 		return "rock"
-	for pool in land.transforms("pool"):
-		var off := p - pool.origin
-		if Vector2(off.x, off.z).length() < pool.basis.x.x + 1.0 and off.y < -0.05:
-			return "water"
+	if p.y < water_at(p) - 0.05:
+		return "water"
 	return "rock" if land.mask_at(p.x, p.z).b > 0.5 else "snow"
 
 
@@ -228,7 +235,8 @@ func _fill_springs() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var at: Array[Transform3D] = []
-	for pool in land.transforms("pool"):
+	_springs = land.transforms("pool")
+	for pool in _springs:
 		var c := pool.origin
 		var wide := pool.basis.x.x
 		_sheet(c, wide * 2.0 + 2.4, water)
