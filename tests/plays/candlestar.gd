@@ -6,7 +6,6 @@ const FLIES: Array[String] = ["candlestar.goal.stray", "candlestar.goal.home", "
 	"candlestar.goal.crane.up", "candlestar.goal.crane.join", "candlestar.goal.crane.kindle",
 	"candlestar.goal.dragon.up", "candlestar.goal.dragon.join", "candlestar.goal.dragon.pearl", "candlestar.goal.dragon.kindle"]
 
-var _late: Array[Array] = []           ## [when, pitch]: where clumsy hands have been told to look and do not look yet
 
 
 ## Returns true while it is busy with a riddle.
@@ -27,23 +26,6 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		return true
 	fly(bot, w, p, to + Vector3.UP * (0.5 if stands else -0.8))
 	return true
-
-
-## Up and down as bot.gd looks about: clumsy hands come late, have a pace of their own and never rest quite on the mark.
-func look(bot: Node, p: Player, pitch: float) -> void:
-	if bot.clumsy <= 0.0:
-		p.cam.pitch = lerpf(p.cam.pitch, pitch, 0.3)
-		return
-	_late.append([bot.clock + bot.clumsy, pitch])
-	while _late.size() > 1 and _late[1][0] <= bot.clock:
-		_late.pop_front()
-	if _late[0][0] > bot.clock:
-		return
-	var off: float = _late[0][1] + 0.04 * sin(bot.clock * 1.3) + 0.03 * sin(bot.clock * 3.7) - p.cam.pitch
-	if bot.mouse:
-		p.cam.pitch += clampf(off * 6.0, -4.0, 4.0) / 60.0
-	elif absf(off) > 0.1:
-		p.cam.pitch += signf(off) * 2.2 / 60.0
 
 
 ## The end of a flight to something that stands on the ground: on the same ground already it is a walk; close by one stops first.
@@ -82,7 +64,7 @@ func fly(bot: Node, w: World, p: Player, to: Vector3) -> void:
 		var q := p.global_position + Vector3(off.x, 0, off.z).normalized() * i * 7.0
 		if i * 7.0 < flat - 4.0 and w.land.y_at(q.x, q.z) + 3.0 > p.global_position.y + tan(up) * i * 7.0:
 			up = maxf(up, atan2(w.land.y_at(q.x, q.z) + 5.0 - p.global_position.y, i * 7.0))
-	look(bot, p, clampf(up - 0.12, -1.25, 0.95))
+	bot.tilt(p, clampf(up - 0.12, -1.25, 0.95), 0.3)
 	Keys.bot_move = Vector2(0, 1.0 if flat > 6.0 or absf(off.y) > 3.0 else 0.45)
 	if p.is_on_floor():
 		bot.press("jump", 0.5, 0.1)

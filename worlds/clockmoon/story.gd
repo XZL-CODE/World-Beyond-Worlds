@@ -861,7 +861,7 @@ func _works_goal() -> Dictionary:
 	if step < 0 and g == 0:
 		return {text = "clockmoon.goal.gears.way", at = works.ice[0].global_position + Vector3.UP}
 	if is_instance_valid(works.out):
-		return {text = "clockmoon.goal.gears.out", at = works.out.global_position + Vector3.UP if player.global_position.y < works.step_at(maxi(step, 1)).y + 1.5 else works.step_at(maxi(step, 1)) + Vector3.UP}
+		return {text = "clockmoon.goal.gears.out", at = (works.out.global_position if player.global_position.y < works.back_at().y + 1.5 else works.back_at()) + Vector3.UP}
 	if step > 0 and player.global_position.y > works.step_at(mini(step, 5)).y + 3.0:
 		_low = false                          # risen out of it
 	if _low and step == 3 and works.by_steam(player.global_position):
@@ -873,7 +873,7 @@ func _works_goal() -> Dictionary:
 	if step >= 6:
 		return {text = "clockmoon.goal.gears.kindle", at = beacons.gears.global_position} if works.pulled else {text = "clockmoon.goal.gears.lever", at = _lever_at()}
 	step = maxi(step, 0)
-	var up := player.global_position.y > works.step_at(step).y + 3.0 and not (works.helped(step) and player.is_on_floor())      # on its way: the mark goes ahead
+	var up := player.global_position.y > works.step_at(step).y + 3.0 and not (works.helped(step) and player.is_on_floor()) and not works.on_land(player)      # on its way: the mark goes ahead
 	return {text = "clockmoon.goal.gears.ride.%d" % (4 if works.helped(step) else step + 1), at = works.foot(step) + Vector3.UP * 0.5 if not up else works.landing(step) + Vector3.UP * 1.5}
 
 

@@ -31,7 +31,6 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		return true
 	if goal.begins_with("mote.goal.top") and _flat(p.global_position, w.place("open")) > 16.0 and _stranded(bot, w, p, w.place("open")):
 		return true
-	_look_ahead(bot, w, p)
 	if not goal.begins_with("mote.goal.top") and goal != "mote.goal.rings.air" and _at_an_edge(bot, w, p):
 		return true
 	match goal:
@@ -58,24 +57,6 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		"mote.goal.rings.air":
 			return _rings(bot, w, p)
 	return false
-
-
-## A walker looks some steps along the way, not at the spot before the feet, and never turns back for one just passed.
-func _look_ahead(bot: Node, w: World, p: Player) -> void:
-	var way: PackedVector3Array = bot._path
-	var here := p.global_position
-	var near := INF
-	var k: int = bot._at
-	for i in range(k, mini(k + 24, way.size())):
-		if _flat(way[i], here) < near - 0.01 and absf(way[i].y - here.y) < 2.5:
-			near = _flat(way[i], here)
-			k = i
-	while k < way.size() - 1 and _flat(way[k], here) < 2.6:
-		var half := here.lerp(way[k + 1], 0.5)
-		if absf(w.way.floor_at(half.x, half.z) - half.y) > 0.7 and _flat(way[k], here) > 0.8:
-			break                              # no short cut over an edge
-		k += 1
-	bot._at = k
 
 
 ## Nobody runs at full speed towards a drop: slower there, and round to where the way goes on.

@@ -125,7 +125,7 @@ func lay() -> void:
 	await breathe()
 	scatter.add(land, "flower", FLOWERS, 110.0, -1.0, false)
 	await breathe()
-	put("candlestar_wick", place("wick_top"))
+	put("candlestar_wick", place("wick_top"), -1.5)      # so that no leg of it stands where the trail comes up
 	_float_lanterns()
 	_rings.resize(8)
 

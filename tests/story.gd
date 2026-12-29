@@ -1,11 +1,13 @@
 extends Node
 ## Plays a world from its beginning with the bot and says how long each goal took. Exit code 1 when it gets stuck or the engine
 ## has reported an error.
-##   godot --headless --path . --fixed-fps 60 res://tests/story.tscn -- isles [most minutes] [again] [round2] [clumsy] [keyboard] ["do:expression" ...]
+##   godot --headless --path . --fixed-fps 60 res://tests/story.tscn -- isles [most minutes] [again] [round2] [clumsy] [keyboard] [seed7] ["do:expression" ...]
+##     ["after:8:expression" ...]
 ## again: every now and then the game is closed and opened again, as people do; everything must be as it was.
 ## Never twice at the same goal: someone who always leaves in the middle of a climb never gets up.
 ## round2: the second time round the ring, with all that has been learned, and nothing done yet in this world.
-## clumsy: with the hands of a person instead of a machine, see bot.gd. keyboard: and without a mouse.
+## clumsy: with the hands of a person instead of a machine, see bot.gd. keyboard: and without a mouse. seed7: another roll of the dice.
+## do: before the first step is taken. after: when the bot has played for so many seconds, to put it into a corner and see it get out.
 
 const Bot := preload("res://tests/bot.gd")
 const Ear := preload("res://tests/careless.gd").Ear
@@ -29,6 +31,9 @@ func _run() -> void:
 	var most := float(a.pop_front()) * 60.0 if a.size() and str(a[0]).is_valid_float() else 1500.0
 	OS.set_environment("WBW_STAY", "1")
 	seed(3)
+	for o: String in a:
+		if o.begins_with("seed"):
+			seed(int(o.trim_prefix("seed")))
 	Keys.bot = true
 	Game.as_if(id)
 	if a.has("round2"):
@@ -43,9 +48,7 @@ func _run() -> void:
 	await main.open(id)
 	for o: String in a:
 		if o.begins_with("do:"):
-			var e := Expression.new()
-			if e.parse(o.substr(3), ["world", "player", "game"]) == OK:
-				e.execute([main.world, main.player, Game], main.world)
+			_do(o.substr(3))
 	bot = Bot.new()
 	bot.main = main
 	bot.clumsy = 0.2 if a.has("clumsy") or a.has("keyboard") else 0.0
@@ -54,8 +57,11 @@ func _run() -> void:
 	if a.has("again"):
 		bot.goal_met.connect(func(_text: String, _secs: float) -> void: met += 1)
 	var t0 := Time.get_ticks_msec()
+	var later := a.filter(func(o: String) -> bool: return o.begins_with("after:"))
 	while bot.clock < most and bot.stuck == "" and (main.travelling or is_instance_valid(main.world) and main.world.id == id):
 		await get_tree().physics_frame
+		if later.size() and bot.clock > float(later[0].get_slice(":", 1)):
+			_do(str(later.pop_front()).split(":", true, 2)[2])
 		if met >= 3 and not left_at.has(bot.goal) and not main.travelling and main.player and not main.player.held and not Ui.speech.busy() and Ui.page == null and Game.count("beacon") < 3:
 			met = 0
 			left_at[bot.goal] = true
@@ -68,6 +74,12 @@ func _run() -> void:
 	for h: String in ear.heard:
 		print("ERROR HEARD  ", h)
 	get_tree().quit(0 if over and ear.heard.is_empty() else 1)
+
+
+func _do(what: String) -> void:
+	var e := Expression.new()
+	if e.parse(what, ["world", "player", "game"]) == OK:
+		e.execute([main.world, main.player, Game], main.world)
 
 
 ## Out and in again, with nothing but what the journey remembers.

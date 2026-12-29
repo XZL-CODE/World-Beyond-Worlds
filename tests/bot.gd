@@ -3,7 +3,8 @@ extends Node
 ## and the way the wisp would show. Riddles that take thought are solved by tests/plays/<world>.gd.
 ##   var bot := Bot.new();  bot.main = main;  add_child(bot)      then read bot.log, bot.stuck and bot.clock
 ## bot.clumsy = 0.2 gives it human hands: all it does comes so many seconds late, the mouse has its pace and never rests quite on the
-## mark, and a key of the keyboard is either down or up. What only works for a perfect player comes to light that way.
+## mark, and a key of the keyboard is either down or up. It also looks where people look: some steps ahead, not at its feet.
+## What only works for a perfect player comes to light that way.
 ## bot.mouse = false: such a person has no mouse at hand and looks about with the arrow keys.
 
 signal goal_met(text: String, seconds: float)
@@ -41,8 +42,10 @@ var _who: Player
 var _riddle: Object
 var _riddle_of := ""
 var _aim := INF                       ## where the eyes want the camera to look, for clumsy hands
-var _late: Array[Array] = []          ## [when, move, aim]: what the hands have been told and not yet done
+var _tilt := INF                      ## and how far up or down
+var _late: Array[Array] = []          ## [when, move, aim, tilt]: what the hands have been told and not yet done
 var _late_keys: Array[Array] = []     ## [when, action, down]
+var _by_eye := 0.0                    ## seconds for which it goes without a way, straight at what it sees
 
 
 func _ready() -> void:
@@ -87,8 +90,9 @@ func _physics_process(delta: float) -> void:
 		_think(delta)
 		return
 	_aim = INF
+	_tilt = INF
 	_think(delta)
-	_late.append([clock + clumsy, Keys.bot_move, _aim])
+	_late.append([clock + clumsy, Keys.bot_move, _aim, _tilt])
 	while _late_keys.size() and _late_keys[0][0] <= clock:
 		var k: Array = _late_keys.pop_front()
 		if k[2]:
@@ -110,6 +114,12 @@ func _physics_process(delta: float) -> void:
 			p.cam.yaw += clampf(off * 8.0, -6.0, 6.0) * delta
 		elif absf(off) > 0.1:
 			p.cam.yaw += signf(off) * 2.2 * delta
+	if is_finite(_late[0][3]):
+		var up: float = _late[0][3] + 0.04 * sin(clock * 1.3) + 0.03 * sin(clock * 3.7) - p.cam.pitch
+		if mouse:
+			p.cam.pitch += clampf(up * 6.0, -4.0, 4.0) * delta
+		elif absf(up) > 0.1:
+			p.cam.pitch += signf(up) * 2.2 * delta
 
 
 func _think(delta: float) -> void:
@@ -262,10 +272,55 @@ func go(p: Player, w: World, to: Vector3, delta: float) -> void:
 	if lift.size() and Vector2(p.global_position.x - lift[0].x, p.global_position.z - lift[0].z).length() < 3.0:
 		_rise(p, lift[0])
 		return
-	while _at < _path.size() - 1 and _flat(_path[_at] - p.global_position).length() < 1.3 and _path[_at].y - p.global_position.y < 3.0:
+	while _at < _path.size() - 1 and _flat(_path[_at] - p.global_position).length() < (1.6 if clumsy > 0.0 else 1.3) and _path[_at].y - p.global_position.y < 3.0:
 		_at += 1
+	if clumsy > 0.0:
+		_look_ahead(w, p)
+		_by_eye -= delta
+		if _by_eye <= 0.0 and _flat(_path[-1] - here).length() < 2.0 and _flat(to - here).length() > 12.0:
+			_by_eye = 3.0                  # the way it knows ends among rocks, far from the goal
+		if _by_eye > 0.0:
+			_walk_towards(p, to, delta)
+			press("jump", 0.25, 0.6)
+			return
 	var over_there := _flat(_path[_at] - p.global_position).length() < 0.8 and _flat(to - p.global_position).length() > 2.0
 	_walk_towards(p, to if _at == _path.size() - 1 and over_there else _path[_at], delta)
+
+
+## Nobody walks from pebble to pebble, nor turns back for a bend that was cut: a person makes for the farthest place ahead that lies open.
+func _look_ahead(w: World, p: Player) -> void:
+	if p.mode != Player.Mode.WALK or _side_for > 0.0 or Engine.get_physics_frames() % 6:
+		return
+	var here := p.global_position
+	var k := _at
+	for i in range(_at + 1, mini(_at + 14, _path.size())):
+		if absf(_path[i].y - here.y) < 2.5 and _flat(_path[i] - here).length() < _flat(_path[k] - here).length() - 0.01:
+			k = i
+	if k < _path.size() - 1 and _flat(_path[k] - here).length() < 1.6:
+		k += 1
+	for i in range(k + 1, mini(k + 14, _path.size())):
+		if _flat(_path[i] - here).length() > 9.0 or not _open(w, p, _path[i]):
+			break
+		k = i
+	_at = k
+
+
+## Is there a straight walk from here to there: nothing in between, and no edge or step?
+func _open(w: World, p: Player, to: Vector3) -> bool:
+	var here := p.global_position
+	var y := here.y
+	for i in range(1, 7):
+		var q := here.lerp(to, i / 6.0)
+		var ground := w.way.floor_at(q.x, q.z)
+		if absf(ground - y) > 0.9 * maxf(1.0, _flat(to - here).length() / 6.0):
+			return false
+		y = ground
+	var side := _flat(to - here).normalized().cross(Vector3.UP) * 0.4
+	for s: Vector3 in [-side, side]:
+		var ray := PhysicsRayQueryParameters3D.create(here + s + Vector3.UP * 0.8, to + s + Vector3.UP * 0.8, 3, [p.get_rid()])
+		if p.get_world_3d().direct_space_state.intersect_ray(ray):
+			return false
+	return true
 
 
 func _stairs(w: World, to: Vector3) -> bool:
@@ -281,6 +336,14 @@ func turn(p: Player, way: Vector3, quick := 0.18) -> void:
 		_aim = atan2(-way.x, -way.z)
 		return
 	p.cam.yaw = lerp_angle(p.cam.yaw, atan2(-way.x, -way.z), quick)
+
+
+## Up and down.
+func tilt(p: Player, pitch: float, quick := 0.18) -> void:
+	if clumsy > 0.0:
+		_tilt = pitch
+		return
+	p.cam.pitch = lerpf(p.cam.pitch, pitch, quick)
 
 
 func _walk_towards(p: Player, at: Vector3, delta: float) -> void:
@@ -332,7 +395,7 @@ func _fly_to(p: Player, to: Vector3) -> void:
 		return
 	var d := to + Vector3.UP * 1.6 - p.global_position
 	turn(p, _flat(d), 0.15)
-	p.cam.pitch = lerpf(p.cam.pitch, atan2(d.y, _flat(d).length()), 0.15)
+	tilt(p, atan2(d.y, _flat(d).length()), 0.15)
 	if d.length() > 1.2:
 		hold("jump")
 	Keys.bot_move = Vector2(0, clampf(d.length() / 8.0, 0.15, 1.0))
@@ -377,7 +440,7 @@ func _steer(p: Player, w: World, to: Vector3) -> void:
 		_path = w.way.sail(b.global_position, to)
 		_at = 0
 		_fresh = 4.0
-	while _at < _path.size() - 1 and _flat(_path[_at] - b.global_position).length() < 6.0:
+	while _at < _path.size() - 1 and _flat(_path[_at] - b.global_position).length() < (14.0 if clumsy > 0.0 else 6.0):      # a boat needs room to turn
 		_at += 1
 	var d := _flat((_path[_at] if _path.size() else to) - b.global_position)
 	var off := wrapf(atan2(-d.x, -d.z) - b._yaw, -PI, PI)

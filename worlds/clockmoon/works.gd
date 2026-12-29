@@ -2,7 +2,8 @@ extends Node3D
 ## The gear slope: seven flat steps in the mountain, and between them machines that carry one up. Three blocks of ice hold them still.
 ## Melt one and its group turns, and its sound joins the others: a lift on a screw; a stair of wheels and two lifts; a jet of steam
 ## and the great wheel. The trail goes the long way round, so nobody can be left behind; and who has fallen twice from the same step,
-## or once from further up, finds steam rising there that carries an umbrella up. It also comes to whoever lies below a step.
+## or once from further up, finds steam rising there that carries an umbrella up. It also comes to whoever lies below a step, or has
+## been thrown off to where only the long way leads back.
 
 signal freed(group: int)
 signal started                       ## the lever at the top has been pulled
@@ -14,6 +15,7 @@ const TO: Array[Vector2] = [Vector2(216.8, -79), Vector2(248.4, -102), Vector2(2
 const GROUP: Array[int] = [0, 1, 1, 1, 2, 2]         ## which ice holds the machine above each step
 const PATIENCE := 75.0                ## seconds after which the steam comes anyway
 const LYING := 6.0                   ## seconds below a step after which steam comes to where one is
+const LONG := 90.0                   ## metres of way back that nobody has to walk
 const LOCK: Array[Vector2] = [Vector2(199.5, -78.5), Vector2(231.5, -75.5), Vector2(296.6, -89.8)]
 const LOCK_STEP: Array[int] = [0, 1, 3]              ## the step each ice stands on
 const BACK: Array[Vector2] = [Vector2(199, -87.5), Vector2(230.6, -77.6), Vector2(262, -104), Vector2.ZERO, Vector2(331, -121.8), Vector2(363.4, -106.4)]     ## where one gets up onto each step from its cutting
@@ -91,6 +93,7 @@ var _drive_turn := PackedFloat32Array([0, 0, 0])
 var _steam: Updraft
 var _air: Array[Updraft] = [null, null, null, null, null, null]     ## steam that helps, per step
 var out: Updraft                     ## steam that has come to somebody below a step
+var out_to := 0                      ## and the step it brings one back to
 var _lying := 0.0
 var _best := -1                      ## the highest step stood on in this visit
 var _falls := PackedInt32Array([0, 0, 0, 0, 0, 0])
@@ -439,11 +442,16 @@ func _mind(p: Player, delta: float) -> void:
 			_help(i)
 	if not p.is_on_floor():
 		return
-	var below := i in [1, 2, 3, 4, 5] and y < _step_y[i] - 1.5
-	_lying = _lying + delta if below and not p.held else 0.0
-	if _lying > LYING * (2.5 if i == 3 else 1.0) and not is_instance_valid(out):      # one cutting has wheels that lead out
-		_lift_out(i, p.global_position)
-	elif is_instance_valid(out) and (not below or p.global_position.distance_to(out.position) > 25.0):
+	var below := i >= 1 and y < _step_y[i] - 1.5
+	var beside := not below and _best > 0 and i >= 1 and i < 6 and y > _step_y[i] + 2.0 and on_land(p) \
+			and minf(flat_to(p, TO[i - 1]), flat_to(p, FROM[i])) > 14.0
+	_lying = _lying + delta if (below or beside) and not p.held else 0.0
+	if _lying > LYING * (2.5 if i == 3 or beside else 1.0) and not is_instance_valid(out):      # one cutting has wheels that lead out
+		if below or _far_from(p.global_position, step_at(i)):
+			_lift_out(mini(maxi(i, _best if beside else i), 6), p.global_position)
+		else:
+			_lying = -20.0                      # a way leads back, and it is not long
+	elif is_instance_valid(out) and (not below and not beside or p.global_position.distance_to(out.position) > 25.0):
 		var gone := out
 		out = null
 		gone.on = false
@@ -466,6 +474,25 @@ func _mind(p: Player, delta: float) -> void:
 		_stood = i
 
 
+## Does somebody stand on the ground itself, not on a wheel, a board or the gallery?
+func on_land(p: Player) -> bool:
+	return p.is_on_floor() and absf(p.global_position.y - _world.land.y_at(p.global_position.x, p.global_position.z)) < 1.0
+
+
+static func flat_to(p: Player, at: Vector2) -> float:
+	return Vector2(p.global_position.x, p.global_position.z).distance_to(at)
+
+
+func _far_from(a: Vector3, b: Vector3) -> bool:
+	var line := _world.way.walk(a, b)
+	if line.is_empty() or line[-1].distance_to(b) > 8.0:
+		return true
+	var long := 0.0
+	for k in range(1, line.size()):
+		long += line[k - 1].distance_to(line[k])
+	return long > LONG
+
+
 ## Steam finds a way through the snow behind the machine, and carries one past it.
 func _help(i: int) -> void:
 	var at := _along(i, -3.5)
@@ -475,6 +502,11 @@ func _help(i: int) -> void:
 	Sound.play("gale", at)
 	Fx.burst("mist", at)
 	Ui.toast(World.winged("clockmoon.toast.steam"))
+
+
+## Where one stands again once the steam has brought one back.
+func back_at() -> Vector3:
+	return landing(5) if out_to >= 6 else step_at(maxi(out_to, 1))
 
 
 ## And below step i: beside somebody who lies there, where nothing hangs overhead, and up past its edge.
@@ -488,6 +520,7 @@ func _lift_out(i: int, from: Vector3) -> void:
 			best = at
 			break
 	_lying = 0.0
+	out_to = i
 	out = _world.updraft(best, 3.2, (_step_y[i] + 7.0 - best.y) * 1.15, 12.0)
 	out.tint = _steam.tint
 	Sound.play("gale", best)

@@ -27,6 +27,8 @@ var _goal_text: Words
 var _goal_under: Control
 var _goal_far: Words
 var _goal_key := ""
+var _goal_next := ""                 ## the goal that wants to take its place, and how often in a row it has asked
+var _goal_asked := 0
 var _metres := -1
 var _goal_awake := 0.0
 var _have := 0
@@ -233,7 +235,15 @@ func _make_goal() -> void:
 	_goal_under.add_child(_goal_far)
 
 
+## A new one has to ask three times in a row, which takes half a second: on the edge of two places the goal may turn over many times,
+## and nobody could read that.
 func goal(key: String, at: Vector3, have: int, most: int) -> void:
+	if key != _goal_key and key != "" and _goal_key != "":
+		_goal_asked = _goal_asked + 1 if key == _goal_next else 1
+		_goal_next = key
+		if _goal_asked < 3:
+			return
+	_goal_next = ""
 	marker.aim(at if key != "" else Vector3.INF, key)
 	if key == _goal_key and have == _have and most == _most:
 		return

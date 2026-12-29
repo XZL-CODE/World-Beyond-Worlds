@@ -19,43 +19,7 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		return _devil(bot, w, p)
 	if goal == "sandfall.goal.ember.run" and _hide(bot, w, p):
 		return true
-	if _cross(bot, w, p):
-		return true
-	if bot.clumsy > 0.0:
-		_look_ahead(bot, w, p)
-	return false
-
-
-## People look where the road leads, not at their toes: the farthest point of the way to which nothing stands in between.
-func _look_ahead(bot: Node, w: World, p: Player) -> void:
-	var way: PackedVector3Array = bot._path
-	var here := p.global_position
-	var at: int = bot._at
-	if not p.is_on_floor() or bot._side_for > 0.0:
-		return
-	for k in range(at + 1, mini(at + 12, way.size())):
-		if _flat(way[k] - here).length() > 9.0 or not _clear(w, p, way[k]):
-			break
-		at = k
-	bot._at = at
-
-
-## Is there a straight walk from here to there?
-func _clear(w: World, p: Player, to: Vector3) -> bool:
-	var here := p.global_position
-	var y := here.y
-	for i in range(1, 7):
-		var q := here.lerp(to, i / 6.0)
-		var ground: float = w.way.floor_at(q.x, q.z)
-		if absf(ground - y) > 0.9 * maxf(1.0, _flat(to - here).length() / 6.0):
-			return false
-		y = ground
-	var side := _flat(to - here).normalized().cross(Vector3.UP) * 0.4
-	for s in [-side, side]:
-		var ray := PhysicsRayQueryParameters3D.create(here + s + Vector3.UP * 0.8, to + s + Vector3.UP * 0.8, 3, [p.get_rid()])
-		if p.get_world_3d().direct_space_state.intersect_ray(ray):
-			return false
-	return true
+	return _cross(bot, w, p)
 
 
 ## Behind a stone when the wall comes; out again when it has passed.

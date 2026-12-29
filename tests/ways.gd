@@ -1,6 +1,6 @@
 extends Node
-## Does the wisp's way lead everywhere? From the place of arrival to every beacon, lamp, person and thing to use, and back again:
-## it has to come near, take no step that nobody can take, and go through no wall. Exit code 1 when it does not.
+## Does the wisp's way lead everywhere? From the place of arrival to every beacon, lamp, person, thing to use and rising air, back again,
+## and from each to the next: it has to come near, take no step that nobody can take, and go through no wall. Exit code 1 when it does not.
 ##   godot --headless --path . --fixed-fps 60 res://tests/ways.tscn -- sandfall
 
 const NEAR := 5.0                     ## metres from the goal at which the way may end
@@ -40,7 +40,9 @@ func _run() -> void:
 	for s: Spot in world.find_children("*", "Spot", true, false):
 		if s.rank >= 0:
 			to.append(["spot " + s.label, s.global_position])
+	for l: Array in world.way._lifts: to.append(["rising air", l[0]])
 	var there := 0
+	var last := from
 	for t: Array in to:
 		var at: Vector3 = t[1]
 		var k := "%s (%.0f, %.0f, %.0f)" % [t[0], at.x, at.y, at.z]
@@ -48,9 +50,16 @@ func _run() -> void:
 		if up and world.way.lift_to(at).is_empty() and not world.way._climbs.any(func(c: PackedVector3Array) -> bool: return c[-1].distance_to(at) < 9.0):
 			print("  up high, not looked at: ", k)
 			continue
+		if t[0] == "rising air" and world.way.walk(from, at)[-1].distance_to(at) > NEAR:
+			there += 1                          # it helps those up who fell into a hole
+			continue
 		var out := _look(k, from, at)
 		var back := _look(k + ", back", at, from) if not up else true
-		if out and back:
+		var on := _look(k + ", from %.0v" % last, last, at) if not up else true
+		var feet := world.way.walk(from, at)
+		if not up and feet.size() and feet[-1].distance_to(at) < NEAR + 3.0:
+			last = at                           # the next one is looked for from here, unless one gets here through the air
+		if out and back and on:
 			there += 1
 		else:
 			bad += 1
@@ -89,7 +98,7 @@ func _wall(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3, aside: floa
 	var on := (b - a).normalized()
 	var off := on.cross(Vector3.UP).normalized() * aside + Vector3.UP
 	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(a - on * 0.5 + off, b + on * 0.5 + off, 2))
-	return hit if hit and hit.normal.y < 0.5 else {}
+	return hit if hit and hit.normal.y < 0.5 and not hit.collider is AnimatableBody3D else {}
 
 
 func _tell(what: String, wrong: String) -> bool:

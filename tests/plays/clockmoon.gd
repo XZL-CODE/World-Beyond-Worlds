@@ -15,7 +15,6 @@ var _side := 1.0
 ## Returns true while it is busy with a riddle.
 func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 	var g := goal.trim_prefix("clockmoon.goal.")
-	_look_ahead(bot, w, p)
 	if g in MELT:
 		var at: Vector3 = bot.goal_at
 		if flat(at - p.global_position).length() < 4.2 and absf(at.y - p.global_position.y) < 4.0:
@@ -41,34 +40,10 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 			_hop(bot, w, p, Vector3(bot.goal_at.x, p.global_position.y, bot.goal_at.z))
 			return true
 	elif g.begins_with("gears.ride"):
+		if w.works.on_land(p) and p.global_position.y > w.works._step_y[clampi(w._step, 0, 5)] + 2.0:
+			return false                    # thrown off the works, onto the mountain: by the path, or till the steam comes
 		return _ride(bot, w, p, clampi(w._step, 0, 5))
 	return false
-
-
-## People look where they are going, not at their feet: of the way ahead, the furthest place that lies open to them.
-func _look_ahead(bot: Node, w: World, p: Player) -> void:
-	if bot.clumsy <= 0.0 or p.mode != Player.Mode.WALK or Engine.get_physics_frames() % 6:
-		return
-	var here := p.global_position
-	var path: PackedVector3Array = bot._path
-	var best: int = bot._at
-	for k in range(best + 1, mini(path.size(), best + 24)):
-		if flat(path[k] - here).length() > 7.0 or not _open(w, here, path[k]):
-			break
-		best = k
-	bot._at = best
-
-
-## Nothing in the way there, and ground under it.
-func _open(w: World, a: Vector3, b: Vector3) -> bool:
-	var space := w.get_world_3d().direct_space_state
-	var side := flat(b - a).normalized().cross(Vector3.UP) * 0.35
-	for s: Vector3 in [side, -side]:
-		for up: float in [0.6, 1.3]:
-			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(a + s + Vector3.UP * up, b + s + Vector3.UP * up, 3)).is_empty():
-				return false
-	var mid := (a + b) * 0.5
-	return not space.intersect_ray(PhysicsRayQueryParameters3D.create(mid + Vector3.UP * 0.6, mid + Vector3.DOWN * 1.0, 3)).is_empty()
 
 
 static func flat(v: Vector3) -> Vector3:
@@ -267,7 +242,7 @@ func _ride(bot: Node, w: World, p: Player, i: int) -> bool:
 func _lifted(bot: Node, w: World, p: Player) -> bool:
 	var k: Node3D = w.works
 	var here := p.global_position
-	var step := k.step_at(clampi(w._step, 1, 5)) as Vector3
+	var step := k.back_at() as Vector3
 	var foot: Vector3 = k.out.global_position
 	if here.y > step.y + 2.0 and (flat(here - foot).length() > 3.0 or here.y > step.y + 5.0):
 		_hop(bot, w, p, step)

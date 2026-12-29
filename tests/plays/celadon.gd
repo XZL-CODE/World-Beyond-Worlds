@@ -14,7 +14,6 @@ var _wind := 0.0                      ## when it last tried a jump against somet
 func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 	if p.mode == Player.Mode.RIDE:
 		return true
-	_look_ahead(bot, p)
 	if _round_the_mill(bot, w, p):
 		return true
 	match goal:
@@ -36,22 +35,6 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		"celadon.goal.temple.play":
 			return _bells(bot, w, p)
 	return false
-
-
-## A person does not walk from pebble to pebble but towards what can be seen some steps ahead.
-func _look_ahead(bot: Node, p: Player) -> void:
-	if bot.clumsy <= 0.0 or p.mode != Player.Mode.WALK:
-		return
-	var here := p.global_position
-	for i in range(mini(bot._at + 12, bot._path.size() - 1), bot._at, -1):
-		var to: Vector3 = bot._path[i]
-		var d := to - here
-		if Vector2(d.x, d.z).length() > 6.0 or absf(d.y) > 1.2:
-			continue
-		var ask := PhysicsRayQueryParameters3D.create(here + Vector3.UP * 0.7, to + Vector3.UP * 0.7, 3, [p.get_rid()])
-		if p.get_world_3d().direct_space_state.intersect_ray(ask).is_empty():
-			bot._at = i
-			return
 
 
 ## The mill stands between the terraces and its own quay: off the doorstep, and round the corner of the house.

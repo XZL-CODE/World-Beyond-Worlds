@@ -8,6 +8,7 @@ extends RefCounted
 const DEEP := -1.0                    ## ground below this has to be swum over
 const STEEP := 1.02                   ## metres up a metre along that nobody can walk
 const CLIFF := 1.8                    ## and not even where the painted edge of a path lies over it
+const BANK := 1.25                    ## and what this steep leads up beside a path is no way onto it
 const ROOM := 24                      ## squares: anything smaller that is shut in on all sides is the inside of something
 const NOWHERE := Vector2i(-1, -1)
 const HIGH := 5.0                     ## metres above the ground from which a goal needs a stair or rising air
@@ -222,8 +223,8 @@ func survey() -> void:
 				for p in steps:
 					_kept.erase(_cell(p))       # one is led over the middle of it
 			for c in _lay(steps, true):
-				if b[3]:
-					_part(c, h)
+				if b[3] or cell > 1.0:
+					_part(c, h)                 # nobody steps up onto a high deck from beside it
 				if s != 0.0:
 					_grid.set_point_weight_scale(c, 1.5)
 	if cell > 1.0:
@@ -363,7 +364,7 @@ func _wall(a: Vector3, b: Vector3, aside: float) -> Dictionary:
 	var on := (b - a).normalized()
 	var off := on.cross(Vector3.UP).normalized() * aside + Vector3.UP
 	var hit := _space.intersect_ray(PhysicsRayQueryParameters3D.create(a - on * 0.5 + off, b + on * 0.5 + off, 2))
-	return hit if hit and hit.normal.y < 0.5 else {}
+	return hit if hit and hit.normal.y < 0.5 and not hit.collider is AnimatableBody3D else {}
 
 
 ## Where one treads in a cell. On open ground the height is left out until the corners are cut.
@@ -484,7 +485,7 @@ func _fill() -> void:
 func _part(c: Vector2i, h: PackedFloat32Array) -> void:
 	for o in 9:
 		var q := c + Vector2i(o % 3 - 1, o / 3 - 1)
-		if not _kept.has(q) and _grid.is_in_boundsv(q) and absf(h[q.y * _n + q.x] - _kept[c].y) > CLIFF * cell * (1.0 if o % 2 else 1.42):
+		if not _kept.has(q) and _grid.is_in_boundsv(q) and absf(h[q.y * _n + q.x] - _kept[c].y) > BANK * cell * (1.0 if o % 2 else 1.42):
 			_grid.set_point_solid(q)
 
 
@@ -510,7 +511,10 @@ func _beside(p: Vector3) -> Vector2i:
 		for q: Array in ring:
 			if first.x < 0:
 				first = q[1]
-			if _space == null or _space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, y + 0.9, p.z), q[2] + Vector3.UP * 0.9, 2)).is_empty():
+			if _space == null:
+				return q[1]
+			var hit := _space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, y + 0.9, p.z), q[2] + Vector3.UP * 0.9, 2))
+			if hit.is_empty() or hit.collider is AnimatableBody3D:       # whoever moves is no wall
 				return q[1]
 	return first if first.x >= 0 else _near(c)
 

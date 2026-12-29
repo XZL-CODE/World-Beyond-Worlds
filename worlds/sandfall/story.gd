@@ -285,14 +285,16 @@ func _plank_road(p: PackedVector3Array, mid: Vector3, wall: float, stone: Color)
 	var over := false
 	while s < c.get_baked_length() - 2.0:
 		var a := c.sample_baked(s)
-		var gap := a.y - land.y_at(a.x, a.z) > 0.25
+		var out := Vector3(a.x - mid.x, 0, a.z - mid.z).normalized() * wall
+		var bare := a.y - land.y_at(a.x, a.z) > 0.25
+		var rim := a - out * 0.95
+		var gap := bare or a.y - land.y_at(rim.x, rim.z) > 0.8          # or a trail narrower than a slab
 		if gap or over:
 			var ahead := (c.sample_baked(s + 1.2) - c.sample_baked(maxf(s - 1.2, 0.0))).normalized()
 			var b := Basis.looking_at(ahead) * Basis(Vector3.UP, PI * 0.5)
-			var slab := put("canyon_slab", a, 0.0)
+			var slab := put("canyon_slab", a if bare else a + Vector3.UP * 0.07, 0.0)
 			slab.basis = b
 			slab.set_tint(stone)
-			var out := Vector3(a.x - mid.x, 0, a.z - mid.z).normalized() * wall
 			var beam := MeshInstance3D.new()
 			var box := BoxMesh.new()
 			box.size = Vector3(0.26, 0.26, 3.6)
@@ -303,7 +305,8 @@ func _plank_road(p: PackedVector3Array, mid: Vector3, wall: float, stone: Color)
 			beam.look_at_from_position(a + Vector3.DOWN * 0.62 + out * 0.5, a + Vector3.DOWN * 0.62 + out * 4.0)
 			# what fell from here lies below, so that nobody looks for a way up through it
 			var fell := a - out * 2.7
-			put("sandfall_slab_%d" % (1 + int(s) % 4), at(fell.x, fell.z, 0.5), s, 2.1).set_tint(stone)
+			if bare:
+				put("sandfall_slab_%d" % (1 + int(s) % 4), at(fell.x, fell.z, 0.5), s, 2.1).set_tint(stone)
 		if last.is_finite():
 			way.bridge(last, a, 0.0, true)
 		over = gap
