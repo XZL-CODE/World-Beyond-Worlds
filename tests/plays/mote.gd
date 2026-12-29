@@ -106,7 +106,7 @@ func _run(bot: Node, p: Player, to: Vector3, aside := 0.0) -> void:
 func _stranded(bot: Node, w: World, p: Player, to: Vector3, short := 4.0) -> bool:
 	if not to.is_finite():
 		return false
-	if bot.clock > _look_again:
+	if bot.clock > _look_again and (p.is_on_floor() or not _lost or bot.clock > _look_again + 2.0):      # in the middle of a leap one cannot tell
 		_look_again = bot.clock + 1.0
 		var on := w.way.walk(p.global_position, to)
 		_still = _still + 1 if p.global_position.distance_to(_from) < 1.5 else 0
@@ -116,7 +116,7 @@ func _stranded(bot: Node, w: World, p: Player, to: Vector3, short := 4.0) -> boo
 			_aside = _aside + 0.9 if _still else 0.0
 			bot.press("jump", 0.2)
 	if _lost:
-		if fmod(bot.clock, 1.0) > 0.5:
+		if fmod(bot.clock, 1.0) > 0.5 and bot.clock < _look_again:
 			bot.press("jump", 0.2)
 		var off := w.place("landmark")
 		if _flat(off, p.global_position) < 12.0:

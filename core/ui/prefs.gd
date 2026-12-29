@@ -12,9 +12,10 @@ static func use(_root: Window) -> void:
 	Sound.volume(p.music, p.effects)
 	Keys.sensitivity = p.sensitivity
 	Keys.invert = p.invert
-	Engine.max_fps = p.fps if p.fps > 0 else Quality.FASTEST
 	if Main.it and Main.it.quality:
 		Main.it.quality.prefer()
+	else:
+		Engine.max_fps = p.fps if p.fps > 0 else Quality.FASTEST
 
 
 ## The whole screen, or a window in the middle of it that leaves some of the desk to be seen.

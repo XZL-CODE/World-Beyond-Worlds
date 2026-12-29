@@ -330,6 +330,8 @@ func settled(longest := 12.0) -> void:
 		calm = calm + 1 if now - last < 60 and world and (world.little == null or world.little.made) else 0
 		last = now
 	await quality.fit()
+	while quality._fitting:              # begun anew meanwhile
+		await get_tree().process_frame
 	_settling = false
 
 

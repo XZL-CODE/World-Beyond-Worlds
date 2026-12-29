@@ -62,6 +62,11 @@ func _run() -> void:
 		["heavy and light by turns", MEDIUM, {load = func(t: float) -> float: return 1.7 if fmod(t, 6.0) < 3.0 else 1.0}, 0.6, 40, 20],
 		["now and then a long picture", MEDIUM, {rest = func(t: float) -> float: return 60.0 if fmod(t, 4.0) < 0.02 else (1300.0 if fmod(t, 60.0) < 0.02 else 5.0)}, 1.0, 9999, 1],
 		["everything but the chip is slow for a minute", MEDIUM, {rest = func(t: float) -> float: return 25.0 if t > 120.0 and t < 180.0 else 5.0}, 0.75, 70, 16],
+		["everything but the chip is slow all the time", MEDIUM, {rest = func(_t: float) -> float: return 25.0}, 0.75, 70, 40],
+		["another program has the computer for 3.5 s every minute", MEDIUM, {rest = func(t: float) -> float: return 25.0 if fmod(t, 60.0) > 56.5 else 5.0}, 0.75, 70, 70],
+		["another program has the computer for 3.5 s every 4 minutes", MEDIUM, {rest = func(t: float) -> float: return 25.0 if fmod(t, 240.0) > 236.5 else 5.0}, 0.75, 70, 40],
+		["one picture in eighteen comes too late", MEDIUM, {rest = func(_t: float) -> float: return 33.0 if randf() < 0.055 else 5.0}, 0.75, 70, 60],
+		["places that get heavier and heavier, every ten minutes", MEDIUM, {load = func(t: float) -> float: return [1.0, 1.0, 1.0, 1.0, 1.0, 1.35, 1.75, 2.6, 2.6, 2.6, 2.6, 2.6, 1.0, 1.0, 1.0][int(fmod(t, 600.0) / 40.0)]}, 0.6, 9999, 70],
 		["fit() met a busy moment", FAST, {begins = 0.9e6}, 0.5, 5, 8],
 		["a wish for 120 pictures", FAST, {wish = 120.0}, 0.9, 30, 16],
 	]
@@ -81,6 +86,7 @@ func _run() -> void:
 ## Up to three pictures are under way at once: one is being made ready, one is with the chip, and one waits for the screen.
 func _hour(c: Array, beat: float, tells: float) -> void:
 	var q := Machine.new()
+	seed(5)
 	add_child(q)
 	q.set_process(false)
 	q.speed = c[1]

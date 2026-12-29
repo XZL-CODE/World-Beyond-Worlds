@@ -34,11 +34,13 @@ var _rest := 0.0                      ## seconds before looking again
 var _found := 2.1e6                   ## what fit() found
 var _best := 2.1e6                    ## what has gone well since: steps up lead back to it
 var _top := MOST                      ## was too much lately
-var _steps := 0                       ## down, in a row, and it is not known yet whether they help
+var _steps := 0                       ## steps down since the last one up, three at most
 var _from := 2.1e6                    ## pixels before them
 var _before := 0.0                    ## milliseconds a picture took then
+var _small := 0.0                     ## pixels after them, while it is being tried out whether they can be taken back; else 0
 var _leave := 60.0                    ## seconds to leave it at that when they have been no help; longer every time
-var _patience := 60.0                 ## seconds before a step up; longer after every way down
+var _patience := 60.0                 ## seconds before a step up; longer when the last one was too much
+var _risen := INF                     ## seconds since the last step up
 var _heard := 0.0                     ## seconds of _chip
 var _chip := PackedFloat32Array()     ## milliseconds the graphics chip took for each picture lately
 var _rich := -1                       ## how good shadows are, see use()
@@ -54,7 +56,11 @@ static func scaler() -> Viewport.Scaling3DMode:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	get_window().size_changed.connect(func() -> void: _draw(pixels))
+	get_window().size_changed.connect(func() -> void:
+		if _fitting:
+			fit()                                    # what was timed so far is of another size
+		else:
+			_draw(pixels))
 	_said = _wish()
 	use(PIXELS.get(_said.get_slice(" ", 0), PIXELS.medium))
 
@@ -71,7 +77,9 @@ func use(many: float) -> void:
 	_best = _found
 	_top = MOST
 	_steps = 0
+	_small = 0.0
 	_patience = 60.0
+	_risen = INF
 	_leave = 60.0
 	_draw(_found)
 	_look_again(4.0)
@@ -119,10 +127,16 @@ func _wish() -> String:
 	return "%s %d" % [Save.prefs.quality, Save.prefs.fps]
 
 
-## The preferences have changed; perhaps these.
+## The preferences have changed; perhaps these. While pictures are being timed nothing may hold them back.
 func prefer() -> void:
+	if not _racing:
+		_limit()
 	if _said != _wish():
 		fit()
+
+
+func _limit() -> void:
+	Engine.max_fps = FASTEST if _racing or Save.prefs.fps <= 0 else Save.prefs.fps
 
 
 ## Settles on a size for the world that is open now.
@@ -200,7 +214,7 @@ func _race(on: bool) -> void:
 		Input.set_custom_mouse_cursor(null)
 		Keys.hold_pointer(self, false)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED if on else DisplayServer.VSYNC_ENABLED)
-	Engine.max_fps = FASTEST if on or Save.prefs.fps <= 0 else Save.prefs.fps
+	_limit()
 
 
 ## Milliseconds there are for one picture. A screen that shows fewer than were asked for sets the pace.
@@ -240,12 +254,14 @@ func _process(delta: float) -> void:
 	_rest -= delta
 	if _rest > 0.0:
 		return
+	if _small > 0.0:
+		_judge()
+		return
 	# on the average as well: a picture that is only a little late may be shown a whole beat of the screen later, now and then
 	var slow := delta * 1000.0 > _goal * 1.2 or _took > _goal * 1.06
 	_late = maxf(0.0, _late + (minf(delta, 0.25) if slow else -0.7 * delta))
 	_smooth += delta
-	if _smooth > 20.0:
-		_steps = 0                                   # the last ones have helped
+	_risen += delta
 	if _late > 2.5:
 		_down()
 	else:
@@ -267,30 +283,45 @@ func _look_again(seconds: float) -> void:
 ## The pictures have been slow for a while: fewer pixels, unless the graphics chip says that they are not what takes the time. One
 ## step alone may change nothing that can be seen, because a screen shows a new picture only at its next beat; so the next ones are
 ## larger. When three of them have not helped they are taken back: a soft picture that is slow all the same only looks worse.
+## On a Mac the chip never says anything, and other programs may slow the game down for a moment every few minutes: smooth pictures
+## after a step do not prove that it was the step that helped.
 func _down() -> void:
 	_look_again(3.0)
 	var beat := goal()
+	var idle := _busy > 0.0 and _busy < _goal * 0.6
 	if beat > _goal * 1.05:
 		_goal = beat                                 # another screen, that shows fewer pictures
-	elif _busy > 0.0 and _busy < _goal * 0.6:
+	elif idle and (_steps == 0 or _took <= _before * 0.95):
 		pass
-	elif _steps > 0 and _took > _before * 0.95 and (_steps == 3 or pixels <= LEAST):
+	elif _steps > 0 and _took > _before * 0.95 and (_steps == 3 or pixels <= LEAST or idle):
 		_steps = 0
-		_rest = _leave
-		_leave = minf(_leave * 2.0, 960.0)
-		_best = maxf(_best, _from)
-		_top = MOST
+		_small = pixels
+		_before = _took
 		_draw(_from)
 	elif pixels > LEAST:
 		if _steps == 0:
 			_from = pixels
 			_before = _took
-			_patience = minf(_patience * 2.0, 960.0)
+			_patience = minf(_patience * 2.0, 960.0) if _risen < 45.0 else 60.0
 			if pixels > _found * 1.01:
 				_top = pixels
 				_best = maxf(_found, pixels * STEP)
-		_steps += 1
+		_steps = mini(_steps + 1, 3)
 		_draw(minf(pixels, _whole()) * (clampf(_goal * 0.9 / _busy, 0.55, STEP) if _busy > _goal else pow(STEP, _steps)))
+
+
+## The steps down have been taken back a moment ago. Are the pictures much slower now? Then they did help, and this place is only
+## harder to draw than the one before.
+func _judge() -> void:
+	if _took > _before * 1.15:
+		_draw(_small)
+		_look_again(3.0)
+	else:
+		_look_again(_leave)
+		_leave = minf(_leave * 2.0, 960.0)
+		_best = maxf(_best, _from)
+		_top = MOST
+	_small = 0.0
 
 
 ## The pixels of the window.
@@ -306,6 +337,7 @@ func _listen(delta: float) -> void:
 	_chip.append(_chip_took())
 	if _heard < 10.0:
 		return
+	_goal = minf(_goal, goal())                      # another screen, that shows more pictures
 	_chip.sort()
 	var took := _chip[_chip.size() * 9 / 10]
 	_heard = 0.0
@@ -326,6 +358,8 @@ func _listen(delta: float) -> void:
 
 func _up(many: float) -> void:
 	_draw(many)
+	_steps = 0
+	_risen = 0.0
 	_smooth = _patience - 9.0                        # once it goes up, one step may follow the other
 
 
