@@ -141,9 +141,9 @@ func _use() -> void:
 	way = way.normalized() if way.length() > 0.1 else global_basis.z
 	who.rotation.y = atan2(way.x, way.z)
 	who.figure.play("kindle")
-	var side := way.cross(Vector3.UP)
 	var fire := flame.global_position
-	who.cam.shot(who.cam.global_transform, world.view(global_position + way * 6.5 + side * 2.6 + Vector3.UP * 2.2, fire), 1.1, 48.0)
+	var seen := _views(way, who)
+	who.cam.shot(who.cam.global_transform, seen[0], 1.1, 48.0)
 	await _wait(0.55)
 	var spark := Fx.gleam(WARM, 0.7, 0.0)
 	add_child(spark)
@@ -157,14 +157,54 @@ func _use() -> void:
 	if not last:
 		_tell()
 	who.cam.shake(0.25, 0.7)
-	who.cam.shot(world.view(global_position + way * 6.5 + side * 2.6 + Vector3.UP * 2.2, fire),
-		world.view(global_position + way * 19.0 + side * 7.0 + Vector3.UP * 4.5, fire + Vector3.UP * 4.5), 4.0, 54.0)
+	who.cam.shot(seen[0], seen[1], 4.0, 54.0)
 	await _wait(4.3)
 	who.cam.release(1.4)
 	Ui.quiet(false)
 	who.hold(false)
 	if last:
 		_tell()
+
+
+## Where the camera stands, first near and then farther off: behind whoever kindles, but where no wall or pillar stands before the lens.
+func _views(way: Vector3, who: Player) -> Array[Transform3D]:
+	var fire := flame.global_position
+	var best: Array[Transform3D] = []
+	var least := INF
+	for turn: float in [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3]:
+		for s: float in [1.0, -1.0]:
+			var back := way.rotated(Vector3.UP, turn)
+			var side := back.cross(Vector3.UP) * s
+			var a := world.view(global_position + back * 6.5 + side * 2.6 + Vector3.UP * 2.2, fire)
+			var b := world.view(global_position + back * 19.0 + side * 7.0 + Vector3.UP * 4.5, fire + Vector3.UP * 4.5)
+			var out := b.origin - a.origin
+			var free := _sight(a.origin, b.origin, who)
+			if free < 1.0:
+				b = world.view(a.origin + out * maxf(free - 1.5 / out.length(), 0.0), fire + Vector3.UP * lerpf(1.0, 4.5, free))
+			var bad := absf(turn) * 0.6 + (0.1 if s < 0.0 else 0.0) + _hidden(a, fire, who) + 0.5 * _hidden(b, fire, who) + 2.0 * (1.0 - free)
+			if bad < least:
+				least = bad
+				best = [a, b]
+		if least < 0.7:
+			break
+	return best
+
+
+## How much of a picture is lost to what stands in the way: 0 for a free view.
+func _hidden(eye: Transform3D, fire: Vector3, who: Player) -> float:
+	var bad := 0.0
+	for to: Vector3 in [fire + Vector3.UP * 0.6, who.global_position + Vector3.UP * 1.3]:
+		if (1.0 - _sight(eye.origin, to, who)) * eye.origin.distance_to(to) > 1.7:
+			bad += 3.0
+	for x: float in [-0.75, -0.5, -0.25, 0.25, 0.5, 0.75]:
+		bad += 0.8 * (1.0 - _sight(eye.origin, eye * Vector3(x * 4.5, 0, -4.5), who))
+	return bad
+
+
+## How far one sees from a to b before something solid: 0 to 1.
+func _sight(a: Vector3, b: Vector3, who: Player) -> float:
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 3, [who.get_rid()]))
+	return a.distance_to(hit.position) / a.distance_to(b) if hit else 1.0
 
 
 func _wait(seconds: float) -> void:

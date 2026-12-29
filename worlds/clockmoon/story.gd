@@ -812,7 +812,10 @@ func _beacon_goal() -> Dictionary:
 func _after_rabbit() -> Vector3:
 	var r := rabbit.global_position
 	var street := land.y_at(r.x, r.z)
-	if r.y - street < 3.0 or player.global_position.y > r.y - 5.0:
+	var p := player.global_position
+	if rabbit.times == 2 and r.y - street >= 3.0 and p.z > 240.0 and p.y < 41.0 and p.y > r.y - 5.0:
+		return at(r.x, 236.0)              # from behind the houses to the edge of their terrace: from there one sees it, and glides over
+	if r.y - street < 3.0 or p.y > r.y - 5.0:
 		return r
 	return _roofs.a.at("up").origin if rabbit.times < 2 else Vector3(r.x, street, r.z - 5.0)
 

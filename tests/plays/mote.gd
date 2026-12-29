@@ -45,6 +45,9 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		"mote.goal.rings":
 			return _path(bot, w, p)
 		"mote.goal.on":
+			if p.spot and p.spot.label == ("mote.use.out" if home else "ui.use.enter"):
+				bot.press("use", 0.05, 0.6)    # nobody looks for another way who is offered what they came for
+				return true
 			if p.global_position.y > w.land.y_at(p.global_position.x, p.global_position.z) + 3.0:
 				_down(bot, w, p)
 				return true
@@ -226,7 +229,7 @@ func _down(bot: Node, w: World, p: Player) -> void:
 	if _flat(to, p.global_position) < 12.0:
 		to = w.goal_end(w.current_goal())
 	_run(bot, p, p.global_position + (to - p.global_position) * Vector3(1, 0, 1))
-	if not p.is_on_floor() and Game.can("glide"):
+	if not p.is_on_floor() and Game.can("glide") and _flat(to, p.global_position) > 6.0:      # under the umbrella one sails past what lies below
 		bot.hold("jump")
 
 
@@ -279,7 +282,8 @@ func _rings(bot: Node, w: World, p: Player) -> bool:
 		return true
 	if _low or here.y < ring.y + 4.0:      # rising air may have carried it too high: let go
 		bot.hold("jump")
-	if _low and here.y < ring.y + 1.0:
+	var highest := here.y > foot.y + 10.0 and absf(p.velocity.y) < 0.3      # it carries no further: the ring comes down to whoever flies towards it
+	if _low and here.y < ring.y + 1.0 and not highest:
 		_rise(bot, p, foot)
 		return true
 	_low = false

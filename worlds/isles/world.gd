@@ -43,6 +43,7 @@ var whale: Warden
 var _moored: Prop                     ## Zhou's boat while it has no oar
 var _awake := false                   ## the whale has been called
 var _home := false                    ## the end is being told
+var _stilled: Array[Updraft] = []     ## rising air that holds its breath for the last picture
 var _close := ""                      ## the beacon whose place one has come to
 var _told := {}                       ## and what is asked for meanwhile: {text, at}
 
@@ -549,7 +550,7 @@ func begin(first: bool) -> void:
 
 
 func opens_itself(first: bool) -> bool:
-	return first and Game.cycle == 1 and not Game.has("story", "lantern") and not Keys.bot
+	return first and Game.cycle == 1 and Game.trace.is_empty() and not Game.has("story", "lantern") and not Keys.bot
 
 
 ## The first picture of the game: the sea, the isles, and somebody asleep at the end of a jetty.
@@ -894,6 +895,8 @@ func homecoming() -> void:
 	await _last_look(other)
 	create_tween().tween_property(post, "paper", 1.0, 3.0)
 	await _pause(3.2)
+	for u in _stilled:
+		u.on = true
 	other.queue_free()
 	if is_instance_valid(given):
 		given.queue_free()
@@ -917,6 +920,9 @@ func homecoming() -> void:
 ## The last long look: whoever woke there goes on inland with the light, and the picture rises behind them until the isles lie below.
 func _last_look(other: Trace) -> void:
 	var here := other.global_position
+	_stilled.assign(get_children().filter(func(c: Node) -> bool: return c is Updraft and c.on and c.global_position.distance_to(here) < 80.0))
+	for u in _stilled:
+		u.on = false                       # its mist would lie before the lens
 	var told := other.rows.size()
 	for spot: Vector2 in [Vector2(34, 90), Vector2(-85, -150)]:
 		if Vector2(here.x, here.z).distance_to(spot) > 50.0:

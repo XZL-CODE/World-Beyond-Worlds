@@ -539,8 +539,8 @@ func tick(delta: float) -> void:
 		heavens.apply(sky.now)
 	if "wind" in twists and player:
 		_gust = move_toward(_gust, maxf(0.0, sin(Sky3D.clock * 0.55) * 1.6 - 0.5), delta)
-	# nothing in here ties the hands for longer than a poem
-	_tied = _tied + delta if player and player.held and Main.it and not Main.it.travelling and not Ui.verses.busy and Ui.on_paper() < 0.4 else 0.0
+	# nothing in here ties the hands for longer than a poem, or than somebody takes to read what they are told
+	_tied = _tied + delta if player and player.held and Main.it and not Main.it.travelling and not Ui.verses.busy and not Ui.speech.busy() and Ui.on_paper() < 0.4 else 0.0
 	if _tied > 9.0:
 		_untie()
 

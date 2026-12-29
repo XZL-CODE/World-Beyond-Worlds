@@ -50,7 +50,7 @@ Tests, all without a screen (`godot --headless --path . --fixed-fps 60 <scene> -
 | `res://tests/story.tscn -- isles 14 [again] [round2] [clumsy] [keyboard]` | a bot that knows only what a newcomer sees plays a world to its end, in at most so many minutes of play; `round2` is the second time round the ring; `again` closes and reopens the game on the way. Riddles are solved in `tests/plays/<world>.gd`. An error of the engine or of a script on the way counts as a failure |
 | … `-- isles 40 clumsy` | the same with a person's hands instead of a machine's: 0.2 s late, a mouse with a pace of its own that never rests quite on the mark, keys that are only down or up; with `keyboard`, no mouse at all. **Run this whenever something has to be hit, caught, ridden or landed on**: what only a perfect player can do passes every other test |
 | … `-- isles 14 seed7 "do:…" "after:8:…"` | another roll of the dice; an expression before the first step (`world`, `player`, `game` …), or when the bot has played for eight seconds: puts it into a corner to see it get out |
-| `res://tests/ways.tscn -- isles` | the wisp's way: from the arrival to every beacon, lamp, person, thing and rising air, back, and from each to the next. It has to come near, take no step that nobody can take, and go through no wall |
+| `res://tests/ways.tscn -- isles` | the wisp's way: from the arrival to every beacon, lamp, person, thing and rising air, back, and from each to the next. It has to come near, take no step that nobody can take, and go through no wall. Then from 250 places at random, hollows and ledges too, back to the arrival |
 | `res://tests/passage.tscn -- isles` | the warden and the ride out of the world, until the next one is entered |
 | `res://tests/homecoming.tscn` | the ending |
 | `res://tests/ring.tscn -- [first world]` | all six worlds, the ending and the start of the second round without closing the game, with the memory in use at every border; about half an hour |
@@ -166,7 +166,7 @@ crowds. No more than 4 textures of your own in one shader. The renderer is Metal
 | `Puffs` | clouds to fly through, along a curve |
 | `World.chase()` | a camera travelling with a warden; `World.view(eye, target)` makes a camera's place |
 | `Trace` | records the traveller's first minute, and plays it back at the very end |
-| `world.way` | where one can walk: the wisp's way and the bot's. It knows the ground, the paths and what stands about; tell it what one walks on above the land with `way.bridge(from, to, half_width, cliff)` |
+| `world.way` | where one can walk: the wisp's way and the bot's. It knows the ground, the paths and what stands about; tell it what one walks on above the land with `way.bridge(from, to, half_width, cliff)`. Where its map knows no way out of a cleft, it searches the land itself, a metre at a time |
 | `Beast` | an animal as a person: `folk("laotuo", {beast = "camel_lying", size = 1.4}, at, yaw)`, a puppet of `<name>`, `<name>_head`, `<name>_tail` |
 
 ## Models and marks others rely on

@@ -37,6 +37,8 @@ var _was := Vector3.INF
 var _jam := 0.0
 var _side := 0.0
 var _side_for := 0.0
+var _again := 0                       ## how often in a row it was held up at the same place
+var _stood := Vector3.INF
 var _talked := 0.0
 var _who: Player
 var _riddle: Object
@@ -399,7 +401,9 @@ func _walk_towards(p: Player, at: Vector3, delta: float) -> void:
 		_jam = 0.0
 		_fresh = 0.0
 		_side = 1.0 if randf() < 0.5 else -1.0
-		_side_for = 0.9
+		_again = mini(_again + 1, 3) if p.global_position.distance_to(_stood) < 3.0 else 0
+		_stood = p.global_position
+		_side_for = 0.9 + 0.7 * _again         # caught at the same place once more, one goes round it in a wider bow
 
 
 ## In rising air: leap, open the umbrella, stay in the middle.

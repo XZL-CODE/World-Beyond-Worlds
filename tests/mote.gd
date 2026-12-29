@@ -201,6 +201,7 @@ func _through(bot: Bot, name_of: String) -> void:
 		print("       ", "\n       ".join(bot.log.slice(-9)))
 		bot.stuck = ""
 		bot.goal = ""
+		await get_tree().create_timer(1.2).timeout      # a light that was just leading up a stair would lay its paper over the next world
 		Game.deeper(w.next_kind)
 		await main.open("mote")
 	bot.log.clear()

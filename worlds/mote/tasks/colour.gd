@@ -83,10 +83,11 @@ func _draw() -> void:
 	var half := world.land.span * 0.5
 	for j in SIZE:
 		var z := (j + 0.5) * step - half
+		var near := range(_at.size()).filter(func(k: int) -> bool: return absf(z - _at[k].z) < _wide[k] + 7.3)      # the others leave this row as it is
 		for i in SIZE:
 			var x := (i + 0.5) * step - half
 			var out := 1.0
-			for k in _at.size():
+			for k: int in near:
 				var d := Vector2(x - _at[k].x, z - _at[k].z).length() - _wide[k]
 				out = minf(out, clampf(0.485 + d / 14.0, 0.0, 1.0))
 			_bytes[j * SIZE + i] = int(out * 255.0)

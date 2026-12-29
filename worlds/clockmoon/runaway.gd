@@ -11,7 +11,7 @@ const PACE := 8.6
 const SHY := 7.0                     ## metres at which it goes on
 const TOUCH := 2.4
 const HOP := 1.9                     ## metres of one bound
-const PATIENCE := 75.0                ## seconds of a stretch after which it comes down to whoever stands below
+const PATIENCE := 75.0                ## seconds of a stretch after which it comes down to whoever stands below, or behind the houses
 const DOWN: Array[int] = [2, 1, 3]    ## per stretch: the rest it comes to then
 
 var times := 0                       ## how often it has been touched
@@ -73,7 +73,7 @@ func _process(delta: float) -> void:
 	if spent:
 		if to.length() < TOUCH and _sat > 0.3:
 			_touched()
-	elif _long > PATIENCE and _sat > 3.0 and to.y < -3.0 and p.is_on_floor():
+	elif _long > PATIENCE and _sat > 3.0 and p.is_on_floor() and (to.y < -3.0 or times == 2 and p.global_position.y < World.current.land.y_at(p.global_position.x, p.global_position.z) + 1.0):
 		tired = true
 		var from: int = rests[times][_at]
 		_at = DOWN[times]

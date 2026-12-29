@@ -130,15 +130,27 @@ func _over_shoulder(p: Player) -> Transform3D:
 	var head := b + Vector3.UP * (_up - 0.62)
 	var to := a.lerp(b, 0.72) + Vector3.UP * (_up - 0.72)
 	var best := Transform3D()
-	var space := get_world_3d().direct_space_state
-	for s: float in [1.0, -1.0]:
-		var eye := a - way * 1.55 + side * s * 0.95 + Vector3.UP * 1.62
-		eye.y = maxf(eye.y, world.land.y_at(eye.x, eye.z) + 0.6)
-		best = Transform3D(Basis(), eye).looking_at(to)
-		var ask := PhysicsRayQueryParameters3D.create(head, eye, 3, [_body.get_rid(), p.get_rid()])
-		if space.intersect_ray(ask).is_empty():
+	var least := INF
+	for back: float in [1.55, 1.0, 0.5]:   # nearer where a wall stands behind, over the other shoulder where one stands beside
+		for s: float in [1.0, -1.0]:
+			var eye := a - way * back + side * s * 0.95 + Vector3.UP * 1.62
+			eye.y = maxf(eye.y, world.land.y_at(eye.x, eye.z) + 0.6)
+			var v := Transform3D(Basis(), eye).looking_at(to)
+			var bad := (1.55 - back) * 0.3 + (0.05 if s < 0.0 else 0.0) + (0.0 if _open(eye, head, p) else 3.0)
+			for x: float in [-0.7, -0.45, -0.2, 0.2, 0.45, 0.7]:
+				bad += 0.0 if _open(eye, v * Vector3(x * 2.4, 0.0, -2.4), p) else 0.25
+			if bad < least:
+				least = bad
+				best = v
+		if least < 0.2:
 			break
 	return best
+
+
+func _open(a: Vector3, b: Vector3, p: Player) -> bool:
+	var ask := PhysicsRayQueryParameters3D.create(a, b, 3, [_body.get_rid(), p.get_rid()])
+	ask.hit_from_inside = true
+	return get_world_3d().direct_space_state.intersect_ray(ask).is_empty()
 
 
 func _process(delta: float) -> void:

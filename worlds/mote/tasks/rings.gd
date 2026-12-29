@@ -17,6 +17,7 @@ var _got := 0
 var _clock := 0.0                     ## seconds for the whole course
 var _was := Vector3.INF
 var _hang: Array[float] = []          ## how high each ring hangs by itself
+var _bow: Array[Transform3D] = []     ## where the rings of a flight hang at first
 var _down := 0.0                      ## seconds on the ground since the last ring of a flight
 
 
@@ -71,6 +72,7 @@ func _physics_process(delta: float) -> void:
 	var before := _down
 	_down = _down + delta if p.is_on_floor() else 0.0
 	if _down >= 0.7 and before < 0.7:
+		_hang_again()
 		world.show_goal()
 		if _got > 0:
 			Ui.toast("mote.toast.rings.air")
@@ -102,6 +104,16 @@ func _set_aside(i: int) -> void:
 			_hang.append(at.origin.y)
 		rings._at.append(at)
 		rings._looks.append(look)
+
+
+## Whoever has come down begins again at the rising air, and behind the last ring may be farther than an umbrella carries from there:
+## so what is left hangs from the beginning of the bow again.
+func _hang_again() -> void:
+	for k in _most - rings.next:
+		var i := rings.next + k
+		rings._at[i] = _bow[k]
+		rings._looks[i].transform = _bow[k]
+		_hang[i] = _bow[k].origin.y
 
 
 ## In the air a missed ring hangs where the bow would go on, so that one flies on instead of back.
@@ -181,6 +193,7 @@ func _through_the_air() -> bool:
 		# it lifts to 0.965 of its height: a little above the first ring, at the height one loses on the way there
 		world.updraft(foot, 4.0, (high - s.y + 0.8 + 9.0 * sinks) / 0.965, 9.5)
 		rings.lay(at, 3.6)
+		_bow = at
 		_most = at.size()
 		return true
 	return false
