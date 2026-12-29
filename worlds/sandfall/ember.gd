@@ -1,7 +1,7 @@
 extends Node3D
 ## The ember road. A live coal has to be carried from shelter to shelter over the dunes; every nine seconds a wall of sand comes
 ## down the wind. It is heard, then seen, then felt. Behind a stone it only sings; in the open it eats at the coal. Whoever has lost
-## two coals at the same place is bitten half as hard.
+## two coals at the same place is bitten half as hard, and so is everybody past the last shelter, on the way up the rock.
 
 signal reached(i: int)                ## the brazier of a shelter burns
 signal arrived                        ## the coal is at the beacon
@@ -11,7 +11,7 @@ const ASIDE := Vector3(-0.2419, 0, 0.9703)   ## the shelters stand beside the ro
 const EVERY := 9.0
 const FAR := 118.0                    ## metres up the wind where the wall begins
 const PACE := 32.0
-const BITE := 0.42                    ## what one gust takes of the coal
+const BITE := 0.36                    ## what one gust takes of the coal: it lives through two, not through three
 const CARRIED := 12.0                 ## metres in one step: no legs did that
 const QUIET := 58.0                   ## round the beacon the rock keeps the wind off
 
@@ -104,7 +104,7 @@ func hides(p: Vector3) -> bool:
 	for q in _lee:
 		var d := p - q
 		var along := d.dot(WIND)
-		if along > -2.2 and along < 3.4 and absf(d.dot(Vector3(-WIND.z, 0, WIND.x))) < 2.5 and absf(d.y) < 3.0:
+		if along > -2.4 and along < 4.4 and absf(d.dot(Vector3(-WIND.z, 0, WIND.x))) < 3.0 and absf(d.y) < 3.0:
 			return true
 	return false
 
@@ -266,7 +266,7 @@ func _blow(dt: float, at: Vector3, there: bool) -> void:
 
 
 func _lose() -> void:
-	heat = maxf(0.0, heat - BITE * (0.5 if _outs > 1 else 1.0))
+	heat = maxf(0.0, heat - BITE * (0.5 if _outs > 1 or last >= 5 else 1.0))
 	_ember.set_amount(0.25 + 0.75 * heat, 0.3)
 	Sound.play("hurt", world.player.global_position, -6.0, 0.8)
 	Fx.burst("sparks", _coal.global_position, {dir = WIND, speed = 2.0, size = 0.7})

@@ -15,9 +15,47 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		if absf(off) > 0.1:
 			Keys.bot_move = Vector2(signf(off), 0)
 		return true
-	if goal == "sandfall.goal.ember.run":
-		return _hide(bot, w, p)
-	return _cross(bot, w, p)
+	if goal.begins_with("sandfall.goal.devil"):
+		return _devil(bot, w, p)
+	if goal == "sandfall.goal.ember.run" and _hide(bot, w, p):
+		return true
+	if _cross(bot, w, p):
+		return true
+	if bot.clumsy > 0.0:
+		_look_ahead(bot, w, p)
+	return false
+
+
+## People look where the road leads, not at their toes: the farthest point of the way to which nothing stands in between.
+func _look_ahead(bot: Node, w: World, p: Player) -> void:
+	var way: PackedVector3Array = bot._path
+	var here := p.global_position
+	var at: int = bot._at
+	if not p.is_on_floor() or bot._side_for > 0.0:
+		return
+	for k in range(at + 1, mini(at + 12, way.size())):
+		if _flat(way[k] - here).length() > 9.0 or not _clear(w, p, way[k]):
+			break
+		at = k
+	bot._at = at
+
+
+## Is there a straight walk from here to there?
+func _clear(w: World, p: Player, to: Vector3) -> bool:
+	var here := p.global_position
+	var y := here.y
+	for i in range(1, 7):
+		var q := here.lerp(to, i / 6.0)
+		var ground: float = w.way.floor_at(q.x, q.z)
+		if absf(ground - y) > 0.9 * maxf(1.0, _flat(to - here).length() / 6.0):
+			return false
+		y = ground
+	var side := _flat(to - here).normalized().cross(Vector3.UP) * 0.4
+	for s in [-side, side]:
+		var ray := PhysicsRayQueryParameters3D.create(here + s + Vector3.UP * 0.8, to + s + Vector3.UP * 0.8, 3, [p.get_rid()])
+		if p.get_world_3d().direct_space_state.intersect_ray(ray):
+			return false
+	return true
 
 
 ## Behind a stone when the wall comes; out again when it has passed.
@@ -36,7 +74,9 @@ func _hide(bot: Node, w: World, p: Player) -> bool:
 ## From slab to slab: run, jump at the edge, dash over the long ones, and open the umbrella for the rest.
 func _cross(bot: Node, w: World, p: Player) -> bool:
 	var i: int = w.canyon.stream_at(p.global_position)
-	if i < 0 or p.mode == Player.Mode.RIDE:
+	if p.mode == Player.Mode.RIDE:
+		return false                  # the sand has it, and that changes no plans
+	if i < 0:
 		_at = -1
 		return false
 	var s: PackedVector3Array = w.canyon.steps(i)
@@ -57,7 +97,8 @@ func _cross(bot: Node, w: World, p: Player) -> bool:
 		bot._path.clear()
 		bot.turn(p, _flat(s[0] - p.global_position), 0.5)
 		Keys.bot_move = Vector2(0, 1)
-		return p.global_position.distance_to(s[0]) > 3.0
+		_past = p.global_position.distance_to(s[0]) < 3.0 or _flat(s[1] - s[0]).dot(p.global_position - s[0]) < 0.0      # out of it below
+		return not _past
 	bot._path.clear()                 # the way begins anew on the other bank
 	if Game.can("fly"):
 		return _over(bot, p, s)
@@ -117,3 +158,21 @@ func _over(bot: Node, p: Player, s: PackedVector3Array) -> bool:
 
 static func _flat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0, v.z)
+
+
+## Into the dust devil, and hold on; from its top towards the next.
+func _devil(bot: Node, w: World, p: Player) -> bool:
+	var d: Updraft = w.devils[w._borne]
+	var off := _flat(d.global_position - p.global_position)
+	if off.length() > (3.0 if p.is_on_floor() else 9.0) and w._borne == 0:
+		return false                        # the way there is like any other
+	if p.is_on_floor():
+		if off.length() > 2.5:
+			return false
+		bot.press("jump", 0.4, 0.2)
+		return true
+	bot.hold("jump")
+	if off.length() > d.radius * 0.7:
+		bot.turn(p, off, 0.12)
+		Keys.bot_move = Vector2(0, 1.0)
+	return true

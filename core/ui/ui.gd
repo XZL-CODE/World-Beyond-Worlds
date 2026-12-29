@@ -308,7 +308,7 @@ func _process(delta: float) -> void:
 	if blank != (Ink.light == Ink.INK):
 		Ink.over(blank)
 		get_tree().call_group("inked", "refresh")
-	var show := playing and not _quiet and page == null and not slips.open and not gift.open and not speech.busy()
+	var show := playing and on_paper() < 0.4 and not _quiet and page == null and not slips.open and not gift.open and not speech.busy()
 	if show != (hud.visible and hud.get_meta("on", false)):
 		hud.set_meta("on", show)
 		if show:

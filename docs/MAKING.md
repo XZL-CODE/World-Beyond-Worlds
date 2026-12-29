@@ -47,13 +47,14 @@ Tests, all without a screen (`godot --headless --path . --fixed-fps 60 <scene> -
 
 | scene | what it does |
 |---|---|
-| `res://tests/story.tscn -- isles 14 [again] [round2]` | a bot that knows only what a newcomer sees plays a world to its end, in at most so many minutes of play; `round2` is the second time round the ring; `again` closes and reopens the game on the way. Riddles are solved in `tests/plays/<world>.gd` |
+| `res://tests/story.tscn -- isles 14 [again] [round2] [clumsy] [keyboard]` | a bot that knows only what a newcomer sees plays a world to its end, in at most so many minutes of play; `round2` is the second time round the ring; `again` closes and reopens the game on the way. Riddles are solved in `tests/plays/<world>.gd`. An error of the engine or of a script on the way counts as a failure |
+| … `-- isles 40 clumsy` | the same with a person's hands instead of a machine's: 0.2 s late, a mouse with a pace of its own that never rests quite on the mark, keys that are only down or up; with `keyboard`, no mouse at all. **Run this whenever something has to be hit, caught, ridden or landed on**: what only a perfect player can do passes every other test |
 | `res://tests/passage.tscn -- isles` | the warden and the ride out of the world, until the next one is entered |
 | `res://tests/homecoming.tscn` | the ending |
 | `res://tests/ring.tscn -- [first world]` | all six worlds, the ending and the start of the second round without closing the game, with the memory in use at every border; about half an hour |
 | `res://tests/words.tscn` | every text key exists in both languages, every letter exists in the fonts, a journey survives saving |
 | `res://tests/careless.tscn -- isles 4 7` | four minutes of a careless player, number seven: random keys, walking off in the middle of a talk, menus in mid-air, other worlds, back to the title. Asks all the time whether everything is in order; prints `ERROR` and `WRONG` lines |
-| `res://tests/mote.tscn -- play 8` | eight mote worlds in a row, one inside the other; `lands 200` only makes that many lands and looks them over, `way isles` goes into a keepsake and out again |
+| `res://tests/mote.tscn -- play 8` | eight mote worlds in a row, one inside the other; `lands 200` only makes that many lands and looks them over, `way isles` goes into a keepsake and out again; `clumsy=1` as above |
 | `timeout 60 godot … res://tests/leave.tscn -- menu` | closes the game while a lot is still being made in the background: it must be gone within seconds. Leave the game only with `Main.leave()`: a bare `quit()` can hang for ever in Godot 4.8 |
 
 Tests and tools keep what they save in memory (`core/save.gd`): running them never touches anybody's journey or settings.

@@ -21,7 +21,7 @@ const LINES := {
 	"goal.water.set": ["把捉到的字放进诗里", "Set the word you caught into the poem"],
 	"goal.water.kindle": ["点燃“水”的烽火", "Kindle the beacon of the water"],
 	"goal.cloud.way": ["去云下的平台，最高的山就在它上头", "Go to the terrace below the clouds, under the highest peak"],
-	"goal.cloud.climb": ["唤风，从一朵云上到另一朵云", "Call the wind and rise from cloud to cloud"],
+	"goal.cloud.climb": ["唤风升起，撑着伞飘到下一朵云上头，再收伞", "Call the wind, sail over the next cloud under the umbrella, then fold it"],
 	"goal.cloud.kindle": ["点燃“云”的烽火", "Kindle the beacon of the cloud"],
 	"goal.boat": ["雾边泊着一只空船，坐上去", "An empty boat lies at the edge of the mist. Step in"],
 	"goal.blank": ["和钓鱼的老人说话", "Talk to the old man fishing"],

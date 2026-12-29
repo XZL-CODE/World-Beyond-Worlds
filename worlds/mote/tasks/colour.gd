@@ -53,7 +53,7 @@ func _process(delta: float) -> void:
 		return
 	if not over:
 		for i in _at.size():
-			if _lights[i].visible and reached(_at[i], 1.8):
+			if _lights[i].visible and reached(_at[i], 2.4):
 				_find(i)
 	var moving := false
 	for i in _wide.size():

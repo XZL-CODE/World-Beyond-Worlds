@@ -17,9 +17,12 @@ const LINES := {
 	"goal.on": ["走进新的一件，再深一重，光也更多；走进光柱，就回去了", "Step into the next little world for more light, or into the pillar of light to go back"],
 
 	"use.out": ["顺着光回去", "Leave by the light"],
+	"use.up": ["顺着光，回到那块石上", "Back up to that stone"],
 
-	"toast.candle": ["烛尽了。它自己又亮起来。", "The candle went out. It has lit itself again."],
-	"toast.rings": ["光环合上了，又从头亮起。", "The rings closed. The first one shines again."],
+	"toast.candle": ["烛尽了，又自己亮起来。只溜走了几点光。", "The candle went out and lit itself again. Only a few lights slipped away."],
+	"toast.rings": ["光环合上了。下一道还亮着，它等你。", "The rings closed, all but the next. That one will wait."],
+	"toast.rings.air": ["穿过的都算数。乘风再起，剩下的还在天上。", "Those you flew through still count. Rise on the wind again, the rest are up there."],
+	"toast.lamps": ["错了一盏，只灭一盏。再看一遍。", "One wrong, one out. Watch them once more."],
 	"toast.colour.1": ["鹅黄回来了", "Yellow is back"],
 	"toast.colour.2": ["靛蓝回来了", "Blue is back"],
 	"toast.colour.3": ["竹青回来了", "Green is back"],

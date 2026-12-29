@@ -366,9 +366,10 @@ func _spring(height: float) -> float:
 
 func _second_leap(aim: Vector3) -> void:
 	_leapt = true
-	_own_jump = true
 	_jump_early = INF
-	velocity.y = _spring(Game.jump_height() * 1.1)
+	var up := _spring(Game.jump_height() * 1.1)
+	_own_jump = up > velocity.y            # whatever throws one up faster than that goes on throwing
+	velocity.y = maxf(velocity.y, up)
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	if aim.length() > 0.1:
 		flat = aim * maxf(flat.length(), Game.walk_speed())
@@ -483,8 +484,9 @@ func _fly(delta: float, m: Vector2, hands: bool) -> void:
 	var b := Basis(Vector3.UP, cam.yaw) * Basis(Vector3.RIGHT, cam.pitch + 0.12)
 	var dir := (b * Vector3(m.x, 0, -m.y)).limit_length(1.0) if m.length() > 0.1 else -b.z
 	var fast := Game.fly_speed() * (1.6 if Keys.down("sprint") else 1.0)
-	if _lift > 0.0 and m.length() < 0.1:      # rising air carries wings as it does an umbrella: one need only hold on
-		velocity = velocity.move_toward(Vector3.UP * (_lift + 1.0), 34.0 * delta)
+	if m.length() < 0.1:
+		# the air bears whoever only holds on, going nowhere: a slow climb. So one can stop in the sky, look round, and come down where one means to
+		velocity = velocity.move_toward(Vector3.UP * (maxf(_lift, 1.5) + 1.0), 34.0 * delta)
 	else:
 		velocity = velocity.move_toward(dir * fast + Vector3.UP * _lift * 0.5, 34.0 * delta)
 		_face(Vector3(dir.x, 0, dir.z), 6.0, delta)

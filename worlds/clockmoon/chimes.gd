@@ -1,6 +1,6 @@
 extends Node3D
 ## Five chimes frozen in the lake. Melted free, a chime sounds; they stay free from the lowest note to the highest, and one that comes
-## too early is taken back by the cold. They hum in their ice when somebody is near, the lower the larger; and whoever pulls the rope
+## too early is taken back by the cold; from then on the one whose turn it is shines a little. They hum in their ice when somebody is near, the lower the larger; and whoever pulls the rope
 ## in the bell tower hears all five in turn, and sees each answer with a pillar of light.
 
 signal rang(right: bool)
@@ -73,6 +73,8 @@ func _sound(i: int) -> void:
 		free += 1
 		Fx.fade(_light[i], 0.16, 2.0)
 		rang.emit(true)
+		if early > 0 and free < 5:
+			Fx.fade(_light[next()], 0.45, 3.0)
 		if free >= 5:
 			done = true
 			await get_tree().create_timer(1.8, false).timeout
@@ -81,6 +83,7 @@ func _sound(i: int) -> void:
 		return
 	early += 1
 	rang.emit(false)
+	Fx.fade(_light[next()], 0.45, 2.0)       # from now on the one whose turn it is shines faintly
 	await get_tree().create_timer(1.6, false).timeout
 	if is_inside_tree():
 		ice[i].freeze()
@@ -118,7 +121,7 @@ func play_all(each := 0.9) -> void:
 func _dim(i: int, after: float) -> void:
 	await get_tree().create_timer(after, false).timeout
 	if is_inside_tree():
-		Fx.fade(_light[i], 0.16 if TURN[i] < free else 0.0, 1.6)
+		Fx.fade(_light[i], 0.16 if TURN[i] < free else (0.45 if early > 0 and i == next() else 0.0), 1.6)
 
 
 ## Under the ice they hum, one after the other, for whoever stands by.

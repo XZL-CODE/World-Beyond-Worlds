@@ -161,7 +161,7 @@ teeth, flat enough to stand on), `gear_mid` (6 m), `gear_wall` (standing, axis z
 `rabbit_lantern`, `macaque` (in the pose of sitting in water; `macaque_head` with the towel), `fox` (sitting upright, scarf; `fox_head`, `fox_tail`), `fox_shop` (hollow tree with a door, marks `door`,
 `sign`), `persimmon`, `spring_bath` (stone rim, bamboo spout; mark `seat`), `cocoon` (3 m, hangs from its origin), `letter_ice`, `snowman`,
 `stone_lantern_snow`, `rope_line` (paper lanterns on a line, 12 m), `snow_shaker` (a tiny globe). Beyond the glass: `desk_giant` (edge of a
-desk with a brush rest and an ink stone), `scroll_giant` (a hanging scroll, blank from here).
+desk with a brush rest and an ink stone), `scroll_giant` (a hanging scroll with ink hills, lit by a lamp at night: the world to come).
 
 ---
 

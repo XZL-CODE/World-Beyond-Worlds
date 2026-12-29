@@ -4,6 +4,7 @@ extends "res://worlds/inkcloud/world.gd"
 
 const Poem := preload("res://worlds/inkcloud/poem.gd")
 const Climb := preload("res://worlds/inkcloud/climb.gd")
+const Drift := preload("res://worlds/inkcloud/drift.gd")
 const Fold := preload("res://worlds/inkcloud/fold.gd")
 const Helper := preload("res://worlds/inkcloud/helper.gd")
 
@@ -39,6 +40,8 @@ var strokes: Array[InkStroke] = []
 var great_brush: Prop                 ## the painter's brush: it goes where something is to be painted
 var poem: Poem
 var climb: Climb
+var hat: Drift                        ## the cloud with the brush, and the one with Shiju's word
+var loose: Drift
 var ferry: Fold
 var dragon: Dragon
 var ramp: InkStroke                   ## up to the dragon's face
@@ -46,6 +49,7 @@ var ledge := Vector3.ZERO             ## where one stands before it
 var _heading := ""                    ## the beacon one is on the way to
 var _awake := false
 var _hung_at := Vector3.ZERO
+var _aloft := Vector3.INF             ## where one last stood on something that hangs in the air, INF after firm ground
 var _hung := 0.0                      ## seconds on a flank too steep to climb
 var _dotted: Array[bool] = [false, false]
 var _slips: Array[int] = [0, 0, 0]    ## how often each stroke has been lost
@@ -113,6 +117,8 @@ func _arrival() -> void:
 	put("scholar_rock", rock.origin, rock.basis.get_euler().y)
 	var cloud := put("small_cloud", HAT, 0.4, 1.5)
 	cloud.name = "HatCloud"
+	hat = Drift.new(cloud)
+	add_child(hat)
 	put("seal_stone", at(-24, 398), 1.9)
 	put("paper_lantern_ink", at(5.2, 383.4, 2.3), 0.0, 1.0, false)
 
@@ -160,7 +166,8 @@ func _water() -> void:
 		poem.let_fish(place("pool"))
 	beacon("water", at(-215, 133), 0.0, poem.gap >= 3)
 	put("ink_pavilion", at(-126, 26), 0.9)
-	put("small_cloud", WORD, 1.0, 1.5)
+	loose = Drift.new(put("small_cloud", WORD, 1.0, 1.5))
+	add_child(loose)
 
 
 func _cloud() -> void:
@@ -220,11 +227,10 @@ func _gate() -> void:
 	ramp = InkStroke.new()
 	add_child(ramp)
 	var way: Array[Vector3] = [foot]
-	for i in range(1, 7):
-		var k := i / 7.0
-		var a := lerpf(0.0, TAU * 0.86, k)
-		var mid := foot.lerp(ledge + out * 1.4, smoothstep(0.0, 1.0, k))
-		mid += (side * sin(a) * 11.0 + out * (1.0 - cos(a)) * 6.5) * sin(PI * k)
+	# one wide bend, away from whoever comes over the arches: nowhere steep, nowhere above itself
+	for i in range(1, 8):
+		var k := i / 8.0
+		var mid := foot.lerp(ledge + out * 1.6, 0.5 - 0.5 * cos(PI * k)) - side * sin(PI * k) * 14.0
 		mid.y = foot.y + up * k
 		way.append(mid)
 	way.append(ledge + out * 1.6)
@@ -298,6 +304,11 @@ func _ways() -> void:
 		var a: PackedVector3Array = land.lines[pair[0]]
 		var b: PackedVector3Array = land.lines[pair[1]]
 		way.bridge(a[a.size() - 1], b[0], 1.5)
+	# from the last stone onto the land
+	way.bridge(land.lines.steps_south_b[-1], at(-33, 418), 1.0)
+	put("rock_step", Vector3(-38.4, 38.9, 419.2), 0.9, 2.1)
+	way.bridge(land.lines.steps_inkstone[-1], at(233, 137), 1.0)
+	way.bridge(land.lines.steps_gate[-1], at(250, -94), 1.0)
 	var up := PackedVector3Array([CLOUD_FOOT])
 	for c in CLOUDS:
 		up.append(c)
@@ -408,9 +419,10 @@ func _people() -> void:
 	if not Game.has("item", "brush"):
 		var b := pickup("brush", "brush", "brush_giant", HAT + Vector3(0.2, 0.12, 0.1))
 		b.scale = Vector3.ONE * 0.42
+		hat.carry(b)
 		b.rotation = Vector3(0.0, 0.6, 1.2)
 	if not Game.has("item", "word"):
-		pickup("word", "word", "", WORD + Vector3(0, 0.9, 0))
+		loose.carry(pickup("word", "word", "", WORD + Vector3(0, 0.9, 0)))
 		var l := poem._label("外", 1.1)
 		l.name = "LooseWord"
 		l.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
@@ -418,6 +430,7 @@ func _people() -> void:
 		l.outline_modulate = Poem.PAPER
 		l.position = WORD + Vector3(0, 1.4, 0)
 		add_child(l)
+		loose.carry(l)
 	if not Game.has("item", "great_brush"):
 		var b := pickup("great_brush", "great_brush", "brush_giant", at(290, 22, 0.35))
 		b.rotation = Vector3(0.0, 0.9, 1.35)
@@ -671,13 +684,15 @@ func _beacon_goal() -> Dictionary:
 				g.merge({have = func() -> int: return poem.gap, most = 3})
 				return g
 		"cloud":
-			if beacons.cloud.ready_to_kindle and minf(player.global_position.y, land.y_at(player.global_position.x, player.global_position.z)) > 183.0:
+			if beacons.cloud.ready_to_kindle and player.global_position.y > 180.0 and near(beacons.cloud.global_position, 40.0):
 				g = {text = "inkcloud.goal.cloud.kindle", at = beacons.cloud.global_position}
 			elif not near(CLOUD_FOOT, 34.0) and climb.under(player.global_position) < 0 and player.global_position.y < CLOUDS[0].y:
 				g = {text = "inkcloud.goal.cloud.way", at = CLOUD_FOOT}
 			else:
-				var up := climb.above(player.global_position.y)
-				g = {text = "inkcloud.goal.cloud.climb", at = climb.top_of(up) + Vector3.UP * 1.2 if up < CLOUDS.size() else beacons.cloud.global_position}
+				# in the air it stays the one that was aimed for, and wings aim for what is above them
+				var up := climb.above(player.global_position.y) if Game.can("fly") else climb.wanted
+				g = {text = "inkcloud.goal.cloud.climb", at = climb.top_of(up) + Vector3.UP * 1.2 if up < CLOUDS.size() else beacons.cloud.global_position, have = func() -> int: return climb.next, most = CLOUDS.size()}
+				return g
 	g.merge({have = Game.count.bind("beacon"), most = 3})
 	return g
 
@@ -723,9 +738,12 @@ func tick(delta: float) -> void:
 		_paint_ramp()
 	if ferry.lies == "blank" and not player.held and player.mode != Player.Mode.RIDE and not near(place("blank"), 80.0):
 		_send_ferry()                # its passenger has fallen off the paper and been carried home
-	var loose := get_node_or_null("LooseWord") as Label3D
-	if loose and Game.has("item", "word"):
-		loose.queue_free()
+	elif Game.count("beacon") >= 3 and not Game.finished() and not player.held and ferry.lies in ["south", "bridge", "water", "cloud"] \
+			and player.global_position.distance_to(ferry.shore()) > 60.0 + player.global_position.distance_to(ferry.berths[_nearest_berth()][1]):
+		_send_ferry()                # whoever went another way finds it at the nearest shore
+	var sign_ := get_node_or_null("LooseWord") as Label3D
+	if sign_ and Game.has("item", "word"):
+		sign_.queue_free()
 
 
 ## Somebody who hangs on a steep flank half way down has fallen too: the cloud comes up for them.
@@ -742,24 +760,87 @@ func _watch(delta: float) -> void:
 		return
 	super(delta)
 	p = player.global_position
+	if player.is_on_floor() and Engine.get_physics_frames() % 10 == 0:
+		_aloft = _hangs_under(p)
+	if _carry == Vector3.INF:
+		var back := _missed()
+		if back != Vector3.INF:
+			_fetch(back)
 	if _carry != Vector3.INF or p.y > _stood.y - 4.0 or p.y < 1.0 or p.distance_to(_hung_at) > 3.0 or _is_firm(p):
 		_hung = 0.0
 		_hung_at = p
 		return
 	_hung += delta
-	if _hung > 2.5:
+	if _hung > 1.6:
 		_hung = 0.0
-		_carry = _landing(p)
-		_carried = 0.0
-		player.held = true
-		_solid_to = player.collision_mask
-		player.collision_mask = 0
+		_fetch(_landing(p))
+
+
+func _fetch(to: Vector3) -> void:
+	_carry = to
+	_carried = 0.0
+	player.held = true
+	_solid_to = player.collision_mask
+	player.collision_mask = 0
+
+
+## Off a cloud or off a stroke: the sea need not be waited for, and one begins again where one slipped.
+func _missed() -> Vector3:
+	if player.held or player.mode == Player.Mode.FLY:
+		return Vector3.INF
+	if not Game.has("story", "inkcloud.top"):
+		var cloud := climb.missed(player)
+		if cloud != Vector3.INF:
+			return cloud
+	if player.is_on_floor():
+		return Vector3.INF
+	if Game.has("story", "inkcloud.top") and not Game.has("beacon", "cloud") and _stood.y > 180.0 and player.velocity.y < -1.0 and player.global_position.y < _stood.y - 9.0 and near(_stood, 45.0):
+		return _stood                    # off the peak, with the fire still to be kindled
+	var k := _strokes_done()
+	if k < 3 and Game.has("hush", "ledge") and (k > 0 or _stood.distance_to(FIRST[0]) < 20.0):
+		var start: Vector3 = STONES[k - 1] if k > 0 else _stood
+		var p := player.global_position
+		var d := p - start
+		if d.y < -7.0 and player.velocity.y < -12.0 and Vector2(d.x, d.z).length() < 60.0 and land.y_at(p.x, p.z) < p.y - 5.0:
+			return start + Vector3.UP * 0.3
+	elif _aloft != Vector3.INF and player.velocity.y < -12.0 and player.global_position.y < _aloft.y - 7.0 and near(_aloft, 40.0):
+		return _aloft
+	return Vector3.INF
+
+
+## The middle of the stroke, the stone or the arch underfoot, INF when it is the land itself.
+func _hangs_under(p: Vector3) -> Vector3:
+	if land.y_at(p.x, p.z) > p.y - 3.0:
+		return Vector3.INF
+	for s in strokes:
+		if s.state != InkStroke.Is.SET:
+			continue
+		var i := 0.0
+		while i < s.long:
+			if s.point(i).distance_squared_to(p) < 5.0:
+				return s.point(i) + Vector3.UP * 0.3
+			i += 1.5
+	for k: String in land.lines:
+		var l: PackedVector3Array = land.lines[k]
+		if k.begins_with("steps"):
+			for q in l:
+				if q.distance_squared_to(p) < 9.0:
+					return q + Vector3.UP * 0.4
+		elif k.begins_with("arch"):
+			var q := Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), Vector2(l[0].x, l[0].z), Vector2(l[-1].x, l[-1].z))
+			if q.distance_to(Vector2(p.x, p.z)) < 3.5:
+				return Vector3(q.x, p.y + 0.3, q.y)
+	return Vector3.INF
 
 
 ## When the fire on the peak burns there is nothing left to do up there: whoever falls from it is set down at its foot.
 func _landing(from: Vector3) -> Vector3:
 	if _stood.y > 150.0 and Game.has("beacon", "cloud"):
 		return CLOUD_FOOT
+	if ferry.lies == "blank" and _stood.distance_to(place("blank")) < 30.0:
+		return _stood                    # the boat waits here
+	if _aloft != Vector3.INF and near(Vector3(_aloft.x, from.y, _aloft.z), 60.0):
+		return _aloft
 	return super(from)
 
 
@@ -792,9 +873,10 @@ func _sign(key: String, where: Vector3, eye: Vector3, high: float) -> void:
 
 func _on_lost(i: int) -> void:
 	_slips[i] += 1
-	if _slips[i] == 2:
+	var enough := 1 if i == 2 else 2         # the long one takes pity at once
+	if _slips[i] == enough:
 		strokes[i].ease()
-	Ui.toast("inkcloud.toast.eased" if _slips[i] == 2 else "inkcloud.toast.lost")
+	Ui.toast("inkcloud.toast.eased" if _slips[i] == enough else "inkcloud.toast.lost")
 
 
 func _on_crossed(i: int) -> void:

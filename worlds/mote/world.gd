@@ -511,7 +511,7 @@ func _physics_process(delta: float) -> void:
 	if player == null or player.held:
 		return
 	if "light" in twists and player.mode == Player.Mode.AIR:
-		player.velocity.y += LIGHT_PULL * delta
+		player.velocity.y += LIGHT_PULL * delta * (0.4 if task_name == "top" and not _done else 1.0)      # not past every stone of a stair
 	if "wind" in twists and _gust > 0.0:
 		_gust_way = _gust_way.rotated(Vector3.UP, delta * 0.08)
-		player.push(_gust_way * _gust * delta * (9.0 if player.mode in [Player.Mode.AIR, Player.Mode.GLIDE] else 14.0))
+		player.push(_gust_way * _gust * delta * (9.0 if player.mode in [Player.Mode.AIR, Player.Mode.GLIDE] else 14.0) * (0.35 if task_name == "top" else 1.0))

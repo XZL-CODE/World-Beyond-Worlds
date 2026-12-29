@@ -1,7 +1,7 @@
 extends "res://worlds/mote/tasks/task.gd"
 ## Small lamps in a circle blink one after another. Kindle them in the same order.
 
-const PACE := 0.62                    ## seconds between two blinks
+const PACE := 0.75                    ## seconds between two blinks
 const REST := 1.8                     ## seconds before they begin again
 
 var order: Array[int] = []
@@ -113,17 +113,20 @@ func _touch(lamp: int) -> void:
 		if have == order.size():
 			finish()
 		return
-	# out of turn: all go dark, and are shown again
+	# out of turn: the last one goes dark, and the rest are shown again
 	_wrong += 1
-	have = 0
+	have = maxi(have - 1, 0)
 	_t = -0.9
 	_shown = -1
 	Sound.play("ui_back", _flames[lamp].global_position)
 	for i in _flames.size():
-		_flames[i].set_amount(0.0, 0.6)
-		_light(i, 0.0)
-		_spots[i].enabled = true
-	if _wrong > 1:
+		if order.find(i) >= have:
+			_flames[i].set_amount(0.0, 0.6)
+			_light(i, 0.0)
+			_spots[i].enabled = true
+	if _wrong == 1:
+		Ui.toast("mote.toast.lamps")
+	else:
 		_point()
 
 

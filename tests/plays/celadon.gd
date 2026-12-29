@@ -14,6 +14,7 @@ var _wind := 0.0                      ## when it last tried a jump against somet
 func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 	if p.mode == Player.Mode.RIDE:
 		return true
+	_look_ahead(bot, p)
 	if _round_the_mill(bot, w, p):
 		return true
 	match goal:
@@ -24,8 +25,10 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 			return _off_the_top(bot, w, p)
 		"celadon.goal.leap":
 			return _stones(bot, p)
-		"celadon.goal.cloud.foot", "celadon.goal.cloud.climb", "celadon.goal.cloud.wind":
+		"celadon.goal.cloud.foot", "celadon.goal.cloud.climb", "celadon.goal.cloud.wind", "celadon.goal.cloud.ride", "celadon.goal.cloud.last":
 			return _cushions(bot, w, p)
+		"celadon.goal.cloud.caught":
+			return _caught(bot, p)
 		"celadon.goal.cloud.way":
 			return _off_the_wall(bot, w, p)
 		"celadon.goal.cloud.back":
@@ -33,6 +36,22 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		"celadon.goal.temple.play":
 			return _bells(bot, w, p)
 	return false
+
+
+## A person does not walk from pebble to pebble but towards what can be seen some steps ahead.
+func _look_ahead(bot: Node, p: Player) -> void:
+	if bot.clumsy <= 0.0 or p.mode != Player.Mode.WALK:
+		return
+	var here := p.global_position
+	for i in range(mini(bot._at + 12, bot._path.size() - 1), bot._at, -1):
+		var to: Vector3 = bot._path[i]
+		var d := to - here
+		if Vector2(d.x, d.z).length() > 6.0 or absf(d.y) > 1.2:
+			continue
+		var ask := PhysicsRayQueryParameters3D.create(here + Vector3.UP * 0.7, to + Vector3.UP * 0.7, 3, [p.get_rid()])
+		if p.get_world_3d().direct_space_state.intersect_ray(ask).is_empty():
+			bot._at = i
+			return
 
 
 ## The mill stands between the terraces and its own quay: off the doorstep, and round the corner of the house.
@@ -77,6 +96,11 @@ func _leap(bot: Node, p: Player, to: Vector3, brink: float) -> void:
 	var flat := Vector3(d.x, 0, d.z)
 	bot.turn(p, flat, 0.35)
 	if p.is_on_floor():
+		if flat.length() < 2.0 and d.y > 0.5 and d.y < 3.0:
+			bot.press("jump", 0.4, 0.05)    # right above one's head: up through the needles
+			return
+		if not _seen(p, to):
+			return                          # look first, then run
 		Keys.bot_move = Vector2(0, 1)
 		bot.hold("sprint")
 		if d.y > 0.9 and flat.length() < 3.6 and not _edge(p, flat.normalized(), brink):
@@ -95,9 +119,15 @@ func _leap(bot: Node, p: Player, to: Vector3, brink: float) -> void:
 	if not p._leapt and p.velocity.y < 1.5 and (root <= 4.0 or left - 1.2 > 8.0 * fall):
 		bot.press("jump", 0.4, 0.05)
 	var v := Vector3(p.velocity.x, 0, p.velocity.z).length()
-	Keys.bot_move = Vector2(0, clampf((left / fall - v) * 0.8 + 0.4, -1.0, 1.0))
+	Keys.bot_move = Vector2(0, clampf((left / fall - v) * 0.8 + 0.4, -1.0, 1.0)) if _seen(p, to) else Vector2.ZERO
 	if left > 3.0:
 		bot.hold("sprint")
+
+
+## Straight ahead on the screen, or nearly.
+func _seen(p: Player, to: Vector3) -> bool:
+	var d := to - p.global_position
+	return absf(angle_difference(p.cam.yaw, atan2(-d.x, -d.z))) < 0.35
 
 
 ## Is there nothing to stand on this far ahead?
@@ -127,9 +157,18 @@ func _cushions(bot: Node, w: World, p: Player) -> bool:
 		if p.velocity.y > -2.0:
 			bot.hold("sprint")
 			bot.turn(p, to - here, 0.3)
-			Keys.bot_move = Vector2(0, 1.0)
+			Keys.bot_move = Vector2(0, 1.0 if _seen(p, to) else 0.0)
 			return true
 	_leap(bot, p, to, 0.55)
+	return true
+
+
+## The mist does it all: into the air, and hold on.
+func _caught(bot: Node, p: Player) -> bool:
+	if p.is_on_floor():
+		bot.press("jump", 0.4, 0.3)
+	else:
+		bot.hold("jump")
 	return true
 
 

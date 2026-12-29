@@ -69,6 +69,10 @@ white, pale yellow, violet or blue.
   lantern, gather, jump, kindle, pulse, glide.
 - One goal line is always on screen, with a count, a marker in the world and its distance.
 - **Q** sends a guide wisp along the way to the goal. Prompts show the key to press. **H** shows every control.
+- Hands may be clumsy. Whoever just keeps the umbrella open in rising air is held in its middle and carried to the top, and
+  leaves it by pushing forward. With wings, holding on alone is to stand in the air and climb slowly; push forward and one
+  flies where one looks. What one missed or fell from is close by, never at the bottom again; nothing needs a perfect leap.
+  A bot with a person's hands plays every world to prove it.
 - Everything can be skipped. Nothing punishes.
 - Controls: WASD move · mouse or trackpad (or arrow keys) look · Space jump, hold to glide (to fly later) · Shift run (dash later) ·
   E use · F or click pulse · R call an updraft (once learned) · Q guide · B boon · M or Tab map · P picture · H controls · Esc menu.
@@ -122,7 +126,7 @@ Hours: mist → rain → clear afternoon → dusk with fireflies → moonlight.
   porcelain-mender 素 Su, who says the hills ring when you tap them.
 - **Beacons:** the water mill (open sluices so water steps down the terraces and turns the wheel) · the bamboo temple (bells:
   play back the phrase the wind plays) · the Cloud Terrace on the tallest pinnacle (a climb with the second leap over
-  cloud-pads and rising mist).
+  cloud-pads and rising mist; whoever falls is caught by mist and set down where they fell).
 - **Warden:** the red-crowned crane 鹤. New ability: second leap.
 
 ### W3 `sandfall` 坠沙原 The Sandfall, in an hourglass
@@ -154,13 +158,13 @@ Hours: snow night → clear moonlight → northern lights → the last hour befo
 ### W5 `inkcloud` 墨云天 Inkcloud Heights, in a painted scroll
 
 A brush-and-ink world: black pinnacles and floating rocks over a white sea of cloud, paper sky, a sun that is a vermilion seal.
-Falling into the cloud sea lifts you softly back. At the edges, a border of brocade. Colour exists only where you have brought it.
+Whoever falls is lifted softly back to where they slipped. At the edges, a border of brocade. Colour exists only where you have brought it.
 Hours: first wash → rain in ink → gold leaf → night wash → colour.
 
 - **Folk:** the apprentice 点点 Diandian (a blot with ambitions) · the poem-collector 拾句 · the inkstone tortoise 砚龟 · an old man
   fishing in the blank part of the paper 留白翁.
 - **Beacons:** three great strokes left unfinished: Mountain 山 (run the stroke before the ink dries, and it becomes a bridge) ·
-  Water 水 (find the one missing word of a poem among drifting words) · Cloud 云 (climb by calling your own updrafts).
+  Water 水 (find the one missing word of a poem among drifting words) · Cloud 云 (climb by calling your own updrafts; the small clouds come to meet whoever is about to land).
 - **Warden:** the ink dragon 墨龙, painted without eyes. Bring the vermilion and dot them. New ability: call an updraft.
 
 ### W6 `candlestar` 烛星海 Candlestar Sea, in a lantern
@@ -181,5 +185,6 @@ Hours: ember dusk → deep night → star river → the river grows warm → the
 In worlds 1 to 5 a few keepsakes (a bottle, a shell, a teacup, a music box …) can be entered; in the sixth
 the keepsake is your own lantern. Inside is a small round world, radius 64 to 77 m, made from a seed out of the biomes you have seen,
 with one task: gather lights before the candle ends, reach the top, clear the shades, run or fly a course of rings, kindle lamps in
-order, follow a songbird, bring the colour back. Each holds another keepsake, one deeper. Depth raises shades and
+order, follow a songbird, bring the colour back. A mistake costs little: most lights, rings and lamps one has stay,
+and whoever falls off the stair is taken back up by a light. Each holds another keepsake, one deeper. Depth raises shades and
 rewards without end; the deepest you have been is kept.

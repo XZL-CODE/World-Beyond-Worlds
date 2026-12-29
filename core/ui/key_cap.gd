@@ -1,6 +1,7 @@
 class_name KeyCap
 extends Control
 ## A key, a button or the mouse, drawn for the device in use. what: an action, or a letter to print as it is.
+## To look about, the mouse has the two arrow keys beside it that do the same.
 
 var what := "use": set = _set_what
 var tall := 38.0
@@ -40,7 +41,7 @@ func refresh() -> void:
 	var h := tall * lerpf(1.0, Ink.text_size, 0.6)
 	var w := h
 	if _kind() == "mouse":
-		w = h * 0.72
+		w = h * (0.72 if what == "click" else 2.36)
 	elif _kind() == "key" or _kind() == "shoulder":
 		w = maxf(h, _width(_label(), h) + h * 0.62)
 	custom_minimum_size = Vector2(w, h)
@@ -86,12 +87,18 @@ func _draw() -> void:
 	var kind := _kind()
 	match kind:
 		"mouse":
-			var body := _box(r.grow(-1.5), h * 0.32)
-			_plate(body)
-			Ink.line(self, Vector2(1.5, h * 0.42), Vector2(size.x - 1.5, h * 0.42), 1.2, Ink.INK)
-			Ink.line(self, Vector2(c.x, 1.5), Vector2(c.x, h * 0.42), 1.2, Ink.INK)
+			var wide := h * 0.72
+			_plate(_box(Rect2(0, 0, wide, h).grow(-1.5), h * 0.32))
+			Ink.line(self, Vector2(1.5, h * 0.42), Vector2(wide - 1.5, h * 0.42), 1.2, Ink.INK)
+			Ink.line(self, Vector2(wide * 0.5, 1.5), Vector2(wide * 0.5, h * 0.42), 1.2, Ink.INK)
 			if what == "click":
-				Ink.fill(self, PackedVector2Array([Vector2(c.x - 1, h * 0.41), Vector2(c.x - 1, 3), Vector2(size.x * 0.2, h * 0.1), Vector2(3, h * 0.24), Vector2(3, h * 0.41)]), Ink.SEAL)
+				Ink.fill(self, PackedVector2Array([Vector2(wide * 0.5 - 1, h * 0.41), Vector2(wide * 0.5 - 1, 3), Vector2(wide * 0.2, h * 0.1), Vector2(3, h * 0.24), Vector2(3, h * 0.41)]), Ink.SEAL)
+				return
+			for i in 2:
+				var key := Rect2(h * (0.96 + 0.72 * i), h * 0.18, h * 0.66, h * 0.66)
+				_plate(_box(key, h * 0.1))
+				var way := Vector2(i * 2 - 1, 0) * h * 0.13
+				Ink.fill(self, PackedVector2Array([key.get_center() + way, key.get_center() - way + way.orthogonal() * 1.1, key.get_center() - way - way.orthogonal() * 1.1]), Ink.INK)
 			return
 		"stick", "button":
 			_plate(Ink.oval(c, Vector2.ONE * (h * 0.5 - 1.5)))

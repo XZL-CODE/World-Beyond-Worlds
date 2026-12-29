@@ -8,9 +8,10 @@ extends Node3D
 
 signal joined
 
-const CATCH := 5.5                    ## metres at which a star is touched
+const CATCH := 6.5                    ## metres at which a star is touched
+const COURT := 24.0                   ## metres within which a star notices somebody who keeps missing it
 const FALLEN: Array[int] = [4, 8]     ## of the whale
-const HOLD := 12.0                    ## seconds the crane's thread waits for the next star
+const HOLD := 16.0                    ## seconds the crane's thread waits for the next star
 const KNOT := 4                       ## every fourth star of the crane is a knot
 const PEARL := 24.0                   ## metres at which the pearl runs on
 const THREAD := Color(1.0, 0.80, 0.48)
@@ -38,6 +39,7 @@ var _pearl := Vector3.ZERO
 var _pearl_at := 0                    ## the star the pearl sits at
 var _left := 0.0                      ## seconds the thread still holds
 var _slips := 0                       ## how often it has come loose: each time it is more patient
+var _missed := 0.0                    ## seconds somebody has been about the next star without touching it: it reaches out to them
 var _flown := 0.0                     ## the first star's way up
 var _was := Vector3.INF
 var _open := false
@@ -132,7 +134,9 @@ func _process(delta: float) -> void:
 	_was = me
 	if not p.held and (_flown == 0.0 or _flown >= 1.0):
 		var near := Geometry3D.get_closest_point_to_segment(mark(), from, me).distance_to(mark())
-		if near < (3.0 if not awake else CATCH + _slips if not (kind == "dragon" and got < most - 1) else 0.0):
+		if near < COURT:
+			_missed += delta
+		if near < (4.0 if not awake else CATCH + _slips + clampf(_missed - 2.5, 0.0, 6.0) if not (kind == "dragon" and got < most - 1) else 0.0):
 			_touch()
 	_draw()
 
@@ -154,6 +158,7 @@ func _take() -> void:
 	var i := got
 	var at := _now[i]
 	got += 1
+	_missed = 0.0
 	_left = _holds()
 	_ring(i, at)
 	if kind != "crane" or got % KNOT == 0 or got == most:

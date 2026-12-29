@@ -1,8 +1,9 @@
 extends Node3D
 ## The red canyon. Sand runs down it in five streams, out of the ground and into it again, as a river would. Slabs of stone lie on it
-## that sink a second after they are stepped on and come back four seconds later. On the banks between hang five bells:
-## when all have rung, the hall at the end has heard. Who falls in is carried back to the bank they came from; who falls in twice
-## in the same place finds a stone more in every wide gap, and all of them hold twice as long.
+## that sink two seconds after they are stepped on and come back three seconds later. On the banks between hang five bells:
+## when all have rung, the hall at the end has heard. Who steps into the sand has a moment to jump out of it again; then it carries
+## them back to the bank they came from. Who falls in twice in the same place finds a stone more in every wide gap, all of them hold
+## twice as long, and from then on the sand sets one down on the last stone one stood on.
 
 signal rung(n: int)                   ## how many bells have rung now
 
@@ -13,8 +14,10 @@ const HALF := 6.4                     ## half its width; the walls hide the rest
 const KNEE := 0.6                     ## sand one can still wade out of; deeper, it takes one along
 const OVER := 0.32                    ## how far a slab stands above the sand
 const SLAB := Vector3(3.2, 0.55, 2.4)
-const HOLDS := 1.0
-const AWAY := 4.0
+const WIDE := 1.35                    ## and so much larger each of them is, along and across
+const HOLDS := 2.0
+const AWAY := 3.0
+const MERCY := 0.55                   ## seconds in the sand from one firm place to the next before it takes one along
 const ROWS: Array[String] = ["....", "..-...", ".-..-", "...-..", "-..-."]   ## from slab to slab: a jump, or a gap that wants a dash as well
 const LONG := 9.7
 
@@ -40,7 +43,8 @@ var _hangs: Array[Node3D] = []        ## the bells
 var _swing: PackedFloat32Array = []
 var _banks: Array[Vector3] = []       ## the middle of each bank
 var _swept := false
-var _tried := false                   ## a slab has been stepped on since the last fall
+var _sunk := 0.0                      ## seconds in the sand since the last firm place
+var _last: Slab                       ## the slab one stood on last
 var _falls: Array[int] = [0, 0, 0, 0, 0]
 var _raft: Node3D
 var _here := -1                       ## the stream one is at
@@ -206,16 +210,18 @@ func _slab_body() -> AnimatableBody3D:
 	b.collision_mask = 0
 	var c := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = SLAB
+	box.size = Vector3(SLAB.x * WIDE, SLAB.y, SLAB.z * WIDE)
 	c.shape = box
 	c.position.y = -SLAB.y * 0.5
 	b.add_child(c)
 	if PropData.exists("canyon_slab"):
-		b.add_child(Prop.make("canyon_slab", false))
+		var stone := Prop.make("canyon_slab", false)
+		stone.scale = Vector3(WIDE, 1.0, WIDE)
+		b.add_child(stone)
 	else:
 		var m := MeshInstance3D.new()
 		var cube := BoxMesh.new()
-		cube.size = SLAB
+		cube.size = box.size
 		m.mesh = cube
 		m.position.y = -SLAB.y * 0.5
 		m.material_override = Mats.of("sandstone")
@@ -277,10 +283,19 @@ func _physics_process(dt: float) -> void:
 	for i in range(1, 6):
 		if at.distance_to(_banks[i]) < 7.0 and _swing[i - 1] < 0.15 and p.velocity.length() > 1.0:
 			_ring(i)
+	if _firm or _here < 0:
+		_sunk = 0.0
+	if _here < 0:
+		_last = null
 	if _here >= 0 and not _firm and p.mode != Player.Mode.RIDE and not p.held:
 		var s := _line.get_closest_offset(Vector3(at.x, 20, at.z))
-		if _depth(_here, s) > KNEE and at.y < _line.sample_baked(s).y + _depth(_here, s) + 0.02 and at.y > _line.sample_baked(s).y - 3.0:
-			_sweep(p, _here, s)
+		if _depth(_here, s) <= KNEE:
+			if p.is_on_floor():
+				_sunk = 0.0
+		elif at.y < _line.sample_baked(s).y + _depth(_here, s) + 0.02 and at.y > _line.sample_baked(s).y - 3.0:
+			_sunk += dt
+			if _sunk > MERCY:
+				_sweep(p, _here, s)
 
 
 func _ring(i: int) -> void:
@@ -295,53 +310,66 @@ func _ring(i: int) -> void:
 	rung.emit(bells.size())
 
 
+## Each slab of a stream: does one stand on it, and what does it do?
 func _move_slabs(i: int, dt: float, at: Vector3, stands: bool) -> void:
 	for b: Slab in _slabs[i]:
 		var on := b.state < 2 and stands and _bears(b, at)
-		_firm = _firm or on
-		if b.state == 0:
-			if on:
-				b.state = 1
+		if on:
+			_firm = true
+			_last = b
+		_move_slab(i, b, dt, on)
+
+
+func _move_slab(i: int, b: Slab, dt: float, on: bool) -> void:
+	if b.state == 0:
+		if on:
+			b.state = 1
+			b.t = 0.0
+			Sound.play("stone_turn", b.home, -8.0, 1.25)
+			Fx.burst("dust", b.home, {size = 0.7, color = Color(0.72, 0.50, 0.36, 0.7)})
+		return
+	b.t += dt
+	match b.state:
+		1:
+			b.y = -0.05 + 0.025 * sin(b.t * 46.0)
+			if b.t > HOLDS * (2.0 if _falls[i] > 1 else 1.0):
+				b.state = 2
 				b.t = 0.0
-				_tried = true
-				Sound.play("stone_turn", b.home, -8.0, 1.25)
-				Fx.burst("dust", b.home, {size = 0.7, color = Color(0.72, 0.50, 0.36, 0.7)})
-			continue
-		b.t += dt
-		match b.state:
-			1:
-				b.y = -0.05 + 0.025 * sin(b.t * 46.0)
-				if b.t > HOLDS * (2.0 if _falls[i] > 1 else 1.0):
-					b.state = 2
-					b.t = 0.0
-					Sound.play("step_sand_2", b.home, 2.0, 0.6)
-			2:
-				b.y = -2.4 * b.t * b.t - 0.3 * b.t
-				if b.y < -1.7:
-					b.state = 3
-					b.t = 0.0
-			3:
-				if b.t > AWAY - 1.2:
-					b.state = 4
-					b.t = 0.0
-					Fx.burst("dust", b.home, {size = 0.8, color = Color(0.72, 0.50, 0.36, 0.7)})
-			4:
-				b.y = lerpf(-1.7, 0.0, smoothstep(0.0, 1.0, b.t / 0.9))
-				if b.t > 0.9:
-					b.state = 0
-					b.y = 0.0
-		b.body.position.y = b.home.y + b.y
+				Sound.play("step_sand_2", b.home, 2.0, 0.6)
+		2:
+			b.y = -2.4 * b.t * b.t - 0.3 * b.t
+			if b.y < -1.7:
+				b.state = 3
+				b.t = 0.0
+		3:
+			if b.t > AWAY - 1.2:
+				b.state = 4
+				b.t = 0.0
+				Fx.burst("dust", b.home, {size = 0.8, color = Color(0.72, 0.50, 0.36, 0.7)})
+		4:
+			b.y = lerpf(-1.7, 0.0, smoothstep(0.0, 1.0, b.t / 0.9))
+			if b.t > 0.9:
+				b.state = 0
+				b.y = 0.0
+	b.body.position.y = b.home.y + b.y
 
 
 ## Do these feet stand on it?
 func _bears(b: Slab, at: Vector3) -> bool:
 	var q := (at - b.home).rotated(Vector3.UP, -b.yaw)
-	return absf(at.y - b.home.y) < 0.35 and absf(q.x) < SLAB.x * 0.5 + 0.3 and absf(q.z) < SLAB.z * 0.5 + 0.3
+	return absf(at.y - b.home.y) < 0.35 and absf(q.x) < SLAB.x * WIDE * 0.5 + 0.3 and absf(q.z) < SLAB.z * WIDE * 0.5 + 0.3
 
 
-## Up to the waist in it, turning slowly, back to the bank below.
+## Up to the waist in it, turning slowly, back to the bank below, or to the last slab for those who have a hard time here.
 func _sweep(p: Player, i: int, s: float) -> void:
 	_swept = true
+	_sunk = 0.0
+	var stone: Slab = _last if _falls[i] >= 2 and not bells.has(i + 1) and _last in _slabs[i] and _last.home.distance_to(p.global_position) < 16.0 else null
+	var end := _line.get_closest_offset(stone.home) if stone else _from[i] - 5.0
+	var beside := (stone.home - _on(end, 0.0)).dot(_on(end, 1.0) - _on(end, 0.0)) if stone else 0.0
+	if stone and stone.state in [2, 3]:
+		stone.state = 4
+		stone.t = 0.0
 	var side := clampf((p.global_position - _on(s, 0.0)).dot((_on(s, 1.0) - _on(s, 0.0))), -2.6, 2.6)
 	var yaw := p.rotation.y
 	_raft.global_transform = Transform3D(Basis(Vector3.UP, yaw), p.global_position)
@@ -350,7 +378,7 @@ func _sweep(p: Player, i: int, s: float) -> void:
 	Fx.burst("sand", p.global_position + Vector3.UP * 0.4, {size = 1.6, speed = 1.2})
 	p.ride(_raft)
 	p.figure.state = "swim"
-	var long := s - _from[i]
+	var long := absf(s - end)
 	var secs := clampf(long / 24.0, 0.5, 1.9)
 	var y0 := p.global_position.y
 	var t := 0.0
@@ -361,23 +389,35 @@ func _sweep(p: Player, i: int, s: float) -> void:
 		var dt := get_physics_process_delta_time()
 		t = minf(1.0, t + dt / secs)
 		var k := lerpf(t, smoothstep(0.0, 1.0, t), 0.6)
-		var here := lerpf(s, _from[i] - 5.0, k)
-		var q := _on(here, lerpf(side, 0.0, k))
+		var here := lerpf(s, end, k)
+		var q := _on(here, lerpf(side, beside, k))
 		var sink := _line.sample_baked(here, true).y + maxf(_depth(i, here) - 0.7, 0.05)
 		q.y = lerpf(y0, sink, smoothstep(0.0, 0.25, t))
+		if stone:
+			for b: Slab in _slabs[i]:
+				_move_slab(i, b, dt, false)
+			q.y = lerpf(q.y, stone.home.y, smoothstep(0.7, 1.0, t))
 		_raft.global_transform = Transform3D(Basis(Vector3.UP, yaw + t * 2.4), q)
 		_puff -= dt
 		if _puff < 0.0:
 			_puff = 0.12
 			Fx.burst("dust", q + Vector3.UP * 0.8, {size = 0.8, color = Color(0.78, 0.56, 0.40, 0.6)})
 	p.ride(null)
-	var foot := _on(_from[i] - 5.0, 0.0)
-	var ahead := _on(_from[i], 0.0)
-	p.warp(world.land.ground(foot.x, foot.z) + Vector3.UP * 0.1, World.toward(foot, ahead))
+	var foot := _on(end, beside)
+	var ahead := _on(end + 5.0, 0.0)
+	if stone:
+		stone.state = 0
+		stone.y = 0.0
+		stone.body.position.y = stone.home.y
+		foot.y = stone.home.y
+	else:
+		foot = world.land.ground(foot.x, foot.z)
+	p.warp(foot + Vector3.UP * 0.1, World.toward(foot, ahead))
 	Sound.play("land_1", foot, -4.0)
 	_swept = false
-	if _tried:
-		_tried = false
+	if not bells.has(i + 1):
 		_falls[i] += 1
+		if _falls[i] == 1:
+			Ui.toast("sandfall.toast.leap")
 		if _falls[i] == 2:
 			_help(i)

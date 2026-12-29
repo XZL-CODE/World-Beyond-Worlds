@@ -142,6 +142,8 @@ func sluices() -> int:
 
 func _temple() -> void:
 	temple = put("temple", place("temple"), land.places.temple.yaw)
+	way.bridge(temple.at("gate").origin, temple.global_transform * Vector3(0, 1.0, -6.0), 0.0)      # its stairs
+	way.bridge(temple.global_transform * Vector3(0, 1.0, -6.0), temple.global_transform * Vector3(0, 1.0, 0.4), 0.0)
 	bells = Bells.new()
 	add_child(bells)
 	var given := 0
@@ -737,12 +739,17 @@ func _cloud_goal() -> Dictionary:
 		return {text = "celadon.goal.cloud.kindle", at = summit}
 	if Game.can("fly"):
 		return {text = "celadon.goal.cloud.fly", at = place("cloud_top") + Vector3.UP * 2.0}
+	if cloud.lost:
+		var over: bool = p.y > cloud.at[cloud.home].y
+		return {text = "celadon.goal.cloud.caught", at = (cloud.at[cloud.home] if over or not player.is_on_floor() else cloud.under()) + Vector3.UP}
 	if cloud.reached < 0:
 		if cloud.rises() and p.y < 112.0:
 			var ledge: Vector3 = cloud.at[Cloud.WEST]
 			return {text = "celadon.goal.cloud.back", at = ledge if p.y > ledge.y + 3.0 else cloud.foot(p) + Vector3.UP}
 		return {text = "celadon.goal.cloud.foot" if near(cloud.at[0], 30.0) else "celadon.goal.cloud.way", at = cloud.at[0] + Vector3.UP}
 	var k := cloud.next()
+	if Cloud.STEPS[cloud.reached][3] == Cloud.MIST:
+		return {text = "celadon.goal.cloud.last" if k == Cloud.SUMMIT else "celadon.goal.cloud.ride", at = cloud.at[k] + Vector3.UP}
 	return {text = "celadon.goal.cloud.wind" if Cloud.STEPS[k][3] == Cloud.MIST else "celadon.goal.cloud.climb", at = cloud.at[k] + Vector3.UP}
 
 

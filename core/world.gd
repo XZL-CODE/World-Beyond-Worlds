@@ -203,12 +203,23 @@ func raise() -> void:
 	life.setup(self, living())
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	await way.probe(get_world_3d().direct_space_state, _solid, scatter.big, breathe)
+	await way.probe(get_world_3d().direct_space_state, _solid, breathe)
 	_solid.clear()
 	_survey = WorkerThreadPool.add_task(way.survey, false, "survey")
 	Game.noted.connect(_on_noted)
 	is_raised = true
 	raised.emit()
+	_mind_rocks()
+
+
+## Shows the ways round every great rock, a little in each frame.
+func _mind_rocks() -> void:
+	var rocks := scatter.big.duplicate()
+	while rocks.size() and is_inside_tree():
+		var began := Time.get_ticks_usec()
+		while way.ready and rocks.size() and Time.get_ticks_usec() - began < 1500:
+			way.mind(get_world_3d().direct_space_state, rocks.pop_back())
+		await get_tree().process_frame
 
 
 func _paint() -> void:

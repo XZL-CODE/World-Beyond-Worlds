@@ -7,6 +7,9 @@ extends RefCounted
 
 const DEEP := -1.0                    ## ground below this has to be swum over
 const STEEP := 1.02                   ## metres up a metre along that nobody can walk
+const CLIFF := 1.8                    ## and not even where the painted edge of a path lies over it
+const ROOM := 24                      ## squares: anything smaller that is shut in on all sides is the inside of something
+const NOWHERE := Vector2i(-1, -1)
 const HIGH := 5.0                     ## metres above the ground from which a goal needs a stair or rising air
 
 var ready := false
@@ -19,9 +22,16 @@ var _grid := AStarGrid2D.new()
 var _water := AStarGrid2D.new()       ## the same land for a boat
 var _n := 0
 var _deck: Dictionary = {}            ## cells with something to walk on above the land -> its height
-var _open: Array = []                 ## bridges: [from, to, half width]
+var _open: Array = []                 ## bridges: [from, to, half width, on a cliff]
 var _shut: Dictionary = {}            ## cells where a house or the like stands in the way
-var _rocks: Dictionary = {}           ## and where a rock does; a boat sees to that by itself
+var _kept: Dictionary = {}            ## cells of paths and bridges, they can always be walked -> the point of the path in them
+var _paths: Array[PackedVector3Array] = []      ## the paths of the land, a point every step
+var _passes: Dictionary = {}          ## cell -> which points of them lie in it: Vector2i(path, point)
+var _barred: Dictionary = {}          ## those of them on which something stands
+var _narrow: Dictionary = {}          ## cells beside a wall through which one has to go all the same
+var _space: PhysicsDirectSpaceState3D
+var _ask: PhysicsShapeQueryParameters3D
+var _ask_path: PhysicsShapeQueryParameters3D
 var _climbs: Array[PackedVector3Array] = []
 var _lifts: Array = []                ## [foot, height]
 
@@ -32,11 +42,23 @@ func _init(land: LandData, sea := true) -> void:
 	if land.span < 1000.0:
 		cell = 1.0
 		reach = land.span * 0.5 - 4.0
+	_n = int(ceilf(reach * 2.0 / cell))
+	for line: PackedVector3Array in land.lines.values():
+		var path := PackedVector3Array()
+		for i in range(1, line.size()):
+			path.append_array(_steps(line[i - 1], line[i]).slice(0 if i == 1 else 1))
+		for i in path.size():
+			var y := land.y_at(path[i].x, path[i].z)
+			if path[i].y - y < 1.0 or path[i].y - y > 30.0:
+				path[i].y = y                   # over a gap in the ground it keeps its height
+			_passes.get_or_add(_cell(path[i]), []).append(Vector2i(_paths.size(), i))
+		_paths.append(path)
 
 
 ## Something one can walk along above the land or the water: a bridge, a jetty.
-func bridge(from: Vector3, to: Vector3, half := 1.0) -> void:
-	_open.append([from, to, half])
+## cliff: it hangs on a wall of rock, and nobody comes up to it from what lies below.
+func bridge(from: Vector3, to: Vector3, half := 1.0, cliff := false) -> void:
+	_open.append([from, to, half, cliff])
 
 
 ## A stair or a ladder of ledges from the ground up to something high, lowest point first.
@@ -49,23 +71,50 @@ func lift(foot: Vector3, height: float) -> void:
 	_lifts.append([foot, height])
 
 
-## Marks where houses, rocks and walls stand. Call it on the main thread, once their bodies are in the physics world.
-## rocks: see Scatter.big. breathe: awaited after each of them, so the picture never stops for it.
-func probe(space: PhysicsDirectSpaceState3D, props: Array[Prop], rocks: Array[Array], breathe: Callable) -> void:
-	var ball := SphereShape3D.new()
-	ball.radius = 0.6
-	var ask := PhysicsShapeQueryParameters3D.new()
-	ask.shape = ball
-	ask.collision_mask = 2
+## Marks where houses and walls stand. Call it on the main thread, once their bodies are in the physics world.
+## breathe: awaited after every prop, so the picture never stops for it.
+func probe(space: PhysicsDirectSpaceState3D, props: Array[Prop], breathe: Callable) -> void:
 	for p in props:
-		_look_round(space, ask, (p.global_transform * p.data.bounds).grow(1.0), true, _shut)
-		await breathe.call()
-	for r in rocks:
-		_look_round(space, ask, (r[0] as AABB).grow(0.4), r[1], _rocks)
+		_shut.merge(_look_round(space, (p.global_transform * p.data.bounds).grow(1.0), true))
 		await breathe.call()
 
 
-func _look_round(space: PhysicsDirectSpaceState3D, ask: PhysicsShapeQueryParameters3D, box: AABB, hollow: bool, into: Dictionary) -> void:
+## The way goes round this rock from now on, see Scatter.big. There are hundreds of them, so they are looked at once the map is made
+## and play has begun, a few in every frame. A boat sees to rocks by itself.
+func mind(space: PhysicsDirectSpaceState3D, rock: Array) -> void:
+	var known := _barred.size()
+	var shut := _look_round(space, (rock[0] as AABB).grow(0.4), rock[1])
+	for c: Vector2i in shut:
+		if _grid.is_in_boundsv(c) and not _kept.has(c):
+			_grid.set_point_solid(c)
+	if _barred.size() == known:
+		return
+	# it lies on a path: that goes past it if there is room, or else round it
+	for s: Vector2i in _barred.keys().slice(known):
+		var c := _cell(_paths[s.x][s.y])
+		if not _kept.has(c) or _deck.has(c):
+			continue
+		_kept.erase(c)
+		for o: Vector2i in _passes[c]:
+			if not _barred.has(o):
+				_keep(c, _paths[o.x][o.y], false)
+		if not _kept.has(c) and shut.has(c):
+			_grid.set_point_solid(c)
+
+
+## The cells on which something in this box leaves no room to stand.
+func _look_round(space: PhysicsDirectSpaceState3D, box: AABB, hollow: bool) -> Dictionary:
+	if _ask == null:
+		_space = space
+		_ask = PhysicsShapeQueryParameters3D.new()
+		_ask.shape = SphereShape3D.new()
+		_ask.shape.radius = 0.6
+		_ask.collision_mask = 2
+		_ask_path = PhysicsShapeQueryParameters3D.new()
+		_ask_path.shape = SphereShape3D.new()
+		_ask_path.shape.radius = 0.4
+		_ask_path.collision_mask = 2
+	var shut := {}
 	var a := Vector2i(floori((box.position.x + reach) / cell) - 1, floori((box.position.z + reach) / cell) - 1)
 	var b := Vector2i(floori((box.end.x + reach) / cell) + 1, floori((box.end.z + reach) / cell) + 1)
 	var free := {}                        # cells with room to stand -> the point tried
@@ -76,15 +125,23 @@ func _look_round(space: PhysicsDirectSpaceState3D, ask: PhysicsShapeQueryParamet
 			var z := (j + 0.5) * cell - reach
 			var at := Vector3(x, maxf(_land.y_at(x, z), 0.0 if _sea else -INF) + 1.1, z)
 			var rim := i == a.x or j == a.y or i == b.x or j == b.y
-			ask.transform.origin = at
-			if rim or at.y < box.position.y or at.y > box.end.y or space.intersect_shape(ask, 1).is_empty():
+			_ask.transform.origin = at
+			if rim or at.y < box.position.y or at.y > box.end.y or space.intersect_shape(_ask, 1).is_empty():
 				free[Vector2i(i, j)] = at
 				if rim:
 					edge.append(Vector2i(i, j))
 			else:
-				into[Vector2i(i, j)] = true
+				shut[Vector2i(i, j)] = true
+			for s: Vector2i in _passes.get(Vector2i(i, j), []):
+				var on := _paths[s.x][s.y] + Vector3.UP
+				_ask_path.transform.origin = on
+				if space.intersect_shape(_ask_path, 1).size():
+					_barred[s] = true
+				if s.y > 0 and space.intersect_ray(PhysicsRayQueryParameters3D.create(_paths[s.x][s.y - 1] + Vector3.UP, on, 2)).size():
+					_barred[s] = true               # a wall between here and the point before
+					_barred[Vector2i(s.x, s.y - 1)] = true
 	if not hollow:
-		return
+		return shut
 	# houses and some rocks are hollow to the physics: what cannot be reached from outside is the inside of one
 	var reached := {}
 	for c in edge:
@@ -98,13 +155,13 @@ func _look_round(space: PhysicsDirectSpaceState3D, ask: PhysicsShapeQueryParamet
 				edge.append(q)
 	for c: Vector2i in free:
 		if not reached.has(c):
-			into[c] = true
+			shut[c] = true
+	return shut
 
 
 ## Reads the whole land. Takes a second or two, so do it on a thread.
 func survey() -> void:
 	var began := Time.get_ticks_msec()
-	_n = int(ceilf(reach * 2.0 / cell))
 	for g: AStarGrid2D in [_grid, _water] if _sea else [_grid]:
 		g.region = Rect2i(0, 0, _n, _n)
 		g.cell_size = Vector2.ONE
@@ -141,7 +198,7 @@ func survey() -> void:
 			var worn := _land.mask.get_pixel(int((x / _land.span + 0.5) * m), int((z / _land.span + 0.5) * m)).r
 			if _sea and y < DEEP:
 				_grid.set_point_weight_scale(c, 4.0)
-			elif up > STEEP and worn < 0.3:
+			elif up > STEEP and (worn < 0.3 or up > CLIFF):
 				_grid.set_point_solid(c)
 			else:
 				_grid.set_point_weight_scale(c, (1.0 + 5.0 * up * up) * (0.5 if worn > 0.3 else 1.0))
@@ -152,18 +209,25 @@ func survey() -> void:
 				var q := c + Vector2i(o % 3 - 1, o / 3 - 1)
 				if _water.is_in_boundsv(q):
 					_water.set_point_solid(q)
-	for c: Vector2i in _rocks:
-		if _grid.is_in_boundsv(c):
-			_grid.set_point_solid(c)
-	# a path of the land can always be walked, however steep the ground beside it
-	for line: PackedVector3Array in _land.lines.values():
-		for i in range(1, line.size()):
-			for k in 3:
-				var c := _cell(line[i - 1].lerp(line[i], k / 3.0))
-				_grid.set_point_solid(c, false)
-				_grid.set_point_weight_scale(c, 0.5)
+	# a path of the land can always be walked, however steep the ground beside it, unless something stands on it
+	for i in _paths.size():
+		_lay(_paths[i], false, i)
+	for c: Vector2i in _kept:
+		_part(c, h)
 	for b: Array in _open:
-		_mark_deck(b[0], b[1], b[2])
+		var side: Vector3 = (b[1] - b[0]).cross(Vector3.UP).normalized() * b[2]
+		for s: float in ([-1.0, 1.0, 0.0] if b[2] > 0.0 else [0.0]):
+			var steps := _steps(b[0] + side * s, b[1] + side * s)
+			if s == 0.0:
+				for p in steps:
+					_kept.erase(_cell(p))       # one is led over the middle of it
+			for c in _lay(steps, true):
+				if b[3]:
+					_part(c, h)
+				if s != 0.0:
+					_grid.set_point_weight_scale(c, 1.5)
+	if cell > 1.0:
+		_fill()
 	ready = true
 	if OS.has_environment("WBW_TICK"):
 		print("the ways of this land took %d ms" % (Time.get_ticks_msec() - began))
@@ -180,7 +244,15 @@ func find(from: Vector3, to: Vector3) -> PackedVector3Array:
 				var down := c.slice(0, _on(c, from) + 1) if _on(c, from) >= 0 else c.duplicate()
 				down.reverse()
 				return down + walk(c[0], to)
-		return walk(from, to)
+		var p := walk(from, to)
+		if p.is_empty() or p[p.size() - 1].distance_to(to) < 6.0:
+			return p
+		# feet alone do not get there: down through the air from the edge, or up on rising air
+		var end := p[p.size() - 1]
+		if end.y > to.y + 6.0:
+			return p + PackedVector3Array([to])
+		var wind := lift_to(to) if to.y > end.y + 5.0 else []
+		return p if wind.is_empty() else walk(from, wind[0]) + PackedVector3Array([wind[0] + Vector3.UP * minf(wind[1], to.y - wind[0].y + 6.0), to])
 	var last := PackedVector3Array([to])
 	for c in _climbs:
 		if c[c.size() - 1].distance_to(to) < 9.0:
@@ -216,27 +288,90 @@ func lift_to(to: Vector3) -> Array:
 	return best
 
 
-## The way on foot, from ground to ground.
+## The way on foot, from ground to ground. A wall thinner than a square of the map is found by looking along the way:
+## then the square behind it is closed for good, and the way is sought again, unless there is no other.
 func walk(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var a := _beside(from)
+	var b := _beside(to)
 	var out := PackedVector3Array()
-	var a := _near(_cell(from))
-	var b := _near(_cell(to))
-	var cells := _grid.get_id_path(a, b, true)
-	if cells.is_empty():
-		return out
-	var flat := PackedVector2Array()
-	flat.append(Vector2(from.x, from.z))
-	for i in range(1, cells.size() - 1):
-		flat.append(_middle(cells[i]))
-	if cells[cells.size() - 1] == b:
-		flat.append(Vector2(to.x, to.z))
-	else:
-		flat.append(_middle(cells[cells.size() - 1]))
-	for turn in 2:
-		flat = _rounder(flat)
-	for p in flat:
-		out.append(Vector3(p.x, floor_at(p.x, p.y), p.y))
+	var closed := NOWHERE
+	var left := INF                       # squares from its end to the goal
+	var long := INF
+	for turn in 16:
+		var cells := _grid.get_id_path(a, b, true)
+		var away := (cells[cells.size() - 1] - b).length() if cells.size() else INF
+		if closed != NOWHERE and (away > left + 1.0 or cells.size() > long + 50.0):
+			_grid.set_point_solid(closed, false)
+			_narrow[closed] = true
+			break
+		if cells.is_empty():
+			break
+		left = away
+		long = cells.size()
+		out = _line(cells, from if a != _cell(from) else Vector3(from.x, NAN, from.z), b, to)
+		closed = _walled(out, from, to)
+		if closed == NOWHERE or closed == a or closed == b:
+			break
+		_grid.set_point_solid(closed)
 	return out
+
+
+## The way through these squares with its corners cut. A start with a height has its own square still before it.
+func _line(cells: Array[Vector2i], from: Vector3, b: Vector2i, to: Vector3) -> PackedVector3Array:
+	var last := cells[cells.size() - 1]
+	var out := PackedVector3Array([Vector3(from.x, NAN, from.z)])
+	for i in range(1 if is_nan(from.y) else 0, cells.size() - 1):
+		out.append(_step_in(cells[i]))
+	if last != b or b != _cell(to):
+		out.append(_step_in(last))
+	if last == b:
+		out.append(Vector3(to.x, NAN, to.z))
+	for turn in 2:
+		out = _rounder(out)
+	for i in out.size():
+		if is_nan(out[i].y):
+			out[i].y = floor_at(out[i].x, out[i].z)
+	return out
+
+
+## The square behind the first wall on this way that one cannot get past by a step aside, or NOWHERE.
+func _walled(p: PackedVector3Array, from: Vector3, to: Vector3) -> Vector2i:
+	if _space == null:
+		return NOWHERE
+	for i in range(1, p.size()):
+		if p[i].distance_to(from) < 3.5 or p[i].distance_to(to) < 3.5:
+			continue
+		var hit := _wall(p[i - 1], p[i], 0.0)
+		if hit.is_empty() or _wall(p[i - 1], p[i], 1.0).is_empty() or _wall(p[i - 1], p[i], -1.0).is_empty():
+			continue
+		var c := _cell(p[i - 1])
+		var d := _cell(p[i])
+		if hit.collider is Node3D:
+			var mid: Vector3 = hit.collider.global_position
+			if p[i].distance_squared_to(mid) > p[i - 1].distance_squared_to(mid):
+				var o := c
+				c = d
+				d = o
+		for q: Vector2i in [d, c]:           # the one nearer to the middle of the thing first
+			if not _narrow.has(q) and not _grid.is_point_solid(q):
+				return q
+	return NOWHERE
+
+
+## What stands in the way from a to b at the height of a belt, this far beside it.
+func _wall(a: Vector3, b: Vector3, aside: float) -> Dictionary:
+	var on := (b - a).normalized()
+	var off := on.cross(Vector3.UP).normalized() * aside + Vector3.UP
+	var hit := _space.intersect_ray(PhysicsRayQueryParameters3D.create(a - on * 0.5 + off, b + on * 0.5 + off, 2))
+	return hit if hit and hit.normal.y < 0.5 else {}
+
+
+## Where one treads in a cell. On open ground the height is left out until the corners are cut.
+func _step_in(c: Vector2i) -> Vector3:
+	if _kept.has(c):
+		return _kept[c]
+	var m := _middle(c)
+	return Vector3(m.x, NAN, m.y)
 
 
 ## The way over the water, for a boat.
@@ -245,12 +380,10 @@ func sail(from: Vector3, to: Vector3) -> PackedVector3Array:
 	if not ready or not _sea:
 		return out
 	var cells := _water.get_id_path(_near(_cell(from), _water), _near(_cell(to), _water), true)
-	var flat := PackedVector2Array([Vector2(from.x, from.z)])
+	out.append(Vector3(from.x, 0.0, from.z))
 	for c in cells:
-		flat.append(_middle(c))
-	for p in _rounder(_rounder(flat)):
-		out.append(Vector3(p.x, 0.0, p.y))
-	return out
+		out.append(Vector3(_middle(c).x, 0.0, _middle(c).y))
+	return _rounder(_rounder(out))
 
 
 ## What one stands on: a bridge, the land, or the water.
@@ -266,6 +399,120 @@ func _cell(p: Vector3) -> Vector2i:
 
 func _middle(c: Vector2i) -> Vector2:
 	return (Vector2(c) + Vector2(0.5, 0.5)) * cell - Vector2(reach, reach)
+
+
+## Where the way goes in a cell: on a path along its line, elsewhere through the middle.
+func _spot(c: Vector2i) -> Vector2:
+	var k: Variant = _kept.get(c)
+	return _middle(c) if k == null else Vector2(k.x, k.z)
+
+
+## From one point to another in steps so short that no square is left out.
+func _steps(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var n := maxi(ceili(from.distance_to(to) / (cell * 0.35)), 1)
+	for k in n + 1:
+		out.append(from.lerp(to, float(k) / n))
+	return out
+
+
+## The squares under a path or a bridge belong to the way. Returns them.
+func _lay(points: PackedVector3Array, deck: bool, path := -1) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var last := Vector3.INF
+	for k in points.size():
+		if path >= 0 and _barred.has(Vector2i(path, k)):
+			last = Vector3.INF
+			continue
+		var c := _cell(points[k])
+		if last.is_finite() and c.x != out[-1].x and c.y != out[-1].y:
+			# nobody is let through between two corners, so the square beside them is needed as well
+			var half := (last + points[k]) * 0.5
+			var a := Vector2i(c.x, out[-1].y)
+			var b := Vector2i(out[-1].x, c.y)
+			out.append(_keep(a if _middle(a).distance_squared_to(Vector2(half.x, half.z)) < _middle(b).distance_squared_to(Vector2(half.x, half.z)) else b, half, deck))
+		out.append(_keep(c, points[k], deck))
+		last = points[k]
+	return out
+
+
+func _keep(c: Vector2i, p: Vector3, deck: bool) -> Vector2i:
+	if deck and not _deck.has(c):
+		_kept.erase(c)                      # whatever runs below it
+	if deck:
+		_deck[c] = p.y
+	elif _deck.has(c):
+		return c
+	var m := _middle(c)
+	if not _kept.has(c) or _spot(c).distance_squared_to(m) > Vector2(p.x, p.z).distance_squared_to(m):
+		_kept[c] = p
+	_grid.set_point_solid(c, false)
+	_grid.set_point_weight_scale(c, 0.5)
+	return c
+
+
+## A room without a door is no place to begin or to end at: what is shut in between walls belongs to them.
+func _fill() -> void:
+	var known := {}
+	for c: Vector2i in _shut:
+		for o: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var from := c + o
+			if known.has(from) or not _grid.is_in_boundsv(from) or _grid.is_point_solid(from):
+				continue
+			var room := {from: true}
+			var edge: Array[Vector2i] = [from]
+			var small := true
+			while edge.size() and small:
+				var at: Vector2i = edge.pop_back()
+				for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+					var q := at + d
+					if known.has(q) or room.size() > ROOM:
+						small = false
+						break
+					if not room.has(q) and not _grid.is_point_solid(q):
+						room[q] = true
+						edge.append(q)
+			for q: Vector2i in room:
+				if small:
+					_grid.set_point_solid(q)
+					_kept.erase(q)
+				else:
+					known[q] = true
+
+
+## The squares about this one that lie over the edge of its cliff, or up on its wall, are no way to it.
+func _part(c: Vector2i, h: PackedFloat32Array) -> void:
+	for o in 9:
+		var q := c + Vector2i(o % 3 - 1, o / 3 - 1)
+		if not _kept.has(q) and _grid.is_in_boundsv(q) and absf(h[q.y * _n + q.x] - _kept[c].y) > CLIFF * cell * (1.0 if o % 2 else 1.42):
+			_grid.set_point_solid(q)
+
+
+## Where the way from or to this place begins: the nearest square one can stand in that is about as high and in sight from there,
+## not the one below the cliff or behind the wall.
+func _beside(p: Vector3) -> Vector2i:
+	var c := _cell(p)
+	var y := floor_at(p.x, p.z)
+	if p.y - y < 3.0:
+		y = p.y
+	var first := Vector2i(-1, -1)
+	for r in 7:
+		var ring := []
+		for j in range(-r, r + 1):
+			for i in range(-r, r + 1):
+				var q := c + Vector2i(i, j)
+				if maxi(absi(i), absi(j)) == r and _grid.is_in_boundsv(q) and not _grid.is_point_solid(q):
+					var m := _spot(q)
+					var at := Vector3(m.x, _kept[q].y if _kept.has(q) else floor_at(m.x, m.y), m.y)
+					if absf(at.y - y) < 3.0:
+						ring.append([Vector2(at.x - p.x, at.z - p.z).length_squared(), q, at])
+		ring.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		for q: Array in ring:
+			if first.x < 0:
+				first = q[1]
+			if _space == null or _space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, y + 0.9, p.z), q[2] + Vector3.UP * 0.9, 2)).is_empty():
+				return q[1]
+	return first if first.x >= 0 else _near(c)
 
 
 ## The nearest cell one can stand in.
@@ -288,23 +535,11 @@ func _near(c: Vector2i, grid := _grid) -> Vector2i:
 	return c
 
 
-func _mark_deck(a: Vector3, b: Vector3, half: float) -> void:
-	var n := int(a.distance_to(b) / (cell * 0.4)) + 1
-	for i in n + 1:
-		var p := a.lerp(b, float(i) / n)
-		for s: float in [-half, 0.0, half]:
-			var side := (b - a).cross(Vector3.UP).normalized() * s
-			var c := _cell(p + side)
-			_grid.set_point_solid(c, false)
-			_grid.set_point_weight_scale(c, 0.5)
-			_deck[c] = p.y
-
-
 ## Cuts the corners.
-static func _rounder(p: PackedVector2Array) -> PackedVector2Array:
+static func _rounder(p: PackedVector3Array) -> PackedVector3Array:
 	if p.size() < 3:
 		return p
-	var out := PackedVector2Array([p[0]])
+	var out := PackedVector3Array([p[0]])
 	for i in p.size() - 1:
 		out.append(p[i].lerp(p[i + 1], 0.25))
 		out.append(p[i].lerp(p[i + 1], 0.75))

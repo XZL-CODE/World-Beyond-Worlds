@@ -46,6 +46,7 @@ var _awake := false
 var _up := false                      ## on the moth's back
 var _step := -1                      ## of the gear slope one stood on last
 var _low := false                    ## in the cutting through it, not on it
+var _on_lake := false                 ## near enough to the middle to see the chimes
 var _upward := 150.0                 ## seconds until the snow falls upward again
 
 
@@ -132,6 +133,7 @@ func _village() -> void:
 		var p := at(h[2], h[3])
 		p.y = [37.0, 24.0, 11.0][0 if h[3] > 230 else (1 if h[3] > 180 else 2)]
 		_roofs[h[0]] = put(h[1], p, h[4])
+		_fill_bank(_roofs[h[0]])
 	for x: Array in [[-24, 184.6, 0.0], [-39.2, 195, PI * 0.5], [-9, 195, PI * 0.5]]:
 		var l := put("rope_line", at(x[0], x[1], 4.4), x[2], 1.0, false)
 		for e: float in [-6.0, 6.0]:
@@ -155,6 +157,26 @@ func _village() -> void:
 	rabbit.caught.connect(_on_caught)
 	rabbit.home.connect(_on_home)
 	rabbit.visible = not _done("rabbit.3")
+
+
+## The snow piled up behind a house is a thin shell and open towards the wall: nobody shall get in under it.
+func _fill_bank(house: Prop) -> void:
+	if not house.has_mark("up"):
+		return
+	var foot := house.at("up")
+	var body := StaticBody3D.new()
+	body.collision_layer = 2
+	body.collision_mask = 0
+	body.transform = Transform3D(foot.basis.orthonormalized(), foot.origin)
+	var wall := signf((house.global_position - foot.origin).dot(body.basis.z)) * 4.05
+	for s: Vector2 in [Vector2(2.2, 2.3), Vector2(3.4, 1.3)]:
+		var c := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(s.x, s.y, 0.3)
+		c.shape = box
+		c.position = Vector3(0, s.y * 0.5, wall)
+		body.add_child(c)
+	add_child(body)
 
 
 func _rabbit_times() -> int:
@@ -289,7 +311,8 @@ func _lay_letter() -> void:
 ## The room this globe stands in, at its true size.
 func _outside() -> void:
 	beyond.stand("desk_giant", Vector3(0, -90, -1500), 0.0, 3.0)
-	beyond.stand("scroll_giant", Vector3(1500, 1250, 300), PI * 0.5, 2.6)
+	var scroll := beyond.stand("scroll_giant", Vector3(1500, 1390, 300), PI * 0.5, 2.4) as MeshInstance3D
+	scroll.set_instance_shader_parameter("i_lamp", 1.25)
 
 
 func _lights() -> void:
@@ -508,7 +531,7 @@ func _talk_aqiao() -> void:
 	elif not Game.has("folk", "aqiao"):
 		await f.say("clockmoon.aqiao.wait.")
 	else:
-		await small_talk(f, 3)
+		await small_talk(f, 4)
 	_marks()
 
 
@@ -792,17 +815,27 @@ func _beacon_goal() -> Dictionary:
 				return {text = "clockmoon.goal.lantern.talk", at = people.xiaohan.global_position}
 			if _done("rabbit.3"):
 				return {text = "clockmoon.goal.lantern.kindle", at = beacons.lantern.global_position}
-			return {text = "clockmoon.goal.lantern.catch.%d" % mini(rabbit.times + 1, 3), at = func() -> Vector3: return rabbit.global_position + Vector3.UP * 0.4}
+			return {text = "clockmoon.goal.lantern.catch.%d" % mini(rabbit.times + 1, 3), at = func() -> Vector3: return rabbit.global_position + Vector3.UP * 0.4, to = _after_rabbit()}
 		"lake":
 			if chimes.free == 0 and not _done("chime_early") and not _done("rope"):
+				_on_lake = near(place("lake_mid"), 130.0 if _on_lake else 105.0)
 				var first: Vector3 = chimes.ice[_nearest_chime()].global_position + Vector3.UP
-				return {text = "clockmoon.goal.lake.first" if near(place("lake_mid"), 105.0) else "clockmoon.goal.lake.way", at = first}
+				return {text = "clockmoon.goal.lake.first" if _on_lake else "clockmoon.goal.lake.way", at = first}
 			if not _done("rope"):
 				return {text = "clockmoon.goal.lake.rope", at = _tower.global_position + Vector3.UP * 1.0}
 			return {text = "clockmoon.goal.lake.order", at = place("lake_mid") + Vector3.UP * 3.0 if chimes.early < 2 else chimes.ice[chimes.next()].global_position + Vector3.UP, to = chimes.ice[chimes.next()].global_position}
 		"gears":
 			return _works_goal()
 	return {}
+
+
+## The way to the rabbit: while it sits on a roof and the traveller stands below, to the snow that leads up, or to the street under it.
+func _after_rabbit() -> Vector3:
+	var r := rabbit.global_position
+	var street := land.y_at(r.x, r.z)
+	if r.y - street < 3.0 or player.global_position.y > r.y - 5.0:
+		return r
+	return _roofs.a.at("up").origin if rabbit.times < 2 else Vector3(r.x, street, r.z - 5.0)
 
 
 func _nearest_chime() -> int:
@@ -827,6 +860,12 @@ func _works_goal() -> Dictionary:
 	var g := works.next_ice()
 	if step < 0 and g == 0:
 		return {text = "clockmoon.goal.gears.way", at = works.ice[0].global_position + Vector3.UP}
+	if is_instance_valid(works.out):
+		return {text = "clockmoon.goal.gears.out", at = works.out.global_position + Vector3.UP if player.global_position.y < works.step_at(maxi(step, 1)).y + 1.5 else works.step_at(maxi(step, 1)) + Vector3.UP}
+	if step > 0 and player.global_position.y > works.step_at(mini(step, 5)).y + 3.0:
+		_low = false                          # risen out of it
+	if _low and step == 3 and works.by_steam(player.global_position):
+		return {text = "clockmoon.goal.gears.ride.4", at = works.steam_foot() + Vector3.UP}
 	if _low:
 		return {text = "clockmoon.goal.gears.back.%d" % (2 if step == 3 else 1), at = works.way_back(step, player.global_position) + Vector3.UP * 0.5}
 	if g >= 0 and Works.LOCK_STEP[g] <= maxi(step, 0):
@@ -834,7 +873,7 @@ func _works_goal() -> Dictionary:
 	if step >= 6:
 		return {text = "clockmoon.goal.gears.kindle", at = beacons.gears.global_position} if works.pulled else {text = "clockmoon.goal.gears.lever", at = _lever_at()}
 	step = maxi(step, 0)
-	var up := player.global_position.y > works.step_at(step).y + 3.0      # on its way: the mark goes ahead
+	var up := player.global_position.y > works.step_at(step).y + 3.0 and not (works.helped(step) and player.is_on_floor())      # on its way: the mark goes ahead
 	return {text = "clockmoon.goal.gears.ride.%d" % (4 if works.helped(step) else step + 1), at = works.foot(step) + Vector3.UP * 0.5 if not up else works.landing(step) + Vector3.UP * 1.5}
 
 

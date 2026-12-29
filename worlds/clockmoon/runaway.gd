@@ -1,6 +1,6 @@
 extends Node3D
 ## A paper rabbit with a candle in it that has got away. It bounds along its way from rest to rest, looks back, and only goes on when
-## somebody comes near. At the end of each of the three stretches it is out of breath and lets itself be touched.
+## somebody comes near; on its last stretch from the street below it as well. At the end of each of the three stretches it is out of breath and lets itself be touched.
 
 signal caught(times: int)
 signal rested(leg: int, at: int)
@@ -8,7 +8,7 @@ signal home
 
 const PACE := 8.6
 const SHY := 7.0                     ## metres at which it goes on
-const TOUCH := 1.9
+const TOUCH := 2.4
 const HOP := 1.9                     ## metres of one bound
 
 var times := 0                       ## how often it has been touched
@@ -66,7 +66,7 @@ func _process(delta: float) -> void:
 	if tired:
 		if to.length() < TOUCH and _sat > 0.3:
 			_touched()
-	elif Vector3(to.x, to.y * 0.6, to.z).length() < SHY and _sat > 0.25:
+	elif Vector3(to.x, to.y * (0.6 if times < 2 else 0.35), to.z).length() < SHY and _sat > 0.25:
 		_at += 1
 		_go_to(way[times], rests[times][_at - 1], rests[times][_at])
 

@@ -7,7 +7,7 @@ const LINES := {
 
 	"goal.lamp": ["点亮岸边的石灯", "Kindle the stone lamp on the shore"],
 	"goal.diniang": ["和放灯的人说话", "Talk to the woman with the lanterns"],
-	"goal.stray": ["跳起来，飞上去，把走失的灯接回来", "Jump, fly up, and catch the lantern that strayed"],
+	"goal.stray": ["跳起来别松手，看哪儿就飞哪儿。把走失的灯接回来", "Jump and hold on: you fly where you look. Catch the lantern that strayed"],
 	"goal.back": ["把灯还给荻娘", "Take the lantern back to Diniang"],
 	"goal.home": ["跟着那盏灯走", "Follow the lantern"],
 	"goal.whale.way": ["去西边的盐角", "Go to the horn of salt in the west"],

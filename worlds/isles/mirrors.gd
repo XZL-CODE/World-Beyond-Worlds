@@ -55,6 +55,7 @@ func setup(terrace: Prop, already: bool) -> void:
 		add_child(b)
 		_beams.append(b)
 	_trace()
+	_settle()
 
 
 ## Turns still to make until this mirror stands right.
@@ -75,8 +76,17 @@ func _turn(i: int) -> void:
 	await t.finished
 	var was := _reached
 	_trace()
+	_settle()
 	if _reached > was:
 		Sound.note("n_glass", _reached * 2, _at[mini(_reached + 1, 4)])
+
+
+## A mirror that passes the light on to the next one stays as it is: one turn too many would mean going all the way round again.
+func _settle() -> void:
+	for i in mini(_reached, 3):
+		if off(i) != 0:
+			return
+		_spots[i].enabled = false
 
 
 ## Follows the light from the sunstone, mirror by mirror.

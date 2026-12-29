@@ -1,8 +1,8 @@
 extends Node3D
 ## The gear slope: seven flat steps in the mountain, and between them machines that carry one up. Three blocks of ice hold them still.
 ## Melt one and its group turns, and its sound joins the others: a lift on a screw; a stair of wheels and two lifts; a jet of steam
-## and the great wheel. The trail goes the long way round, so nobody can be left behind; and who has fallen twice from the same step
-## finds steam rising there that carries an umbrella up.
+## and the great wheel. The trail goes the long way round, so nobody can be left behind; and who has fallen twice from the same step,
+## or once from further up, finds steam rising there that carries an umbrella up. It also comes to whoever lies below a step.
 
 signal freed(group: int)
 signal started                       ## the lever at the top has been pulled
@@ -12,7 +12,8 @@ const Thaw := preload("res://worlds/clockmoon/thaw.gd")
 const FROM: Array[Vector2] = [Vector2(199, -87.5), Vector2(232, -83), Vector2(264.8, -100), Vector2(296.8, -95.3), Vector2(330.8, -113.5), Vector2(360, -109)]
 const TO: Array[Vector2] = [Vector2(216.8, -79), Vector2(248.4, -102), Vector2(283.3, -90.5), Vector2(314.5, -114.7), Vector2(345.3, -102.7), Vector2(378.5, -129.3)]
 const GROUP: Array[int] = [0, 1, 1, 1, 2, 2]         ## which ice holds the machine above each step
-const PATIENCE := 100.0               ## seconds after which the steam comes anyway
+const PATIENCE := 75.0                ## seconds after which the steam comes anyway
+const LYING := 6.0                   ## seconds below a step after which steam comes to where one is
 const LOCK: Array[Vector2] = [Vector2(199.5, -78.5), Vector2(231.5, -75.5), Vector2(296.6, -89.8)]
 const LOCK_STEP: Array[int] = [0, 1, 3]              ## the step each ice stands on
 const BACK: Array[Vector2] = [Vector2(199, -87.5), Vector2(230.6, -77.6), Vector2(262, -104), Vector2.ZERO, Vector2(331, -121.8), Vector2(363.4, -106.4)]     ## where one gets up onto each step from its cutting
@@ -20,7 +21,8 @@ const TREAD := 0.26                  ## top of a wheel above its middle
 const BEAT := 0.5
 const NEAR := 120.0                  ## metres within which the works can be heard
 const RADIUS := 7.75                 ## of the great wheel's hanging boards
-const TICK := 2.6                    ## seconds the great wheel takes for a sixth of a turn, with a rest at its end
+const TICK := 3.6                    ## seconds the great wheel takes for a sixth of a turn, with a rest at its end
+const MOVES := 0.42                  ## how much of them it moves
 
 
 ## A lying wheel one can stand on.
@@ -88,6 +90,9 @@ var _drive: Array[Prop] = []         ## the standing wheel each ice holds
 var _drive_turn := PackedFloat32Array([0, 0, 0])
 var _steam: Updraft
 var _air: Array[Updraft] = [null, null, null, null, null, null]     ## steam that helps, per step
+var out: Updraft                     ## steam that has come to somebody below a step
+var _lying := 0.0
+var _best := -1                      ## the highest step stood on in this visit
 var _falls := PackedInt32Array([0, 0, 0, 0, 0, 0])
 var _long := PackedFloat32Array([0, 0, 0, 0, 0, 0])        ## seconds spent on a step whose machine goes
 var _stood := -1                     ## the step somebody stood on last
@@ -182,6 +187,15 @@ func way_back(i: int, from: Vector3) -> Vector3:
 	var a: Vector3 = _wheels[3][0].position
 	var b: Vector3 = _wheels[3][1].position
 	return (a if from.distance_to(a) < from.distance_to(b) else b) + Vector3.UP * TREAD
+
+
+## Lies the great jet of steam nearer to somebody in the cutting behind step 3 than the wheels? It rises from the ground there.
+func by_steam(p: Vector3) -> bool:
+	return _on[2] and p.x > 296.0 and p.x < 316.0 and p.y > _steam.position.y - 4.0
+
+
+func steam_foot() -> Vector3:
+	return _steam.position
 
 
 ## Does steam help up from step i?
@@ -282,7 +296,7 @@ func _vent(i: int) -> void:
 	var at := _along(i, 9.5)
 	at.y = _world.land.y_at(at.x, at.z)
 	_put("gear_axle", at + Vector3.DOWN * 0.7, 0.0, 1.7)
-	_steam = _world.updraft(at, 4.0, 56.0, 13.0)
+	_steam = _world.updraft(at, 5.0, 56.0, 13.0)
 	_steam.tint = Color(0.90, 0.95, 1.0)
 
 
@@ -425,6 +439,19 @@ func _mind(p: Player, delta: float) -> void:
 			_help(i)
 	if not p.is_on_floor():
 		return
+	var below := i in [1, 2, 3, 4, 5] and y < _step_y[i] - 1.5
+	_lying = _lying + delta if below and not p.held else 0.0
+	if _lying > LYING * (2.5 if i == 3 else 1.0) and not is_instance_valid(out):      # one cutting has wheels that lead out
+		_lift_out(i, p.global_position)
+	elif is_instance_valid(out) and (not below or p.global_position.distance_to(out.position) > 25.0):
+		var gone := out
+		out = null
+		gone.on = false
+		get_tree().create_timer(1.6, false).timeout.connect(gone.queue_free)
+	if i >= 0 and absf(y - _step_y[i]) < 1.0:
+		_best = maxi(_best, i)
+		if i < _best and i in [0, 1, 2, 4, 5] and _on[GROUP[i]] and not helped(i):
+			_help(i)
 	if i >= 0 and i == _stood and i < 6 and _on[GROUP[i]]:
 		if y > _step_y[i] + 1.4:
 			_climbing = true
@@ -443,10 +470,28 @@ func _mind(p: Player, delta: float) -> void:
 func _help(i: int) -> void:
 	var at := _along(i, -3.5)
 	at.y = _world.land.y_at(at.x, at.z)
-	_air[i] = _world.updraft(at, 2.6, 27.0, 12.0)
+	_air[i] = _world.updraft(at, 3.2, 27.0, 12.0)
 	_air[i].tint = _steam.tint
 	Sound.play("gale", at)
 	Fx.burst("mist", at)
+	Ui.toast(World.winged("clockmoon.toast.steam"))
+
+
+## And below step i: beside somebody who lies there, where nothing hangs overhead, and up past its edge.
+func _lift_out(i: int, from: Vector3) -> void:
+	var space := get_world_3d().direct_space_state
+	var best := from
+	for k in 17:
+		var at := from + Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 8.0) * (0.0 if k == 0 else (3.5 if k < 9 else 6.5))
+		at.y = _world.land.y_at(at.x, at.z)
+		if absf(at.y - from.y) < 2.5 and space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.0, Vector3(at.x, _step_y[i] + 6.0, at.z), 3)).is_empty():
+			best = at
+			break
+	_lying = 0.0
+	out = _world.updraft(best, 3.2, (_step_y[i] + 7.0 - best.y) * 1.15, 12.0)
+	out.tint = _steam.tint
+	Sound.play("gale", best)
+	Fx.burst("mist", best)
 	Ui.toast(World.winged("clockmoon.toast.steam"))
 
 
@@ -493,7 +538,7 @@ func _clock(delta: float) -> void:
 	_tick = fmod(_tick + delta / TICK, 6.0)
 	if floori(was) != floori(_tick) and _world.player.global_position.distance_to(_hub) < 60.0:
 		Sound.play("lever", _hub, -6.0, 0.7)
-	_turn = floorf(_tick) + smoothstep(0.0, 1.0, clampf(fmod(_tick, 1.0) / 0.55, 0.0, 1.0))
+	_turn = floorf(_tick) + smoothstep(0.0, 1.0, clampf(fmod(_tick, 1.0) / MOVES, 0.0, 1.0))
 	_great.rotation = Vector3(0, _hub_yaw, 0)
 	_great.rotate_object_local(Vector3.BACK, _turn * TAU / 6.0)
 	for k in 6:

@@ -1,13 +1,14 @@
 extends Node3D
 ## The poem on the rock by the pool. Three words have fallen out of it and swim about with others that would like to be in a poem.
-## Walk into one and it comes along; put it into the gap. A wrong one shakes itself and swims off.
+## Walk into one and it comes along; put it into the gap. A wrong one shakes itself and swims off for good.
 
 signal solved
 signal placed(gap: int)
 
 const ZH_AT: Array[int] = [1, 2, 3]   ## the gap of the rock that each missing word belongs to
 const EN_AT: Array[int] = [1, 3, 2]
-const NEAR := 1.7
+const NEAR := 2.2
+const SWAP := 1.1                     ## with a word at one's side already, another has to be meant
 const INK := Color(0.035, 0.036, 0.045)
 const PAPER := Color(0.93, 0.90, 0.83)
 const FISH := 7
@@ -18,7 +19,8 @@ class Word:
 	var right := false
 	var at := 0.0                     ## its place in the round, radians
 	var far := 1.0                    ## how wide its round is
-	var hurry := 0.0                  ## offended: seconds of swimming fast
+	var hurry := 0.0                  ## let go or offended: seconds of swimming fast
+	var gone := false                 ## it has been tried here and will not come back for this gap
 	var from := Vector3.ZERO
 	var show := 0.0
 
@@ -232,7 +234,7 @@ func _process(delta: float) -> void:
 	if _ask:
 		_ask.scale = Vector3.ONE * (1.0 + 0.12 * sin(_t * 3.0))
 	for w in _words:
-		w.show = minf(1.0, w.show + delta * 1.2)
+		w.show = move_toward(w.show, 0.0 if w.gone and w.hurry < 1.2 else 1.0, delta * 1.2)
 		w.sign.modulate.a = w.show
 		w.sign.outline_modulate.a = w.show * 0.9
 		w.hurry = maxf(0.0, w.hurry - delta)
@@ -247,9 +249,9 @@ func _process(delta: float) -> void:
 		w.sign.position = w.sign.position.lerp(to, 1.0 - exp(-delta * (7.0 if w == held else 2.6)))
 		w.sign.scale = w.sign.scale.lerp(Vector3.ONE * (0.6 if w == held else 1.0), 1.0 - exp(-delta * 6.0))
 		w.sign.rotation.z = 0.10 * sin(_t * 1.3 + w.at * 5.0)
-		if w != held and w.hurry <= 0.0 and w.show >= 1.0 and not _busy and not p.held:
+		if w != held and not w.gone and w.hurry <= 0.0 and w.show >= 1.0 and not _busy and not p.held:
 			var d := p.global_position + Vector3.UP * 1.0 - w.sign.position
-			if Vector2(d.x, d.z).length() < NEAR and absf(d.y) < 2.4:
+			if Vector2(d.x, d.z).length() < (SWAP if held else NEAR) and absf(d.y) < 2.4:
 				_catch(w)
 	_spot.enabled = held != null and not _busy
 
@@ -299,6 +301,7 @@ func _set_in() -> void:
 	await t.finished
 	Sound.play("splash", to, -10.0, 1.5)
 	w.hurry = 2.6
+	w.gone = true
 	Ui.toast("inkcloud.toast.hint.%d" % (gap + 1))
 	_busy = false
 

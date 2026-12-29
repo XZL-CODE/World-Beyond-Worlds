@@ -5,13 +5,13 @@ static var home := false              ## when all is done: out by the light, not
 
 var _have := 0
 var _on := 0                          ## the stone one stands on, 0 for the ground
+var _begun := false                   ## stands at the foot of the stair
 var _wait := 0.0                      ## how long the lamps have been watched
 var _lost := false                    ## stands where no path leads on
 var _look_again := 0.0
 var _from := Vector3.INF
 var _aside := 0.0
 var _still := 0                       ## looks without having got anywhere
-var _wide := false                    ## is flying round to come at a ring from the front
 var _back := false                    ## has run past a ring
 var _low := false                     ## in the rising air, and not high enough yet
 
@@ -28,6 +28,11 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 	if goal in ["mote.goal.gather", "mote.goal.bird", "mote.goal.colour", "mote.goal.rings"] and _stranded(bot, w, p, w.goal_end(g)):
 		return true
 	if goal == "mote.goal.shades" and _stranded(bot, w, p, w.goal_end(g), 10.0):     # they come to meet one
+		return true
+	if goal.begins_with("mote.goal.top") and _flat(p.global_position, w.place("open")) > 16.0 and _stranded(bot, w, p, w.place("open")):
+		return true
+	_look_ahead(bot, w, p)
+	if not goal.begins_with("mote.goal.top") and goal != "mote.goal.rings.air" and _at_an_edge(bot, w, p):
 		return true
 	match goal:
 		"mote.goal.top.drums":
@@ -55,18 +60,66 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 	return false
 
 
+## A walker looks some steps along the way, not at the spot before the feet, and never turns back for one just passed.
+func _look_ahead(bot: Node, w: World, p: Player) -> void:
+	var way: PackedVector3Array = bot._path
+	var here := p.global_position
+	var near := INF
+	var k: int = bot._at
+	for i in range(k, mini(k + 24, way.size())):
+		if _flat(way[i], here) < near - 0.01 and absf(way[i].y - here.y) < 2.5:
+			near = _flat(way[i], here)
+			k = i
+	while k < way.size() - 1 and _flat(way[k], here) < 2.6:
+		var half := here.lerp(way[k + 1], 0.5)
+		if absf(w.way.floor_at(half.x, half.z) - half.y) > 0.7 and _flat(way[k], here) > 0.8:
+			break                              # no short cut over an edge
+		k += 1
+	bot._at = k
+
+
+## Nobody runs at full speed towards a drop: slower there, and round to where the way goes on.
+func _at_an_edge(bot: Node, w: World, p: Player) -> bool:
+	var v := Vector3(p.velocity.x, 0, p.velocity.z)
+	if not bot.mouse and p.is_on_floor() and v.length() < 2.0 and bot._at < bot._path.size():
+		# with arrow keys: first look round, then walk on
+		var on: Vector3 = (bot._path[bot._at] - p.global_position) * Vector3(1, 0, 1)
+		var ahead := p.global_position + Vector3.FORWARD.rotated(Vector3.UP, p.cam.yaw) * 3.0
+		if on.length() > 0.5 and absf(angle_difference(p.cam.yaw, atan2(-on.x, -on.z))) > 0.4 and w.way.floor_at(ahead.x, ahead.z) < p.global_position.y - 2.6:
+			bot.turn(p, on)
+			return true
+	if not p.is_on_floor() or v.length() < 2.0 or bot._at >= bot._path.size():
+		return false
+	var here := p.global_position
+	var there := here + v * 0.45
+	if w.way.floor_at(there.x, there.z) > here.y - 0.8 - 0.6 * v.length() * 0.45:
+		return false
+	var to: Vector3 = (bot._path[bot._at] - here) * Vector3(1, 0, 1)
+	bot.turn(p, to)
+	Keys.bot_move = Vector2(0, 0.5 if to.angle_to(v) < 0.4 else 0.0)
+	return true
+
+
 static func _flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 func _run(bot: Node, p: Player, to: Vector3) -> void:
 	var d := Vector3(to.x - p.global_position.x, 0, to.z - p.global_position.z)
+	var push := clampf(d.length() / 1.2, 0.3, 1.0)
+	if not bot.mouse and d.length() < 8.0:
+		# the camera turns slowly without a mouse: small steps are made to all sides instead
+		var side := d.normalized().rotated(Vector3.UP, -p.cam.yaw)
+		Keys.bot_move = Vector2(side.x, -side.z) * push
+		return
 	bot.turn(p, d)
-	Keys.bot_move = Vector2(0, clampf(d.length() / 1.2, 0.3, 1.0))
+	Keys.bot_move = Vector2(0, push)
 
 
 ## On a height that no path leads down from: straight down, with a leap now and then.
 func _stranded(bot: Node, w: World, p: Player, to: Vector3, short := 4.0) -> bool:
+	if not to.is_finite():
+		return false
 	if bot.clock > _look_again:
 		_look_again = bot.clock + 1.0
 		var on := w.way.walk(p.global_position, to)
@@ -113,10 +166,11 @@ func _drums(bot: Node, w: World, p: Player) -> void:
 		if Vector2(to.x - here.x, to.z - here.z).length() < 2.6:
 			bot.press("jump", 0.2, 0.5)
 		return
-	# in the air: towards what lies above, once one is higher than that
+	# in the air: towards what lies above, once the throw is high enough for it, and that stays so on the way down
 	var to: Vector3 = drums[next].position
+	var high := here.y + maxf(p.velocity.y, 0.0) ** 2 / (2.0 * Player.RISE)
 	for q: Vector3 in drums.map(func(d: Node3D) -> Vector3: return d.position) + [w.task.top]:
-		if q.y < here.y + p.velocity.y * absf(p.velocity.y) / (2.0 * Player.RISE) + 0.2:
+		if q.y < high + 0.2:
 			to = q
 	_run(bot, p, to)
 
@@ -125,8 +179,18 @@ func _drums(bot: Node, w: World, p: Player) -> void:
 func _stones(bot: Node, w: World, p: Player) -> bool:
 	var steps: PackedVector3Array = w.task.steps
 	var here := p.global_position
+	if p.spot and p.spot.label == "mote.use.up":
+		bot.press("use", 0.05, 0.5)        # after a fall a light leads back up
+		return true
 	if here.distance_to(steps[1]) > 7.0 and here.y < steps[1].y + 0.5:
 		return false
+	# from the ground one goes round to where the stair begins
+	if p.is_on_floor() and here.y < steps[1].y - 0.2:
+		_on = 0
+		if _flat(here, steps[0]) > 0.9 and not _begun:
+			bot.go(p, w, steps[0], 1.0 / 60.0)
+			return true
+		_begun = _flat(here, steps[0]) < 2.5
 	var k := 0
 	for i in range(1, steps.size()):
 		if Vector2(steps[i].x - here.x, steps[i].z - here.z).length() < 1.5 and absf(here.y - steps[i].y) < (0.5 if p.is_on_floor() else 0.0):
@@ -136,7 +200,12 @@ func _stones(bot: Node, w: World, p: Player) -> bool:
 	var to := steps[mini(_on + 1, steps.size() - 1)]
 	_run(bot, p, to)
 	if p.is_on_floor():
-		bot.press("jump", 0.3, 0.1)
+		# stand, turn to the next stone, and only then leap
+		var off := absf(angle_difference(p.cam.yaw, atan2(here.x - to.x, here.z - to.z)))
+		if off > 0.35 and bot.mouse:
+			Keys.bot_move = Vector2.ZERO
+		else:
+			bot.press("jump", 0.3, 0.1)
 	return true
 
 
@@ -193,12 +262,17 @@ func _float(bot: Node, w: World, p: Player) -> bool:
 			bot.press("jump", 0.3, 0.2)
 		return true
 	var far := Vector2(top.x - here.x, top.z - here.z).length()
+	if _low and flat > 7.0:
+		bot.go(p, w, foot, 1.0 / 60.0)
+		return true
 	if _low and here.y < top.y + 2.5:
 		_rise(bot, p, foot)
 		return true
 	_low = false
 	_run(bot, p, top)
-	if far > 3.4:
+	if flat > 4.8 and far < 13.0:
+		Keys.bot_move = Vector2(0, -1)         # leans back to brake
+	if far > 3.4 + 0.25 * Vector2(p.velocity.x, p.velocity.z).length():
 		bot.hold("jump")
 	return true
 
@@ -218,20 +292,23 @@ func _rings(bot: Node, w: World, p: Player) -> bool:
 			bot.press("jump", 0.3, 0.2)
 		_low = true
 		return true
+	if _low and flat > 8.0:                # only a leap on the way there
+		bot.go(p, w, foot, 1.0 / 60.0)
+		return true
 	if _low or here.y < ring.y + 4.0:      # rising air may have carried it too high: let go
 		bot.hold("jump")
 	if _low and here.y < ring.y + 1.0:
 		_rise(bot, p, foot)
 		return true
 	_low = false
-	# lined up with it first, in a wide bow if need be
-	var by: Transform3D = w.rings._at[w.rings.next]
-	var off := by.affine_inverse() * here
-	if off.z < 3.0:
-		_wide = true
-	elif off.z > 14.0 or absf(off.x) < off.z * 0.5:
-		_wide = false
-	var to: Vector3 = ring + by.basis.z * (18.0 if _wide else -2.0)
+	# towards the first ring that lies ahead; one that was missed is left for the next flight, and when none is left it goes back
+	var to := foot
+	for i in range(w.rings.next, w.rings._at.size()):
+		var by: Transform3D = w.rings._at[i]
+		var off := by.affine_inverse() * here
+		if off.z > 2.0 and absf(off.x) < off.z * 1.6 + 3.0:
+			to = by.origin - by.basis.z * 2.0
+			break
 	bot.turn(p, Vector3(to.x - here.x, 0, to.z - here.z), 0.5)
-	Keys.bot_move = Vector2(0, 1.0 if here.y > ring.y - 0.8 else 0.4)
+	Keys.bot_move = Vector2(0, 1.0)
 	return true

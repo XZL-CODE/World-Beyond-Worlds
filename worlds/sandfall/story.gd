@@ -6,6 +6,7 @@ const Sundial := preload("res://worlds/sandfall/sundial.gd")
 const Ember := preload("res://worlds/sandfall/ember.gd")
 const Canyon := preload("res://worlds/sandfall/canyon.gd")
 const Slide := preload("res://worlds/sandfall/slide.gd")
+const Devil := preload("res://worlds/sandfall/devil.gd")
 
 const PEOPLE := {
 	shasha = {robe = 0xB98E4E, under = 0xE6DCC4, trim = 0x6F5B7A, hat = "buns", size = 0.72, age = 0.0, eyes = "wide", cheeks = 0xD99A7E, freckles = true, cut = "short", scarf = 0x5F7F86, hold = "staff"},
@@ -18,6 +19,7 @@ const PLACES := {sundial = ["sundial"], ember = ["ember_start", "ember_2", "embe
 const RED := Color(1.3, 0.80, 0.60)     ## makes grey stone belong to the canyon
 const PALE := Color(1.20, 1.03, 0.82)    ## and to the pale rock in the west
 const COURT := Vector3(0, 27.83, 399.4)
+const DEVILS := [[Vector3(326, 0, -327), 52.0], [Vector3(30, 0, -176), 84.0]]      ## where sand is whirled up, and how far
 const STONES: Array[String] = ["stone_a", "stone_b", "stone_c"]
 
 var sundial: Sundial
@@ -35,6 +37,8 @@ var _plinth: Vector3
 var _words: Spot
 var _bell: Node3D
 var _tolls := 0.0
+var devils: Array[Devil] = []
+var _borne := 0                       ## how many of them have carried the traveller up
 var _awake := false
 var _riding := false
 var _wind := 0.0
@@ -59,6 +63,7 @@ func lay() -> void:
 	_canyon()
 	await breathe()
 	_dune()
+	_dust_devils()
 	_corners()
 	await breathe()
 	_lights()
@@ -233,6 +238,40 @@ func _canyon() -> void:
 			way.bridge(s[k], s[k + 1], 1.0)
 	_plank_road(land.lines.hall, place("hall"), 1.0, RED)
 	beacon("canyon", hall.at("beacon").origin, hall.rotation.y, bells.size() >= 5 or Game.has("beacon", "canyon"))
+	if bells.size() >= 5:
+		_warm_hall(0.0)
+
+
+## From the canyon's rim back into the west one is carried: rising sand at the rim, and more of it halfway.
+func _dust_devils() -> void:
+	for i in DEVILS.size():
+		var foot: Vector3 = DEVILS[i][0]
+		var d := Devil.new(4.5, DEVILS[i][1])
+		d.position = at(foot.x, foot.z)
+		add_child(d)
+		way.lift(d.position, d.height)
+		devils.append(d)
+		var up: Array[Vector3] = []
+		for k in 13:
+			var a := k * 0.9
+			up.append(d.position + Vector3(cos(a) * 1.8, d.height * (0.10 + 0.066 * k), sin(a) * 1.8))
+		glimmers_along("devil_%d" % i, up, 7)
+
+
+## The dust devil that is next on the way west, for whoever stands at the first or hangs in the air. Nobody is sent back to one.
+func _carried(most: int) -> Dictionary:
+	if Game.can("fly") or _borne >= most:
+		return {}
+	var d := devils[_borne]
+	var off := player.global_position - d.global_position
+	var far := Vector2(off.x, off.z).length()
+	if far < d.radius + 2.0 and off.y > d.height * 0.72:
+		_borne += 1
+		return _carried(most)
+	var aloft := player.mode in [Player.Mode.GLIDE, Player.Mode.AIR]
+	if off.x < -30.0 or far > (75.0 if _borne == 0 else 400.0 if aloft else 90.0):
+		return {}
+	return {text = "sandfall.goal.devil.first" if _borne == 0 else "sandfall.goal.devil.next", at = d.global_position + Vector3.UP * (1.0 if _borne == 0 or not aloft else 26.0)}
 
 
 ## Where a way has come away from its rock, slabs on beams let into the wall carry it on. wall: 1 when the rock is on the far side from mid, -1 when mid lies in it.
@@ -266,7 +305,7 @@ func _plank_road(p: PackedVector3Array, mid: Vector3, wall: float, stone: Color)
 			var fell := a - out * 2.7
 			put("sandfall_slab_%d" % (1 + int(s) % 4), at(fell.x, fell.z, 0.5), s, 2.1).set_tint(stone)
 		if last.is_finite():
-			way.bridge(last, a, 1.6)
+			way.bridge(last, a, 0.0, true)
 		over = gap
 		last = a
 		s += 2.3
@@ -278,6 +317,22 @@ func _on_bell(n: int) -> void:
 		return
 	Ui.toast("sandfall.toast.hall")
 	_answer()
+
+
+## The hall glows from within, so that one sees it from afar in the red shade.
+func _warm_hall(seconds: float) -> void:
+	for q: Vector3 in [Vector3(0, 4.2, 0), Vector3(0, 2.4, 7.0)]:
+		var l := OmniLight3D.new()
+		l.position = hall.at("beacon") * q
+		l.light_color = Color(1.0, 0.68, 0.34)
+		l.omni_range = 19.0
+		l.omni_attenuation = 1.2
+		l.light_specular = 0.2
+		l.light_volumetric_fog_energy = 2.0
+		add_child(l)
+		l.light_energy = 0.0
+		var t := l.create_tween()
+		t.tween_property(l, "light_energy", 5.0, seconds).set_trans(Tween.TRANS_SINE)
 
 
 ## The hall answers the last bell: a short look at it, over the canyon's rim.
@@ -292,6 +347,7 @@ func _answer() -> void:
 	var down := (place("canyon_6") - h).normalized()
 	var up := down.cross(Vector3.UP)
 	player.cam.shot(view(h + down * 46.0 + Vector3.UP * 26.0 + up * 6.0, h + Vector3.UP * 3.0), view(h + down * 22.0 + Vector3.UP * 9.0 + up * 5.0, h + Vector3.UP * 3.5), 5.0, 50.0)
+	_warm_hall(2.2)
 	for i in 5:
 		Sound.note("n_bell", i * 2, h, -2.0 - i)
 		await _pause(0.22)
@@ -675,7 +731,9 @@ func goals() -> Array[Dictionary]:
 		out.append(b)
 	elif not Game.finished() and not _riding:
 		var waits: bool = great != null and great.get("lying")
-		out.append({text = "sandfall.goal.manta" if waits else "sandfall.goal.basin", at = great.seat.global_position if waits else place("manta_basin") + Vector3(14, 0, 22), done = never})
+		var by_air := _carried(1) if not waits else {}
+		by_air.merge({text = "sandfall.goal.manta" if waits else "sandfall.goal.basin", at = great.seat.global_position if waits else place("manta_basin") + Vector3(14, 0, 22), done = never})
+		out.append(by_air)
 	return out
 
 
@@ -719,7 +777,8 @@ func _ember_goal() -> Dictionary:
 	if ember.done:
 		return {text = "sandfall.goal.ember.kindle", at = beacons.ember.global_position}
 	if not Game.has("hush", "ember"):
-		return _silent("ember", "ember")
+		var by_air := _carried(2)
+		return by_air if by_air else _silent("ember", "ember")
 	if ember.carrying:
 		return {text = "sandfall.goal.ember.up" if ember.last >= 5 else "sandfall.goal.ember.run", at = ember.next() + Vector3.UP, have = func() -> int: return ember.last, most = 5}
 	return {text = "sandfall.goal.ember.coal", at = ember.hearth(ember.last)}

@@ -1,24 +1,26 @@
 extends RefCounted
 ## What somebody works out alone in World 5.
 
-var _cloud := 0                      ## the one that is to be reached next
 var _road := PackedVector3Array()    ## the way that was last walked on
 var _goal := ""
 var _seen := Vector3.ZERO
+var _held_up := 0.0                  ## seconds against something on the way over the stones
+var _last := 0.0                     ## when it was last in charge
 var _back := false                   ## stepping back for a run-up
 var _next := Vector3.INF              ## the floating stone that is jumped to
 
 
 ## Returns true while it is busy with a riddle.
 func help(bot: Node, w: World, p: Player, goal: String) -> bool:
-	if p.global_position.distance_to(_seen) > 25.0:
-		# somewhere else at once: a fall, or the game was opened again
+	if p.global_position.distance_to(_seen) > 25.0 or bot.clock - _last > 0.5:
+		# somewhere else at once, or carried there: look round first
 		bot._path = PackedVector3Array()
 		bot._fresh = 0.0
 		_road = PackedVector3Array()
 		_next = Vector3.INF
 		_back = false
 	_seen = p.global_position
+	_last = bot.clock
 	if goal != _goal:
 		_goal = goal
 		bot._path = PackedVector3Array()
@@ -27,27 +29,35 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		return true
 	match goal:
 		"inkcloud.goal.brush":
-			return _rise_to(bot, w, p, w.HAT + Vector3.UP * 0.1, w.at(w.HAT.x + 3.6, w.HAT.z + 2.4))
+			return _rise_to(bot, w, p, w.hat.cloud.position + Vector3.UP * 0.1, w.at(w.HAT.x + 3.6, w.HAT.z + 2.4))
+		"inkcloud.goal.mountain.start":
+			var s: InkStroke = w.strokes[w._strokes_done()]
+			var ahead := s.point(3.0) - s.point(0.0)
+			ahead.y = 0.0
+			ahead = ahead.normalized()
+			var off := p.global_position - s.point(0.0)
+			if p.is_on_floor() and absf(off.y) < 1.5 and Vector2(off.x, off.z).length() < 7.0:
+				# from behind and at a walk, so that one can see where the brush goes
+				var level := Vector3(off.x, 0, off.z)
+				_walk_to(bot, p, s.point(2.0) if level.dot(ahead) < 0.4 and level.cross(ahead).length() < 1.2 else s.point(0.0) - ahead * 1.4)
+				return true
 		"inkcloud.goal.mountain.run":
 			return _run(bot, w, p)
 		"inkcloud.goal.water.catch":
 			var way: Vector3 = w.poem.right_word() - p.global_position
 			way.y = 0.0
 			if way.length() > 14.0 or not p.is_on_floor() and p.mode != Player.Mode.SWIM:
-				return _hop(bot, w, p)
+				return _hop(bot, w, p) or _along(bot, w, p, w.poem.right_word())
 			bot.turn(p, way, 0.3)
 			Keys.bot_move = Vector2(0, 1.0)
 			return true
+		"inkcloud.goal.face":
+			return _up_to_face(bot, w, p)
 		"inkcloud.goal.cloud.climb":
-			var here: int = w.climb.under(p.global_position)
-			if p.is_on_floor():
-				_cloud = here + 1
-			elif p.velocity.y < 0.0 and p._gale_wait > 0.0 and p.global_position.y < (w.climb.top_of(mini(_cloud, w.CLOUDS.size() - 1)).y if _cloud < w.CLOUDS.size() else 187.0):
-				# not high enough: back to the highest one below
-				while _cloud > 0 and w.climb.top_of(mini(_cloud, w.CLOUDS.size() - 1)).y > p.global_position.y - 0.5:
-					_cloud -= 1
-			var from: Vector3 = w.CLOUD_FOOT if _cloud == 0 else w.climb.top_of(_cloud - 1)
-			var to: Vector3 = w.climb.top_of(_cloud) if _cloud < w.CLOUDS.size() else Vector3(-39.0, 187.0, -203.5)
+			# the cloud one sees, not the place where it should be
+			var up: int = w.climb.wanted
+			var from: Vector3 = w.climb.below(up)
+			var to: Vector3 = w.climb._clouds[up].position + Vector3.UP * 0.12 if up < w.CLOUDS.size() else Vector3(-39.0, 187.0, -203.5)
 			if not p.is_on_floor() and p._gale_wait > 0.0 and p.velocity.y < 0.0 and p.global_position.y < to.y:
 				to = from       # too low: come down where the wind can be called again
 			return _rise_to(bot, w, p, to, from)
@@ -56,7 +66,90 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		bot.turn(p, bot.goal_at - p.global_position)
 		Keys.bot_move = Vector2(0, 1.0)
 		return true
-	return _over_gap(bot, w, p) or _hop(bot, w, p) or _on_stroke(bot, w, p) or _on_deck(bot, w, p) or _back_to_road(bot, w, p)
+	return _over_gap(bot, w, p) or _hop(bot, w, p) or _on_stroke(bot, w, p) or _on_deck(bot, w, p) or _back_to_road(bot, w, p) or _along(bot, w, p)
+
+
+## Round to where the painted way touches the ground, and then along its middle.
+func _up_to_face(bot: Node, w: World, p: Player) -> bool:
+	if not p.is_on_floor():
+		return false
+	var q: InkStroke = w.ramp
+	var here := p.global_position
+	var s := _place_on(q, here)
+	if absf(q.point(s).y - here.y) < 1.0 and q.point(s).distance_to(here) < 2.0:
+		_walk_to(bot, p, q.point(s + 3.0))
+		return true
+	var out := q.point(0.0) - q.point(3.0)
+	out.y = 0.0
+	out = out.normalized()
+	var off := here - q.point(0.0)
+	off.y = 0.0
+	if off.dot(out) > 0.8:
+		_walk_to(bot, p, q.point(1.0))
+	else:
+		# past its side, not under it
+		var side := out.cross(Vector3.UP) * (3.5 if off.dot(out.cross(Vector3.UP)) > 0.0 else -3.5)
+		_walk_to(bot, p, q.point(0.0) + out * 2.0 + (side if absf(off.dot(out.cross(Vector3.UP))) < 2.5 else Vector3.ZERO))
+	return true
+
+
+func _walk_to(bot: Node, p: Player, to: Vector3) -> void:
+	var way := to - p.global_position
+	way.y = 0.0
+	bot.turn(p, way, 0.35)
+	Keys.bot_move = Vector2(0, 1.0)
+
+
+## Along a path one looks a few steps ahead, and does not turn round for a bend that was cut.
+func _along(bot: Node, w: World, p: Player, to := Vector3.INF) -> bool:
+	if to == Vector3.INF:
+		to = bot.goal_at
+	if p.mode != Player.Mode.WALK or not p.is_on_floor() or p.spot or not to.is_finite() or p.global_position.distance_to(to) < 5.0:
+		return false
+	bot._fresh -= 1.0 / 60.0
+	if bot._fresh <= 0.0 or bot._path.size() < 2:
+		bot._path = w.way.find(p.global_position, to)
+		bot._at = 0
+		bot._fresh = 4.0
+	if bot._path.size() < 2:
+		return false
+	var here := p.global_position
+	var near := 0
+	for n: int in bot._path.size():
+		if bot._path[n].distance_squared_to(here) < bot._path[near].distance_squared_to(here):
+			near = n
+	var fast := Vector2(p.velocity.x, p.velocity.z).length()
+	var gone := 0.0
+	bot._at = near
+	while bot._at < bot._path.size() - 1 and gone < 2.0 + 0.3 * fast:
+		gone += bot._path[bot._at].distance_to(bot._path[bot._at + 1])
+		bot._at += 1
+	if bot._path[bot._at].y > here.y + 5.0 and Game.can("gale"):
+		# below the edge one fell from: up on the wind
+		if p._gale_wait <= 0.0:
+			_next = bot._path[mini(bot._at + 2, bot._path.size() - 1)]
+			bot.press("ability", 0.05, 1.0)
+		return true
+	_go_on(bot, w, p, bot._path[bot._at])
+	return true
+
+
+## Runs where there is room, and walks where it goes down on either side: first the look, then the feet.
+func _go_on(bot: Node, w: World, p: Player, to: Vector3) -> void:
+	var way := to - p.global_position
+	way.y = 0.0
+	var narrow := false
+	for ahead: float in [0.0, 5.0]:
+		for side: float in [-1.0, 1.0]:
+			var q := p.global_position + way.normalized() * ahead + way.normalized().cross(Vector3.UP) * side * 4.0
+			narrow = narrow or w.land.y_at(q.x, q.z) < p.global_position.y - 5.0
+	if not narrow or bot._jam > 0.3 or bot._side_for > 0.0:
+		bot._walk_towards(p, to, 1.0 / 60.0)
+		return
+	bot.turn(p, way, 0.35)
+	var off := absf(angle_difference(p.cam.yaw, atan2(-way.x, -way.z)))
+	Keys.bot_move = Vector2(0, 1.0 if off < 0.6 else 0.0)
+	bot._jam = bot._jam + 1.0 / 60.0 if off < 0.6 and p.get_position_delta().length() < 0.01 else 0.0
 
 
 ## Stand near, call the wind, open the umbrella and come down on it.
@@ -110,7 +203,7 @@ func _run(bot: Node, w: World, p: Player) -> bool:
 	way.y = 0.0
 	bot.turn(p, way, 0.35)
 	Keys.bot_move = Vector2(0, 1.0)
-	if p.velocity.dot(way.normalized()) > 3.5:
+	if p.velocity.dot(way.normalized()) > 3.5 and here > 3.0:
 		bot.hold("sprint")
 	var lift := s.to_lift(p.global_position)
 	if lift < 0.9:
@@ -148,6 +241,9 @@ func _over_gap(bot: Node, w: World, p: Player) -> bool:
 					bot.press("ability", 0.05, 1.0)
 				return true
 		elif p.global_position.distance_to(from) < 34.0 and d.length() < 34.0 and (p.global_position - from).dot((to - from).normalized()) > -9.0 and _next == Vector3.INF and p.global_position.y > to.y - 2.0:
+			var over := p.global_position - from
+			if over.y < 3.0 and Vector2(over.x, over.z).length() < 2.5 and p.velocity.y < 1.0:
+				return true         # just set down again: stand first, then call
 			return _rise_to(bot, w, p, to, from)
 	return false
 
@@ -199,6 +295,9 @@ func _hop(bot: Node, w: World, p: Player) -> bool:
 				d.y = 0.0
 			bot.turn(p, d, 0.5)
 			Keys.bot_move = Vector2(0, 1.0)
+			_held_up = _held_up + 1.0 / 60.0 if p.get_position_delta().length() < 0.01 else 0.0
+			if _held_up > 0.6:
+				bot.press("jump", 0.3, 0.4)        # at the foot of the stone, not on it
 			if past > 0.9 and not _back:
 				_next = to
 				bot.press("jump", 0.3, 0.2)
@@ -219,7 +318,7 @@ func _on_deck(bot: Node, w: World, p: Player) -> bool:
 			bot._at = mini(bot._at + 7, bot._path.size() - 1)
 			var to: Vector3 = bot._path[bot._at]
 			var mid := Geometry3D.get_closest_point_to_segment(to, b[0], b[1])
-			bot._walk_towards(p, mid if mid.distance_to(to) < 2.5 else to, 1.0 / 60.0)
+			_go_on(bot, w, p, mid if mid.distance_to(to) < 2.5 else to)
 			return true
 	return false
 

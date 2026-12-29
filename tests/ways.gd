@@ -1,0 +1,100 @@
+extends Node
+## Does the wisp's way lead everywhere? From the place of arrival to every beacon, lamp, person and thing to use, and back again:
+## it has to come near, take no step that nobody can take, and go through no wall. Exit code 1 when it does not.
+##   godot --headless --path . --fixed-fps 60 res://tests/ways.tscn -- sandfall
+
+const NEAR := 5.0                     ## metres from the goal at which the way may end
+const STEP := 1.3                     ## metres straight up that can still be jumped
+const BESIDE := 3.5                   ## metres from start and goal within which things may stand in the way: they are what one goes to
+const ASIDE := 1.0                    ## what can be passed this far beside the way is nobody's trouble
+
+var world: World
+var bad := 0
+var told := {}
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var a := OS.get_cmdline_user_args()
+	OS.set_environment("WBW_STAY", "1")
+	Keys.bot = true
+	Game.as_if(a[0])
+	var main := Main.new()
+	main.name = "Main"
+	get_tree().root.add_child(main)
+	await main.open(a[0])
+	world = main.world
+	while not world.way.ready:
+		await get_tree().process_frame
+	for i in 240:
+		await get_tree().process_frame          # by then it knows the great rocks as well
+	var from := main.player.global_position
+	var to := []
+	for k: String in world.beacons: to.append(["beacon " + k, world.beacons[k].global_position])
+	for k: String in world.lamps: to.append(["lamp " + k, world.lamps[k].global_position])
+	for k: String in world.people: to.append(["person " + k, world.people[k].global_position])
+	for s: Spot in world.find_children("*", "Spot", true, false):
+		if s.rank >= 0:
+			to.append(["spot " + s.label, s.global_position])
+	var there := 0
+	for t: Array in to:
+		var at: Vector3 = t[1]
+		var k := "%s (%.0f, %.0f, %.0f)" % [t[0], at.x, at.y, at.z]
+		var up := at.y - world.way.floor_at(at.x, at.z) > Way.HIGH
+		if up and world.way.lift_to(at).is_empty() and not world.way._climbs.any(func(c: PackedVector3Array) -> bool: return c[-1].distance_to(at) < 9.0):
+			print("  up high, not looked at: ", k)
+			continue
+		var out := _look(k, from, at)
+		var back := _look(k + ", back", at, from) if not up else true
+		if out and back:
+			there += 1
+		else:
+			bad += 1
+	print("%s: %d places, %d can be walked to and back, %d cannot" % [a[0], to.size(), there, bad])
+	Main.leave(get_tree(), 1 if bad else 0)
+
+
+## Follows the way with the eyes only.
+func _look(what: String, a: Vector3, b: Vector3) -> bool:
+	var p := world.way.find(a, b)
+	if p.is_empty():
+		return _tell(what, "no way at all from %.0v to %.0v" % [a, b])
+	var end := p[p.size() - 1]
+	var good := true
+	if b.y - end.y > 30.0 and Vector2(end.x - b.x, end.z - b.z).length() < 75.0:
+		return true                             # to the foot of a mountain that is climbed in a way of its own
+	if Vector2(end.x - b.x, end.z - b.z).length() > NEAR:
+		good = _tell(what, "ends at %.0v, %.0f m from %.0v" % [end, end.distance_to(b), b])
+	var space := world.get_world_3d().direct_space_state
+	for i in range(1, p.size()):
+		var flat := Vector2(p[i].x - p[i - 1].x, p[i].z - p[i - 1].z).length()
+		if p[i].y - p[i - 1].y > STEP + 1.2 * flat and p[i].y - world.way.floor_at(p[i].x, p[i].z) < Way.HIGH:
+			good = _tell(what, "a step of %.1f m up at %.0v" % [p[i].y - p[i - 1].y, p[i]])
+		if minf(p[i].distance_to(a), p[i].distance_to(b)) > BESIDE and flat < 4.0:
+			var hit := _wall(space, p[i - 1], p[i], 0.0)
+			if hit and _wall(space, p[i - 1], p[i], ASIDE) and _wall(space, p[i - 1], p[i], -ASIDE):
+				var n: Node = hit.collider
+				while n and n != world and not n is Prop:
+					n = n.get_parent()
+				good = _tell(what, "runs into %s at %.0v" % [n.data.resource_path.get_file().get_basename() if n is Prop else "a rock" if n == null or n == world else n.name, hit.position])
+	return good
+
+
+## What stands in the way from a to b, this far beside it.
+func _wall(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3, aside: float) -> Dictionary:
+	var on := (b - a).normalized()
+	var off := on.cross(Vector3.UP).normalized() * aside + Vector3.UP
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(a - on * 0.5 + off, b + on * 0.5 + off, 2))
+	return hit if hit and hit.normal.y < 0.5 else {}
+
+
+func _tell(what: String, wrong: String) -> bool:
+	var at := wrong.get_slice(" at ", 1)
+	told[at] = told.get(at, 0) + 1
+	if told[at] == 1:
+		print("  %s: %s" % [what, wrong])
+	return false

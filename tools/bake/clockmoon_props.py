@@ -1738,17 +1738,20 @@ def round_corner(w, h, r, n=4):
 
 
 def scroll_giant():
-    """a hanging scroll 500 m high, blank from here; it hangs from its origin and faces -z"""
+    """a hanging scroll 500 m high with hills painted on it; it hangs from its origin and faces -z.
+    glow: how much light of the lamp below it falls there"""
     m, rng, h = build("scroll_giant", 164)
     W, H = 190.0, 470.0
     wave = lambda x, y: 3.0 * np.sin(y * 0.011 + 0.5) + 2.0 * np.sin(x * 0.03 + y * 0.006)
-    def strip(x0, x1, y0, y1, z, c, n=10):
+    lamp = lambda q: 0.16 + 0.84 * np.exp(-((q[:, 1] + 345) / 150.0) ** 2 - (q[:, 0] / 120.0) ** 2)
+    def strip(x0, x1, y0, y1, z, c, n=10, kind="leaf"):
         p = patch(8, n, lambda u, v: (x0 + (x1 - x0) * u, y0 + (y1 - y0) * v, z + wave(x0 + (x1 - x0) * u, y0 + (y1 - y0) * v)), thick=0.8)
-        h.add(p, "leaf", c)
+        h.add(p, kind, c, glow=lamp)
     strip(-W / 2, W / 2, -H - 26, -26, 0, hexcol(0x5E6E78), 16)                       # brocade
     strip(-W / 2, W / 2, -62, -58, 0.8, hexcol(0xA89468), 2)
     strip(-W / 2, W / 2, -H + 14, -H + 18, 0.8, hexcol(0xA89468), 2)
-    strip(-W / 2 + 16, W / 2 - 16, -H + 34, -78, 1.4, hexcol(0xD9CDB2), 16)           # the paper
+    strip(-W / 2 + 16, W / 2 - 16, -H + 34, -78, 1.4, hexcol(0xD9CDB2), 30, "glow")   # the paper
+    _hills(h, rng, W / 2 - 16, -H + 34, wave, lamp)
     for x in (-W / 4, W / 4):
         strip(x - 4, x + 4, -57, -27, 1.2, hexcol(0xA89468), 3)
     for y, r, o in ((-26, 4.5, 6), (-H - 26, 8.5, 17)):
@@ -1757,7 +1760,92 @@ def scroll_giant():
             h.add(rod((k * (W / 2 + o - 2), y, 3), (k * (W / 2 + o + 5), y, 3), r * 1.35, 14), "leaf", hexcol(0xB9B4A4))
     for k in (-1, 1):
         h.add(rod((0, 0, 0), (k * 52, -23, 2), 1.3, 6), "leaf", hexcol(0x7C6A4C))
-    m.save(rays=24, far=60.0, floor=None)
+    m.save(rays=24, far=60.0, floor=None, lods=False)                                 # simpler versions would lose the painting
+
+
+def _hills(h, rng, half, low, wave, lamp):
+    """what is painted on the great scroll: ink hills one behind the other, each dark along its crest and lost in mist at its foot"""
+    paper, ink = hexcol(0xD9CDB2), hexcol(0x232A33)
+    grid = rng.random((64, 64))
+    def grain(x, y):
+        """smooth chance, 0..1"""
+        i, j = np.floor(x).astype(int), np.floor(y).astype(int)
+        a, b = x - i, y - j
+        a, b = a * a * (3 - 2 * a), b * b * (3 - 2 * b)
+        g = lambda k, l: grid[k % 64, l % 64]
+        return (g(i, j) * (1 - a) + g(i + 1, j) * a) * (1 - b) + (g(i, j + 1) * (1 - a) + g(i + 1, j + 1) * a) * b
+    layer = [2.0]
+    def paint(part, dark):
+        layer[0] += 0.35
+        part.pos[:, 2] = layer[0] + wave(part.pos[:, 0], part.pos[:, 1])
+        h.add(part, "glow", paper + (ink - paper) * np.clip(dark(part.pos), 0, 1)[:, None], glow=lamp)     # worked out here: h turns x round
+    def ridge(shape, foot, dark, rough=6.0, nx=110, ny=30, fade=1.8):
+        """shape: points of the crest from left to right. foot: where it is gone. fade: how soon it pales below the crest"""
+        px, py = np.array(shape, float).T
+        crest = lambda x: np.interp(x, px, py) + rough * (grain(x * 0.09, x * 0 + foot) - 0.5) + rough * 0.45 * (grain(x * 0.31, x * 0 + foot + 9) - 0.5)
+        x0, x1 = max(px[0], -half), min(px[-1], half)
+        def at(u, v):
+            x = x0 + (x1 - x0) * u
+            top = np.maximum(crest(x), foot + 0.5)
+            return x, foot + (top - foot) * v, 0 * u
+        def tone(q):
+            x, y = q[:, 0], q[:, 1]
+            top = np.maximum(crest(x), foot + 0.5)
+            t = np.clip((y - foot) / np.maximum(top - foot, 1.0), 0, 1)
+            cuts = 0.62 + 0.75 * grain(x * 0.42 + y * 0.10, y * 0.05 + foot) * grain(x * 0.12, y * 0.03 + 5)     # the brush, dragged down the rock
+            ends = (1.0 if x0 <= -half else np.clip((x - x0) / 14, 0, 1)) * (1.0 if x1 >= half else np.clip((x1 - x) / 14, 0, 1))
+            return dark * t ** fade * cuts * (1.0 + 0.5 * np.clip((t - 0.93) * 14, 0, 1)) * ends
+        paint(patch(nx, ny, at), tone)
+    def dab(points, r, dark=0.9):
+        """one stroke of the brush"""
+        pts = np.array(points, float)
+        d = np.gradient(pts, axis=0)
+        n = np.stack([-d[:, 1], d[:, 0]], 1) / np.maximum(np.linalg.norm(d, axis=1), 1e-6)[:, None]
+        k = len(pts)
+        wide = np.asarray(r, float) * np.ones(k)
+        s = np.linspace(0, 1, k)
+        def at(u, v):
+            c = lambda a: np.interp(u, s, a)
+            w = c(wide) * (v - 0.5) * 2
+            return c(pts[:, 0]) + c(n[:, 0]) * w, c(pts[:, 1]) + c(n[:, 1]) * w, 0 * u
+        paint(patch(max(3, k), 2, at), lambda q: np.full(len(q), dark))
+    def pine(x, y, s, dark=0.95):
+        lean = rng.uniform(-0.25, 0.25)
+        dab([(x, y), (x + lean * s * 0.3, y + s * 0.5), (x + lean * s, y + s)], [s * 0.05, s * 0.035, s * 0.012], dark)
+        for k, f in enumerate((0.45, 0.62, 0.78, 0.92, 1.03)):
+            w = s * (0.36 - 0.055 * k) * rng.uniform(0.85, 1.15)
+            cx = x + lean * s * f + rng.uniform(-0.05, 0.05) * s
+            dab([(cx - w, y + s * f - 0.03 * s), (cx, y + s * f + 0.03 * s), (cx + w, y + s * f - 0.02 * s)], [0.006 * s, 0.05 * s, 0.006 * s], dark)
+
+    ridge([(-79, -205), (-60, -180), (-44, -196), (-20, -172), (6, -188), (30, -168), (52, -184), (79, -160)], -262, 0.26, 7)
+    ridge([(-52, -262), (-40, -222), (-33, -178), (-24, -150), (-14, -122), (-4, -116), (4, -131), (13, -168), (20, -196), (33, -224), (44, -262)], -318, 0.86, 8, 130, 60)
+    ridge([(12, -312), (28, -268), (40, -238), (55, -222), (66, -205), (79, -198)], -352, 0.80, 8, 90, 44, 1.4)
+    ridge([(-79, -262), (-66, -268), (-50, -292), (-34, -306), (-14, -336)], -362, 0.56, 7, 80, 34)
+    # a waterfall down the great peak, left white
+    dab([(-8, -150), (-9, -178), (-7, -205), (-8.5, -240), (-8, -272)], [0.5, 1.3, 1.5, 1.9, 2.6], 0.02)
+    # near ground, with pines and a roof under them; the lake is bare paper
+    ridge([(-79, -352), (-62, -346), (-44, -360), (-22, -378), (2, -398), (18, -414)], -433, 1.0, 6, 90, 30, 0.75)
+    ridge([(30, -424), (46, -408), (62, -398), (79, -392)], -435, 0.95, 5, 60, 20, 0.8)
+    for x, y, s in ((-63, -349, 40), (-51, -356, 30), (-38, -366, 23), (66, -399, 29), (54, -405, 19)):
+        pine(x, y, s)
+    dab([(-32, -363.5), (-26, -359), (-20, -363.5)], [0.5, 1.8, 0.5])
+    for x in (-29.5, -22.5):
+        dab([(x, -364), (x, -379)], 0.5)
+    dab([(16, -372), (22, -374), (29, -371.5)], [0.3, 1.1, 0.3])
+    dab([(23, -372), (23.4, -366.5)], [0.9, 0.35])
+    for x0, x1, y in ((-6, 14, -381), (34, 52, -384), (4, 26, -389.5), (-2, 9, -367)):
+        dab([(x0, y), ((x0 + x1) / 2, y - 0.5), (x1, y)], [0.1, 0.35, 0.1], 0.4)
+    for x, y in ((38, -128), (46, -134), (51, -125)):
+        dab([(x - 3.2, y + 1.4), (x, y), (x + 3.4, y + 1.8)], [0.12, 0.5, 0.12], 0.8)
+    # two lines of writing
+    for c, (x, n) in enumerate(((-62, 7), (-70, 5))):
+        for k in range(n):
+            y = -96 - k * 9.0
+            for _ in range(5):
+                a, b = rng.uniform(-2.4, 2.4, 2), rng.uniform(-2.6, 2.6, 2)
+                if rng.random() < 0.6:
+                    b[1] = b[0] + rng.uniform(-0.7, 0.7)
+                dab([(x + a[0], y + b[0]), (x + a[1], y + b[1])], [0.55, 0.3], 0.85)
 
 
 # ---------------------------------------------------------------- animals: soft shapes melted together, like a netsuke

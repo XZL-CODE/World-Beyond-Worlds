@@ -37,10 +37,12 @@ var arch: Prop
 var mirrors: Mirrors
 var boat: Boat
 var rings: Rings
+var landing: Updraft                  ## the still air over the arch
 var whale: Warden
 var _moored: Prop                     ## Zhou's boat while it has no oar
 var _awake := false                   ## the whale has been called
 var _home := false                    ## the end is being told
+var _close := ""                      ## the beacon whose place one has come to
 var _told := {}                       ## and what is asked for meanwhile: {text, at}
 
 
@@ -212,7 +214,9 @@ func _west() -> void:
 	put("fish_rack", at(-66, 107.5), 0.9)
 	put("anchor", at(-86, 118), 0.7)
 	var bridge := put("bridge_red", place("bridge_b"), 0.0)
-	way.bridge(bridge.at("a").origin, bridge.at("b").origin, 0.9)
+	for i in 8:
+		var arch_at := func(t: float) -> Vector3: return bridge.at("a").origin.lerp(bridge.at("b").origin, t) + Vector3.UP * 4.8 * sin(PI * t)
+		way.bridge(arch_at.call(i / 8.0), arch_at.call((i + 1) / 8.0), 0.9)
 	var white := place("white")
 	put("white_house", white + Vector3(-3, 0, -1), -PI * 0.5)
 	put("pot_tall", white + Vector3(1.6, 0, 4.0))
@@ -220,11 +224,14 @@ func _west() -> void:
 	arch = put("arch_rock", ARCH)
 	beacon("arch", arch.at("crown").origin, PI * 0.5, Game.has("story", "crown"))
 	updraft(at(-320, 224), 4.5, 50.0, 11.0)
+	# over the crown the air stands almost still: an umbrella comes to rest in it and sinks to the brazier instead of sailing past
+	landing = _still_air(arch.at("crown").origin, 8.0, 11.0)
+	landing.on = landing.on and not beacons.arch.lit
 	if Game.can("glide"):
 		_breeze()
 	rings = Rings.new()
 	add_child(rings)
-	rings.lay([_ring(-140, 126, -174, 134), _ring(-176, 136, -198, 156), _ring(-206, 162, -236, 168), _ring(-246, 166, -270, 162), _ring(-280, 172, -287, 192), _ring(-287, 206, -287, 230)], 3.6)
+	rings.lay([_ring(-140, 126, -174, 134), _ring(-176, 136, -198, 156), _ring(-206, 162, -236, 168), _ring(-246, 166, -270, 162), _ring(-280, 172, -287, 192), _ring(-287, 206, -287, 230)], 4.4)
 	rings.finished.connect(_on_rings)
 	if not Game.has("beacon", "arch"):
 		rings.start()
@@ -253,6 +260,7 @@ func _far_isles() -> void:
 	put("stack_steps", at(236, -318), PI)
 	updraft(at(236, -297), 4.0, 76.0, 12.0)
 	updraft(at(76, 56), 3.6, 74.0, 12.0)
+	updraft(at(114, -12), 3.2, 14.0, 8.0)       # beside the kite's rock, for whoever came down short of it
 
 
 func _lights() -> void:
@@ -349,6 +357,7 @@ func _people() -> void:
 		pickup("oar", "oar", "oar", at(-58.4, 106.5, 0.25), 0.9)
 	if not Game.has("item", "kite"):
 		pickup("kite", "kite", "kite", place("kite") + Vector3.UP * 0.25, 0.6)
+		_still_air(place("kite"), 6.0, 9.0)
 	if Game.has("folk", "zhou"):
 		_float_boat()
 	else:
@@ -360,7 +369,18 @@ func _people() -> void:
 
 ## Wind rising on the village path, so that the umbrella can be tried as soon as it is given. The light above it shows the way up.
 func _breeze() -> void:
-	updraft(at(BREEZE.x, BREEZE.y), 2.4, 17.0, 8.0)
+	updraft(at(BREEZE.x, BREEZE.y), 2.8, 17.0, 8.0)
+	if player:
+		way.lift(at(BREEZE.x, BREEZE.y), 17.0)
+
+
+## Air that hardly rises: an umbrella comes to rest in it and sinks to the ground, where otherwise only a master would land. Wings need none.
+func _still_air(where: Vector3, radius: float, height: float) -> Updraft:
+	var u := Updraft.new(radius, height, 0.4)
+	u.position = where
+	u.on = not Game.can("fly")
+	add_child(u)
+	return u
 
 
 ## Who needs something now.
@@ -581,11 +601,11 @@ func _leave_lantern() -> void:
 		s.queue_free()
 
 
-## One thing at a time, each when it is needed.
+## One thing at a time, each when it is needed. Whoever walks off without looking about is not held up by it.
 func _teach() -> void:
 	var from := player.global_position
 	var yaw := player.cam.yaw
-	await lesson("look", "look", func() -> bool: return absf(angle_difference(yaw, player.cam.yaw)) > 0.4)
+	await lesson("look", "look", func() -> bool: return absf(angle_difference(yaw, player.cam.yaw)) > 0.4 or player.global_position.distance_to(from) > 9.0)
 	await lesson("move", "move", func() -> bool: return player.global_position.distance_to(from) > 2.0)
 	await lesson("lantern", "use", func() -> bool: return Game.has("story", "lantern"))
 	await _teach_legs()
@@ -594,6 +614,14 @@ func _teach() -> void:
 	await lesson("charge", "pulse", func() -> bool: return Game.has("hush", "well"))
 	await _teach_legs()
 	await until(func() -> bool: return Game.can("glide") and not player.held)
+	if Game.cycle == 1 and not Game.has("story", "breeze") and not Game.steps.has("glide"):
+		var flown := [false]
+		await lesson("glide", "jump", func() -> bool:
+			flown[0] = player.mode == Player.Mode.GLIDE
+			return flown[0] or Game.has("story", "breeze"))
+		if not flown[0]:
+			Game.steps.erase("glide")                  # left for later
+		await until(func() -> bool: return Game.has("story", "breeze") and player.mode == Player.Mode.WALK)
 	await lesson("guide", "guide", func() -> bool: return Keys.hit("guide"))
 	await lesson("map", "map", func() -> bool: return Keys.hit("map"))
 	await lesson("glide", "jump", func() -> bool: return player.mode == Player.Mode.GLIDE)
@@ -631,6 +659,7 @@ func goals() -> Array[Dictionary]:
 		{text = "isles.goal.deng", at = people.deng.global_position, done = func() -> bool: return Game.has("story", "deng") or Game.can("glide")},
 		{text = "isles.goal.well", at = shade_in("well"), done = func() -> bool: return Game.has("hush", "well")},
 		{text = "isles.goal.deng2", at = people.deng.global_position, done = func() -> bool: return Game.can("glide")},
+		{text = "isles.goal.breeze", at = at(BREEZE.x, BREEZE.y, 1.0), to = at(BREEZE.x, BREEZE.y, 11.0), done = func() -> bool: return Game.has("story", "breeze") or Game.cycle > 1 or Game.count("beacon") > 0},
 	]
 	var b := _beacon_goal()
 	if not b.is_empty():
@@ -648,20 +677,24 @@ func _beacon_goal() -> Dictionary:
 	if chosen == "" and not beacons.arch.lit and not Game.has("folk", "zhou") and (Game.has("story", "zhou") or Game.bag.has("oar")) and near(people.zhou.global_position, 70.0):
 		best = "arch"                  # in the middle of Zhou's errand
 	var far: float = player.global_position.distance_to(beacons[best].global_position) if best != "" else INF
+	if far < {light = 70.0, obs = 45.0, arch = 45.0}.get(best, 0.0):
+		_close = best
+	elif far > 100.0 or _close != best:
+		_close = ""
 	match best:
 		"light":
 			if not Game.has("hush", "light"):
-				return {text = "isles.goal.light.hush" if far < 70.0 else "isles.goal.light.way", at = shade_in("light")}
+				return {text = "isles.goal.light.hush" if _close == best else "isles.goal.light.way", at = shade_in("light")}
 			return {text = "isles.goal.light.climb", at = beacons.light.global_position}
 		"obs":
 			if mirrors.done:
 				return {text = "isles.goal.obs.kindle", at = beacons.obs.global_position}
-			return {text = "isles.goal.obs.mirrors" if far < 45.0 else "isles.goal.obs.way", at = terrace.at("mirror_a").origin + Vector3.UP}
+			return {text = "isles.goal.obs.mirrors" if _close == best else "isles.goal.obs.way", at = terrace.at("mirror_a").origin + Vector3.UP}
 		"arch":
 			var crown: Vector3 = beacons.arch.global_position
 			var rowing := boat != null and boat.manned
 			if near(at(-320, 224), 80.0) and not rowing:
-				if beacons.arch.ready_to_kindle and player.global_position.y > 28.0:
+				if beacons.arch.ready_to_kindle and near(crown, 16.0):
 					return {text = "isles.goal.arch.kindle", at = crown}
 				return {text = "isles.goal.arch.wind", at = at(-320, 224, 1.0) if player.global_position.y < 20.0 else crown, to = crown}
 			if Game.has("folk", "zhou"):
@@ -677,11 +710,31 @@ func _beacon_goal() -> Dictionary:
 
 
 func tick(_delta: float) -> void:
+	if player and Game.can("glide") and not Game.has("story", "breeze"):
+		_try_breeze()
+	if boat and boat.manned and rings.running:
+		_past_rings()
 	if player and not beacons.arch.lit and not beacons.arch.ready_to_kindle and near(beacons.arch.global_position, 13.0) and player.global_position.y > 28.0:
 		Game.note("story", "crown", Vector3.INF, 0)
 		beacons.arch.open()
+	if beacons.arch.lit:
+		landing.on = false
 	if not Game.has("beacon", "light") and Game.has("hush", "light") and not beacons.light.ready_to_kindle:
 		beacons.light.open()
+
+
+## The umbrella is tried once it has carried someone up. Whoever goes off elsewhere is not asked again.
+func _try_breeze() -> void:
+	var off := player.global_position - at(BREEZE.x, BREEZE.y)
+	if player.mode == Player.Mode.GLIDE and off.y > 6.0 or Vector2(off.x, off.z).length() > 45.0:
+		Game.note("story", "breeze", Vector3.INF, 0)
+
+
+## A ring one has rowed past is let go and the next one shines: nobody has to turn a boat round for it.
+func _past_rings() -> void:
+	var off: Vector3 = (rings.global_transform * rings._at[rings.next]).affine_inverse() * boat.global_position
+	if off.z < -4.0 and absf(off.x) < 40.0 and rings.next < rings._at.size() - 1:
+		rings.next += 1
 
 
 func living() -> Dictionary:

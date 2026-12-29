@@ -31,6 +31,8 @@ var _table: Prop                               ## Chu's lamp
 var _lamp_fire: Flame
 var _look_in: Spot
 var _awake := false
+var _at_wick := false                          ## up on the wick-stone, or only just off it
+var _leaving := false                          ## on the great creature's back, and nothing left to do
 var _step := 22.0                              ## seconds to the next footfall of whoever carries this world
 
 
@@ -166,7 +168,7 @@ func _wick() -> void:
 			continue
 		put("wick_rail", at(top.x + cos(a) * 7.0, top.z + sin(a) * 7.0), atan2(cos(a), sin(a)) + PI)
 	put("chair_small", at(top.x + 2.2, top.z + 1.6), 2.4)
-	_look_in = Spot.new("candlestar.use.lantern", 3.4, _look_inside)
+	_look_in = Spot.new("candlestar.use.lantern", 6.0, _look_inside)
 	_look_in.position = top
 	add_child(_look_in)
 
@@ -454,10 +456,10 @@ func goals() -> Array[Dictionary]:
 			g.merge({have = Game.count.bind("beacon"), most = 3})
 		g.done = never
 		out.append(g)
-	elif not Game.finished() and (whale == null or player.seat == null):
+	elif not Game.finished() and not _leaving:
 		if whale == null and not Game.has("story", "candle"):
-			var on := near(place("wick_top"), 12.0)
-			out.append({text = "candlestar.goal.look" if on else "candlestar.goal.wick", at = place("wick_top", 1.0), done = never})
+			_at_wick = near(place("wick_top"), 40.0 if _at_wick else 12.0)
+			out.append({text = "candlestar.goal.look" if _at_wick else "candlestar.goal.wick", at = place("wick_top", 1.0), done = never})
 		elif whale and whale.lying:
 			out.append({text = "candlestar.goal.kun", at = whale.seat.global_position, done = never})
 		else:
@@ -591,7 +593,7 @@ func _drift(delta: float) -> void:
 	var me := player.global_position + Vector3.UP
 	if not Game.has("item", "stray"):
 		_stray.position = STRAY + Vector3(sin(t * 0.5) * 1.2, sin(t * 0.8) * 0.6, cos(t * 0.4) * 1.2)
-		if Game.has("story", "diniang") and me.distance_to(_stray.position) < 3.0:
+		if Game.has("story", "diniang") and me.distance_to(_stray.position) < 5.0:
 			_catch()
 		return
 	if not Game.has("folk", "diniang"):
@@ -757,8 +759,20 @@ func warden() -> void:
 	if not again:
 		await _kun_leaps()
 	await whale.surface(DEEP + Vector3(0, 0, -2), 2.5)
+	_help_up()
 	await whale.wait_for_rider()
 	await _ride()
+
+
+## Whoever comes down beside its back instead of on it is helped up from the water.
+func _help_up() -> void:
+	var spot := Spot.new("ui.use.ride", 9.0)
+	spot.rank = 1
+	spot.on_use = func() -> void: await whale._climb_on(player)
+	whale.seat.add_child(spot)
+	spot.position = Vector3.DOWN * 1.8
+	await whale.mounted
+	spot.queue_free()
 
 
 ## Out of the painted sky and over the wick-stone: the last hour of this world. Whoever is in the air sees it from there.
@@ -801,6 +815,7 @@ func _kun_leaps() -> void:
 ## The length of the sea, a leap, a change, once round everything, round the flame and out.
 func _ride() -> void:
 	var short := Game.cycle > 1
+	_leaving = true
 	Ui.goal("")
 	Ui.quiet(true)
 	player.held = true

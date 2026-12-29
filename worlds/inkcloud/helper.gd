@@ -1,7 +1,7 @@
 extends Node
-## The wind takes pity: where somebody has called it twice and still not got up or over, it stays from the third time on.
+## The wind takes pity: where somebody has called it and still not got up or over, it stays from the second time on.
 
-const TRIES := 3
+const TRIES := 2
 const NEAR := 7.0                     ## metres round a place that count as calling there
 
 class Place:

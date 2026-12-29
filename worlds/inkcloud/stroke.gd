@@ -15,7 +15,7 @@ const EVERY := 0.5                    ## metres between two rows of the ribbon
 const HALF := 1.75                    ## half its width as it is seen
 const PIECE := 1.5                    ## metres of one solid piece
 const LEAD := 6.5                     ## metres the wet tip likes to be ahead
-const DRIES := 4.2                    ## seconds until it lets go
+const DRIES := 6.5                    ## seconds until it lets go
 const POOL := 2.6                     ## metres that lie there wet and wait
 
 var state := Is.WAITING
@@ -96,7 +96,7 @@ func run(pace: float) -> void:
 	_begin()
 
 
-## For someone who has fallen off it twice: the brush no longer lifts, and the ink stays wet longer.
+## For someone who has fallen off it: the brush no longer lifts, and the ink stays wet longer.
 func ease() -> void:
 	_lifts.clear()
 	_gap.fill(0)
@@ -176,7 +176,7 @@ func _flow(p: Player, delta: float) -> void:
 			_astray += delta
 		else:
 			_astray = 0.0
-		if _astray > 0.4:
+		if _astray > 0.8:
 			state = Is.DRYING
 			by_itself = 0.0
 			lost.emit()
@@ -327,7 +327,7 @@ func _make_solid() -> void:
 			free = free and (to <= _lifts[i] + 0.6 or s >= _lifts[i + 1] - 0.6)
 		var way := point(to) - point(s)
 		var shape := BoxShape3D.new()
-		shape.size = Vector3(2.9, 0.3, way.length() + 0.35)
+		shape.size = Vector3(3.5, 0.3, way.length() + 0.35)
 		var c := CollisionShape3D.new()
 		c.shape = shape
 		var b := Basis.looking_at(way)
