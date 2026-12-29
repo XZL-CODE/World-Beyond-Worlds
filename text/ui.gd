@@ -91,6 +91,7 @@ const LINES := {
 	"level": ["{n} 级", "Level {n}"],
 	"metres": ["{n} 米", "{n} m"],
 	"readout": ["{fps} 帧/秒　每帧 {ms} 毫秒，最慢 {worst}　图形 {gpu}　精度 {scale}%", "{fps} fps  ·  {ms} ms a frame, slowest {worst}  ·  graphics {gpu}  ·  scale {scale}%"],
+	"readout.short": ["{fps} 帧/秒　每帧 {ms} 毫秒，最慢 {worst}　精度 {scale}%", "{fps} fps  ·  {ms} ms a frame, slowest {worst}  ·  scale {scale}%"],
 	"step.skip": ["都会了，不用教", "Skip the lessons"],
 
 	"nest.one": ["六界之一，在最里头", "First of six, the innermost"],

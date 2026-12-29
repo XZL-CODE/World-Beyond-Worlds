@@ -315,8 +315,9 @@ func speed(where: String, secs: float) -> void:
 	_draw_for_real(false)
 	took.sort()
 	chip.sort()
-	print("%-22s %6.1f ms a picture in the middle, %6.1f one in twenty, %6.1f at worst; the graphics chip %6.1f; drawn with %d x %d for %d x %d" % [where, took[took.size() / 2],
-		took[took.size() * 19 / 20], took[-1], chip[chip.size() / 2], roundi(w.size.x * w.scaling_3d_scale), roundi(w.size.y * w.scaling_3d_scale), w.size.x, w.size.y])
+	var says := "%6.1f" % chip[chip.size() / 2] if chip[-1] > 0.0 else "does not say"
+	print("%-22s %6.1f ms a picture in the middle, %6.1f one in twenty, %6.1f at worst; the graphics chip %s; drawn with %d x %d for %d x %d" % [where, took[took.size() / 2],
+		took[took.size() * 19 / 20], took[-1], says, roundi(w.size.x * w.scaling_3d_scale), roundi(w.size.y * w.scaling_3d_scale), w.size.x, w.size.y])
 
 
 func fit() -> void:
