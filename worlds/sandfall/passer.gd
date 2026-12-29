@@ -2,13 +2,19 @@ extends Passer
 ## The three children of Clockmoon Ridge go home past the hourglass, through the snow out there, each with a paper rabbit that shines.
 ## Lichun is last, as always. She stops, comes up to the glass, lifts her light and looks in at whoever is looking out; then she has to run.
 
-const LOOKS := preload("res://worlds/clockmoon/story.gd").PEOPLE
+## How they look, here and at home: World 4 takes it from this small file, or its whole story would have to be read for the sake of three children.
+const LOOKS := {
+	xiaohan = {robe = 0x5F7C9C, under = 0xE6E2D8, trim = 0xDCE4EA, hat = "hood", hold = "lantern", size = 0.74, age = 0.0, eyes = "dot", cheeks = 0xD9A296, brows = "stern"},
+	dahan = {robe = 0x8A6B45, under = 0xE0D6C0, hat = "fur", size = 0.80, girth = 1.28, age = 0.0, eyes = "smile", cheeks = 0xD99A86, cut = "short", legs = 0x4A4438},
+	lichun = {robe = 0x86A070, under = 0xEEE8D6, hat = "buns", hold = "lantern", size = 0.62, age = 0.0, eyes = "wide", cheeks = 0xE0A596, freckles = true},
+}
 const GAP := 650.0                    ## metres from one to the next
 const CLOSER := 380.0                 ## so far Lichun comes up to the glass
 const SLOW := 0.32                    ## what is so large moves slowly: seconds of theirs to one of ours
 const STAYS := 10.6                   ## seconds from when she stops until she runs
 const WAITS := Vector2(4.0, 12.6)     ## in the meantime Dahan notices, and waits for her
 const RUNS := 2.5                     ## times as fast as she walks
+const TURNS := 3.0                    ## how quickly they turn: after a second they look nearly there
 const PILLARS := 1080.0               ## metres from the middle to each of the four posts of the hourglass
 
 ## One of the three.
@@ -23,6 +29,7 @@ class Child:
 	var s := 0.0                      ## metres from the nearest place, below 0 before it
 	var v := 0.0                      ## metres a second
 	var yaw := 0.0
+	var turning := 0.0                ## radians a second
 	var lift := 0.0                   ## of the lantern, 0..1
 	var swing := Vector2.ZERO         ## of the rabbit under its stick: angles, and how fast they change
 	var swung := Vector2.ZERO
@@ -52,6 +59,8 @@ func _init(w: World) -> void:
 	air = 0.31
 	first = 14.0
 	told = 1500.0
+	patience = 40.0
+	breast = 0.5
 
 
 func build() -> void:
@@ -134,7 +143,18 @@ func come(look: float) -> void:
 		if _open(from, b):
 			a = b
 			break
-	come_by(a, 1.0 if randf() < 0.5 else -1.0, half)
+	var turn := 1.0 if randf() < 0.5 else -1.0
+	come_by(a, turn, half)
+	if not Game.has("story", "passer"):
+		come_by(a, turn, minf(half, GAP + _edge()))       # only just inside the haze: later one would be looking somewhere else
+
+
+## How far before the nearest place nothing is to be seen yet, from where the traveller is.
+func _edge() -> float:
+	var p := world.player.global_position - _mid
+	p.y = 0.0
+	var on := p.dot(_along)
+	return sqrt(maxf(on * on - p.length_squared() + lost.y * lost.y, 0.0)) - on
 
 
 func _open(from: Vector3, a: float) -> bool:
@@ -167,6 +187,7 @@ func come_by(a: float, turn: float, before: float) -> void:
 		c.s = -before + GAP - c.behind
 		c.v = pace
 		c.lift = 0.0
+		c.turning = 0.0
 		c.figure.old = 0.0
 		c.figure.gaze = Vector3.INF
 		c.yaw = atan2(-cos(a) * turn, -sin(a) * turn)
@@ -226,7 +247,11 @@ func _go(c: Child, delta: float) -> void:
 		way = _eye() - place_
 	elif c.behind > 0.0 and not last and _stopped > WAITS.x and _stopped < WAITS.y - 0.6:
 		way = _children[2].stands.position - place_ + _inward * 260.0
-	c.yaw = lerp_angle(c.yaw, atan2(-way.x, -way.z), 1.0 - exp(-delta * 1.9))
+	# somebody so large turns without haste, and does not begin or end it with a jerk
+	var off := angle_difference(atan2(-way.x, -way.z), c.yaw)
+	var push := (c.turning + off * TURNS) * delta
+	c.turning = (c.turning - push * TURNS) * exp(-delta * TURNS)
+	c.yaw += (off + push) * exp(-delta * TURNS) - off
 	c.stands.transform = Transform3D(Basis(Vector3.UP, c.yaw).scaled(Vector3.ONE * size), place_)
 	c.figure.speed = c.v / size / SLOW
 	_carry(c, delta)

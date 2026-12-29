@@ -1,7 +1,7 @@
 // Who walks over the sand out there: like giant.gdshader, with feet in the dust the wind drives, and lost in the haze over sand instead of
 // water. A camel gets its walk here: the standing model of World 3 is bent at hip, knee and neck, see worlds/celadon/passer.gd.
 shader_type spatial;
-render_mode unshaded, shadows_disabled;
+render_mode cull_disabled, unshaded, shadows_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/outer.gdshaderinc"
 global uniform float g_lamps;
@@ -58,7 +58,7 @@ void vertex() {
 void fragment() {
 	vec3 eye = CAMERA_POSITION_WORLD;
 	vec3 v = v_pos - eye, vx = dFdx(v_pos), vy = dFdy(v_pos), d = normalize(v);
-	vec3 n = normalize(v_n);
+	vec3 n = normalize(v_n) * (FRONT_FACING ? 1.0 : -1.0);
 	vec3 c = COLOR.rgb * COLOR.rgb;
 	vec3 lit = c * (sky_light(n) + g_sun_col / PI * max(dot(n, g_sun_dir), 0.0) * 0.8) * mix(0.6, 1.0, COLOR.a);
 	lit += c * vec3(1.0, 0.66, 0.36) * v_lit;

@@ -10,7 +10,7 @@ hang in the clouds, and something like the posts of a jetty stands beyond the ho
 rises out of the bay and carries you up through the sky. The sky is glass. You break through it and look back: your whole world
 was a glass fishing float, moored to a jetty by a lake, in a valley far larger than anything you knew.
 
-And that valley has a sky too.
+And that valley has a sky too. In every world somebody of the next one passes by outside, as large as a mountain, and in the last it is oneself.
 
 **Each world's sky is the next world's scenery.** Every world you leave becomes an object you can hold, look into and step back
 into. Six worlds nest in a chain, and the chain is a ring: the last world turns out to be inside the little lantern you picked up
@@ -138,7 +138,8 @@ Hours: mist → rain → clear afternoon → dusk with fireflies → moonlight.
 
 A desert under a thread of sand that falls from the middle of the sky onto one great dune. Layered red canyons, wind-cut arches,
 a green oasis, half-buried colonnades and giant stone heads. You arrive in the ruined courtyard where the valley sits in its
-tray on a stone table. Far off: the four turned posts of the hourglass, glass, and outside it is snowing. Three children of World 4 go home past
+tray on a stone table. Far off: the four turned posts of the hourglass, glass, and outside it is snowing. In the east, over the sundial, stands the house before which
+the hourglass stands in World 4, at its true size: a clock as large as a range of mountains, and it says five to twelve. Three children of World 4 go home past
 it now and then with paper rabbits that shine, as tall as the sky; the smallest stops, bends down to the glass and looks in at the traveller.
 Hours: white noon → gold → red evening → deep starlight → dawn.
 

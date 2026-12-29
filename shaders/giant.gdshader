@@ -1,6 +1,6 @@
 // Shapes of the outer world, seen through the glass: mostly air, a little form where the light falls.
 shader_type spatial;
-render_mode world_vertex_coords, unshaded, shadows_disabled;
+render_mode cull_disabled, world_vertex_coords, unshaded, shadows_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/outer.gdshaderinc"
 global uniform float g_lamps;
@@ -19,7 +19,7 @@ void vertex() {
 }
 void fragment() {
 	vec3 v = v_pos - CAMERA_POSITION_WORLD, vx = dFdx(v_pos), vy = dFdy(v_pos);
-	vec3 n = normalize(v_n);
+	vec3 n = normalize(v_n) * (FRONT_FACING || i_mirror > 0.5 ? 1.0 : -1.0);       // the brim of a hat from below, the inside of a sleeve
 	vec3 c = COLOR.rgb * COLOR.rgb;
 	vec3 lit = c * (sky_light(n) + g_sun_col / PI * max(dot(n, g_sun_dir), 0.0) * 0.8) * mix(0.6, 1.0, COLOR.a);
 	lit += c * vec3(1.0, 0.66, 0.36) * v_lit;

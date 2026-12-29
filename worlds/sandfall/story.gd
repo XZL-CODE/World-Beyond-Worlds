@@ -8,9 +8,11 @@ const Canyon := preload("res://worlds/sandfall/canyon.gd")
 const Slide := preload("res://worlds/sandfall/slide.gd")
 const Devil := preload("res://worlds/sandfall/devil.gd")
 
+const Caravan := preload("res://worlds/celadon/passer.gd")
+
 const PEOPLE := {
 	shasha = {robe = 0xB98E4E, under = 0xE6DCC4, trim = 0x6F5B7A, hat = "buns", size = 0.72, age = 0.0, eyes = "wide", cheeks = 0xD99A7E, freckles = true, cut = "short", scarf = 0x5F7F86, hold = "staff"},
-	tuoling = {robe = 0x5B4A3C, under = 0xD9CBB0, trim = 0xB08D4C, hat = "scarf", hat_col = 0xCFC0A2, beard = 0.34, age = 0.75, wrinkles = true, brows = "thick", eyes = "narrow", vest = 0x46566B, sash = 0x8A5A3A, girth = 1.1, size = 1.05},
+	tuoling = Caravan.LOOK,
 	laotuo = {beast = "camel_lying", size = 1.4},
 	jing = {robe = 0x9A7E5C, under = 0xC9B898, hat = "bald", beard = 0.12, age = 0.7, wrinkles = true, eyes = "smile", brows = "soft", cut = "short", girth = 1.08, nose = true, cheeks = 0xCF9A7A},
 	liu = {robe = 0x4E6468, under = 0xD8CDB4, trim = 0xA9804A, hat = "bun", hair = 0x3A241C, apron = 0x6A4630, eyes = "dot", brows = "stern", age = 0.35, sleeve = 0.02, sash = 0x3C332C},
@@ -443,6 +445,7 @@ func _corners() -> void:
 	vista("a", place("vista_a"), at(-298, 228, 4))
 	vista("b", place("vista_b"), Vector3(350, 30, -110))
 	vista("c", place("vista_c"), Vector3(180, 90, -900))
+	vista("d", at(198, 268.5), Vector3(584, 73, 165))            # the sundial, and right beside it the clock in the sky
 
 
 ## ------------------------------------------------------------------ lamps, silence, light
@@ -894,12 +897,12 @@ func _ascent() -> void:
 	puffs.along(curve, 60, 230.0, 26.0)
 	puffs.come(8.0)
 	Sound.ambience({sandfall = 0.6, wind_high = 0.5}, 6.0)
-	# out over the land that stays behind, down on all of it, close to the traveller, and up into the neck
+	# past the falling sand at the house in the sky, down on the land that stays behind, close to the traveller, and from below up into the neck, where it breaks
 	await break_out(curve, pane, [
-		[Vector3(7, 7, 16), Vector3(14, 9, 21), Vector3(0, 1, -7), Vector3(-2, 1, -9), 9.0, 56.0],
+		[Vector3(7, 6.5, 17), Vector3(12, 8.5, 23), Vector3(0, 5.5, -7), Vector3(-1, 4, -9), 9.0, 60.0],
 		[Vector3(8, 13, 17), Vector3(13, 23, 24), Vector3(0, -1, -5), Vector3(-4, -12, -4), 11.0, 60.0],
 		[Vector3(10, 5, 11), Vector3(10, 4, 16), Vector3(0, 2, -3), Vector3(0, 4, -5), 9.0, 50.0],
-		[Vector3(10, 6, 15), Vector3(13, 8, 19), Vector3(0, 4, -6), Vector3(0, 9, -7), 12.0, 60.0],
+		[Vector3(10, 6, 15), Vector3(12, -5, 21), Vector3(0, 4, -6), Vector3(0, 12, -8), 12.0, 60.0],
 	], ["sandfall.up.1", "sandfall.up.2"] as Array[String], "clockmoon")
 
 

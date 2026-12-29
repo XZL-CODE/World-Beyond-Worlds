@@ -6,8 +6,9 @@ signal bumped
 
 const STRIDE := 0.64                  ## how far one round of his four legs takes him; all of this in metres of his own world
 const ON_GROUND := 0.78               ## so much of a round each foot stands. Three always do
-const LIFTED := 0.14                  ## he walks a little higher than he lies
+const LIFTED := 0.12                  ## he walks a little higher than he lies
 const LEG := Vector3(0.34, 0.33, 0.12)        ## shoulder to elbow, elbow to ankle, ankle to sole: tools/bake/tortoise_walking.py
+const SOFT := 0.03                    ## so little before it is straight a leg begins to give
 const NAPE := Vector3(0, 0.60, -0.46)         ## where the skull sits on the neck
 const TIED := Vector3(0.46, 1.05, -0.74)      ## the rod of the lantern, on the rim of the stone, on the hand away from the globe
 const WICK := Vector3(0, -0.25, 0)            ## the flame, seen from where the lantern hangs
@@ -48,7 +49,7 @@ func _init(w: World, desk: float, scroll: Vector3) -> void:
 	pace = PACE
 	first = 12.0
 	pause = Vector2(150, 300)
-	told = 1500.0
+	told = 900.0
 	air = 0.36
 	_mat.shader = load("res://shaders/giant_night.gdshader")
 	_mat.set_shader_parameter("u_scroll_at", scroll)
@@ -128,6 +129,20 @@ func come_near(turn: float, before: float) -> void:
 	come_by(PI * 0.5, turn, 0.0)
 	at = _stop - before
 	pose(0.0)
+
+
+## Over the hills only a part of his way is to be seen, and from every place another one: it counts when his head has come out from behind them.
+func _in_sight() -> bool:
+	var head := _skull.global_position
+	var eye := world.player.cam.global_position
+	var far := eye.distance_to(head)
+	var d := 12.0
+	while d < far:
+		var p := eye.lerp(head, d / far)
+		if world.land.y_at(p.x, p.z) > p.y:
+			return false
+		d *= 1.06
+	return _looks_at(head)
 
 
 func go_away() -> void:
@@ -220,7 +235,10 @@ func _light(delta: float, sway: Vector3, jolt: float) -> void:
 func _leg(k: int, ankle: Vector3) -> void:
 	var hip := _body.transform * _hips[k]
 	var way := ankle - hip
-	var far := minf(way.length(), LEG.x + LEG.y - 0.004)
+	var far := way.length()
+	var whole := LEG.x + LEG.y - 0.004
+	if far > whole - SOFT:
+		far = whole - SOFT * exp((whole - SOFT - far) / SOFT)        # never quite straight: a knee that comes out of that jumps
 	way = way.normalized()
 	var a := (LEG.x * LEG.x - LEG.y * LEG.y + far * far) / (2.0 * far)
 	var out := Vector3(0, 0, -signf(_hips[k].z))

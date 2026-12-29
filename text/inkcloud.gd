@@ -121,7 +121,7 @@ const LINES := {
 	"shiju.idle.1": ["画里的诗都是题上去的。写诗的人比我们大得多，手也重。", "The poems here were written on afterwards. Whoever wrote them was a good deal bigger than we are, and leaned on the brush."],
 	"shiju.idle.2": ["夜里能听见有人念。念得很慢，隔一层纸。", "At night you can hear somebody reading. Slowly, through the paper."],
 	"shiju.idle.3": ["空白的地方别去填。我填过一次，被钓鱼的骂了。", "Don't fill in the blank parts. I did once. The fisherman had words with me."],
-	"shiju.idle.4": ["天背后走过去一个人，弯下腰看了看。我正拣着字，一下子看清了好几个。", "Somebody walked by behind the sky, and stooped to look. I was hunting for words just then. I found four of them by her lamp."],
+	"shiju.seen.1": ["天背后走过去一个人，弯下腰看了看。我正拣着字，一下子看清了好几个。", "Somebody walked by behind the sky, and stooped to look. I was hunting for words just then. I found four of them by her lamp."],
 
 	"yangui.name": ["砚龟", "The Inkstone Tortoise"],
 	"yangui.pass.1": ["砚龟：……早。", "The Tortoise: … Morning."],
@@ -154,7 +154,7 @@ const LINES := {
 	"liubai.idle.1": ["他只给我勾了个边。省墨，也省事。", "He only did my outline. It saves ink. It saves trouble, too."],
 	"liubai.idle.2": ["钓什么？钓白。今天的比昨天的白一点。", "What do I catch? White. Today's is a little whiter than yesterday's."],
 	"liubai.idle.3": ["山怕没画完，水怕没画完。你问问空的地方，它怕什么。", "The mountain worries that it isn't finished. So does the water. Ask an empty place what it worries about."],
-	"liubai.idle.4": ["她的灯一过，白的就不那么白了。我收竿，等她走。", "When she goes by with that lamp, the white isn't so white. I take in my line and wait till she's past."],
+	"liubai.seen.1": ["她的灯一过，白的就不那么白了。我收竿，等她走。", "When she goes by with that lamp, the white isn't so white. I take in my line and wait till she's past."],
 
 	"item.brush": ["点点的笔", "Diandian's brush"],
 	"item.word": ["一个“外”字", "The word “outside”"],

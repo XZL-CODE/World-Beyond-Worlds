@@ -1,7 +1,7 @@
 // Who and what stands outside the hourglass, in the snow of the next world: like giant.gdshader, but a paper lantern lights them by day too,
 // snow lies on their shoulders, and below and above they are lost in the drifting white.
 shader_type spatial;
-render_mode world_vertex_coords, unshaded, shadows_disabled;
+render_mode cull_disabled, world_vertex_coords, unshaded, shadows_disabled;
 #include "lib/air.gdshaderinc"
 instance uniform float i_air = 0.25;                      // how much of the haze lies before them
 instance uniform vec4 i_flame = vec4(0.0);                // the lantern that shines on them: where, and how far its light goes; 0: none
@@ -28,7 +28,7 @@ vec3 behind(vec3 d) {
 void fragment() {
 	vec3 v = v_pos - CAMERA_POSITION_WORLD;
 	vec3 d = normalize(v);
-	vec3 n = normalize(v_n);
+	vec3 n = normalize(v_n) * (FRONT_FACING ? 1.0 : -1.0);
 	float bright = 0.24 + 0.95 * luma(g_horizon);         // a lantern that is to be seen at noon has to outshine it
 	vec3 c = COLOR.rgb * COLOR.rgb;
 	c = mix(c, vec3(0.78, 0.82, 0.88), i_snow * smoothstep(0.50, 0.85, n.y) * (1.0 - smoothstep(0.0, 0.2, v_glow)));
@@ -52,7 +52,9 @@ void fragment() {
 	float low = clamp(CAMERA_POSITION_WORLD.y + 120.0 - i_melt.y, 0.0, 190.0);
 	float drift = textureLod(g_noise, vec2(v_pos.x + v_pos.z, v_pos.y * 2.0) / 1900.0 + TIME * vec2(0.004, 0.001), 0.0).r - 0.5;
 	float seen = smoothstep(i_melt.x + low, i_melt.y + low, v_pos.y + drift * (i_melt.y - i_melt.x) * 0.9) * smoothstep(i_melt.w, i_melt.z, v_pos.y);
-	seen *= smoothstep(i_lost.y, i_lost.x, length(v));
+	// they are lost grain by grain: behind them stands the house of the clock, and no sky that one could paint over them
+	float grain = fract(52.9829189 * fract(dot(FRAGCOORD.xy + 5.588238 * float(int(TIME * 60.0) & 63), vec2(0.06711056, 0.00583715))));
+	if (smoothstep(i_lost.y, i_lost.x, length(v)) <= grain) discard;
 	ALBEDO = mix(behind(d), lit, seen);
 	FOG = vec4(0.0);
 }

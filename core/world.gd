@@ -432,6 +432,7 @@ func few(list: String, plants: Array[String], every: int, size: float) -> Array:
 
 ## The world one came out of stands somewhere in this one, as a thing: {world, prop, at, yaw, size, inside = Vector3, radius}.
 ## inside: the middle of the little land, from the prop's origin; radius: how wide it is; ball: of the round glass it lies in, if it does.
+## aside: -1 if the arrival's last picture is to stand on the traveller's other side.
 ## Empty where there is none.
 func cradle() -> Dictionary:
 	return {}
@@ -474,7 +475,7 @@ func arrive() -> void:
 	var a := Transform3D(Basis(), mid + out * r * 0.55 + Vector3.UP * r * 0.42 + side * r * 0.2).looking_at(mid - out * r * 0.35)
 	var b := Transform3D(Basis(), mid + out * r * 1.7 + Vector3.UP * r * 1.0 + side * r * 0.9).looking_at(mid)
 	var far := maxf(feet.distance_to(mid) * 0.8, r) + 3.4
-	var d := view(feet + out * far * 0.62 + side * far * 0.62 + Vector3.UP * 1.9, feet.lerp(mid, 0.55) + Vector3.UP * 0.75)
+	var d := view(feet + out * far * 0.62 + side * far * 0.62 * float(c.get("aside", 1.0)) + Vector3.UP * 1.9, feet.lerp(mid, 0.55) + Vector3.UP * 0.75)
 	player.cam.shot(a, a, 0.0, 46.0)
 	await Main.seen()
 	await player.cam.shot(a, b, 7.0, 46.0)
@@ -735,6 +736,16 @@ func break_out(curve: Curve3D, pane: Pane, shots: Array, lines: Array[String], n
 	await _pause(0.12)
 	var about := "story.home" if next == Game.WORLDS[0] else next + ".rise"
 	Main.it.ascend(next, [about + ".1", about + ".2"] as Array[String])
+
+
+## For so many seconds of a ride the eyes are the traveller's own, from behind the great creature. Left alone they turn with it.
+func own_eyes(on: Node3D, seconds: float, soft := 1.6) -> void:
+	player.cam.yaw = on.global_basis.get_euler().y
+	player.cam.pitch = -0.2
+	player.held = false
+	player.cam.release(soft)
+	await _pause(seconds)
+	player.held = true
 
 
 ## One picture after another round the great creature.

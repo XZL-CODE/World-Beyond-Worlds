@@ -8,12 +8,14 @@ const Works := preload("res://worlds/clockmoon/works.gd")
 const Runaway := preload("res://worlds/clockmoon/runaway.gd")
 const Sledge := preload("res://worlds/clockmoon/sledge.gd")
 const Tortoise := preload("res://worlds/clockmoon/passer.gd")
+const Children := preload("res://worlds/sandfall/passer.gd")
+const Clock := preload("res://worlds/sandfall/clock.gd")
 
 const PEOPLE := {
 	geng = {robe = 0x4C4A52, under = 0xDCD3C0, vest = 0x6E4F36, trim = 0xB8965A, hair = 0xE8E4DC, hat = "bald", brows = "thick", beard = 0.22, age = 0.95, wrinkles = true, eyes = "narrow", girth = 0.86, size = 1.02, pouch = 0x4A3424, sash = 0x8A6A3C},
-	xiaohan = {robe = 0x5F7C9C, under = 0xE6E2D8, trim = 0xDCE4EA, hat = "hood", hold = "lantern", size = 0.74, age = 0.0, eyes = "dot", cheeks = 0xD9A296, brows = "stern"},
-	dahan = {robe = 0x8A6B45, under = 0xE0D6C0, hat = "fur", size = 0.80, girth = 1.28, age = 0.0, eyes = "smile", cheeks = 0xD99A86, cut = "short", legs = 0x4A4438},
-	lichun = {robe = 0x86A070, under = 0xEEE8D6, hat = "buns", hold = "lantern", size = 0.62, age = 0.0, eyes = "wide", cheeks = 0xE0A596, freckles = true},
+	xiaohan = Children.LOOKS.xiaohan,
+	dahan = Children.LOOKS.dahan,
+	lichun = Children.LOOKS.lichun,
 	aqiao = {robe = 0x4B6058, under = 0xD8CDB6, hat = "fur", hat_col = 0x6B5644, pack = "bundle", pack_col = 0x7A6244, cut = "short", age = 0.35, brows = "soft", cheeks = 0xC98F7C, braid = true, sash = 0x9A7A48},
 	macaque = {beast = "macaque", size = 0.55},
 	fox = {beast = "fox", size = 0.68},
@@ -21,7 +23,7 @@ const PEOPLE := {
 const LAMPS: Array[String] = ["terrace", "stair", "upper", "plum", "roofs", "lower", "shore", "tree", "springs", "works", "tower", "pass"]
 const HANDS: Array[float] = [715.0, 716.6, 718.3, 720.0]    ## what the moon says after so many beacons
 const GLASS := 800.0                 ## the ball this world lies in, round (0, 30, 0)
-const HOURGLASS := Vector3(40, 66.59, 375)
+const HOURGLASS := Clock.HOURGLASS
 const BATH := Vector3(190.6, 0, 117.6)     ## where one sits in the hot water
 const LETTER := Vector3(17, 0, -315)
 const DESK := -90.0                  ## so high lies the top of the desk outside
@@ -62,14 +64,16 @@ func props() -> Array[String]:
 
 
 func cradle() -> Dictionary:
-	return {world = "sandfall", prop = "hourglass", at = HOURGLASS, yaw = 0.844, size = 1.0, inside = Vector3(0, 0.345, 0), radius = 0.40}
+	return {world = "sandfall", prop = "hourglass", at = HOURGLASS, yaw = Clock.TURNED, size = 1.0, inside = Vector3(0, Clock.LAND, 0), radius = 0.40,
+		aside = -1.0}                         # from there one sees the clock that stood in the sky of the desert
 
 
 ## Close enough to the hourglass to know it again for the world one has come from.
 func arrival() -> Transform3D:
 	var t := super()
 	var to := (t.origin - HOURGLASS) * Vector3(1, 0, 1)
-	t.origin = Vector3(HOURGLASS.x, t.origin.y, HOURGLASS.z) + to.normalized() * 4.2
+	# and so far round it that the lens backs away between two of its posts
+	t.origin = Vector3(HOURGLASS.x, t.origin.y, HOURGLASS.z) + to.normalized().rotated(Vector3.UP, deg_to_rad(12.0)) * 4.2
 	return t
 
 
@@ -121,10 +125,10 @@ func _note(step: String, light := 0) -> void:
 
 func _terrace() -> void:
 	put("clock_terrace", Vector3(32, 66, 374))
-	_house = put("clock_house", place("clock_house"), 1.12)
+	_house = put("clock_house", place("clock_house"), Clock.FACING)
 	var step := _house.at("door").origin if _house.has_mark("door") else at(58.2, 380.2)
-	var out := Vector3(-sin(1.12), 0, -cos(1.12))
-	door = _ice_over(Vector3(step.x, place("clock_house").y, step.z) + out * 0.5, 1.12, "chime_ice", 1.12, "door")
+	var out := Vector3(-sin(Clock.FACING), 0, -cos(Clock.FACING))
+	door = _ice_over(Vector3(step.x, place("clock_house").y, step.z) + out * 0.5, Clock.FACING, "chime_ice", 1.12, "door")
 	put("stone_lantern_snow", at(51, 373.5), 0.6)
 	put("snowman", at(47, 384), -2.4, 0.8)
 	keepsake("snow_shaker", "snow_shaker", at(66.5, 371.5), 0.8)
@@ -886,7 +890,10 @@ func _snow_upward() -> void:
 		_note("upward")
 		Ui.toast("clockmoon.toast.upward")
 	life._what.snow_up = 1.0
+	life._what.snow = 0.0                 # and none falls down meanwhile, whatever the hour
 	await _pause(16.0)
+	if is_inside_tree():
+		life._what.snow = 1.0
 	if is_inside_tree() and not _awake:
 		life._what.snow_up = 0.06
 

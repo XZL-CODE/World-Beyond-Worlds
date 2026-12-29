@@ -61,7 +61,8 @@ const LINES := {
 	"shasha.idle.1": ["奶奶小时候，大沙丘没这么高。她说是她变矮了。", "The great dune was lower when my grandmother was small. She says it's only that she's shrunk."],
 	"shasha.idle.2": ["你们那边的山是绿的？那得用多少种绿。", "Your hills are green? How many greens does that take?"],
 	"shasha.idle.3": ["我试过数落下来的沙。数到睡着了。醒来接着数，也没人说我数错。", "I tried counting the sand as it falls. I fell asleep. I went on from where I was, and nobody said it was wrong."],
-	"shasha.idle.4": ["有个小孩在玻璃外头往里看，提着只会亮的兔子。我冲她挥手，举的是棍子，怕她看不见。", "A little girl looked in through the glass. She had a rabbit with a light in it. I waved my stick, in case my hand was too small to see."],
+	"shasha.idle.4": ["天上那座钟，我每张地图都画上。这儿就它不动。", "I put the clock in the sky on every map. It's the only thing here that keeps still."],
+	"shasha.seen.1": ["有个小孩在玻璃外头往里看，提着只会亮的兔子。我冲她挥手，举的是棍子，怕她看不见。", "A little girl looked in through the glass. She had a rabbit with a light in it. I waved my stick, in case my hand was too small to see."],
 	"shasha.late.1": ["别站远，来看。北边的沙盆在动，我一早画了三次，三次都不一样。", "Come and look. The hollow in the north won't hold still. I've drawn it three times today and it's been three different hollows."],
 	"shasha.again.1": ["这盏灯我画过。画在哪张上，风知道。", "I've drawn that lantern before. Which map it was on, you'd have to ask the wind."],
 
@@ -76,7 +77,7 @@ const LINES := {
 	"tuoling.idle.1": ["我们往北走，走到玻璃，掉头。祖父也这么走。玻璃没让过路，也没赶过人。", "We go north as far as the glass and turn round. My grandfather did the same. The glass never let us by, and it never sent us off."],
 	"tuoling.idle.2": ["外头下着雪。我见过一回真的雪，是贴着玻璃看的。看着很渴。", "It snows out there. I had my nose to the glass once and watched it. It made me thirsty."],
 	"tuoling.idle.3": ["沙漠不大。是走得慢，它才大。", "It isn't a large desert. It's walking slowly that makes it large."],
-	"tuoling.idle.4": ["老院子的石桌上有一盘青山。有时候天黑了，里头会亮起一盏灯。路过那儿，我都把步子放轻。", "There's a dish of green hills on the stone table, in the old court. Some nights a light comes on in it. I go by on the sides of my feet."],
+	"tuoling.idle.4": ["老院子的石桌上有一盘青山。夜里静，听得见里头有口钟，很小的一声。路过那儿，我都把步子放轻。", "There's a dish of green hills on the stone table, in the old court. On a still night you can hear a bell in it, a very small one. I go by on the sides of my feet."],
 	"tuoling.late.1": ["骆驼今天都朝北趴着。你往北去吧，替我们看一眼。", "The camels are all lying with their noses to the north today. Go that way. Have a look for the rest of us."],
 	"tuoling.again.1": ["你坐过这儿。不是今年。茶还是这个茶。", "You've sat here before. Not this year. It's the same tea."],
 
@@ -103,7 +104,7 @@ const LINES := {
 	"jing.idle.1": ["人家问我挖到水怎么办。喝呗。", "They ask me what I'll do when I strike water. Drink it."],
 	"jing.idle.2": ["往上挖是一样的，就是土老往脸上掉。所以我往下。", "Digging up would come to the same thing, but you get it all in your face. So I dig down."],
 	"jing.idle.3": ["昨晚有个很小的月亮掉在井底。我没捞，那是人家的。", "Last night there was a very small moon at the bottom. I left it alone. It belongs to someone."],
-	"jing.idle.4": ["前天玻璃外头过去三双脚，最后那双是跑着的。哪儿都有这么一个。", "Three pairs of feet went by outside the other day, and the last pair was running. There's one of those everywhere."],
+	"jing.seen.1": ["那天有三个人打玻璃外头过，踩着雪，听得真真的。最后那个是跑着的。哪儿都有这么一个。", "Three people went by outside the other day. You could hear the snow under them. The last one was running. There's one of those everywhere."],
 	"jing.late.1": ["井壁在抖。不是我挖的。北边有个大东西翻身。", "The shaft's shaking, and it isn't me. There's something large turning over, up north."],
 	"jing.again.1": ["这盏灯照过我的井底。我记得那道影子，不记得是谁提着。", "That lantern's lit the bottom of my well before. I remember the shadow it made. I don't remember who was holding it."],
 
@@ -118,6 +119,7 @@ const LINES := {
 	"liu.idle.1": ["我认得那片天上的一道痕。是冷得太急留下的。手艺是好手艺，就是急。", "I know that line, up in the sky. It comes of cooling too fast. It's good work, but whoever made it was in a hurry."],
 	"liu.idle.2": ["日晷那环是我师父的师父铸的。他嫌光总从一边来，不好看活儿。", "My master's master cast the ring on that sundial. He was tired of the light always coming from one side when he had work to look at."],
 	"liu.idle.3": ["脖子最难做。要细到只过一粒沙，又不能断。", "The neck is the hard part. Thin enough for one grain at a time, and it mustn't snap."],
+	"liu.idle.4": ["天上那座钟一直差五分。我师父说差五分好，活儿还来得及。", "That clock up there is always five minutes short. Good, my master used to say. Then there's still time to finish."],
 	"liu.late.1": ["听见了吗，玻璃在响。能让它响的东西，不在里头就在外头。这回在里头。", "Hear the glass? Whatever makes it ring is either inside or out. This time it's inside."],
 	"liu.again.1": ["你这盏灯的玻璃，是我的手艺。可我还没做过灯。", "The glass in that lantern is my work. I haven't made a lantern yet."],
 
@@ -149,6 +151,8 @@ const LINES := {
 	"vista.b.2": ["它把书签留在底下，自己走了。", "It left its place marked at the bottom and went away."],
 	"vista.c.1": ["北边的玻璃后面，正下着雪。", "Behind the glass in the north it is snowing."],
 	"vista.c.2": ["两边都在落，两边都没有声音。", "Something is falling on both sides, and neither makes a sound."],
+	"vista.d.1": ["日晷只听太阳的，那座钟谁也不听。", "The sundial goes by the sun. The clock up there goes by nobody."],
+	"vista.d.2": ["两边都没说错，就差五分。", "Neither of them is wrong. They are only five minutes apart."],
 
 
 	"manta.1": ["沙子低下去，又高起来，像有什么在底下翻身。", "The sand sinks and rises, as if something under it were turning over."],

@@ -3,7 +3,8 @@ extends Node3D
 ## Someone who lives here. Turns to the traveller, says a line in passing, talks when asked.
 ##   var zhou := folk("zhou", {robe = 0x3E5A66, hat = "straw"}, at, yaw)
 ##   zhou.on_talk = func(): await zhou.say("isles.zhou.hello.")
-## Lines: "<world>.<id>.idle." one per talk, in turn; "<world>.<id>.pass." one at the side when the traveller goes by.
+## Lines: "<world>.<id>.idle." one per talk, in turn; "<world>.<id>.seen." once, when somebody has passed by outside (Passer);
+##   "<world>.<id>.pass." one at the side when the traveller goes by.
 ## What they do all day, over and over:
 ##   zhou.routine = [{at = a, wait = 12.0, does = "sit", yaw = 1.2}, {at = b, wait = 6.0, does = "work"}]
 
@@ -36,6 +37,7 @@ var _wait := 0.0
 var _work := 0.0
 var _greeted := false
 var _said := 0
+var _told := false                   ## of whoever passed by outside
 var _up := 1.75                      ## height of the mark
 
 
@@ -114,9 +116,14 @@ func talk() -> void:
 
 
 ## Small talk: "<world>.<id>.idle.1" and so on, one line a time, in turn. Whoever has nothing to say nods.
+## Whom they have seen pass by outside comes first, but nobody tells of it before it has happened.
 func chat() -> void:
 	var lines := Text.keys("%s.%s.idle." % [world.id, id])
-	if lines.is_empty():
+	var news := Text.keys("%s.%s.seen." % [world.id, id])
+	if not news.is_empty() and not _told and Game.has("story", "passed"):
+		_told = true
+		await Ui.talk(self, news)
+	elif lines.is_empty():
 		figure.play("nod")
 		await get_tree().create_timer(0.8, false).timeout
 	else:

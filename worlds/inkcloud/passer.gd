@@ -2,6 +2,8 @@ extends Passer
 ## Diniang of the Candlestar Sea walks past the scroll on its stand. The sky here is paper: one sees her light come through it, and her shadow.
 ## In the middle of her way she stops and bends over the painting.
 
+## How she looks, here and at home: World 6 takes it from this small file, or its whole story would have to be read for the sake of her outline.
+const LOOK := {robe = 0x4E6A62, under = 0xD8D2BE, hair = 0xB9B6AE, hat = "scarf", hat_col = 0x7E8F86, sash = 0x8A7A52, trim = 0x2F4640, age = 0.78, eyes = "smile", wrinkles = true, brows = "soft", size = 0.98, sleeve = 0.07}
 const FRAME := Rect2(-1.6, -0.15, 3.2, 2.4)      ## metres of her world in the small picture of her outline
 const SHEET := Rect2(-5.0, -0.6, 10.0, 5.6)      ## and on the piece of sky that her light reaches
 const STEPS := 0.24                   ## her time against ours
@@ -25,7 +27,7 @@ var _lamp := Vector2(0.5, 1.0)
 
 func _init(w: World) -> void:
 	super(w)
-	size = 620.0
+	size = 520.0                          # larger, her head would be over the edge of the picture for whoever does not look up
 	near = 2000.0
 	half = 1550.0
 	pace = 100.0
@@ -43,8 +45,7 @@ func build() -> void:
 	_eye.fov = rad_to_deg(2.0 * atan(FRAME.size.y * 0.5 / 7.0))
 	_eye.position = Vector3(FRAME.get_center().x, FRAME.get_center().y, 7.0)
 	_view.add_child(_eye)
-	var out_there: GDScript = load("res://worlds/candlestar/story.gd")
-	var look: Dictionary = out_there.get_script_constant_map().PEOPLE.diniang.duplicate()
+	var look := LOOK.duplicate()
 	look.hold = "lantern"
 	_who = Figure.make(look)
 	_who.set_process(false)
@@ -53,6 +54,7 @@ func build() -> void:
 	_who._glow.hide()
 	_view.add_child(_who)
 	_who.stepped.connect(_on_step)
+	_view.render_target_update_mode = SubViewport.UPDATE_ONCE       # once while nobody looks: what draws her is made ready now, not when she comes
 
 	_paint = ShaderMaterial.new()
 	_paint.shader = load("res://shaders/inkcloud_shadow.gdshader")
@@ -149,7 +151,7 @@ func _move(delta: float, bend: float) -> void:
 ## The sheet turns about the eye, as everything that is painted on the sky.
 func _show(bend: float) -> void:
 	var cam := get_viewport().get_camera_3d()
-	var grown := lerpf(1.0, 1.30, bend)
+	var grown := lerpf(1.0, 1.15, bend)
 	var a := _angle + _turn * at / near
 	giant.global_transform = Transform3D(Basis(Vector3.UP, -a), cam.global_position if cam else Vector3.ZERO)
 	_sheet.scale = Vector3(grown, grown, 1.0)

@@ -55,12 +55,13 @@ void fragment() {
 	face = mix(face, vec3(0.022, 0.028, 0.048), smoothstep(aa, -aa, hands));
 
 	vec3 d = normalize(v_dir);
-	vec4 cl = clouds(d);
+	// on the last flight it reaches below the horizon: no clouds there, and it sinks into the haze
+	vec4 cl = mix(clouds(d), vec4(0.0, 0.0, 0.0, 1.0), smoothstep(0.0, -0.015, d.y));
 	float halo = (exp(-max(r - 1.0, 0.0) * 5.0) * 0.30 + exp(-max(r - 1.0, 0.0) * 1.5) * 0.11) * smoothstep(3.3, 1.6, r) * u_halo;
 	halo *= 0.35 + 0.65 * cl.a + 0.5 * (1.0 - cl.a) * exp(-r);
 	vec3 dial = cl.rgb + cl.a * face * u_light;
 	vec3 glow = vec3(0.62, 0.72, 0.92) * u_light;
 	float out_a = sat(halo);
 	ALBEDO = mix(glow, dial, inside);
-	ALPHA = max(inside, out_a);
+	ALPHA = max(inside, out_a) * smoothstep(-0.20, 0.0, d.y);
 }

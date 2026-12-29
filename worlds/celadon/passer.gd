@@ -2,7 +2,8 @@ extends Passer
 ## The caravan of the Sandfall crosses the desert on which this valley stands in its tray: Tuoling with a lantern on his staff and three
 ## camels on one rope. The rim hides their feet. From the lake one sees heads and humps go by above it, from high up all of them.
 
-const LOOK: Dictionary = preload("res://worlds/sandfall/story.gd").PEOPLE.tuoling
+## How he looks, here and at home: World 3 takes it from this small file, or its whole story would have to be read for the sake of one man.
+const LOOK := {robe = 0x5B4A3C, under = 0xD9CBB0, trim = 0xB08D4C, hat = "scarf", hat_col = 0xCFC0A2, beard = 0.34, age = 0.75, wrinkles = true, brows = "thick", eyes = "narrow", vest = 0x46566B, sash = 0x8A5A3A, girth = 1.1, size = 1.05}
 const HEAD := Vector3(0, 0, -4.9)     ## where he walks, in metres of their own world from the middle of the caravan
 const CAMELS := [[-1.7, 1.0, 0.0], [2.2, 0.94, 0.37], [5.2, 0.70, 0.71]]      ## of each: how far behind the middle, how large, what part of a stride ahead
 const WHOLE := 350.0                  ## so large that from high up all four are in sight at once
@@ -22,7 +23,6 @@ var _man: MeshInstance3D
 var _staff := Node3D.new()
 var _light := Node3D.new()
 var _ropes: Array[MeshInstance3D] = []
-var _late := 1.0
 var _gone := 0.0                      ## metres of their own world they have walked
 
 
@@ -32,6 +32,7 @@ func _init(w: World, sands: float, on: Array[ShaderMaterial]) -> void:
 	near = 2100.0                         # behind the columns, the arch and the stone head
 	lost = Vector2(2800, 3500)
 	air = 0.22
+	patience = 90.0
 	grow(WHOLE)
 	_on = on
 
@@ -41,7 +42,8 @@ func grow(to: float) -> void:
 	size = to
 	pace = to * 0.25
 	half = 3400.0 + to * 5.2
-	told = 1600.0 - to * HEAD.z
+	front = to * 2.6                      # the head of the first camel: of him the hills leave little more than the lantern
+	told = 1600.0 + front
 
 
 func come(look: float) -> void:
@@ -93,10 +95,7 @@ func build() -> void:
 func pose(delta: float) -> void:
 	giant.transform = place()
 	_gone += pace * delta / size
-	_late += delta
-	if _late > 0.03:
-		_who.advance(minf(_late, 0.1) * pace / size / _who.speed)
-		_late = 0.0
+	_who.advance(minf(delta, 0.1) * pace / size / _who.speed)       # in every picture: the lantern on his staff goes by his steps
 	var swing := sin(_who.phase * TAU)
 	_staff.transform = Transform3D(Basis.from_euler(Vector3(0.05 + 0.05 * swing, 0, 0.03)), HEAD + GRIP + Vector3(0, 0.03 + 0.03 * swing, 0))
 	_light.basis = _staff.basis.inverse() * Basis.from_euler(Vector3(0.10 * sin(_who.phase * TAU - 1.1), 0, 0.05 * swing))

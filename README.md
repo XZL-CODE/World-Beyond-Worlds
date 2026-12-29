@@ -82,10 +82,15 @@ When you don't know what to do: the next thing is always written at the top righ
 | ![](docs/pictures/isles_small.jpg)<br>浮屿海 The Drifting Isles | ![](docs/pictures/celadon_small.jpg)<br>青釉谷 Celadon Valley | ![](docs/pictures/sandfall_small.jpg)<br>坠沙原 The Sandfall |
 | ![](docs/pictures/clockmoon_small.jpg)<br>钟月岭 Clockmoon Ridge | ![](docs/pictures/inkcloud_small.jpg)<br>墨云天 Inkcloud Heights | ![](docs/pictures/candlestar_small.jpg)<br>烛星海 Candlestar Sea |
 
-每个世界有三座烽火、一种新的本事、几位各有心事的人，和一头沉睡的大生灵。瓶子、贝壳、茶碗里还有数不完的小世界“芥子界”，
-每一个都是当场生成的，里头又摆着下一个。走完六界，路会接回起点：升的级、学会的本事都留着，时辰和旧相识会有些不同。
+| | |
+|---|---|
+| ![](docs/pictures/clock_inside.jpg)<br>坠沙原的天上有一座钟，夜里有人提着灯从外头走过。<br>There is a clock in the sky over the Sandfall, and at night somebody walks past out there with a light. | ![](docs/pictures/clock_outside.jpg)<br>后来走到外头：钟的前面摆着一只沙漏，那片沙漠就在里面。<br>Later one stands outside. In front of the clock there is an hourglass, and that desert is in it. |
+
+每个世界有三座烽火、一种新的本事、几位各有心事的人，和一头沉睡的大生灵。天的外头不时有人路过，和山一样大：那是下一个世界的人，
+在赶自己的路。瓶子、贝壳、茶碗里还有数不完的小世界“芥子界”，每一个都是当场生成的，里头又摆着下一个。走完六界，路会接回起点：升的级、学会的本事都留着，时辰和旧相识会有些不同。
 
 Each world has three beacons, one new thing to learn, a few people with small troubles of their own, and one great creature asleep.
+Every so often somebody goes by outside the sky, as large as a mountain: one of the people of the next world, on an errand of their own.
 Bottles, shells and teacups hold mote worlds without end, made up on the spot, each with the next one standing in it. After the
 sixth world the road leads back to the first: what you have become stays, but the hour is different, and so are old friends.
 

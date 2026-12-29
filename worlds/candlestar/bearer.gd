@@ -9,12 +9,13 @@ extends Node
 const PICTURE := 768                  ## pixels
 const FRAME := 2.9                    ## metres of the traveller's size that the picture shows
 const FOOT := 0.42                    ## and where their feet are in it, from its lower edge
-const TALL := 0.40                    ## how tall the shadow is for every metre to the paper: so its hat is seen without looking up
+const TALL := 0.36                    ## how tall the shadow is for every metre to the paper: so its hat is seen without looking up
 const SUNK := 0.12                    ## so much of it is below the horizon, or its hem would hang in the air over the haze
 const PERSON := 1.5                   ## metres from the traveller's feet to the point of the hat
 const PAPER := 598.0                  ## metres from the middle to the paper
 const BAYS := 18                      ## of the lantern: it stands between two of the great staves
 const LEAP := 0.14                    ## of its own height: the most it leaves the ground by, however high one flies, or it would leave the picture
+const AFAR := 0.65                    ## so much of its size is left when one glides or flies high: a head without a hat would be seen otherwise, and no umbrella
 const COMES := 17.0                   ## seconds until it has risen over the horizon
 const PALES := 13.0
 const WIND := 3.3                     ## metres a second, outside
@@ -104,13 +105,21 @@ func come(look: float) -> void:
 	come_at(where)
 
 
-## Comes at this place on the paper, clockwise from north.
-func come_at(a: float) -> void:
+## Takes the traveller's body, and draws it once, unseen: what draws it is made ready while the world opens, not when the shadow comes.
+func _put_on() -> void:
 	_who = world.player.figure
 	_bones = _who.find_child("Bones", true, false)
 	_body.mesh = _who.build.mesh
 	_body.skin = _who.build.skin
 	_body.skeleton = _body.get_path_to(_bones)
+	for v: SubViewport in [_room, _soft]:
+		v.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## Comes at this place on the paper, clockwise from north.
+func come_at(a: float) -> void:
+	if _bones == null:
+		_put_on()
 	for v: SubViewport in [_room, _soft]:
 		v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	if not _who.stepped.is_connected(_on_step):
@@ -129,6 +138,12 @@ func come_at(a: float) -> void:
 	passing = true
 
 
+## Does the traveller look that way? What is said about it is said to whoever has it before their eyes.
+func _in_sight() -> bool:
+	var to := _on_paper(_angle) - world.player.cam.global_position
+	return absf(angle_difference(-world.player.cam.yaw, atan2(to.x, -to.z))) < 0.6 and absf(world.player.cam.pitch) < 0.4
+
+
 ## Fades from the paper within so many seconds.
 func pale(seconds := PALES) -> void:
 	_left = 0.0
@@ -137,6 +152,7 @@ func pale(seconds := PALES) -> void:
 
 func _gone() -> void:
 	passing = false
+	Game.note("story", "passed", Vector3.INF, 0)          # see Folk.chat()
 	at = 0.0
 	_wait = randf_range(pause.x, pause.y)
 	for v: SubViewport in [_room, _soft]:
@@ -148,6 +164,8 @@ func _process(delta: float) -> void:
 	var p := world.player
 	if p == null:
 		return
+	if _bones == null:
+		_put_on()
 	if not passing:
 		if Game.count("lamp") > 0 and not p.held and not world.great:
 			_wait -= delta
@@ -165,7 +183,7 @@ func _process(delta: float) -> void:
 			_gone()
 			return
 	_follow(delta)
-	if _up > 0.8 and _left > 0.0 and not Game.has("story", "passer") and not p.held:
+	if _up > 0.8 and _left > 0.0 and not Game.has("story", "passer") and not p.held and _in_sight():
 		Game.note("story", "passer", Vector3.INF, 0)
 		Ui.toast(world.id + ".toast.passer")
 
@@ -197,9 +215,10 @@ func _follow(delta: float) -> void:
 	_dress(rig, here, look.cross(Vector3.UP), delta)
 	var lamp := _eye.unproject_position(_who.point("lantern")) / PICTURE
 	_look.set_shader_parameter("u_lamp", Vector4(lamp.x, lamp.y, 0.030, float(_who.holding() != 0)))
-	var whole := _size * FRAME / PERSON
+	var tall := _size * lerpf(AFAR, 1.0, exp(-maxf(_high - 2.5, 0.0) / 5.0))
+	var whole := tall * FRAME / PERSON
 	var rise := (1.0 - smoothstep(0.0, 1.0, _up)) * -0.90 + LEAP * (1.0 - exp(-_high / 1.3))
-	foot.y = (rise - SUNK) * _size - whole * FOOT / FRAME
+	foot.y = (rise - SUNK) * tall - whole * FOOT / FRAME
 	var near := smoothstep(110.0, 230.0, far)           # from close to the paper it would be nothing but a stain
 	world.heavens.shade(_soft.get_texture(), Vector4(foot.x, foot.y, foot.z, whole), Vector4(eye.x, eye.y, eye.z, at * near))
 

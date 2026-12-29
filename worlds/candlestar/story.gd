@@ -7,9 +7,10 @@ const Homes := preload("res://worlds/candlestar/homes.gd")
 const Candle := preload("res://worlds/candlestar/candle.gd")
 const MoonBoat := preload("res://worlds/candlestar/moon_boat.gd")
 const Scroll := preload("res://worlds/candlestar/scroll.gd")
+const Shadow := preload("res://worlds/inkcloud/passer.gd")
 
 const PEOPLE := {
-	diniang = {robe = 0x4E6A62, under = 0xD8D2BE, hair = 0xB9B6AE, hat = "scarf", hat_col = 0x7E8F86, sash = 0x8A7A52, trim = 0x2F4640, age = 0.78, eyes = "smile", wrinkles = true, brows = "soft", size = 0.98, sleeve = 0.07},
+	diniang = Shadow.LOOK,
 	chu = {robe = 0xB9B2A2, under = 0xE6E0D0, trim = 0x8C8676, sash = 0x6E6552, hair = 0xE4E0D6, hat = "buns", size = 0.70, age = 0.15, eyes = "droop", eye_gap = 0.060, wrinkles = true, brows = "soft", hold = "lantern", cut = "short", legs = 0x7C766A},
 }
 const FIGURES: Array[String] = ["whale", "crane", "dragon"]
@@ -901,11 +902,8 @@ func _film_the_run() -> void:
 	await chase(whale, Vector3(17, 6, 22), Vector3(13, 6, 27), Vector3(0, 2, -6), Vector3(0, 3, -14), 8.5, 50.0)
 	# past the street: the lights lie to the right
 	await chase(whale, Vector3(17, 5, 10), Vector3(20, 8, 16), Vector3(-10, 3, -16), Vector3(-26, 5, -26), 7.5, 56.0)
-	player.held = false
 	player.cam.ride_distance = 6.0
-	await player.cam.release(1.5)
-	await _pause(10.0)
-	player.held = true
+	await own_eyes(whale, 11.5, 1.5)
 	await chase(whale, Vector3(-18, 3, -26), Vector3(-15, 4, -18), Vector3(0, 2, 6), Vector3(0, 3, 4), 6.5, 52.0)
 	# north, the flame ahead
 	await chase(whale, Vector3(8, 7, 32), Vector3(3, 5, 38), Vector3(0, 6, -24), Vector3(0, 16, -40), 12.0, 56.0)
@@ -922,15 +920,9 @@ func _round_everything(peng: Peng) -> void:
 
 ## The hands are free for most of it.
 func _film_the_round(peng: Peng) -> void:
-	player.held = false
-	await player.cam.release(2.0)
-	await _pause(10.0)
-	player.held = true
+	await own_eyes(peng, 12.0, 2.0)
 	await chase(peng, Vector3(-30, 16, 30), Vector3(-38, 26, 44), Vector3(6, -6, -26), Vector3(20, -16, -40), 8.0, 58.0)
-	player.held = false
-	await player.cam.release(1.8)
-	await _pause(16.0)
-	player.held = true
+	await own_eyes(peng, 17.8, 1.8)
 	await chase(peng, Vector3(-20, 9, 42), Vector3(-8, 11, 54), Vector3(14, 5, -30), Vector3(20, 6, -44), 12.0, 60.0)
 
 

@@ -742,10 +742,12 @@ def _(i):
     t = times(d)
     f = 41 + 20 * np.exp(-t / 0.07) + rand(-2, 2)
     push = np.sin(TAU * np.cumsum(f) / SR) * smooth(t / 0.035) * np.exp(-t / 0.30)
-    body = np.sin(TAU * np.cumsum(f * 2.02) / SR) * smooth(t / 0.030) * np.exp(-t / 0.15)
-    paper = noise(d, lambda t, f: smooth(t / 0.12) * np.exp(-t / 0.35) * bump(f, rand(190, 240), 0.6))
-    x = push + 0.42 * body + 0.16 * paper / np.abs(paper).max()
-    return reverb(low(x, 420, 1), "sky", 0.28)
+    # small speakers say nothing below 80 hertz: these two are what is heard of it there
+    body = np.sin(TAU * np.cumsum(f * 2.02) / SR) * smooth(t / 0.030) * np.exp(-t / 0.19)
+    sole = np.sin(TAU * np.cumsum(f * 3.36) / SR) * smooth(t / 0.026) * np.exp(-t / 0.11)
+    paper = noise(d, lambda t, f: smooth(t / 0.12) * np.exp(-t / 0.35) * bump(f, rand(230, 300), 0.7))
+    x = 0.7 * push + 0.95 * body + 0.62 * sole + 0.30 * paper / np.abs(paper).max()
+    return reverb(low(x, 640, 1), "sky", 0.28)
 
 
 @sound("giant_bell", -26, 2, quality=3.5)

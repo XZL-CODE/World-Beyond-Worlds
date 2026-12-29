@@ -904,14 +904,9 @@ func _ascent() -> void:
 	chase(crane, Vector3(15, 5, 20), Vector3(9, 6, 26), Vector3(0, 3, -4), Vector3(0, 3, -16), 8.6, 54.0)
 	await _pause(8.6)
 	# the lake is hers and the eyes are the traveller's
-	player.cam.yaw = crane.global_basis.get_euler().y
-	player.cam.pitch = -0.2
-	player.cam.release(2.0)
-	await _pause(17.0)
+	await own_eyes(crane, 17.0, 2.0)
 	await chase(crane, Vector3(-19, 10, 22), Vector3(-12, 15, 28), Vector3(-10, -8, -26), Vector3(4, -16, -34), 13.0, 58.0)
-	player.cam.yaw = crane.global_basis.get_euler().y
-	player.cam.release(2.0)
-	await _pause(9.0)
+	await own_eyes(crane, 9.0, 2.0)
 	await chase(crane, Vector3(24, 6, 12), Vector3(20, 9, 24), Vector3(-6, -2, -10), Vector3(-10, -8, -20), 14.4, 56.0)
 	# up: a wide turn over the whole valley, and north, where the pillars stand
 	var up: Array[Vector3] = [over[-1], Vector3(330, 96, -110), Vector3(316, 132, 24), Vector3(200, 168, 110), Vector3(40, 200, 100), Vector3(-70, 228, -20), Vector3(-64, 254, -180), Vector3(20, 272, -340),

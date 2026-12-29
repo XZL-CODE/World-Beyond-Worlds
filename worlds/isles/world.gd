@@ -799,8 +799,9 @@ func _ascent() -> void:
 	Ui.quiet(true)
 	player.held = true
 	Sound.music("warden", 1.0)
-	var round_the_isles: Array[Vector3] = [BERTH_OF_WHALE + Vector3(0, -2.45, 0), Vector3(-158, -2.4, 8), Vector3(-214, -2.3, -30), Vector3(-262, -2.2, 44), Vector3(-226, -2.2, 150),
-		Vector3(-140, -2.2, 236), Vector3(-20, -2.2, 262), Vector3(96, -2.2, 268), Vector3(190, -2.6, 214)]
+	# between the islets, with room for the lens beside it
+	var round_the_isles: Array[Vector3] = [BERTH_OF_WHALE + Vector3(0, -2.45, 0), Vector3(-160, -2.4, 36), Vector3(-196, -2.3, 13), Vector3(-248, -2.2, 36), Vector3(-262, -2.2, 96), Vector3(-243, -2.2, 172),
+		Vector3(-196, -2.2, 226), Vector3(-130, -2.2, 243), Vector3(-62, -2.2, 233), Vector3(-6, -2.2, 240), Vector3(44, -2.2, 268), Vector3(112, -2.2, 274), Vector3(190, -2.6, 214)]
 	whale.carry(Warden.path(round_the_isles), 30.0, true, false)
 	passer.come_by(deg_to_rad(215.0), -1.0, 1300.0)               # whom one is on the way to
 	chase(whale, Vector3(15, 7, 21), Vector3(12, 6, 26), Vector3(0, 2, -6), Vector3(0, 3, -14), 9.0, 50.0)
@@ -827,7 +828,7 @@ func _ascent() -> void:
 	Sound.ambience({wind = 0.7, wind_high = 0.5}, 6.0)
 	await break_out(curve, pane, [
 		[Vector3(17, -3, 13), Vector3(20, -7, 20), Vector3(0, 4, -8), Vector3(0, 6, -10), 9.0, 58.0],
-		[Vector3(-9, 13, 22), Vector3(-14, 20, 25), Vector3(0, -2, -8), Vector3(4, -14, -4), 11.0, 60.0],
+		[Vector3(-9, 13, 22), Vector3(-14, 20, 25), Vector3(0, -2, -8), Vector3(4, -12, -7), 11.0, 60.0],
 		[Vector3(10, 4, 27), Vector3(7, -3, 34), Vector3(0, 6, -14), Vector3(0, 14, -20), 11.5, 58.0],
 		[Vector3(6, -9, 34), Vector3(3, -14, 30), Vector3(0, 16, -14), Vector3(0, 26, -10), 9.5, 62.0],
 	], ["isles.up.1", "isles.up.2"] as Array[String], "celadon")

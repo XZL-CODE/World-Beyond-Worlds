@@ -35,6 +35,7 @@ void fragment() {
 	float n1 = texture(g_noise, q * 0.16 + v_puff.y * 3.1 + vec2(0.0, -age * 0.25)).r;
 	float n2 = texture(g_noise, q * 0.47 + v_puff.y * 9.0 + vec2(age * 0.3, -age * 0.6)).g;
 	float body = smoothstep(1.0, 0.1, length(q) + (n1 - 0.5) * 0.7 + (n2 - 0.5) * 0.35);
+	body *= smoothstep(1.0, 0.7, max(abs(q.x), abs(q.y)));      // the noise must not carry it as far as the straight edge of its square
 	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, textureLod(u_depth, SCREEN_UV, 0.0).r, 1.0);
 	float gap = VERTEX.z - v.z / v.w;
 	float near = smoothstep(1.5, 7.0, -VERTEX.z);

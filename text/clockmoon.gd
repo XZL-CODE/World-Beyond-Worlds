@@ -3,7 +3,7 @@ extends RefCounted
 
 const LINES := {
 	"rise.1": ["沙子落完了，外面在下雪。", "The last of the sand is down. Outside, it is snowing."],
-	"rise.2": ["有一座钟，停在差五分。", "Somewhere a clock has stopped, five minutes short."],
+	"rise.2": ["那座钟近了，还是差五分。", "The clock is close now, and still five minutes short."],
 
 	"goal.lamp": ["点亮平台上的石灯", "Kindle the stone lamp on the terrace"],
 	"goal.geng": ["钟匠被关在自家门外，去问问他", "The clock-maker is locked out of his own house. Ask him about it"],
@@ -63,7 +63,7 @@ const LINES := {
 	"geng.idle.2": ["雪有时候往上落。那是有人把我们拿起来了。扶好茶杯就行。", "Now and then the snow falls upward. That's somebody picking us up. You just hold on to your cup."],
 	"geng.idle.3": ["那只沙漏早就在平台上了。我每天翻它一回，怕里头的人闷。", "That hourglass was on the terrace before I was. I turn it once a day, in case they're bored in there."],
 	"geng.idle.4": ["钟停了，人就爱说从前。其实从前也是差五分。", "When a clock stops, people start talking about the old days. It was five to twelve then too."],
-	"geng.idle.5": ["今晚雪又往上落。我开窗看了，外头是一只很大的眼睛，挺和气的。我把窗关了，怕它难为情。", "The snow went up again tonight, so I opened a window. There was an eye out there, a very large one, quite kind. I shut the window. I thought it might be embarrassed."],
+	"geng.seen.1": ["今晚雪又往上落。我开窗看了，外头是一只很大的眼睛，挺和气的。我把窗关了，怕它难为情。", "The snow went up again tonight, so I opened a window. There was an eye out there, a very large one, quite kind. I shut the window. I thought it might be embarrassed."],
 	"geng.dawn.1": ["十二点。原来过了十二点，是早上。", "Twelve. So that's what comes after. Morning."],
 	"geng.dawn.2": ["湖边那棵红梅，你去看看。它比我还能等。", "Go and look at the red plum by the lake. It has waited longer than I have."],
 	"geng.pass.1": ["老更：门是自己冻上的。不是我的错。", "Old Geng: That door froze by itself. It wasn't my doing."],
@@ -155,7 +155,7 @@ const LINES := {
 	"fox.idle.3": ["钟楼那根绳子，拉一下，湖会答应你。它就这么点礼貌。", "Pull the rope in the bell tower and the lake will answer. It's all the manners it has."],
 	"fox.idle.4": ["老更年轻的时候，来问过我月亮怎么修。我说真话太贵，他就去学手艺了。", "Old Geng came to me once, when he was young, to ask how to mend the moon. I told him the price. He took up a trade instead."],
 	"fox.idle.5": ["最真的那句不卖。你走到底，自己会看见。", "The truest one isn't for sale. Go far enough and you'll see it for yourself."],
-	"fox.idle.6": ["这句打折：雪往上落，是因为有个老人家走路不看道。他道过歉的。话说得慢，还没传到。", "This one's reduced. The snow falls upward because an old gentleman out there doesn't look where he's going. He did apologise. He talks slowly, so it hasn't got here yet."],
+	"fox.seen.1": ["这句打折：雪往上落，是因为有个老人家走路不看道。他道过歉的。话说得慢，还没传到。", "This one's reduced. The snow falls upward because an old gentleman out there doesn't look where he's going. He did apologise. He talks slowly, so it hasn't got here yet."],
 	"fox.pass.1": ["狐：随便看。", "The Fox: Do look round."],
 	"fox.again.1": ["这盏灯在我这儿押过。奇怪，账本上写的日子还没到。", "That lantern was in pawn with me once. Odd. The date in the ledger hasn't come yet."],
 

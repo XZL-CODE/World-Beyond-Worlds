@@ -1113,9 +1113,9 @@ func _ride() -> void:
 	await _pause(7.8)
 	await chase(dragon, Vector3(-13, 7, 20), Vector3(-9, 10, 27), Vector3(4, -4, -18), Vector3(8, -10, -30), 10.0, 60.0)
 	# a while in one's own hands
-	player.cam.release(1.6)
-	await _pause(14.0)
-	await chase(dragon, Vector3(18, 10, 14), Vector3(24, 14, 6), Vector3(-14, -16, -22), Vector3(-10, -22, -6), 9.0, 58.0)
+	await own_eyes(dragon, 14.0)
+	# round the new mountain, which nods to them over the dragon's back
+	await chase(dragon, Vector3(14, 10, 18), Vector3(16, 14, 24), Vector3(-14, -8, -22), Vector3(-18, -4, -14), 9.0, 60.0)
 	await chase(dragon, Vector3(-12, 5, 26), Vector3(-6, 9, 34), Vector3(0, 6, -20), Vector3(0, 14, -40), 10.0, 60.0)
 	# round the tallest peak, wider and higher, and into the seal
 	var to_sun := sky.sun
@@ -1150,8 +1150,9 @@ func _ride() -> void:
 	await break_out(curve, pane, [
 		[Vector3(18, 8, 16), Vector3(24, 3, 18), Vector3(0, 0, -6), Vector3(0, 4, -12), 10.0, 58.0],
 		[Vector3(-12, 14, 24), Vector3(-18, 22, 28), Vector3(4, -8, -10), Vector3(8, -20, -14), 11.0, 60.0],
-		[Vector3(9, 5, 28), Vector3(6, 3, 36), Vector3(0, 4, -20), Vector3(0, 8, -40), 10.5, 56.0],
-		[Vector3(5, 3, 34), Vector3(2, 2, 30), Vector3(0, 5, -40), Vector3(0, 6, -60), 9.6, 60.0],
+		# the seal before them, until the paper hides it
+		[Vector3(9, 5, 28), Vector3(6, -3, 36), Vector3(0, 4, -20), Vector3(0, 20, -40), 10.5, 58.0],
+		[Vector3(6, -4, 36), Vector3(2, 2, 30), Vector3(0, 20, -40), Vector3(0, 6, -60), 9.6, 60.0],
 	], ["inkcloud.up.1", "inkcloud.up.2"] as Array[String], "candlestar")
 
 

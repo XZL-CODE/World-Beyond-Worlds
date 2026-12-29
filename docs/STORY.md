@@ -13,7 +13,10 @@ people who make the models, the great creatures and the stories: the names and m
    Nothing can be failed for good; trying again takes seconds. The goal line always says the very next thing to do.
 4. **Folk** have small concerns of their own that lead to a corner one would have missed. Vistas, keepsakes and glimmers reward looking
    round. A few glimmers always hang where the new ability is needed.
-5. **The warden** wakes when the third beacon burns, waits at a place that is easy to reach, and carries the traveller out through the
+5. **Somebody of the next world** passes by outside soon after the first lamp burns, and every few minutes from then on (`world.passer`,
+   `<world>.toast.passer` the first time one has them before one's eyes). One or two people have something to say about it, `<world>.<id>.seen.1`: the first thing in their small talk as soon as
+   the giant has gone by, and never before. Whoever it was tells of the small thing they walked past in their own world, among their ordinary lines (`idle`).
+6. **The warden** wakes when the third beacon burns, waits at a place that is easy to reach, and carries the traveller out through the
    sky: `await break_out(curve, pane, shots, ["<world>.up.1", "<world>.up.2"], "<next>")`. The two lines `up.1`, `up.2` are read on the way;
    then `<next>.rise.1`, `<next>.rise.2` on blank paper while the next world loads.
 
@@ -110,7 +113,7 @@ of the standing models, and `outer_sand()` lays their shadows on the sand. The y
 - `canyon` **The red canyon.** From `canyon_in` by `canyon_1` … `canyon_6` to `canyon_end`: slabs of stone that sink one second after they
   are stepped on, gaps to dash across, fallen columns to run along. Every stretch ends on firm rock; falling puts one back there.
 
-**Vistas** a (oasis), b (canyon rim), c (north slope). **Keepsakes** bottle (Liu), hand_drum (dune top), shell (basin), teacup (hall).
+**Vistas** a (oasis), b (canyon rim), c (north slope), d (before the sundial: it and the clock in the sky side by side). **Keepsakes** bottle (Liu), hand_drum (dune top), shell (basin), teacup (hall).
 **The top of the dune** is not needed for anything: it has the best view, a bell and a keepsake, because everyone will climb it.
 
 **Warden** `Manta` 沙鳐, 24 m across, swims in sand as in water. It rises in `manta_basin` in a fountain of sand and lies there with its wing
@@ -126,13 +129,14 @@ into the neck of the glass: narrower, brighter, and through (`Pane`, glass, brea
 `glass_rack`, `well_dig` (shaft with a tripod and spoil heap; marks `inside`, `rope`), `bucket_old`, `map_stone`, `hand_drum`, `carpet`,
 `oasis_house` (marks `door`, `roof`). Beyond the glass (`sandfall_passers.py`, `worlds/sandfall/passer.gd`): `hourglass_post` (the posts of World 4's
 `hourglass`, in its measure, 1500 times as large), `rabbit_hand` (the rabbit lantern without its wheels, to carry; mark `flame`), `rabbit_stick` (mark `end`).
+`clock_house` of World 4 stands there too, at its true size (`worlds/sandfall/clock.gd`, which also holds the places of house and hourglass for World 4).
 `brass_pillar` and `globe_window` (a great dark window frame with snow behind) are made and stand nowhere.
 
 ---
 
 ## W4 `clockmoon` 钟月岭 Clockmoon Ridge, in a snow globe
 
-*What they know: it has been five to twelve for as long as anyone remembers. Now and then the snow falls upward: somebody has picked us up.*
+*What they know: it has been five to twelve for as long as anyone remembers. Now and then the snow falls upward: somebody has picked us up, they say.*
 
 **Cradle:** `hourglass` (1.7 m tall, brass and dark wood, marks `land` in the lower bulb, `neck`) on the clock-maker's terrace, with a thread of
 sand that really falls; the desert inside.

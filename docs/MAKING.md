@@ -125,7 +125,9 @@ it lies under this world's own sea; `shaders/lib/outer.gdshaderinc`). What stand
 below it; about what stands in the sand the wind drives dust (`giant_sand.gdshader`). Who passes by out there is a `Passer` (`core/play/passer.gd`):
 the way, the haze at both ends, the first time and the pauses are the same for all; `worlds/<id>/passer.gd` says who it is. In World 1 it is
 the ferry of World 2, the same model and the same rowing (`core/play/sculler.gd`), 230 times as large. To see it at once:
-`"do:world.passer.come_by(4.8, 1.0, 300.0)"` (direction in radians from north, which way round, metres still to go).
+`"do:world.passer.come_by(4.8, 1.0, 300.0)"` (direction in radians from north, which way round, metres still to go). The tortoise of World 4 only
+passes in the east: `come_near(1.0, 300.0)`, metres to where he stops. World 6 has the traveller's own shadow instead, `worlds/candlestar/bearer.gd`,
+no `Passer` but with the same names: `come_at(0.7)`, the place on the paper in radians from north.
 
 What is seen of a plant or rock and what throws its shadow are two meshes: shadows are drawn up to four times, so `Scatter` takes the
 next simpler level for them. A view should stay below about 4 million triangles with its shadows (`cost:` tells). The dearest is the
@@ -189,7 +191,7 @@ crowds. No more than 4 textures of your own in one shader. The renderer is Metal
 | `Tiny` | a whole world made small: its land, landmarks, and a spark for every lamp and beacon that burns |
 | `Pane` | the skin of a world (glass or paper): cracks and gives way with `await shatter()` |
 | `Puffs` | clouds to fly through, along a curve |
-| `World.chase()` | a camera travelling with a warden; `World.view(eye, target)` makes a camera's place |
+| `World.chase()` | a camera travelling with a warden; `World.own_eyes(warden, seconds)` gives the lens to the traveller for a while of the ride; `World.view(eye, target)` makes a camera's place |
 | `player.cam` | `shot(from, to, seconds, lens)` is a moving picture, `release()` gives the camera back. A flight that starts where the lens is, or goes back to it, cuts by itself when a wall or a pillar lies on the way. `face(at)` only turns the traveller's own camera to something and leaves it in their hands |
 | `Trace` | records the traveller's first minute, and plays it back at the very end |
 | `world.way` | where one can walk: the wisp's way and the bot's. It knows the ground, the paths and what stands about; tell it what one walks on above the land with `way.bridge(from, to, half_width, cliff)`. Where its map knows no way out of a cleft, it searches the land itself, a metre at a time |
@@ -221,7 +223,7 @@ crowds. No more than 4 textures of your own in one shader. The renderer is Metal
 - screen: `ui_move`, `ui_pick`, `ui_back`, `ui_open`, `ui_page`, `talk x6`
 - tuned: `n_glimmer`, `n_bell`, `n_chime`, `n_pluck`, `n_glass`, `n_drum`
 - ambience loops: `waves wind wind_high leaves rain river waterfall crickets cicadas night_birds fire snowfall sandfall clockwork stars cave`
-- creatures: `gull x3`, `whale x2`, `crane x2`, `manta x2`, `moth x2`, `dragon x2`, `peng`, `buffalo`, `camel`, `fox`, `monkey`, `songbird x4`, `giant_oar x3`, `giant_step x3`, `giant_knock`, `giant_tread x3`, `giant_paper`
+- creatures: `gull x3`, `whale x2`, `crane x2`, `manta x2`, `moth x2`, `dragon x2`, `peng`, `buffalo`, `camel`, `fox`, `monkey`, `songbird x4`, `giant_oar x3`, `giant_step x3`, `giant_knock`, `giant_tread x3`, `giant_paper`, `giant_bell x2`, `giant_snow x4`, `giant_giggle`
 - passages: `glass_ring`, `glass_break`, `paper`, `ascent_rise`, `thunder x2`
 - music: `title isles celadon sandfall clockmoon inkcloud candlestar mote ascent warden`
 
