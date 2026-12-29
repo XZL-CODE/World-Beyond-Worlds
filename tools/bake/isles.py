@@ -162,4 +162,4 @@ for k, (x, z) in {"jetty": jetty, "village": village, "observatory": obs, "light
     L.place(k, x, z)
 L.place("bay", -214, 78, y=0)
 L.save()
-L.preview("/tmp/claude-0/s/670770906000/scratchpad/isles.png", 1100)
+L.preview()

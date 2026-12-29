@@ -271,7 +271,7 @@ for f in [(-74, 74, 196, 1.15, 1, 2), (160, 86, 60, 1.35, 3, 3), (92, 142, -66, 
           (330, 52, 206, 0.95, 0, 1), (-310, 72, 4, 1.1, 1, 2), (-22, 128, 20, 0.8, 1, 1), (-250, 44, 236, 0.8, 2, 1), (52, 34, 236, 0.7, 0, 1), (246, 138, -196, 0.9, 1, 1), (10, 150, -300, 1.2, 3, 2)]:
     floe(*f)
 if "--plan" in sys.argv:
-    L.preview("/tmp/claude-0/s/670770906000/scratchpad/out/inkcloud/plan.png", 1100)
+    L.preview("plan")
     sys.exit()
 
 for k, v in air.items():
@@ -328,4 +328,4 @@ for i, (x, z, k) in enumerate([(8, 396, "arrival"), (69, 331, None), (131, 253, 
 for k, x, z, to in [("vista_a", -34, 412, "cloud_top"), ("vista_b", -222, 148, "mountain_b"), ("vista_c", 253, -128, "cloud_top")]:
     L.place(k, x, z, toward=to)
 L.save()
-L.preview("/tmp/claude-0/s/670770906000/scratchpad/out/inkcloud/land.png", 1100)
+L.preview()

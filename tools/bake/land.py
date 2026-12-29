@@ -392,8 +392,8 @@ class Land:
             json.dump(info, f, ensure_ascii=False)
         self.log(f"saved, heights {lo:.1f} to {hi:.1f}, {sum(len(v) for v in self.lists.values())} instances")
 
-    def preview(self, path, size=1024):
-        """a quick shaded relief map for checking shapes"""
+    def preview(self, name="land", size=1100):
+        """a quick shaded relief map for checking shapes: build/land/<world>/<name>.png"""
         from PIL import Image
         gz, gx = np.gradient(self.h, self.cell)
         l = np.sqrt(gx * gx + gz * gz + 1)
@@ -404,4 +404,6 @@ class Land:
         sea = lerp(np.array([0.35, 0.66, 0.66]), np.array([0.05, 0.2, 0.33]), deep ** 0.6)
         c = np.where(self.h[..., None] > 0, land * (0.35 + 0.9 * lit[..., None]) * (0.85 + self.h[..., None] / 300), sea * (0.8 + 0.25 * lit[..., None]))
         im = Image.fromarray((np.clip(c, 0, 1) * 255).astype("u1"))
-        im.resize((size, size), Image.LANCZOS).save(path)
+        folder = os.path.join(OUT, self.name)
+        os.makedirs(folder, exist_ok=True)
+        im.resize((size, size), Image.LANCZOS).save(os.path.join(folder, name + ".png"))

@@ -15,7 +15,6 @@ from noise import cells_a, fbm_a, ridged_a
 
 TAU = 2 * np.pi
 WORLD = os.path.join(HERE, "..", "..", "worlds", "candlestar")
-OUT = "/tmp/claude-0/s/670770906000/scratchpad/out/candlestar"
 
 ARRIVAL = (0, 472)
 HOME = (-262, 236)
@@ -297,7 +296,7 @@ def land():
     for k, c in CONSTELLATIONS.items():
         L.lines["sky_" + k] = [[float(v) for v in d] for d in star_dirs(c)]
     L.save()
-    L.preview(os.path.join(OUT, "land.png"), 1100)
+    L.preview()
 
 
 # ---------------------------------------------------------------- the painted sky

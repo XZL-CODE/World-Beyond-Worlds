@@ -10,14 +10,23 @@
 #   tools/dev.sh run args...                         run any script or scene with a (software) screen
 #   tools/dev.sh head args...                        run without a screen
 #   RES=640x360 tools/dev.sh look ...                picture size
+# On a Mac the pictures are drawn in a window by its graphics chip; on Linux without a screen by the processor, for which it takes xvfb-run.
 set -u
 cd "$(dirname "$0")/.."
 LOCK=${TMPDIR:-/tmp}/wbw-locks; mkdir -p "$LOCK"
 GODOT=${GODOT:-godot}
-quiet() { grep -vE '^$|^Godot Engine|^Vulkan|ALSA|godot-cpu-note|audio driver|^\s+at: init_' ; }
-export VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}
+if ! command -v "$GODOT" > /dev/null; then       # not from Homebrew
+	for g in {,"$HOME"}/Applications/Godot*.app/Contents/MacOS/Godot; do [ -x "$g" ] && GODOT=$g && break; done
+fi
+quiet() { grep -vE '^$|^Godot Engine|^Vulkan|^Metal|ALSA|godot-cpu-note|audio driver|^[[:space:]]+at: init_' ; }
+soft=/usr/share/vulkan/icd.d/lvp_icd.json
+if [ -e $soft ]; then export VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-$soft}; fi
 export LP_NUM_THREADS=${LP_NUM_THREADS:-3}
 screen() {   # two at a time, first come first served; FIRST=1 goes to the head of the line. A run that hangs gives its place back after LIMIT seconds
+	if ! command -v xvfb-run > /dev/null || ! command -v flock > /dev/null; then       # there is a screen: just draw
+		"$GODOT" --path . --audio-driver Dummy --resolution "${RES:-960x540}" "$@" 2>&1 | quiet
+		return ${PIPESTATUS[0]}
+	fi
 	local mine t ahead asked=$SECONDS
 	if [ -n "${FIRST:-}" ]; then mine="$LOCK/t0$(date +%s%N)"; else mine="$LOCK/t1$(date +%s%N)"; fi
 	exec 7>"$mine"; flock -n 7
@@ -44,7 +53,7 @@ screen() {   # two at a time, first come first served; FIRST=1 goes to the head 
 }
 cmd=${1:-help}; shift || true
 case $cmd in
-	import) (flock 8; "$GODOT" --headless --path . --import 2>&1 8>&- | grep -E 'ERROR|WARN|rror:|at:' ; true) 8>"$LOCK/import" ;;
+	import) (command -v flock > /dev/null && flock 8; "$GODOT" --headless --path . --import 2>&1 8>&- | grep -E 'ERROR|WARN|rror:|at:' ; true) 8>"$LOCK/import" ;;
 	check)  WBW_STAY=1 "$GODOT" --headless --path . res://tools/check.tscn 2>&1 | quiet ;;
 	pack)   "$GODOT" --headless --path . -s tools/pack_mesh.gd -- "$@" 2>&1 | quiet ;;
 	land)   "$GODOT" --headless --path . -s tools/pack_land.gd -- "$@" 2>&1 | quiet ;;
@@ -55,5 +64,5 @@ case $cmd in
 	play)   WBW_STAY=1 screen --fixed-fps 60 res://tools/play.tscn -- "$@" ;;
 	run)    screen "$@" ;;
 	head)   "$GODOT" --headless --path . "$@" 2>&1 | quiet ;;
-	*)      sed -n 2,15p "$0" ;;
+	*)      sed -n '2,/^set -u/s/^# //p' "$0" ;;
 esac

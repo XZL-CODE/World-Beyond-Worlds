@@ -2,15 +2,11 @@
 
 The traveller arrives on a terrace in the south and looks north, down over the village and the lake, to the highest peak and
 the clock that hangs above it. The rim is highest there, low in the south-east, where the sun will rise through a gap."""
-import os
-
 import numpy as np
 from scipy import ndimage
 
 from land import F, Land, _drops, _polyline, circle, ellipse, lerp, smax, smin, smooth, spline, union
 from noise import blocks_a, fbm, fbm_a, ridged_a
-
-OUT = os.environ.get("OUT", "/tmp/claude-0/s/670770906000/scratchpad/out/clockmoon")
 
 
 class Window(Land):
@@ -325,4 +321,4 @@ for k, pts in L.lines.items():
     d = np.diff(q, axis=0)
     print(f"  {k}: {np.hypot(d[:, 0], d[:, 2]).sum():.0f} m, steepest {np.degrees(np.arctan2(np.abs(d[:, 1]), np.hypot(d[:, 0], d[:, 2]))).max():.0f} degrees")
 L.save()
-L.preview(os.path.join(OUT, "land.png"), 1100)
+L.preview()

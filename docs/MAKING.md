@@ -28,6 +28,13 @@ and models can be made side by side; `python3 tools/bake/promises.py [world]` sa
 
 ## Everyday commands
 
+The game needs Godot and nothing else. The scripts that make its things need Python 3 with four packages; those for the sounds also `ffmpeg`,
+the one for the typefaces `fonttools`, `brotli` and `npm`. They are written for a Mac as well as for Linux. The packages get a folder of their own:
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate && pip install numpy scipy numba pillow
+```
+
 ```bash
 tools/dev.sh import                                 # after adding a class_name script, texture or sound
 tools/dev.sh check                                  # every script and shader loads, and no shader does what a Mac cannot

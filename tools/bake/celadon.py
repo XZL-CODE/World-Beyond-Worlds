@@ -628,7 +628,7 @@ for k, (q, y, w, tall) in enumerate(((f2 + 9, 14.0, 34, 22), (f2 + 8, 11.0, 24, 
 L.lists["mist"] = np.array(rows, F)
 print("levels of the five terraces:", mains)
 L.save()
-L.preview("/tmp/claude-0/s/670770906000/scratchpad/out/celadon/map.png", 1100)
+L.preview()
 steep = {n: max(np.degrees(np.arctan(np.abs(np.diff(np.array(v)[:, 1])) / np.maximum(np.hypot(*np.diff(np.array(v)[:, [0, 2]], axis=0).T), 0.01)))) for n, v in L.lines.items() }
 print({k: round(float(v)) for k, v in steep.items()})
 print({k: [round(q, 1) for q in v["p"]] for k, v in L.places.items()})

@@ -546,7 +546,7 @@ L.place("pool", POOL[0] + 2, POOL[1] + 22, y=WATER)
 # beyond the glass the land is let fall, so nothing shows over the rim
 L.h = lerp(L.h, -14.0, smooth(606, 640, R)).astype(F)
 L.save()
-L.preview("/tmp/claude-0/s/670770906000/scratchpad/out/sandfall/land.png", 1100)
+L.preview()
 steep = np.degrees(np.arctan(L.slope()))
 for k, line in L.lines.items():
     q = np.array(line)
