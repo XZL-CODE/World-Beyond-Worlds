@@ -143,6 +143,7 @@ func _float_lanterns() -> void:
 		if land.y_at(p.x, p.y) > -0.14:
 			continue
 		var l := put(LANTERN, Vector3(p.x, 0, p.y), g.randf() * TAU, g.randf_range(0.9, 1.35), false)
+		l.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # they drift in _process
 		_afloat.append(l)
 		_homes.append(l.position)
 

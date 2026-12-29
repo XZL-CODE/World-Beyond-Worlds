@@ -5,9 +5,10 @@ extends Control
 
 const NEAR := 7.0
 const RIM := Vector2(74, 96)
-const CLEAR := 40.0                  ## how far below words the arrow stays
+const CLEAR := 40.0                  ## how far from words the arrow stays
 
 var words: Array[Rect2] = []         ## what is written along the top: the arrow passes below it
+var aside: Array[Rect2] = []         ## what stands at the sides: the arrow passes above or below
 
 var _at := Vector3.INF
 var _for := ""
@@ -16,6 +17,7 @@ var _seen := 0.0                     ## seconds it has been in the middle of the
 var _where := Vector2.ZERO
 var _arrow := 0.0                    ## 1 at the edge of the screen
 var _way := Vector2.RIGHT
+var _past := 0.0                     ## the side on which it passes what stands there: -1 above, 1 below, 0 nothing in its way
 
 
 func _init() -> void:
@@ -62,7 +64,8 @@ func _find(cam: Camera3D) -> void:
 	var outside := true
 	if local.z < -0.1:
 		on = cam.unproject_position(p)
-		outside = not box.has_point(on)
+		outside = not box.has_point(on) or words.any(func(r: Rect2) -> bool: return r.grow(10.0).has_point(on))
+	var past := 0.0
 	if outside:
 		_way = Vector2(local.x, -local.y * (1.0 if local.z < 0.0 else 0.3))
 		if local.z > 0.0 and absf(_way.x) < 0.2 * absf(local.z):
@@ -74,6 +77,14 @@ func _find(cam: Camera3D) -> void:
 			# down in a slope beside them, so that it does not leap
 			var beside := maxf(r.position.x - on.x, on.x - r.end.x)
 			on.y = maxf(on.y, lerpf(r.end.y + CLEAR, RIM.y, smoothstep(CLEAR, CLEAR * 4.0, beside)))
+		for r in aside:
+			var g := r.grow(CLEAR)
+			if g.has_point(on):
+				# on the nearer side, and it changes sides late, so that it does not dance
+				var off := (on.y - g.get_center().y) / g.size.y
+				past = _past if _past != 0.0 and absf(off) < 0.15 else -1.0 if off < 0.0 else 1.0
+				on.y = g.position.y if past < 0.0 else g.end.y
+	_past = past
 	_arrow = 1.0 if outside else 0.0
 	_where = on
 

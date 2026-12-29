@@ -53,7 +53,7 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 			return true
 		"inkcloud.goal.face":
 			return _up_to_face(bot, w, p)
-		"inkcloud.goal.cloud.climb":
+		"inkcloud.goal.cloud.climb", "inkcloud.goal.cloud.top":
 			# the cloud one sees, not the place where it should be
 			var up: int = w.climb.wanted
 			var from: Vector3 = w.climb.below(up)

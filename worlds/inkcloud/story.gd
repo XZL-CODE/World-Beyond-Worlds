@@ -708,14 +708,16 @@ func _beacon_goal() -> Dictionary:
 				g.merge({have = func() -> int: return poem.gap, most = 3})
 				return g
 		"cloud":
-			if beacons.cloud.ready_to_kindle and player.global_position.y > 180.0 and near(beacons.cloud.global_position, 40.0):
-				g = {text = "inkcloud.goal.cloud.kindle", at = beacons.cloud.global_position}
+			var top: Vector3 = beacons.cloud.global_position
+			if beacons.cloud.ready_to_kindle and player.global_position.y > top.y - 2.0 and near(top, 40.0):
+				g = {text = "inkcloud.goal.cloud.kindle", at = top}
 			elif not near(CLOUD_FOOT, 34.0) and climb.under(player.global_position) < 0 and player.global_position.y < CLOUDS[0].y:
 				g = {text = "inkcloud.goal.cloud.way", at = CLOUD_FOOT}
 			else:
 				# in the air it stays the one that was aimed for, and wings aim for what is above them
 				var up := climb.above(player.global_position.y) if Game.can("fly") else climb.wanted
-				g = {text = "inkcloud.goal.cloud.climb", at = climb.top_of(up) + Vector3.UP * 1.2 if up < CLOUDS.size() else beacons.cloud.global_position, have = func() -> int: return climb.next, most = CLOUDS.size()}
+				g = {text = "inkcloud.goal.cloud.climb", at = climb.top_of(up) + Vector3.UP * 1.2} if up < CLOUDS.size() else {text = "inkcloud.goal.cloud.top", at = top}
+				g.merge({have = func() -> int: return climb.next, most = CLOUDS.size()})
 				return g
 	g.merge({have = Game.count.bind("beacon"), most = 3})
 	return g

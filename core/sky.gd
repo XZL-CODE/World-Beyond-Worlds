@@ -7,6 +7,7 @@ const ROWS := 3
 const FILL := 1.0                      ## prints have open shadows: skylight is this much stronger than life
 const DOME := 2600.0                    ## the sky is drawn this far away, just inside the camera's far plane
 
+const ROUND := 14400.0                 ## the clock begins anew after four hours, seen as one jump of all that moves; more would be too coarse for 32 bits. TIME: time_rollover_secs
 static var clock := 0.0                 ## seconds the waves have run, also g_time in shaders
 
 var now: Dictionary = Hours.make("day")
@@ -149,7 +150,7 @@ func sweeping() -> bool:
 
 
 func _process(delta: float) -> void:
-	clock = fmod(clock + delta, 3600.0)
+	clock = fmod(clock + delta, ROUND)
 	RenderingServer.global_shader_parameter_set("g_time", clock)
 	if _t < 1.0:
 		_t = minf(1.0, _t + delta / _secs)

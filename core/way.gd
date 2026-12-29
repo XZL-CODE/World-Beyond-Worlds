@@ -16,6 +16,7 @@ const ALL_ROUND: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0,
 const OUT := 44                       ## metres round a place shut in on the map within which feet look for a way out of it
 const SHUT := 2500                    ## squares: nothing larger is called shut in
 const SMALL := 10000                  ## squares: anything smaller is searched to its end in no time
+const SEEN := 24.0                    ## metres within which one looks whether there is ground all the way straight to the goal
 
 var ready := false
 var cell := 2.0                       ## metres across a square of the map
@@ -245,17 +246,24 @@ func survey() -> void:
 func find(from: Vector3, to: Vector3) -> PackedVector3Array:
 	if not ready:
 		return PackedVector3Array()
+	var over := _straight(from, to)
+	if over.size():
+		return over
 	if to.y - floor_at(to.x, to.z) < HIGH:
 		var steps := _stair(from, to) if _is_high(from) else PackedVector3Array()
 		if steps.size():
 			return steps
+		# from a summit the goal may be up here as well
+		var feet := PackedVector3Array() if _is_high(from) else walk(from, to)
+		if feet.size() and _there(feet[feet.size() - 1], to):
+			return feet
 		for c in _climbs:
 			if from.y > c[0].y + 1.5 and c[c.size() - 1].distance_to(from) < 9.0 or _on(c, from) > 6:
 				# up on something: down by its stair
 				var down := c.slice(0, _on(c, from) + 1) if _on(c, from) >= 0 else c.duplicate()
 				down.reverse()
 				return down + walk(c[0], to)
-		var p := _on_foot(from, to)
+		var p := _on_foot(from, to, feet)
 		if p.is_empty() or _there(p[p.size() - 1], to):
 			return p
 		# feet alone do not get there: down through the air from the edge, or up by a stair or on rising air
@@ -278,6 +286,37 @@ func find(from: Vector3, to: Vector3) -> PackedVector3Array:
 	if from.y > to.y + 1.0 or (from.y > foot.y + 4.0 and Vector2(from.x - foot.x, from.z - foot.z).length() < 9.0):
 		return PackedVector3Array([from, to])
 	return _on_foot(from, foot) + PackedVector3Array([foot + Vector3.UP * minf(l[1], to.y - foot.y + 6.0)]) + last
+
+
+## Simply over there: ground all the way and nothing between. The squares of the map are too coarse for a temple or the top of a rock.
+## Empty where that is not so.
+func _straight(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var none := PackedVector3Array()
+	var n := ceili(Vector2(to.x - from.x, to.z - from.z).length())
+	if _space == null or n > SEEN or absf(to.y - from.y) > 5.0 or (_sea and from.y < DEEP):
+		return none
+	var out := PackedVector3Array([from])
+	var on := from
+	for i in maxi(1, n - 1):                # the last steps belong to the goal
+		var q := from.lerp(to, i / float(n))
+		var hit := _space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(q.x, on.y + 1.2, q.z), Vector3(q.x, on.y - 1.0, q.z), 3))
+		if hit.is_empty() or hit.normal.y < 0.72 or (_sea and hit.position.y < DEEP):
+			return none
+		if i > 0 and (_bars(on, hit.position, 0.0, to) or (_bars(on, hit.position, -0.4, to) and _bars(on, hit.position, 0.4, to))):
+			return none
+		on = hit.position
+		if i > 0:
+			out.append(on)
+	if absf(on.y - to.y) > 2.0:
+		return none
+	out.append(to)
+	return out
+
+
+## Whether something stands there that is not the goal itself.
+func _bars(a: Vector3, b: Vector3, aside: float, goal: Vector3) -> bool:
+	var hit := _wall(a, b, aside)
+	return hit and not (hit.collider is Node3D and hit.collider.global_position.distance_to(goal) < 2.0)
 
 
 ## Along the stair that has a step beside the goal, or ends near it: from its foot, or from where one stands on it. Empty if there is none.
@@ -332,9 +371,9 @@ func lift_to(to: Vector3) -> Array:
 
 
 ## The way on foot, from wherever one has got to. In a cleft or on a ledge the squares of the map are too coarse and it knows no way on:
-## then the way out of there comes first.
-func _on_foot(from: Vector3, to: Vector3) -> PackedVector3Array:
-	var p := walk(from, to)
+## then the way out of there comes first. known: what walk() has said already.
+func _on_foot(from: Vector3, to: Vector3, known := PackedVector3Array()) -> PackedVector3Array:
+	var p := known if known.size() else walk(from, to)
 	if p.size() and _there(p[p.size() - 1], to):
 		return p
 	var out := _out(from, to)

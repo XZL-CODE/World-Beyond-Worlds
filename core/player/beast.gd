@@ -25,6 +25,7 @@ static func of(look_: Dictionary) -> Beast:
 	b.look = LOOK.duplicate()
 	b.look.merge(look_, true)
 	b._rig = Node3D.new()
+	b._rig.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # it breathes and rocks in _process
 	b.add_child(b._rig)
 	b._rng.randomize()
 	b.time = b._rng.randf() * 20.0

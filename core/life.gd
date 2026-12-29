@@ -502,7 +502,7 @@ func _watch(b: Shy) -> void:
 	var p := world.player.global_position
 	var now := Sky3D.clock
 	if b.fled >= 0.0:
-		var gone := fposmod(now - b.fled, 3600.0)
+		var gone := fposmod(now - b.fled, Sky3D.ROUND)
 		if gone > 18.0 and (not b.gull or gone > 45.0 and b.at.distance_to(p) > 30.0):
 			b.fled = -1.0
 			if not b.gull:

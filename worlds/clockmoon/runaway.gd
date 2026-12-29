@@ -31,6 +31,7 @@ var _long := 0.0                      ## seconds since this stretch began
 
 func setup(already: int, stand: Vector3) -> void:
 	times = already
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # it is moved in _process
 	_prop = Prop.make("rabbit_lantern", false) if PropData.exists("rabbit_lantern") else Prop.stand_in("rabbit_lantern")
 	add_child(_prop)
 	_gleam = Fx.gleam(Color(1.0, 0.70, 0.36, 0.8), 2.4, 0.6)
@@ -134,10 +135,11 @@ func _step(to: Vector3) -> void:
 		await World.frame()
 		if not is_inside_tree():
 			return
-		t = minf(1.0, t + get_process_delta_time() / seconds)
+		var dt := get_process_delta_time()
+		t = minf(1.0, t + dt / seconds)
 		global_position = a.lerp(to, t) + Vector3.UP * absf(sin(t * hops * PI)) * high
 		if flat > 0.1:
-			rotation.y = lerp_angle(rotation.y, atan2(a.x - to.x, a.z - to.z), 0.3)
+			rotation.y = lerp_angle(rotation.y, atan2(a.x - to.x, a.z - to.z), 1.0 - exp(-dt * 21.0))
 		_prop.rotation.x = 0.35 * cos(t * hops * PI * 2.0) if not fly else 0.2 * sin(_time * 5.0)
 		if int(t * hops) != heard and not fly:
 			heard = int(t * hops)

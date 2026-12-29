@@ -1,7 +1,8 @@
 extends Node
 ## Does the wisp's way lead everywhere? From the place of arrival to every beacon, lamp, person, thing to use and rising air, back again,
 ## and from each to the next: it has to come near, take no step that nobody can take, and go through no wall. And from wherever one may
-## have fallen, hollows and ledges too, back to where one arrived. Exit code 1 when it does not.
+## have fallen, hollows and ledges too, back to where one arrived. And from a few steps beside each of them, straight over there and not
+## the long way round. Exit code 1 when it does not.
 ##   godot --headless --path . --fixed-fps 60 res://tests/ways.tscn -- sandfall
 
 const NEAR := 5.0                     ## metres from the goal at which the way may end
@@ -65,6 +66,7 @@ func _run() -> void:
 		else:
 			bad += 1
 	print("%s: %d places, %d can be walked to and back, %d cannot" % [a[0], to.size(), there, bad])
+	bad += _from_beside(to)
 	var shut := _from_anywhere(from) if world.way.lowest == -INF else 0          # islands over a sea of clouds have ways of their own
 	Main.leave(get_tree(), 1 if bad or shut else 0)
 
@@ -86,6 +88,49 @@ func _from_anywhere(home: Vector3) -> int:
 			print("  from %.0v nobody is led home: ends at %.0v" % [p, w[-1] if w.size() else p])
 	print("%s: from %d of %d places at random the way home is not found" % [world.id, shut, n])
 	return shut
+
+
+## From a few steps away, where one sees the goal and could go straight to it: how often the wisp goes somewhere else all the same.
+func _from_beside(to: Array) -> int:
+	var astray := 0
+	var n := 0
+	for t: Array in to:
+		var at: Vector3 = t[1]
+		if t[0] == "rising air":
+			continue
+		for i in 32:
+			var a := _stand(at + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 8.0) * [4.0, 8.0, 14.0, 22.0][i / 8] + Vector3.UP * 2.0)
+			if a == Vector3.INF or not _straight(a, at):
+				continue
+			n += 1
+			var w := world.way.find(a, at)
+			var long := 0.0
+			for k in range(1, w.size()):
+				long += w[k].distance_to(w[k - 1])
+			if w.is_empty() or long > a.distance_to(at) * 2.0 + 18.0:
+				astray += 1
+				_tell("%s, seen from %.0v" % [t[0], a], "a way of %.0f m instead of %.0f at %.0v" % [long, a.distance_to(at), at])
+	print("%s: from %d of %d places beside a goal the wisp does not go straight there" % [world.id, astray, n])
+	return astray
+
+
+## Where one stands when one is let down here, or INF.
+func _stand(from: Vector3) -> Vector3:
+	var hit := world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 5.0, 3))
+	return hit.position if hit and hit.normal.y > 0.75 and not (world.has_sea() and hit.position.y < 0.2) else Vector3.INF
+
+
+## Whether one can simply walk from a to b: nothing between them, and ground all the way.
+func _straight(a: Vector3, b: Vector3) -> bool:
+	var n := ceili(a.distance_to(b) - 2.0)
+	var on := a
+	for i in range(1, n + 1):
+		var q := a.lerp(b, i / float(n + 2))
+		var next := _stand(Vector3(q.x, on.y + 1.2, q.z))
+		if next == Vector3.INF or absf(next.y - on.y) > 0.8 or _wall(world.get_world_3d().direct_space_state, on, next, 0.0):
+			return false
+		on = next
+	return absf(on.y - b.y) < 2.5
 
 
 ## Follows the way with the eyes only.

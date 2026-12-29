@@ -44,6 +44,7 @@ var _place: Control
 
 var _step: Control
 var _step_id := ""
+var _card := Vector2.ZERO              ## how large its paper is
 var _next_steps: Array[Array] = []
 var _tick := 0.0
 
@@ -104,6 +105,7 @@ func _process(delta: float) -> void:
 		if _most > 0:
 			_goal_under.queue_redraw()
 	marker.words = _written()
+	marker.aside = _aside()
 	if _step and _tick > 0.0:
 		_step.get_node("tick").queue_redraw()
 
@@ -115,6 +117,16 @@ func _written() -> Array[Rect2]:
 	if _goal.visible:
 		var wide := maxf(_goal_text.filled().size.x, 90.0 + mini(_most, 10) * 26.0)
 		out.append(Rect2(size.x - EDGE - wide, 0, wide, _goal.position.y + _goal_under.position.y + 34.0))
+	return out
+
+
+## What stands at the sides: the card of the first minutes at the left, short lines at the right.
+func _aside() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if _step:
+		out.append(Rect2(_step.position, _card))
+	if _toasts.get_child_count():
+		out.append(Rect2(_toasts.position, _toasts.size))
 	return out
 
 
@@ -467,6 +479,7 @@ func _lay_step() -> void:
 	line.position = Vector2(x, 28 + (tall - line.get_combined_minimum_size().y) * 0.5)
 	_step.get_node("skip").position = Vector2(x, 28 + tall + 12)
 	var box := Vector2(x + wide + 40, 28 + tall + 12 + 36 + 16)
+	_card = box
 	(_step.get_node("sheet") as Sheet).cover(Rect2(Vector2.ZERO, box))
 	_step.get_node("tick").position = Vector2(box.x - 62, box.y - 58)
 	Ink.rest(_step, Vector2(EDGE - 18, size.y * 0.44))

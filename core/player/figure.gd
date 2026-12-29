@@ -218,6 +218,8 @@ func _process(delta: float) -> void:
 		# far away or behind the camera, a few pictures a second are enough
 		var d := cam.global_position.distance_to(global_position)
 		_skip = 1 if d < 30.0 else 2 if d < 60.0 else 5 if d < 140.0 else 20
+		if d < 140.0 and state in ["ride", "fly", "glide"]:
+			_skip = 1      # so fast that the scarf, which hangs in the world, would fall behind and catch up in turn
 		if d > 6.0 and cam.is_position_behind(global_position + Vector3.UP):
 			_skip = maxi(_skip, 8)
 	if not is_visible_in_tree():

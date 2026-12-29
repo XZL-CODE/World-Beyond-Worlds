@@ -108,6 +108,7 @@ func open(id: String, play := true) -> void:
 		await get_tree().process_frame
 		Ui.hud.forget()
 	Game.world = id
+	Sky3D.clock = 0.0          # nothing is seen now, so nothing is seen to jump
 	var w := World.of(id)
 	_job = WorkerThreadPool.add_task(w.prepare)
 	while not WorkerThreadPool.is_task_completed(_job):

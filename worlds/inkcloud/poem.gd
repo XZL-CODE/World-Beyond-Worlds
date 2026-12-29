@@ -55,6 +55,7 @@ func setup(rock: Prop, swim: Vector3, done: int) -> void:
 		var f := Prop.make("koi", false)
 		f.scale = Vector3.ONE * (1.5 + 0.13 * (i * 3 % 5))
 		f.visible = false
+		f.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # and so do they
 		add_child(f)
 		_fish.append(f)
 	_write()
@@ -207,6 +208,7 @@ func _let_swim() -> void:
 		var w := Word.new()
 		w.sign = _label(Text.t(keys[i]), 1.25 if Text.lang == "zh" else 0.85)
 		w.sign.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		w.sign.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # it swims in _process
 		w.sign.outline_size = 14
 		w.sign.outline_modulate = PAPER
 		w.right = i == 0

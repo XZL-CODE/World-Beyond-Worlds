@@ -243,8 +243,8 @@ func _walk(delta: float, aim: Vector3, hands: bool) -> void:
 
 func _speed(aim: Vector3) -> float:
 	var stick := Input.is_joy_button_pressed(Keys.joy, JOY_BUTTON_LEFT_STICK) and Keys.playing()
-	if Keys.pad and (Keys.hit("sprint") or (stick and not _stick_was)):
-		_run_on = not _run_on
+	if stick and not _stick_was:
+		_run_on = not _run_on            # a click of the stick keeps running; the button is for as long as it is held
 	_stick_was = stick
 	if aim.length() < 0.1 or not Keys.pad:
 		_run_on = false

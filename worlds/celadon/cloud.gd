@@ -101,6 +101,7 @@ func setup(w: World) -> void:
 	if Game.has("story", "celadon.cloud.1") or Game.has("story", "celadon.cloud.mist"):
 		_rise()
 	_gleam = Fx.gleam(Color(1.0, 0.80, 0.48, 0.8), 3.6, 0.5, true)
+	_gleam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT       # it goes with the steps, and they move in physics steps
 	_gleam.visible = false
 	add_child(_gleam)
 	w.way.climb(PackedVector3Array(at))

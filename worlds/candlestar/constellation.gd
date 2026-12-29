@@ -78,6 +78,7 @@ func setup(world: World, which: String, eye: Vector3, foot: Vector3) -> void:
 		for g in s.glows:
 			g.queue_free()
 		s.glows.clear()
+		s.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # they turn and fly in _process
 		add_child(s)
 		_stars.append(s)
 		if i > 0:

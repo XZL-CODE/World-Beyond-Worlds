@@ -51,6 +51,7 @@ func setup(temple: Prop, already: bool, given_before: int) -> void:
 		var h := Node3D.new()
 		h.position = m.origin
 		h.rotation.y = m.basis.get_euler().y
+		h.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # it swings in _process
 		add_child(h)
 		h.add_child(Prop.make("bronze_bell", false) if PropData.exists("bronze_bell") else Prop.stand_in("bronze_bell"))
 		_hang.append(h)

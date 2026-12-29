@@ -63,12 +63,13 @@ func _process(delta: float) -> void:
 	_since += delta
 	if _cam == null or _busy:
 		return
-	if not Keys.bot and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED     # here the mouse turns the head, as it does in play
-	if Input.is_action_just_pressed("ability"):
+	var caught := Input.MOUSE_MODE_VISIBLE if Ui.elsewhere else Input.MOUSE_MODE_CAPTURED
+	if not Keys.bot and Input.mouse_mode != caught:
+		Input.mouse_mode = caught        # here the mouse turns the head, as it does in play
+	if Keys.struck("ability"):
 		World.current.player.visible = not World.current.player.visible
 		Sound.play("ui_move")
-	if Input.is_action_just_pressed("map") and _hours.size() > 1:
+	if Keys.struck("map") and _hours.size() > 1:
 		_hour = _hour + 1 if _hour < _hours.size() - 1 else -1
 		_light(_look if _hour < 0 else World.current.hour(_hours[_hour]))
 		Sound.play("ui_page")

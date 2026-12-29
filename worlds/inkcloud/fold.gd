@@ -23,6 +23,7 @@ func _init() -> void:
 
 func setup() -> void:
 	_boat = Prop.make("ink_boat")
+	_boat.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # rocked and sent off in _process
 	add_child(_boat)
 	_seat = Node3D.new()
 	_seat.transform = _boat.data.marks.seat

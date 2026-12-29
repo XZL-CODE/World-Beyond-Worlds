@@ -56,6 +56,7 @@ Tests, all without a screen (`godot --headless --path . --fixed-fps 60 <scene> -
 | `res://tests/ring.tscn -- [first world]` | all six worlds, the ending and the start of the second round without closing the game, with the memory in use at every border; about half an hour |
 | `res://tests/words.tscn` | every text key exists in both languages, every letter exists in the fonts, a journey survives saving |
 | `res://tests/careless.tscn -- isles 4 7` | four minutes of a careless player, number seven: random keys, walking off in the middle of a talk, menus in mid-air, other worlds, back to the title. Asks all the time whether everything is in order; prints `ERROR` and `WRONG` lines |
+| `res://tests/hands.tscn -- controls keys` | real key presses, mouse, trackpad and gamepad events, put in where the engine puts them; every other test sets the actions directly and would not notice a key that no longer reaches the game. `controls keys\|pad` tries the table of README.md line by line, another window in between included; `pages keys\|pad\|mouse` goes from the title through every page, every setting and back with one device alone |
 | `res://tests/mote.tscn -- play 8` | eight mote worlds in a row, one inside the other; `keeps 3 as=isles` goes into every keepsake of that world, three deep: the very motes a player finds there; `lands 200` only makes that many lands and looks them over, `way isles` goes into a keepsake and out again; `clumsy=1` as above |
 | `timeout 60 godot … res://tests/leave.tscn -- menu` | closes the game while a lot is still being made in the background: it must be gone within seconds. Leave the game only with `Main.leave()`: a bare `quit()` can hang for ever in Godot 4.8 |
 
@@ -90,6 +91,12 @@ Several people build at once in the same folder.
 - Every visible word goes through `Text.t("table.key")`. Never write Chinese or English into code or scenes.
 - Ids used with `Game.note(kind, id)` never change: saves depend on them.
 - Level-ups, menus and pages pause the tree. Timers of the play are `create_timer(x, false)`, so that they stop with it, and a loop that moves something awaits `World.frame()` (`World.frame(true)` for the physics), which does not come back before the world goes on.
+- The same at 30 and at 120 pictures a second: a share of the way left is `1.0 - exp(-delta * k)`, never a fixed number, and what follows
+  something in motion goes the way `Cam._after` does. What is moved in `_process` or by a tween switches physics interpolation off for
+  itself; what moves in physics steps keeps it, or it would jerk on a quick screen.
+- Keys are asked through `Keys.hit()` in play and `Keys.struck()` on pages: both leave Cmd and Ctrl with a letter to the system.
+- The two clocks of the shaders, `g_time` and `TIME`, begin anew after four hours (`Sky3D.ROUND`, `time_rollover_secs`). Later than that
+  32 bits no longer tell one picture from the next.
 - After an `await` the world, the traveller or the node itself may be gone: ask `is_instance_valid()` or `is_inside_tree()`.
 - How the traveller stands is worked out anew in every step. A scene that wants them asleep or sitting sets `player.pose` and clears it.
 - Help that is only needed once goes through `world.tip(id)` (text `story.tip.<id>`), a first lesson through `world.lesson(…)`.

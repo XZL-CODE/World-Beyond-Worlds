@@ -69,6 +69,7 @@ func _fence() -> void:
 func _part(prop: String, at: Transform3D) -> Node3D:
 	var p := Prop.make(prop, false) if PropData.exists(prop) else Prop.stand_in(prop)
 	p.transform = at
+	p.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # turned in _process and by tweens
 	add_child(p)
 	return p
 

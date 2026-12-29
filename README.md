@@ -16,15 +16,15 @@ the code in this repository; nothing was downloaded, except the typefaces.
 
 ## 开始玩 · Play
 
-1. 把这个仓库拿到电脑上：在 GitHub 页面点「Code → Download ZIP」再解开，或者用 `git clone --depth 1`（不带历史），都是约 200 MB。
+1. 把这个仓库拿到电脑上：在 GitHub 页面点“Code → Download ZIP”再解开，或者用 `git clone --depth 1`（不带历史），都是约 200 MB。
    里头要有 `play.command`；没有，就是拿错了分支：先在页面左上角换到放着游戏的分支再下载，或者给 `git clone` 加上 `-b 分支名`。
 
    Get this repository onto your computer: Code → Download ZIP on the GitHub page, then unzip it, or `git clone --depth 1`, which
-   leaves out the history. Either is about 200 MB. It must contain `play.command`. If it does not, that was another branch: switch to the
-   one that holds the game at the top left of the page before you download, or add `-b` and its name to `git clone`.
+   leaves out the history. Either is about 200 MB. It must contain `play.command`. If it does not, you have the wrong branch: switch to
+   the one that holds the game at the top left of the page before you download, or add `-b` and its name to `git clone`.
 
 2. 装 Godot 4.8 或更新的版本：到 [godotengine.org/download/macos](https://godotengine.org/download/macos) 下载（普通版，不用 .NET 版），
-   解开后把 Godot 拖进「应用程序」。装了 Homebrew 的话，一行也行。
+   解开后把 Godot 拖进“应用程序”。装了 Homebrew 的话，一行也行。
 
    Install Godot 4.8 or newer: download it from [godotengine.org/download/macos](https://godotengine.org/download/macos) (the plain
    version, not the .NET one), unzip it and drag Godot into Applications. If you have Homebrew, one line does it:
@@ -39,7 +39,7 @@ the code in this repository; nothing was downloaded, except the typefaces.
    ./play.command
    ```
 
-   从网上下载的压缩包，macOS 头一次会拦下 `play.command`：点「完成」，到「系统设置 → 隐私与安全性」，往下拉，点「仍要打开」，再输一次密码。
+   从网上下载的压缩包，macOS 头一次会拦下 `play.command`：点“完成”，到“系统设置 → 隐私与安全性”，往下拉，点“仍要打开”，再输一次密码。
    以后就不再问了。
 
    In a copy downloaded as a zip, macOS stops `play.command` the first time: click Done, go to System Settings → Privacy & Security,
@@ -48,7 +48,7 @@ the code in this repository; nothing was downloaded, except the typefaces.
 第一次打开要准备贴图和声音，最多约一分钟；接着显卡要为这台机器备好画法，画面可能停在白纸上几分钟，等它就好。两样都只有第一次。
 语言跟着系统走，标题页上随时能换。进度自动保存。
 
-The first start takes about a minute to get pictures and sounds ready. After that the graphics chip prepares itself for the game, and
+The first start takes up to about a minute to get pictures and sounds ready. After that the graphics chip prepares itself for the game, and
 the page may stay blank for a few minutes: just let it work. Both happen only once. The language follows the system and can be changed on
 the title page. The journey saves itself.
 
@@ -57,15 +57,15 @@ the title page. The journey saves itself.
 | 走动 Walk | W A S D | 左摇杆 Left stick |
 | 四下看 Look | 鼠标、触控板、方向键 Mouse, trackpad, arrow keys | 右摇杆 Right stick |
 | 跳；空中按住滑翔 Jump; hold in the air to glide | 空格 Space | A |
-| 按住跑 Hold to run | Shift | LB |
+| 按住跑 Hold to run | Shift | LB，或按一下左摇杆 LB, or click the left stick once |
 | 说话、点灯、拾起 Talk, kindle, take | E | X |
 | 放光，按久些更远 Pulse of light, hold for more | F 或左键 F or click | RB |
-| 疾行（第三界学会）Dash (learned in the third world) | Shift 点一下 Tap Shift | LB |
+| 疾行（第三界学会）Dash (learned in the third world) | 点一下 Tap Shift | 点一下 Tap LB |
 | 唤风（第五界学会）Call the wind (learned in the fifth) | R | Y |
 | 请一点光带路 Ask a wisp for the way | Q | ↑ |
 | 升级以后挑一样本领 Choose a boon after a level | B | B |
 | 地图，还有各界的界图 Map, and the nest of worlds | M | ⧉ |
-| 留影：镜头随你飞，照片存进「图片」文件夹 Take a picture: fly the camera, it is saved in your Pictures folder | P | ← |
+| 留影：镜头随你飞，照片存进“图片”文件夹 Take a picture: fly the camera, it is saved in your Pictures folder | P | ← |
 | 所有操作 All controls | H | ↓ |
 | 歇一歇、设置、离开 Pause, settings, quit | Esc | ≡ |
 
@@ -80,7 +80,7 @@ When you don't know what to do: the next thing is always written at the top righ
 | ![](docs/pictures/isles_small.jpg)<br>浮屿海 The Drifting Isles | ![](docs/pictures/celadon_small.jpg)<br>青釉谷 Celadon Valley | ![](docs/pictures/sandfall_small.jpg)<br>坠沙原 The Sandfall |
 | ![](docs/pictures/clockmoon_small.jpg)<br>钟月岭 Clockmoon Ridge | ![](docs/pictures/inkcloud_small.jpg)<br>墨云天 Inkcloud Heights | ![](docs/pictures/candlestar_small.jpg)<br>烛星海 Candlestar Sea |
 
-每个世界有三座烽火、一种新的本事、几位各有心事的人，和一头沉睡的大生灵。瓶子、贝壳、茶碗里还有数不完的小世界「芥子界」，
+每个世界有三座烽火、一种新的本事、几位各有心事的人，和一头沉睡的大生灵。瓶子、贝壳、茶碗里还有数不完的小世界“芥子界”，
 每一个都是当场生成的，里头又摆着下一个。走完六界，路会接回起点：升的级、学会的本事都留着，时辰和旧相识会有些不同。
 
 Each world has three beacons, one new thing to learn, a few people with small troubles of their own, and one great creature asleep.
@@ -89,7 +89,7 @@ sixth world the road leads back to the first: what you have become stays, but th
 
 ## 打包成 Mac 应用 · Make a Mac app
 
-先装导出模板：打开 Godot，导入这个文件夹里的 `project.godot`，在菜单「编辑器 → 管理导出模板」里点「下载并安装」。然后打开终端，
+先装导出模板：打开 Godot，导入这个文件夹里的 `project.godot`，在菜单“编辑器 → 管理导出模板”里点“下载并安装”。然后打开终端，
 输入 `cd `（后面有个空格），把这个文件夹拖进去，按回车，再运行：
 
 First install the export templates: open Godot, import the `project.godot` of this folder, and choose Editor → Manage Export
@@ -103,7 +103,7 @@ mkdir -p export && godot --headless --path . --export-release macOS
 If Godot did not come from Homebrew, write `/Applications/Godot.app/Contents/MacOS/Godot` in place of `godot`.
 
 得到 `export/World Beyond Worlds.zip`，解开就是应用（Apple 芯片）。自己打包的可以直接打开。它没有经过 Apple 公证，所以从网上
-下载来的第一次会被拦下：先双击一次，再到「系统设置 → 隐私与安全性」最下面点「仍要打开」。应用头一次打开，也会在白纸上停几分钟。
+下载来的第一次会被拦下：先双击一次，再到“系统设置 → 隐私与安全性”最下面点“仍要打开”。应用头一次打开，也会在白纸上停几分钟。
 
 This makes `export/World Beyond Worlds.zip` with the app for Apple silicon. One you made yourself simply opens. It is not notarised
 by Apple, so a copy that was downloaded is stopped the first time: double-click it once, then go to System Settings → Privacy &
@@ -111,8 +111,8 @@ Security and choose Open Anyway at the bottom. The app, too, may show a blank pa
 
 ## 画面太慢或太糊 · Too slow or too soft
 
-「自动」会在每个世界打开时量一下这台机器，再决定画多细；一直慢，就自己降一档，顺了再升回来。也可以在设置里指定省力、适中或精细。
-打开「显示性能」能看到帧数和每帧耗时。
+“自动”会在每个世界打开时量一下这台机器，再决定画多细；一直慢，就自己降一档，顺了再升回来。也可以在设置里指定省力、适中或精细。
+打开“显示性能”能看到帧数和每帧耗时。
 
 "Automatic" tries out the machine whenever a world opens and decides how finely to draw it. It steps down by itself if the
 picture stays slow, and back up when that is over. You can also choose Low, Medium or High in the settings. "Performance readout"
@@ -129,4 +129,13 @@ shows frames a second and the time each takes.
 `reference/one-small-discrepancy/` 是先前用 Three.js 做的场景，完整，可以单独运行（`npm install`，`npm run dev`）。它只供找灵感：
 这个游戏延续它的风景和建模风格，不沿用它的内容。
 
-An earlier scene made with Three.js, complete and runnable on its own. The game keeps the spirit of its landscapes and models, not its content.
+`reference/one-small-discrepancy/` is an earlier scene made with Three.js, complete and runnable on its own (`npm install`,
+`npm run dev`). It is only there for inspiration: the game keeps the spirit of its landscapes and models, not its content.
+
+## 字体与引擎 · Typefaces and engine
+
+思源宋体（Noto Serif SC）、马善政楷书（Ma Shan Zheng）和 Newsreader 都用 SIL 开放字体许可证（OFL 1.1），全文在 `art/fonts/`。引擎是
+[Godot](https://godotengine.org)，MIT 许可证，全文在 `art/LICENSE_godot.txt`。打包的应用里也带着它们。
+
+Noto Serif SC, Ma Shan Zheng and Newsreader are under the SIL Open Font License 1.1; the texts are in `art/fonts/`. The engine is
+[Godot](https://godotengine.org), under the MIT licence in `art/LICENSE_godot.txt`. The packed app carries them too.

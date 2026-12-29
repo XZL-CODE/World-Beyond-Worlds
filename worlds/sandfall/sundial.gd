@@ -43,6 +43,7 @@ func setup(w: World, floor_: Prop, yaw: float, already: int, solved_before: bool
 	_mid = floor_.at("plinth").origin
 	w.put("sundial_gnomon", floor_.at("gnomon").origin, yaw)
 	_ring = w.put("sundial_ring", _mid, yaw, 1.0, false)
+	_ring.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # turned in _process, like the hands on it
 	if PropData.exists("sundial_ring"):
 		_round = clampf(_ring.data.bounds.size.x * 0.5 + 0.12, 1.6, 6.0)
 	# seen from the side away from the great dune, so that the thread stands behind the needle
@@ -114,7 +115,7 @@ func _grip() -> void:
 	_rests = 0.0
 	var way := p.global_position - _mid
 	_turned = atan2(way.x, way.z)
-	_put_hands(0.0)
+	_put_hands(0.0, get_process_delta_time())
 	p.ride(_hold)
 	p.figure.state = "walk"
 	p.cam.shot(p.cam.global_transform, _eye, 1.9, 50.0)
@@ -156,14 +157,14 @@ func _let_go(p: Player) -> void:
 	p.warp(feet, World.toward(feet, _mid), false)
 
 
-func _put_hands(v: float) -> void:
+func _put_hands(v: float, dt: float) -> void:
 	var a := _turned
 	var here := _mid + Vector3(sin(a), 0, cos(a)) * _round
 	here.y = _spot.global_position.y + 0.02
 	_hold.global_position = here
 	# he leans into it, along the ring; at rest he faces the middle
 	var along := a - PI * 0.5 if v > 0.0 else a + PI * 0.5
-	_hold.rotation.y = lerp_angle(_hold.rotation.y, along if absf(v) > 0.05 else a, 0.14)
+	_hold.rotation.y = lerp_angle(_hold.rotation.y, along if absf(v) > 0.05 else a, 1.0 - exp(-dt * 9.0))
 
 
 func _turn(dt: float) -> void:
@@ -177,7 +178,7 @@ func _turn(dt: float) -> void:
 	_az = wrapf(_az + _v * dt, -PI, PI)
 	_turned += _v * dt
 	_ring.rotation.y += _v * dt
-	_put_hands(_v)
+	_put_hands(_v, dt)
 	p.figure.state = "walk"
 	p.figure.speed = absf(_v) * _round
 	Sound.loop("gears", clampf(absf(_v) * 0.8, 0.0, 0.7), self)
@@ -244,9 +245,10 @@ func _open(p: Player) -> void:
 		await World.frame()
 		if not is_inside_tree():
 			return
-		t = minf(1.0, t + get_process_delta_time() / 5.6)
+		var dt := get_process_delta_time()
+		t = minf(1.0, t + dt / 5.6)
 		_az = from - TAU * smoothstep(0.0, 1.0, t)
-		_ring.rotation.y -= smoothstep(0.0, 0.3, t) * smoothstep(1.0, 0.7, t) * 0.02
+		_ring.rotation.y -= smoothstep(0.0, 0.3, t) * smoothstep(1.0, 0.7, t) * 1.2 * dt
 		world.sky.now = _look(_az)
 		world.sky.apply()
 	world.sky.sweep(world.hour(world.stage()), 6.0)

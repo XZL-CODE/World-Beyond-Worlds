@@ -257,6 +257,7 @@ func _hang_bell(i: int) -> void:
 	add_child(frame)
 	var b := Node3D.new()
 	b.position = frame.data.marks.bell.origin
+	b.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # it swings in _process
 	frame.add_child(b)
 	var bronze := Prop.make("bell", false) if PropData.exists("bell") else Prop.stand_in("bell")
 	bronze.scale = Vector3.ONE * 1.5

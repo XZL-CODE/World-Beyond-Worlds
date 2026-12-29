@@ -304,6 +304,7 @@ func _people() -> void:
 ## The lantern that strayed: up in the air, on its way home, or there.
 func _set_adrift() -> void:
 	_stray = put("float_lantern", STRAY, 0.4, 1.3, false)
+	_stray.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # it drifts in _process
 	_stray.set_lit(1.0)
 	_stray_light = Fx.gleam(Color(1.0, 0.74, 0.40, 0.75), 3.2, 0.4)
 	_stray.add_child(_stray_light)
@@ -701,6 +702,7 @@ func _look_inside() -> void:
 	var light := put("hand_lantern", there, p.rotation.y, 1.0, false)
 	Sound.play("land", there, -14.0)
 	var inside := Tiny.new("isles", 0.52)
+	inside.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # it grows by a tween, close to the lens
 	inside.position = there + Vector3.UP * 0.12
 	inside.scale = Vector3.ONE * 0.14
 	inside.visible = false

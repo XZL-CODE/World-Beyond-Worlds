@@ -43,6 +43,7 @@ func setup(terrace: Prop, already: bool) -> void:
 		var p := Prop.make("mirror")
 		p.position = here
 		p.rotation.y = _yaw[i]
+		p.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # turned by a tween, together with its light
 		add_child(p)
 		_mirrors.append(p)
 		var s := Spot.new("ui.use.turn", 2.3, _turn.bind(i))

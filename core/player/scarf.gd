@@ -16,6 +16,10 @@ var _phase := 0.0
 var _time := 0.0
 var _left := 0.0
 var _anchor := Vector3.INF
+var _hung := PackedVector3Array()    ## the points seen from where it is tied, after the last step and after the one before
+var _hung_was := PackedVector3Array()
+var _shown := PackedVector3Array()   ## what is drawn: between those two, or the ends would halt and jump when pictures come faster than steps
+var _beat := 1.0                     ## changes with every picture, see the shader
 var _mat := ShaderMaterial.new()
 var _bare := 1.0                     ## its length without any thread
 var _wide := 0.12
@@ -83,20 +87,37 @@ func pull(anchor: Vector3, away: Vector3, right: Vector3, wind: Vector3, body: T
 			pts[i] = anchor + (away * 0.3 + Vector3.DOWN).normalized() * seg * i
 		_old = pts.duplicate()
 		_anchor = anchor
-	var inv := body.affine_inverse()
+		_shown = pts.duplicate()
+		_hang(anchor)
+		_hung_was = _hung
 	_left = minf(_left + delta, STEP * 4.0)
 	var from := _anchor
 	var steps := int(_left / STEP)
 	for s in steps:
 		_left -= STEP
 		_time += STEP
-		_step(from.lerp(anchor, float(s + 1) / steps), away, right, wind, body, inv, seg, floor_y, size, bowl)
-	if steps > 0:
-		_anchor = anchor
+		# where wearer and knot were when this step was due, some time since the last picture
+		var tied := from.lerp(anchor, clampf(1.0 - _left / delta, 0.0, 1.0))
+		var there := Transform3D(body.basis, body.origin + tied - anchor)
+		_step(tied, away, right, wind, there, there.affine_inverse(), seg, floor_y, size, bowl)
+		_hung_was = _hung
+		_hang(tied)
+	_anchor = anchor
 	pts[0] = anchor
-	global_transform = Transform3D(Basis(), anchor)
-	_mat.set_shader_parameter("u_pts", pts)
+	_mat.set_shader_parameter("u_was", _shown.duplicate())
+	for i in N:
+		_shown[i] = anchor + _hung_was[i].lerp(_hung[i], _left / STEP)
+	_beat = 2.02 - _beat
+	global_transform = Transform3D(Basis.from_scale(Vector3(_beat, 1.0, 1.0)), anchor)
+	_mat.set_shader_parameter("u_beat", _beat)
+	_mat.set_shader_parameter("u_pts", _shown)
 	_mat.set_shader_parameter("u_side", right)
+
+
+func _hang(tied: Vector3) -> void:
+	_hung = pts.duplicate()
+	for i in N:
+		_hung[i] -= tied
 
 
 func _step(anchor: Vector3, away: Vector3, right: Vector3, wind: Vector3, body: Transform3D, inv: Transform3D, seg: float, floor_y: float, size: float, bowl: float) -> void:

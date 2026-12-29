@@ -2,6 +2,8 @@ extends Node
 ## Autoload "Save". One journey and one set of preferences, as readable JSON in user://.
 ## Tests and tools never touch those files: what they save is kept in memory and gone when they end.
 
+signal failed                        ## something could not be written: the disk is full, most likely
+
 const JOURNEY := "user://journey.json"
 const PREFS := "user://prefs.json"
 const VERSION := 1
@@ -49,17 +51,20 @@ func write_prefs() -> void:
 	_write(PREFS, prefs)
 
 
-## Written next to the old file and moved over it, so a crash never leaves half a save.
+## Written next to the old file and moved over it once it is whole, so neither a crash nor a full disk ever leaves half a save.
 func _write(path: String, d: Dictionary) -> void:
+	var text := JSON.stringify(d, "\t")
 	if _apart:
-		_pockets[path] = JSON.stringify(d, "\t")
+		_pockets[path] = text
 		return
 	var f := FileAccess.open(path + ".new", FileAccess.WRITE)
-	if f == null:
+	if f:
+		f.store_string(text)
+		f.close()
+	if f == null or FileAccess.get_file_as_string(path + ".new") != text:
 		push_warning("cannot write " + path)
+		failed.emit()
 		return
-	f.store_string(JSON.stringify(d, "\t"))
-	f.close()
 	if FileAccess.file_exists(path):
 		DirAccess.copy_absolute(path, path + ".old")
 	DirAccess.rename_absolute(path + ".new", path)

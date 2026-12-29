@@ -37,6 +37,8 @@ var bot_look := Vector2.ZERO
 
 var _motion := Vector2.ZERO
 var _holders: Array[Object] = []
+var _order := Vector2i(-1, -1)        ## the picture and the step in which Cmd or Ctrl came with a key
+var _nudge := 0.0                     ## how far the mouse has gone since the gamepad was last touched
 
 
 func _ready() -> void:
@@ -67,26 +69,48 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		# in points of the screen: a small window must not turn faster than a large one
 		_motion += e.screen_relative / DisplayServer.screen_get_max_scale()
+	if e is InputEventKey and e.pressed and not e.echo and (e.meta_pressed or e.ctrl_pressed):
+		_leave_to_system(e)
+		return
 	var now := pad
 	if e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > 0.4):
 		now = true
 		joy = e.device
+		_nudge = 0.0
 	elif e is InputEventKey or e is InputEventMouseButton:
 		now = false
+	elif e is InputEventMouseMotion and pad:
+		# a hand on the mouse, not a knock against the table; the jump when the pointer is caught counts for little
+		_nudge += minf(e.screen_relative.length() / DisplayServer.screen_get_max_scale(), 10.0)
+		now = _nudge < 60.0
 	if now != pad:
 		pad = now
 		device_changed.emit(pad)
 
 
-## A gamepad that goes away takes its pressed buttons with it: nobody would ever let go of them.
+## Cmd or Ctrl with a letter speaks to the system (hide, minimise, quit), not to the traveller.
+func _leave_to_system(e: InputEventKey) -> void:
+	_order = Vector2i(Engine.get_process_frames(), Engine.get_physics_frames())
+	for a in InputMap.get_actions():
+		if e.is_action(a):
+			Input.action_release(a)
+	get_viewport().set_input_as_handled()
+
+
 func _on_joy(device: int, there: bool) -> void:
 	if there or device != joy or not pad:
 		return
-	for a in InputMap.get_actions():
-		Input.action_release(a)
+	drop()
 	pad = false
 	device_changed.emit(pad)
 	pad_lost.emit()
+
+
+## Whatever is held counts as let go. A gamepad that goes away takes its pressed buttons with it, another window the keys: nobody
+## would ever let go of them here.
+func drop() -> void:
+	for a in InputMap.get_actions():
+		Input.action_release(a)
 
 
 ## While anything holds the pointer the mouse is free and the traveller stands still.
@@ -138,7 +162,14 @@ func look(delta: float, anyway := false) -> Vector2:
 
 
 func hit(action: String) -> bool:
-	return playing() and Input.is_action_just_pressed(action)
+	return playing() and struck(action)
+
+
+## The same whoever has the keys, for pages and talks.
+func struck(action: String) -> bool:
+	if (Engine.get_physics_frames() == _order.y) if Engine.is_in_physics_frame() else (Engine.get_process_frames() == _order.x):
+		return false
+	return Input.is_action_just_pressed(action)
 
 
 func let_go(action: String) -> bool:
@@ -156,7 +187,8 @@ func cap(action: String) -> String:
 	return Text.t("ui.pad." + action) if Text.has("ui.pad." + action) else PAD_CAPS.get(action, "?")
 
 
-## The same for the keyboard, whatever is in use. Keys are known by their place; what is printed there differs from country to country.
+## The same for the keyboard, whatever is in use. Keys are known by their place; what is printed there differs from country to country,
+## and may be a comma. Where it is no Latin sign at all, the Latin letter is printed beside it.
 func key_cap(action: String) -> String:
 	var c: String = CAPS[action][0 if Text.lang == "zh" else 1] if CAPS.has(action) else action
 	if DisplayServer.get_name() == "headless":
@@ -164,7 +196,7 @@ func key_cap(action: String) -> String:
 	var out: PackedStringArray = []
 	for one in c.split(" "):
 		if one.length() == 1 and one >= "A" and one <= "Z":
-			var printed := OS.get_keycode_string(DisplayServer.keyboard_get_label_from_physical(OS.find_keycode_from_string(one)))
-			one = printed if printed.length() == 1 and printed >= "A" and printed <= "Z" else one
+			var printed := DisplayServer.keyboard_get_label_from_physical(OS.find_keycode_from_string(one))
+			one = String.chr(printed) if printed > 32 and printed < 127 else one
 		out.append(one)
 	return " ".join(out)

@@ -23,6 +23,7 @@ var verses: Verses
 var slips: Slips
 var gift: Gift
 var page: Page                        ## the open page, or null
+var elsewhere := false                ## another window has the keys
 
 var _readout: Readout
 var _waiting: Control                 ## a small lantern on blank paper
@@ -31,6 +32,7 @@ var _stack: Array[String] = []
 var _quiet := false
 var _holding := false
 var _letting := false
+var _carried: Array[String] = []      ## keys that have been down since before the hands were taken away
 var _still := 0.0                     ## seconds the traveller has stood still
 var _owed := 0.0                      ## seconds a level has waited for its boon
 var _again := 0.0                     ## until a held direction counts again
@@ -67,6 +69,7 @@ func _ready() -> void:
 	hud.steps_skipped.connect(func() -> void: steps_skipped.emit())
 	Text.changed.connect(_on_words)
 	Keys.pad_lost.connect(_wait)
+	Save.failed.connect(func() -> void: toast("ui.toast.unsaved"))
 
 
 ## The prompt for what E does now: a text key, or "" for nothing.
@@ -161,6 +164,7 @@ func open(which: String) -> void:
 func close() -> void:
 	if _stack.is_empty():
 		return
+	elsewhere = false                    # whoever closes a page is here
 	var was: String = _stack.pop_back()
 	_show_page()
 	closed.emit(was)
@@ -337,6 +341,8 @@ func _process(delta: float) -> void:
 		_hands(asker, delta)
 	else:
 		_with = 0
+	if elsewhere and playing and page == null and on_paper() < 0.4:
+		_wait()                          # arrived while nobody was looking
 	if asker == null and playing and not away and Keys.playing() and not _holding and not _leaving:
 		_shortcuts()
 	_hold(asker != null)
@@ -372,25 +378,25 @@ func _hands(to: Control, delta: float) -> void:
 			_again = 0.11
 			to.move(by)
 	if to is Speech:
-		if _yes() or (not speech.asking and Input.is_action_just_pressed("pulse")):
+		if _yes() or (not speech.asking and Keys.struck("pulse")):
 			to.accept()
-		elif Input.is_action_just_pressed("menu"):
+		elif Keys.struck("menu"):
 			open("menu")
 		return
 	if to is Page:
 		var open_one := _stack[-1]
-		if Input.is_action_just_pressed("menu") or Input.is_action_just_pressed("ui_cancel") or (InputMap.has_action(open_one) and Input.is_action_just_pressed(open_one)):
+		if Keys.struck("menu") or Keys.struck("ui_cancel") or (InputMap.has_action(open_one) and Keys.struck(open_one)):
 			to.back()
 			return
-		if open_one == "map" and ((not Keys.pad and Input.is_action_just_pressed("guide")) or Input.is_action_just_pressed("sprint") or (Keys.pad and Input.is_action_just_pressed("pulse"))):
+		if open_one == "map" and ((not Keys.pad and Keys.struck("guide")) or Keys.struck("sprint") or (Keys.pad and Keys.struck("pulse"))):
 			to.turn(1)
 			return
-	if _yes() or (to is Gift and ["pulse", "sprint", "ability", "menu"].any(func(a: String) -> bool: return Input.is_action_just_pressed(a))):
+	if _yes() or (to is Gift and ["pulse", "sprint", "ability", "menu"].any(func(a: String) -> bool: return Keys.struck(a))):
 		to.accept()
 
 
 func _yes() -> bool:
-	return Input.is_action_just_pressed("use") or Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("ui_accept")
+	return Keys.struck("use") or Keys.struck("jump") or Keys.struck("ui_accept")
 
 
 func _down(a: String, b: String) -> bool:
@@ -408,16 +414,25 @@ func _shortcuts() -> void:
 
 
 func _hold(on: bool) -> void:
+	if _holding:
+		_carried = _carried.filter(func(a: String) -> bool: return Input.is_action_pressed(a))
 	if on and not _holding:
 		_holding = true
+		_carried = HANDS.filter(func(a: String) -> bool: return Input.is_action_pressed(a))
 		Keys.hold_pointer(self, true)
 	elif not on and _holding and not _letting:
 		_let_go()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		_wait()
+	# Spotlight takes the keys of the window, but leaves the game the foremost application
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		elsewhere = true
+		if not Keys.bot:
+			Keys.drop()
+		_wait.call_deferred()            # while the tree passes this on, nothing can be added to it
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
+		elsewhere = false
 
 
 ## Someone looks at another window, or the gamepad is gone: the journey waits, in the middle of a talk or a flight too.
@@ -427,13 +442,14 @@ func _wait() -> void:
 		open("menu")
 
 
-## Gives the hands back only when the key that ended a talk or a page is up again, so it does nothing else. Not for ever: should
-## the engine ever miss that a key came up, the traveller would never move again.
+## Gives the hands back only when the key that ended a talk or a page is up again, so it does nothing else. One that was held all
+## the while does not count: it may keep an umbrella open. Not for ever: should the engine ever miss that a key came up, the
+## traveller would never move again.
 func _let_go() -> void:
 	_letting = true
 	await get_tree().physics_frame
 	var most := 3.0
-	while most > 0.0 and HANDS.any(func(a: String) -> bool: return Input.is_action_pressed(a)):
+	while most > 0.0 and HANDS.any(func(a: String) -> bool: return Input.is_action_pressed(a) and not _carried.has(a)):
 		await get_tree().process_frame
 		most -= get_process_delta_time()
 	await get_tree().physics_frame

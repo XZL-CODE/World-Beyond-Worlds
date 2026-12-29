@@ -11,7 +11,7 @@ uniform float u_fold = 1.0;       // the model has open wings that must be folde
 void vertex() {
 	LIFE_START
 	float t = g_time;
-	float gone = own.x < 0.0 ? -1.0 : mod(t - own.x + 3600.0, 3600.0);
+	float gone = own.x < 0.0 ? -1.0 : mod(t - own.x + 14400.0, 14400.0);     // Sky3D.ROUND
 	float fly = gone < 0.0 ? 0.0 : 1.0;
 	vec3 at = home;
 	float yaw = own.z * TAU;

@@ -243,7 +243,7 @@ func lay() -> void:
 	if "shades" in twists:
 		var where := apart(2, 24.0)
 		for i in where.size():
-			hush.add("more_%d" % i, where[i], 11.0, 2 + depth / 3, depth / 3)
+			hush.add("more_%d" % i, where[i], 11.0, 2 + mini(depth / 3, 4), depth / 3)      # a hundred deep it would be 35 in one place
 	_ways_of_light()
 	var back := arrival().basis * Vector3(-2.2, 0, 3.0) + place("arrival")
 	_door = _way_out(land.ground(back.x, back.z), 0.0)

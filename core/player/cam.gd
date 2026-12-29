@@ -19,6 +19,7 @@ var distance := 5.2
 var ride_distance := 10.0            ## how far away it stays while riding or sailing
 
 var _focus := Vector3.ZERO           ## follows the traveller softly
+var _aimed := Vector3.ZERO           ## where that was a picture ago
 var _ahead := Vector3.ZERO
 var _speed := 0.0
 var _heading := 0.0
@@ -75,6 +76,7 @@ func settle() -> void:
 		return
 	_settled = Engine.get_physics_frames()
 	_focus = _target()
+	_aimed = _focus
 	_ahead = Vector3.ZERO
 	_speed = 0.0
 	_going = Vector3.ZERO
@@ -107,14 +109,15 @@ func _follow(delta: float) -> void:
 	var to := _target()
 	if to.distance_to(_focus) > 12.0:
 		_focus = to
+		_aimed = to
 	var was := _focus
 	var quick := 26.0 if player.mode == Player.Mode.RIDE else 15.0
 	# up and down follow later than sideways, unless the traveller is about to leave the picture
 	var gap := absf(to.y - _focus.y)
-	var k := 1.0 - exp(-delta * quick)
-	_focus.x = lerpf(_focus.x, to.x, k)
-	_focus.z = lerpf(_focus.z, to.z, k)
-	_focus.y = lerpf(_focus.y, to.y, 1.0 - exp(-delta * (7.0 + 9.0 * clampf(gap - 0.3, 0.0, 1.5))))
+	_focus.x = _after(_focus.x, _aimed.x, to.x, quick, delta)
+	_focus.z = _after(_focus.z, _aimed.z, to.z, quick, delta)
+	_focus.y = _after(_focus.y, _aimed.y, to.y, 7.0 + 9.0 * clampf(gap - 0.3, 0.0, 1.5), delta)
+	_aimed = to
 	var v := (_focus - was) / delta
 	var flat := Vector2(v.x, v.z)
 	_going = _going.lerp(v.limit_length(30.0), 1.0 - exp(-delta * 10.0))
@@ -131,6 +134,13 @@ func _follow(delta: float) -> void:
 	if flat.length() > 1.2:
 		_heading = atan2(-v.x, -v.z)
 		_come_round(delta)
+
+
+## Draws now after something that went evenly from a to b in this time. A mere share of the way left would stay behind by another
+## distance whenever a picture takes longer, and the traveller would tremble before the lens.
+static func _after(now: float, a: float, b: float, quick: float, delta: float) -> float:
+	var behind := (b - a) / (quick * delta)
+	return b - behind + (now - a + behind) * exp(-quick * delta)
 
 
 ## Hands off the look control for a while: turns behind the way that is walked, but never flips when walking towards it.

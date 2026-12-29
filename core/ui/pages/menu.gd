@@ -7,6 +7,7 @@ var _sheet: Sheet
 var _list: Choices
 var _where: Words
 var _round: Words
+var _wakes: Words                    ## where one will be next time
 
 
 func _init() -> void:
@@ -38,6 +39,10 @@ func _ready() -> void:
 	for d in DOING:
 		_list.add("ui.menu." + d, 33)
 	_list.picked.connect(_on_pick)
+	if Game.mote.get("lamp", Game.lamp) != "":
+		_wakes = Words.make("ui.menu.wakes", 21, "text", "faint").fit(430)
+		add_child(_wakes)
+		_list.resized.connect(_lay)
 	resized.connect(_lay)
 	_lay()
 
@@ -49,6 +54,8 @@ func _clock() -> String:
 
 func _lay() -> void:
 	_sheet.cover(Rect2(Vector2(-10, -10), Vector2(570, size.y + 20)))
+	if _wakes:
+		_wakes.position = Vector2(112, _list.position.y + _list.size.y + 14)
 
 
 func _on_pick(i: int) -> void:
