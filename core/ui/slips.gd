@@ -164,6 +164,7 @@ func _numbers(id: String) -> Control:
 	var unit := Words.make(World.winged("ui.boon.%s.unit" % id), 22, "text", "faint", BOX.x - 60)
 	unit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	unit.position = Vector2(-(BOX.x - 60) * 0.5, 24)
+	unit.low(BOX.y - 64 - 462 - 24)      # clear of the key below it
 	c.add_child(unit)
 	return c
 

@@ -432,7 +432,7 @@ func _leap_off(p: Player, to: Vector3) -> void:
 	var d := _flat(to - p.global_position)
 	turn(p, d, 0.12)
 	Keys.bot_move = Vector2(0, 1.0)
-	if not p.is_on_floor():
+	if not p.is_on_floor() and not Game.can("fly"):      # wings would carry one up and up
 		hold("jump")
 	elif p.velocity.length() < 1.0:
 		press("jump", 0.25, 0.6)

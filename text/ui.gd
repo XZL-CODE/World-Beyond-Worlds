@@ -128,6 +128,8 @@ const LINES := {
 	"set.on": ["开", "On"],
 	"set.off": ["关", "Off"],
 
+	"pad.guide": ["十字键上", "D-pad up"],
+	"pad.help": ["十字键下", "D-pad down"],
 	"help.keys": ["键盘与鼠标", "Keyboard and mouse"],
 	"help.pad": ["手柄", "Gamepad"],
 	"help.move": ["走动", "Walk"],

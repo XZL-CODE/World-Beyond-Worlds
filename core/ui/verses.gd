@@ -10,9 +10,11 @@ const WASH := 0.48                   ## how dark the wash of ink is that lies un
 
 var busy := false
 
+var _keys: Array[String] = []
 var _lines: Array[String] = []
 var _time := 0.0
 var _hold := 5.0
+var _turn := 0                        ## counts what was broken off, see drop()
 
 
 func _init() -> void:
@@ -20,15 +22,18 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
+	Text.changed.connect(_read)
 
 
 func poem(keys: Array[String], seconds: float) -> void:
+	var mine := _turn
 	while busy:
 		await finished
+	if mine != _turn:
+		return
 	busy = true
-	_lines.clear()
-	for k in keys:
-		_add(Text.t(k))
+	_keys = keys
+	_read()
 	_time = 0.0
 	_hold = seconds
 	visible = true
@@ -37,6 +42,12 @@ func poem(keys: Array[String], seconds: float) -> void:
 	visible = false
 	busy = false
 	finished.emit()
+
+
+func _read() -> void:
+	_lines.clear()
+	for k in _keys:
+		_add(Text.t(k))
 
 
 ## Long Chinese lines are broken at their comma; a column does not end in a mark, unless it asks something.
@@ -65,6 +76,7 @@ func _pace() -> float:
 
 ## Breaks off the poem: the world it was about is gone.
 func drop() -> void:
+	_turn += 1
 	_time = INF
 
 

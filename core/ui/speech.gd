@@ -57,6 +57,7 @@ func _ready() -> void:
 	_answers = Choices.new(10)
 	_answers.position = Vector2(26, 24)
 	_answers.picked.connect(_on_answer)
+	_answers.minimum_size_changed.connect(func() -> void: if _slip.visible: _lay_answers())     # other words, another size
 	_slip.add_child(_answers)
 	add_to_group("inked")
 	resized.connect(refresh)
@@ -68,8 +69,16 @@ func busy() -> bool:
 
 func refresh() -> void:
 	if _strip.visible:
-		_letters = _line.get_total_character_count()
-		_lay.call_deferred()
+		_read_anew.call_deferred()
+
+
+## The line may have other words now, and more or fewer of them.
+func _read_anew() -> void:
+	var read := _typed >= _letters
+	_letters = _line.get_total_character_count()
+	if read:
+		_typed = _letters
+	_lay()
 
 
 func talk(who: Node3D, keys: Array[String]) -> void:

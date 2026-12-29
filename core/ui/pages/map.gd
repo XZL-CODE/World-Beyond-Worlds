@@ -161,7 +161,7 @@ func _make_land() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 14)
 		row.add_child(_sign("goal"))
-		row.add_child(Words.make(g.text, 25, "text", "ink", 320))
+		row.add_child(Words.make(g.text, 25, "text", "ink", 320).low(195.0))     # clear of what can be picked below
 		side.add_child(row)
 	for lamp: Lamp in w.lamps.values():
 		if lamp.lit:
@@ -303,6 +303,7 @@ func _show_spot() -> void:
 			_pick_name.args = {n = World.current.lamps.keys().find(it.id) + 1}
 		_pick_name.points = 26.0 if it is Beacon else 30.0
 		_pick_name.refresh()
+		_pick_name.low(102.0)            # the prompt below it stays clear of the foot of the page
 		(_go.get_child(1) as Words).key = "ui.map.head" if it is Beacon else "ui.map.go"
 		_go.position.y = _pick_name.position.y + maxf(_pick_name.get_combined_minimum_size().y, 44.0) + 14.0
 	_marks.queue_redraw()

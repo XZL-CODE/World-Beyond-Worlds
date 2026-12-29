@@ -295,13 +295,15 @@ func _lean_back(out: Vector3, past: float) -> void:
 
 
 func current_goal() -> Dictionary:
+	if Game.finished(id):
+		return {text = "story.goal.out"}      # also for whoever left out some of the first steps, as one may the second time round
 	var all: Array = goals()
 	if Game.cycle > 1 and Game.count("beacon") > 0:
 		all = all.slice(-1)            # whoever flew straight to a beacon is not sent back to the first lamp
 	for g in all:
 		if not g.done.call():
 			return g
-	return {text = "story.goal.out"} if Game.finished(id) else {}
+	return {}
 
 
 func show_goal() -> void:

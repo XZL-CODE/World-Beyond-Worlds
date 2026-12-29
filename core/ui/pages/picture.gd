@@ -16,7 +16,7 @@ var _look := {}                       ## the light to give back
 var _hours: Array[String] = []        ## the hours seen here
 var _hour := -1                       ## which of them is tried, -1 for the one it is
 var _busy := false
-var _since := 0                       ## when it began to be
+var _since := 0.0                     ## for so many seconds
 var _row: HBoxContainer
 var _zoom_words: Words
 var _card: Control                    ## the small print of the last picture
@@ -60,6 +60,7 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	_since += delta
 	if _cam == null or _busy:
 		return
 	if not Keys.bot and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
@@ -123,7 +124,7 @@ func accept() -> void:
 	if _cam == null or _busy:
 		return
 	_busy = true
-	_since = Time.get_ticks_msec()
+	_since = 0.0
 	_row.visible = false
 	if is_instance_valid(_card):
 		_card.queue_free()
@@ -210,7 +211,7 @@ func _lay_down(img: Image, kept: bool) -> void:
 
 
 func back() -> void:
-	if _busy and Time.get_ticks_msec() - _since < 3000:     # a window that is not drawn takes no pictures, but it can always be left
+	if _busy and _since < 3.0:       # a window that is not drawn takes no pictures, but it can always be left
 		return
 	_give_back()
 	if not Keys.bot:

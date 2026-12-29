@@ -35,6 +35,7 @@ var _still := 0.0                     ## seconds the traveller has stood still
 var _owed := 0.0                      ## seconds a level has waited for its boon
 var _again := 0.0                     ## until a held direction counts again
 var _last := Vector2i.ZERO
+var _with := 0                        ## who had the keys in the last picture, 0 for the traveller
 var _leaving := false                 ## by a menu, until the world _left is gone
 var _left: World
 var _opening := false                 ## the journey was chosen before the world behind the title was there
@@ -334,7 +335,9 @@ func _process(delta: float) -> void:
 	var asker := _asker()
 	if asker:
 		_hands(asker, delta)
-	elif playing and not away and Keys.playing() and not _holding and not _leaving:
+	else:
+		_with = 0
+	if asker == null and playing and not away and Keys.playing() and not _holding and not _leaving:
 		_shortcuts()
 	_hold(asker != null)
 	_offer_boon(delta, playing and not away and asker == null and not _quiet)
@@ -353,6 +356,11 @@ func _asker() -> Control:
 
 func _hands(to: Control, delta: float) -> void:
 	var by := Vector2i(int(_down("ui_right", "right")) - int(_down("ui_left", "left")), int(_down("ui_down", "back")) - int(_down("ui_up", "forward")))
+	if _with != to.get_instance_id():
+		# whoever was walking when this opened still holds a direction: it counts once it is pressed anew
+		_with = to.get_instance_id()
+		_last = by
+		_again = INF
 	if by != _last:
 		_last = by
 		_again = 0.42
@@ -374,7 +382,7 @@ func _hands(to: Control, delta: float) -> void:
 		if Input.is_action_just_pressed("menu") or Input.is_action_just_pressed("ui_cancel") or (InputMap.has_action(open_one) and Input.is_action_just_pressed(open_one)):
 			to.back()
 			return
-		if open_one == "map" and (Input.is_action_just_pressed("guide") or Input.is_action_just_pressed("sprint") or (Keys.pad and Input.is_action_just_pressed("pulse"))):
+		if open_one == "map" and ((not Keys.pad and Input.is_action_just_pressed("guide")) or Input.is_action_just_pressed("sprint") or (Keys.pad and Input.is_action_just_pressed("pulse"))):
 			to.turn(1)
 			return
 	if _yes() or (to is Gift and ["pulse", "sprint", "ability", "menu"].any(func(a: String) -> bool: return Input.is_action_just_pressed(a))):
@@ -419,12 +427,15 @@ func _wait() -> void:
 		open("menu")
 
 
-## Gives the hands back only when the key that ended a talk or a page is up again, so it does nothing else.
+## Gives the hands back only when the key that ended a talk or a page is up again, so it does nothing else. Not for ever: should
+## the engine ever miss that a key came up, the traveller would never move again.
 func _let_go() -> void:
 	_letting = true
 	await get_tree().physics_frame
-	while HANDS.any(func(a: String) -> bool: return Input.is_action_pressed(a)):
+	var most := 3.0
+	while most > 0.0 and HANDS.any(func(a: String) -> bool: return Input.is_action_pressed(a)):
 		await get_tree().process_frame
+		most -= get_process_delta_time()
 	await get_tree().physics_frame
 	await get_tree().process_frame
 	_letting = false

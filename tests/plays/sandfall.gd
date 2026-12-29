@@ -17,6 +17,8 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		return true
 	if goal.begins_with("sandfall.goal.devil"):
 		return _devil(bot, w, p)
+	if goal == "sandfall.goal.ember.way" and Game.can("fly") and _flat(bot.goal_at - p.global_position).length() > 120.0:
+		return _soar(bot, w, p)
 	if goal == "sandfall.goal.ember.run" and _hide(bot, w, p):
 		return true
 	return _cross(bot, w, p)
@@ -122,6 +124,17 @@ func _over(bot: Node, p: Player, s: PackedVector3Array) -> bool:
 
 static func _flat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0, v.z)
+
+
+## With wings nobody walks half the desert: up, and straight over it, higher than what lies ahead.
+func _soar(bot: Node, w: World, p: Player) -> bool:
+	var here := p.global_position
+	var ahead := _flat(bot.goal_at - here).normalized()
+	var top := 0.0
+	for k in 7:
+		top = maxf(top, w.land.y_at(here.x + ahead.x * k * 10.0, here.z + ahead.z * k * 10.0))
+	bot._fly_to(p, Vector3(here.x + ahead.x * 24.0, top + 14.0, here.z + ahead.z * 24.0))
+	return true
 
 
 ## Into the dust devil, and hold on; from its top towards the next.

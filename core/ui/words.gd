@@ -62,6 +62,13 @@ func fit(wide: float) -> Words:
 	return self
 
 
+## Never taller than this: the letters grow smaller instead. For places where something stands close below.
+func low(tall: float) -> Words:
+	while get_combined_minimum_size().y > tall and points > 12.0:
+		points -= 1.0
+	return self
+
+
 ## How wide a text is on one line.
 static func width(text_key: String, size_in_points: float, lettering := "text") -> float:
 	return Ink.face(lettering).get_string_size(Text.t(text_key), HORIZONTAL_ALIGNMENT_LEFT, -1, Ink.size(size_in_points)).x

@@ -726,7 +726,7 @@ func _last_goal() -> Dictionary:
 	if Game.finished():
 		return {}
 	var here := player.global_position
-	if _awake and player.mode == Player.Mode.RIDE:
+	if _awake and dragon.carries(player):
 		return {}
 	if _awake and dragon.lying:
 		return {text = "inkcloud.goal.ride", at = dragon.seat.global_position}

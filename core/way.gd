@@ -12,10 +12,14 @@ const BANK := 1.25                    ## and what this steep leads up beside a p
 const ROOM := 24                      ## squares: anything smaller that is shut in on all sides is the inside of something
 const NOWHERE := Vector2i(-1, -1)
 const HIGH := 5.0                     ## metres above the ground from which a goal needs a stair or rising air
+const ALL_ROUND: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]
+const OUT := 44                       ## metres round a place shut in on the map within which feet look for a way out of it
+const SHUT := 2500                    ## squares: nothing larger is called shut in
 
 var ready := false
 var cell := 2.0                       ## metres across a square of the map
 var reach := 620.0                    ## metres from the middle to its rim
+var lowest := -INF                    ## nobody goes down below this, as into a sea of clouds
 
 var _land: LandData
 var _sea := true
@@ -239,33 +243,68 @@ func find(from: Vector3, to: Vector3) -> PackedVector3Array:
 	if not ready:
 		return PackedVector3Array()
 	if to.y - floor_at(to.x, to.z) < HIGH:
+		var steps := _stair(from, to) if _is_high(from) else PackedVector3Array()
+		if steps.size():
+			return steps
 		for c in _climbs:
 			if from.y > c[0].y + 1.5 and c[c.size() - 1].distance_to(from) < 9.0 or _on(c, from) > 6:
 				# up on something: down by its stair
 				var down := c.slice(0, _on(c, from) + 1) if _on(c, from) >= 0 else c.duplicate()
 				down.reverse()
 				return down + walk(c[0], to)
-		var p := walk(from, to)
+		var p := _on_foot(from, to)
 		if p.is_empty() or p[p.size() - 1].distance_to(to) < 6.0:
 			return p
-		# feet alone do not get there: down through the air from the edge, or up on rising air
+		# feet alone do not get there: down through the air from the edge, or up by a stair or on rising air
 		var end := p[p.size() - 1]
 		if end.y > to.y + 6.0:
 			return p + PackedVector3Array([to])
+		steps = _stair(from, to)
+		if steps.size():
+			return steps
 		var wind := lift_to(to) if to.y > end.y + 5.0 else []
-		return p if wind.is_empty() else walk(from, wind[0]) + PackedVector3Array([wind[0] + Vector3.UP * minf(wind[1], to.y - wind[0].y + 6.0), to])
+		return p if wind.is_empty() else _on_foot(from, wind[0]) + PackedVector3Array([wind[0] + Vector3.UP * minf(wind[1], to.y - wind[0].y + 6.0), to])
+	var up := _stair(from, to)
+	if up.size():
+		return up
 	var last := PackedVector3Array([to])
-	for c in _climbs:
-		if c[c.size() - 1].distance_to(to) < 9.0:
-			var k := _on(c, from)
-			return (c.slice(k) if k >= 0 else walk(from, c[0]) + c) + last
 	var l := lift_to(to)
 	if l.is_empty():
 		return walk(from, to)
 	var foot: Vector3 = l[0]
 	if from.y > to.y + 1.0 or (from.y > foot.y + 4.0 and Vector2(from.x - foot.x, from.z - foot.z).length() < 9.0):
 		return PackedVector3Array([from, to])
-	return walk(from, foot) + PackedVector3Array([foot + Vector3.UP * minf(l[1], to.y - foot.y + 6.0)]) + last
+	return _on_foot(from, foot) + PackedVector3Array([foot + Vector3.UP * minf(l[1], to.y - foot.y + 6.0)]) + last
+
+
+## Along the stair that has a step beside the goal, or ends near it: from its foot, or from where one stands on it. Empty if there is none.
+func _stair(from: Vector3, to: Vector3) -> PackedVector3Array:
+	for c in _climbs:
+		var end := c.size() - 1 if c[c.size() - 1].distance_to(to) < 9.0 else _beside_step(c, to)
+		if end < 0:
+			continue
+		var k := _beside_step(c, from)
+		if k >= 0 and absf(c[k].y - from.y) > 0.9 and not _is_high(from):
+			k = -1                          # on the ground below it
+		if k > end:
+			var down := c.slice(end, k + 1)
+			down.reverse()
+			return down + PackedVector3Array([to])
+		return (c.slice(k, end + 1) if k >= 0 else _on_foot(from, c[0]) + c.slice(0, end + 1)) + PackedVector3Array([to])
+	return PackedVector3Array()
+
+
+func _is_high(p: Vector3) -> bool:
+	return p.y - floor_at(p.x, p.z) >= HIGH
+
+
+## The step of a stair that is less than three metres from here, or -1.
+static func _beside_step(c: PackedVector3Array, p: Vector3) -> int:
+	var k := 0
+	for i in c.size():
+		if c[i].distance_squared_to(p) < c[k].distance_squared_to(p):
+			k = i
+	return k if c[k].distance_to(p) < 3.0 else -1
 
 
 ## Which point of a stair somebody stands at, or -1.
@@ -287,6 +326,89 @@ func lift_to(to: Vector3) -> Array:
 			near = flat
 			best = l
 	return best
+
+
+## The way on foot, from wherever one has got to. In a cleft or on a ledge the squares of the map are too coarse and it knows no way on:
+## then the way out of there comes first.
+func _on_foot(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var p := walk(from, to)
+	if p.size() and p[p.size() - 1].distance_to(to) < 6.0:
+		return p
+	var out := _out(from, to)
+	return out if out.size() else p
+
+
+## Out of a place that is shut in on the map, a metre at a time over the land itself: up what feet can climb, down over any edge, to the
+## nearest square from which the goal can be reached. Empty if there is none, or if the place is not shut in at all.
+func _out(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var room := {}
+	if not _is_room(_beside(from), room):
+		return PackedVector3Array()
+	var n := OUT * 2 + 1
+	var high := PackedFloat32Array()        # how high one stands on every metre that has been reached
+	high.resize(n * n)
+	high.fill(NAN)
+	var came := PackedInt32Array()
+	came.resize(n * n)
+	var edge := PackedInt32Array([OUT * n + OUT])
+	var y0 := floor_at(from.x, from.z)
+	high[edge[0]] = from.y if from.y - y0 < 3.0 else y0
+	var goal := _beside(to)
+	var k := 0
+	while k < edge.size():
+		var c := edge[k]
+		var i := c % n
+		var j := c / n
+		var on := Vector3(from.x + i - OUT, high[c], from.z + j - OUT)
+		k += 1
+		var square := _cell(on)
+		if not room.has(square) and not _grid.is_point_solid(square) and (not _is_room(square, room) or room.has(goal)):
+			var rest := walk(on, to)
+			if rest.is_empty() or rest[rest.size() - 1].distance_to(to) >= 6.0:
+				return PackedVector3Array()     # out in the open, and there is no way from there either
+			var out := PackedVector3Array()
+			while c != edge[0]:
+				out.append(Vector3(from.x + c % n - OUT, high[c], from.z + c / n - OUT))
+				c = came[c]
+			out.append(from)
+			out.reverse()
+			return _rounder(out) + rest
+		var steep := _land.normal_at(on.x, on.z).y < 0.695      # here one only slides
+		for o in ALL_ROUND:
+			if i + o.x < 0 or j + o.y < 0 or i + o.x >= n or j + o.y >= n:
+				continue
+			var q := c + o.y * n + o.x
+			if not is_nan(high[q]):
+				continue
+			var y := floor_at(on.x + o.x, on.z + o.y)
+			var far := 1.0 if o.x == 0 or o.y == 0 else 1.414
+			if y - on.y > (-0.4 if steep else 1.0) * far or y < lowest:
+				continue
+			if _space:
+				var hit := _space.intersect_ray(PhysicsRayQueryParameters3D.create(on + Vector3.UP, Vector3(on.x + o.x, maxf(y, on.y - 1.0) + 1.0, on.z + o.y), 2))
+				if hit and hit.normal.y < 0.5 and not hit.collider is AnimatableBody3D:
+					continue
+			high[q] = y
+			came[q] = c
+			edge.append(q)
+	return PackedVector3Array()
+
+
+## Adds all squares to `room` that one can walk to from this one. False if they are too many for a place that is shut in.
+func _is_room(from: Vector2i, room: Dictionary) -> bool:
+	var edge: Array[Vector2i] = [from]
+	var most := room.size() + SHUT
+	room[from] = true
+	while edge.size():
+		var c: Vector2i = edge.pop_back()
+		for o in 4:
+			var q := c + ALL_ROUND[o]
+			if not room.has(q) and _grid.is_in_boundsv(q) and not _grid.is_point_solid(q):
+				if room.size() >= most:
+					return false
+				room[q] = true
+				edge.append(q)
+	return true
 
 
 ## The way on foot, from ground to ground. A wall thinner than a square of the map is found by looking along the way:

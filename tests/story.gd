@@ -87,6 +87,9 @@ func _again(id: String) -> void:
 	for k: String in bot._keys.keys():
 		Input.action_release(k)
 	bot._keys.clear()
+	for k: Array in bot._late_keys:      # what slow hands were about to press
+		Input.action_release(k[1])
+	bot._late_keys.clear()
 	bot._riddle_of = ""
 	var kept := {}
 	for k in Game.KEPT:

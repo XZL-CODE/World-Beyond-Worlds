@@ -56,9 +56,7 @@ func _pad() -> bool:
 func _label() -> String:
 	if _pad() and Keys.PAD_CAPS.has(what):
 		return Keys.PAD_CAPS[what]
-	if Keys.CAPS.has(what):
-		return Keys.CAPS[what][0 if Text.lang == "zh" else 1]
-	return what
+	return Keys.key_cap(what)
 
 
 func _kind() -> String:

@@ -56,6 +56,10 @@ func _ready() -> void:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	InputMap.action_add_event("pulse", click)
+	var cancel := InputEventJoypadButton.new()
+	cancel.button_index = JOY_BUTTON_B
+	cancel.device = -1
+	InputMap.action_add_event("ui_cancel", cancel)     # the engine itself only knows Escape
 	Input.joy_connection_changed.connect(_on_joy)
 
 
@@ -145,13 +149,22 @@ func down(action: String) -> bool:
 	return playing() and Input.is_action_pressed(action)
 
 
-## What to draw on the key cap for an action, on the device in use.
+## What stands on the key or button for an action, on the device in use: for sentences, where an arrow is said in words.
 func cap(action: String) -> String:
-	if pad:
-		return PAD_CAPS.get(action, "?")
+	if not pad:
+		return key_cap(action)
+	return Text.t("ui.pad." + action) if Text.has("ui.pad." + action) else PAD_CAPS.get(action, "?")
+
+
+## The same for the keyboard, whatever is in use. Keys are known by their place; what is printed there differs from country to country.
+func key_cap(action: String) -> String:
 	var c: String = CAPS[action][0 if Text.lang == "zh" else 1] if CAPS.has(action) else action
-	if c.length() == 1 and c >= "A" and c <= "Z" and DisplayServer.get_name() != "headless":
-		# keys are known by their place; what is printed there differs from country to country
-		var printed := OS.get_keycode_string(DisplayServer.keyboard_get_label_from_physical(OS.find_keycode_from_string(c)))
-		return printed if printed.length() == 1 else c
-	return c
+	if DisplayServer.get_name() == "headless":
+		return c
+	var out: PackedStringArray = []
+	for one in c.split(" "):
+		if one.length() == 1 and one >= "A" and one <= "Z":
+			var printed := OS.get_keycode_string(DisplayServer.keyboard_get_label_from_physical(OS.find_keycode_from_string(one)))
+			one = printed if printed.length() == 1 and printed >= "A" and printed <= "Z" else one
+		out.append(one)
+	return " ".join(out)

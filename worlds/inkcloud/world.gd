@@ -153,6 +153,7 @@ func lay() -> void:
 
 ## What hangs in the air counts as a way: arches and stepping stones as bridges, the spiral round the tallest peak as a stair.
 func _tell_ways() -> void:
+	way.lowest = 2.0
 	for k: String in land.lines:
 		var line: PackedVector3Array = land.lines[k]
 		if k == "cloud_stair":

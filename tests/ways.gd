@@ -1,6 +1,7 @@
 extends Node
 ## Does the wisp's way lead everywhere? From the place of arrival to every beacon, lamp, person, thing to use and rising air, back again,
-## and from each to the next: it has to come near, take no step that nobody can take, and go through no wall. Exit code 1 when it does not.
+## and from each to the next: it has to come near, take no step that nobody can take, and go through no wall. And from wherever one may
+## have fallen, hollows and ledges too, back to where one arrived. Exit code 1 when it does not.
 ##   godot --headless --path . --fixed-fps 60 res://tests/ways.tscn -- sandfall
 
 const NEAR := 5.0                     ## metres from the goal at which the way may end
@@ -64,7 +65,27 @@ func _run() -> void:
 		else:
 			bad += 1
 	print("%s: %d places, %d can be walked to and back, %d cannot" % [a[0], to.size(), there, bad])
-	Main.leave(get_tree(), 1 if bad else 0)
+	var shut := _from_anywhere(from) if world.way.lowest == -INF else 0          # islands over a sea of clouds have ways of their own
+	Main.leave(get_tree(), 1 if bad or shut else 0)
+
+
+## Places at random where one can stand: how many of them the wisp cannot lead home from.
+func _from_anywhere(home: Vector3) -> int:
+	seed(7)
+	var shut := 0
+	var n := 0
+	while n < 250:
+		var out := Vector2.from_angle(randf() * TAU) * (world.way.reach - 80.0) * sqrt(randf())
+		var p := world.land.ground(out.x, out.y)
+		if (world.has_sea() and p.y < -0.5) or world.land.normal_at(p.x, p.z).y < 0.72:
+			continue
+		n += 1
+		var w := world.way.find(p, home)
+		if w.is_empty() or w[-1].distance_to(home) > NEAR + 1.0:
+			shut += 1
+			print("  from %.0v nobody is led home: ends at %.0v" % [p, w[-1] if w.size() else p])
+	print("%s: from %d of %d places at random the way home is not found" % [world.id, shut, n])
+	return shut
 
 
 ## Follows the way with the eyes only.
@@ -81,7 +102,8 @@ func _look(what: String, a: Vector3, b: Vector3) -> bool:
 	var space := world.get_world_3d().direct_space_state
 	for i in range(1, p.size()):
 		var flat := Vector2(p[i].x - p[i - 1].x, p[i].z - p[i - 1].z).length()
-		if p[i].y - p[i - 1].y > STEP + 1.2 * flat and p[i].y - world.way.floor_at(p[i].x, p[i].z) < Way.HIGH:
+		if p[i].y - p[i - 1].y > STEP + 1.2 * flat and p[i].y - world.way.floor_at(p[i].x, p[i].z) < Way.HIGH \
+				and not world.way._climbs.any(func(c: PackedVector3Array) -> bool: return c.has(p[i])):      # a stair has steps of its own
 			good = _tell(what, "a step of %.1f m up at %.0v" % [p[i].y - p[i - 1].y, p[i]])
 		if minf(p[i].distance_to(a), p[i].distance_to(b)) > BESIDE and flat < 4.0:
 			var hit := _wall(space, p[i - 1], p[i], 0.0)

@@ -68,13 +68,13 @@ func _turn(i: int) -> void:
 	who.figure.play("pick")
 	Sound.play("stone_turn", _at[i + 1])
 	_aim[i] += STEP
+	var was := _reached                # before the light moves with the mirror
 	var t := create_tween()
 	t.tween_method(func(y: float) -> void:
 		_yaw[i] = y
 		_mirrors[i].rotation.y = y
 		_trace(), _yaw[i], _aim[i], 0.55).set_trans(Tween.TRANS_SINE)
 	await t.finished
-	var was := _reached
 	_trace()
 	_settle()
 	if _reached > was:

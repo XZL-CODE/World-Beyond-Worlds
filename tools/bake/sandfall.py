@@ -3,6 +3,8 @@
 A thread of sand falls on one great star dune in the middle. The wind blows from the west-north-west and bends around it;
 every dune in the fields takes its shape from that wind. East of the dune stands a plateau of layered sandstone, cut by a
 canyon whose dry river runs south around the dune to the only water there is: a crescent pool under a wall of sand."""
+import heapq
+
 import numpy as np
 from numba import njit, prange
 from scipy import ndimage
@@ -366,8 +368,10 @@ L.trail([(238, 262), (240, 218), (228, 180), (214, 152)], W, name="glassblower",
 L.trail([(214, 152), (240, 134), *canyon[:-1], (HALL[0] + 4, HALL[1] + 9)], 2.0, soft=1.0, wear=0.5, name="canyon", grade=0.35)
 a = np.linspace(1.1, -2.5, 10)
 L.trail([(HALL[0] + np.cos(t) * 19, HALL[1] + np.sin(t) * 19) for t in a] + [(334, -330)], 3.6, soft=1.6, wear=0.6, name="hall", grade=0.46, ends=(28.0, yc))
-L.trail([(334, -330), (316, -300), (314, -250), (306, -190), (302, -140), (294, -106)], 2.4, name="rim", grade=0.4)
-L.trail([(334, -330), (300, -352), (262, -372), (216, -376), (176, -356), (140, -340), (116, -338)], 2.4, soft=6, name="north", grade=0.46)
+RIM = [(334, -330), (316, -300), (314, -250), (306, -190), (302, -140), (294, -106)]
+NORTH = [(334, -330), (300, -352), (262, -372), (216, -376), (176, -356), (140, -340), (116, -338)]
+L.trail(RIM, 2.4, name="rim", grade=0.4)
+L.trail(NORTH, 2.4, soft=6, name="north", grade=0.46)
 L.trail([(116, -338), (66, -318), (10, -300), (-50, -282), (-100, -292), (-124, -300)], 2.2, name="basin", grade=0.45, wear=0.6)
 L.trail([(-124, -300), (-190, -270), (-252, -262), (-310, -236), (-392, -214)], 2.2, name="west", grade=0.45, wear=0.6)
 L.trail([(-296, 172), (-250, 160), (-214, 118), (-210, 74), (-232, 34)], W, name="ember_0", grade=0.45)
@@ -377,6 +381,99 @@ L.trail([(214, 152), (164, 150), (128, 178), (60, 204), (0, 214)], 2.2, name="ri
 L.trail([(-296, 172), (-240, 208), (-204, 230), (-160, 238), (-112, 228), (-60, 216), (0, 214)], 2.2, name="ring_west", grade=0.42, wear=0.7)
 
 L.h = _settle(L.h, np.minimum(rock, L.h), L.cell, REPOSE * 1.06)
+
+# where the sand has slid out from under the two paths on the plateau, they go down into the cleft and up again
+L.trail(RIM, 2.4, soft=8, name="rim", grade=0.55)
+L.trail(NORTH, 2.4, soft=8, name="north", grade=0.6)
+
+
+# ---- nobody is caught in a cleft
+@njit
+def _home(h, flat, i, j, cell):
+    """where one can walk to this place from: up slopes of 46 degrees, down anything, over steps of a metre"""
+    n = h.shape[0]
+    ok = np.zeros((n, n), np.bool_)
+    line = np.empty((n * n, 2), np.int32)
+    ok[j, i] = True
+    line[0] = i, j
+    a, b = 0, 1
+    while a < b:
+        i, j = line[a]
+        a += 1
+        for y in range(max(j - 3, 0), min(j + 4, n)):
+            for x in range(max(i - 3, 0), min(i + 4, n)):
+                if ok[y, x]:
+                    continue
+                up, far = h[j, i] - h[y, x], np.hypot(x - i, y - j) * cell
+                if (far < 1.5 * cell and up <= 1.036 * far and (flat[y, x] or up <= -0.4 * far)) or (-2.0 < up <= 1.1 and flat[j, i] and flat[y, x]):
+                    ok[y, x] = True
+                    line[b] = x, y
+                    b += 1
+    return ok
+
+
+@njit
+def _way_out(h, ok, pit, cell):
+    """the way from this hollow to where one can walk home that asks for the least digging"""
+    n, m = h.shape
+    cost = np.full((n, m), np.inf)
+    came = np.full((n, m), -1, np.int64)
+    heap = [(0.0, 0)]
+    heap.pop()
+    for j in range(n):
+        for i in range(m):
+            if pit[j, i]:
+                cost[j, i] = 0.0
+                heapq.heappush(heap, (0.0, j * m + i))
+    while heap:
+        c, at = heapq.heappop(heap)
+        j, i = at // m, at % m
+        if c > cost[j, i]:
+            continue
+        if ok[j, i]:
+            out = [at]
+            while came[out[-1] // m, out[-1] % m] >= 0:
+                out.append(came[out[-1] // m, out[-1] % m])
+            return out[::-1]
+        for y in range(max(j - 1, 0), min(j + 2, n)):
+            for x in range(max(i - 1, 0), min(i + 2, m)):
+                far = np.hypot(x - i, y - j) * cell
+                if far == 0:
+                    continue
+                up = h[y, x] - h[j, i]
+                d = c + far + 5 * max(up - 0.7 * far, 0) + max(-up - 0.7 * far, 0)
+                if d < cost[y, x]:
+                    cost[y, x] = d
+                    came[y, x] = at
+                    heapq.heappush(heap, (d, y * m + x))
+    return [0]
+
+
+def ways_out(home, least=5.0, room=60):
+    """a faint track is worn out of every hollow in which somebody could stand and could not leave"""
+    for turn in range(5):
+        gz, gx = np.gradient(L.h, L.cell)
+        flat = np.hypot(gx, gz) < 1.036
+        ok = _home(L.h, flat, int((home[0] + L.span / 2) / L.cell), int((home[1] + L.span / 2) / L.cell), L.cell)
+        sure = ndimage.binary_erosion(ok & flat, iterations=2)
+        spots, n = ndimage.label(~ok & flat & (R < 548), np.ones((3, 3)))
+        wide = ndimage.sum(np.ones_like(spots), spots, range(1, n + 1)) * L.cell**2
+        L.log(f"hollows without a way out: {n}, {wide.sum():.0f} square metres, {(wide >= least).sum()} to stand in")
+        for k in np.flatnonzero(wide >= least):
+            jj, ii = np.where(spots == k + 1)
+            a, b = max(jj.min() - room, 0), max(ii.min() - room, 0)
+            cut = (slice(a, jj.max() + room), slice(b, ii.max() + room))
+            out = np.array(_way_out(L.h[cut], sure[cut], spots[cut] == k + 1, L.cell))
+            if len(out) < 4:
+                continue
+            q = np.stack([X[0, b + out % L.h[cut].shape[1]], Z[a + out // L.h[cut].shape[1], 0]], -1).astype(float)
+            q = q[np.unique(np.append(np.arange(0, len(q), 5), len(q) - 1))]
+            L.trail(q, 1.7, soft=2.2, grade=0.72, wear=0.55)
+        if not (wide >= least).any():
+            return
+
+
+ways_out((0, 395))
 
 # ---- what covers the ground
 s = L.slope()

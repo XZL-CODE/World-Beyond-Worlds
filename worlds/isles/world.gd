@@ -884,8 +884,11 @@ func homecoming() -> void:
 		given.queue_free()
 		glow.queue_free())
 	await other.play()
+	other.figure.speed = 0.0
 	_told = {}
 	show_goal()
+	# a talk begun on the way is heard to its end, or it would lie over the last picture and give the traveller free in the middle of it
+	await until(func() -> bool: return not player.held and not player._out and not Ui.speech.busy())
 	player.hold(true)
 	Ui.quiet(true)
 	await _last_look(other)
@@ -914,10 +917,15 @@ func homecoming() -> void:
 ## The last long look: whoever woke there goes on inland with the light, and the picture rises behind them until the isles lie below.
 func _last_look(other: Trace) -> void:
 	var here := other.global_position
+	var told := other.rows.size()
 	for spot: Vector2 in [Vector2(34, 90), Vector2(-85, -150)]:
 		if Vector2(here.x, here.z).distance_to(spot) > 50.0:
 			other.go_on(way.walk(here, at(spot.x, spot.y)), 2.3)
 			break
+	_wade(other.rows, told)
+	var stand := other.rows.slice(-Trace.WIDE)       # where the way is over they stand still
+	stand[4] = 0.0
+	other.rows = other.rows + stand
 	other.play()
 	var ahead := (other.where(9.0) - here) * Vector3(1, 0, 1)
 	ahead = ahead.normalized() if ahead.length() > 3.0 else Vector3.FORWARD
@@ -936,6 +944,16 @@ func _last_look(other: Trace) -> void:
 	await Ui.poem(["story.end.3", "story.end.4"] as Array[String], 4.5)
 	Ui.place("story.credits.1", "story.credits.under")
 	await _pause(5.6)
+
+
+## A way over the water is laid on top of it. From this entry on, whoever goes there wades, and swims where it is deep.
+func _wade(rows: Array, from: int) -> void:
+	for i in range(from, rows.size(), Trace.WIDE):
+		if way.floor_at(rows[i], rows[i + 2]) <= 0.0:
+			var bed := land.y_at(rows[i], rows[i + 2])
+			rows[i + 1] = maxf(bed, -Player.FLOAT)
+			if bed < -Player.DEEP:
+				rows[i + 5] = Trace.STATES.find("swim")
 
 
 ## Can a camera go straight from a to b, through no crown and no rock?
