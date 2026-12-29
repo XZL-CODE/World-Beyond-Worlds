@@ -14,8 +14,9 @@ people who make the models, the great creatures and the stories: the names and m
 4. **Folk** have small concerns of their own that lead to a corner one would have missed. Vistas, keepsakes and glimmers reward looking
    round. A few glimmers always hang where the new ability is needed.
 5. **Somebody of the next world** passes by outside soon after the first lamp burns, and every few minutes from then on (`world.passer`,
-   `<world>.toast.passer` the first time one has them before one's eyes). One or two people have something to say about it, `<world>.<id>.seen.1`: the first thing in their small talk as soon as
-   the giant has gone by, and never before. Whoever it was tells of the small thing they walked past in their own world, among their ordinary lines (`idle`).
+   `<world>.toast.passer` the first time one has them before one's eyes). Two worlds wait a little: World 1 until one has the umbrella, World 2
+   until one is over the lake (`_may_come()`). One or two people have something to say about it, `<world>.<id>.seen.1`: the first thing in
+   their small talk as soon as the giant has gone by, and never before. Whoever it was tells of the small thing they walked past in their own world, among their ordinary lines (`idle`).
 6. **The warden** wakes when the third beacon burns, waits at a place that is easy to reach, and carries the traveller out through the
    sky: `await break_out(curve, pane, shots, ["<world>.up.1", "<world>.up.2"], "<next>")`. The two lines `up.1`, `up.2` are read on the way;
    then `<next>.rise.1`, `<next>.rise.2` on blank paper while the next world loads.

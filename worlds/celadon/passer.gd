@@ -51,6 +51,11 @@ func come(look: float) -> void:
 	super(look)
 
 
+## Not before one is over the lake, in the ferry or some other way: where the ferry lies the pillars hide nearly all of them.
+func _may_come() -> bool:
+	return super() and (Game.has("story", "celadon.crossed") or world.player.global_position.z < 0.0)
+
+
 func build() -> void:
 	_skin = _material()
 	_who = person(LOOK)

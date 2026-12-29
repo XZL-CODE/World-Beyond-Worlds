@@ -106,8 +106,8 @@ Land is 1536 m square, the playable part inside a circle of 560 m round the midd
 An archipelago. One main island (peak, village meadow, observatory shelf, lighthouse headland, maple shoulder), a white house
 over a red bridge, and five outer isles: the great arch, whalebones, two pine skerries, a tall stack, a wreck.
 In the sky: the float's rope net, and through the haze the posts of a giant jetty. From the peak, and far more from the whale's
-back, one sees over the rim of this sea into the lake the float swims in, where every ripple is a hill. When the first lamp burns, and
-every few minutes after that, the ferrywoman of W2 rows by out there with her lantern, as large as a mountain.
+back, one sees over the rim of this sea into the lake the float swims in, where every ripple is a hill. Soon after one has the
+umbrella, and every few minutes from then on, the ferrywoman of W2 rows by out there with her lantern, as large as a mountain.
 Hours: dawn → morning → day → golden → sunset; night after.
 
 - **Folk:** the lampkeeper Granny Deng 灯婆婆 (first lamp, gives the umbrella) · fisher 老舟 Old Zhou (his boat) · 小满 Xiaoman, a
@@ -123,7 +123,7 @@ Steep, round, tree-topped limestone pinnacles standing in mist (Guilin, Huangsha
 waterfalls; rice terraces that mirror the sky; bamboo; tea hills. You arrive on a lakeside jetty where the first world hangs in
 its net, glowing. The mountains at the edge are too smooth and faintly crackled: they are the glazed rim of the tray. Beyond it
 stand hazy sandstone columns, palms and an arch, and far below them lies the desert that is to be the next world. One round hill out
-there turns out, from high enough, to have a face. After the first lamp, and every few minutes from then on, the caravan of W3 crosses that
+there turns out, from high enough, to have a face. Once one is over the lake, and every few minutes from then on, the caravan of W3 crosses that
 desert: Tuoling with a lantern on his staff and three camels on one rope, heads and humps above the rim, the whole of them from high up.
 Hours: mist → rain → clear afternoon → dusk with fireflies → moonlight.
 
