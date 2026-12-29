@@ -13,6 +13,7 @@ var radius := 3.0
 var height := 24.0
 var strength := 9.0                  ## metres per second at the bottom
 var on := true
+var still := false                   ## it does not rise: over a small place high up it takes an umbrella's speed away, so that anybody can land there
 var tint := Color(0.93, 0.90, 0.84)  ## of the petals or leaves it carries
 
 var _look: MeshInstance3D
@@ -58,7 +59,7 @@ func _physics_process(delta: float) -> void:
 	var lift := pull(p.global_position)
 	if lift <= 0.0:
 		return
-	p.lift(lift, Vector3(global_position.x - p.global_position.x, 0, global_position.z - p.global_position.z))
+	p.lift(lift, Vector3(global_position.x - p.global_position.x, 0, global_position.z - p.global_position.z), still)
 	if p.mode == Player.Mode.GLIDE:
 		# rising air carries the umbrella instead of its own speed, so one can circle in it; pushing forward leads out
 		var slow := exp(-delta * (0.6 if Keys.move().y > 0.5 else 2.0))

@@ -61,6 +61,7 @@ var _climb_to := Vector3.ZERO
 var _climb_secs := 0.4
 var _lift := 0.0                     ## rising air told of since the last frame
 var _middle := Vector3.ZERO          ## and what way its middle lies
+var _still := false                  ## and whether it does not rise at all, see Updraft.still
 var _surface := -INF
 var _depth := 0.0
 var _stroke := 0.0
@@ -401,7 +402,7 @@ func _wants_wings() -> bool:
 	var fly := Game.can("fly")
 	if not (fly or Game.can("glide")) or not (Keys.down("jump") or _open_free > 0.0):
 		return false
-	if _lift > 0.0 or _open_free > 0.0:
+	if (_lift > 0.0 and not _still) or _open_free > 0.0:
 		return true
 	if fly:
 		return _off_ground > 0.25 and (velocity.y < 1.0 or _jump_early == 0.0) and _clear() > 0.4      # also with a steep rock close below: they carry one up along it
@@ -444,7 +445,9 @@ func _glide(delta: float, m: Vector2, hands: bool) -> void:
 		return
 	var best := Game.glide_speed()
 	var want := best * (0.97 + 0.07 * maxf(0.0, m.y) - 0.42 * maxf(0.0, -m.y))
-	if _lift > 0.0:
+	if _lift > 0.0 and _still:
+		want *= 0.25 if m.length() > 0.2 and facing().dot(_middle) > 0.0 else 0.08      # as far as the middle of it, and there down
+	elif _lift > 0.0:
 		want *= 0.5 if m.length() > 0.2 else 0.15      # rising air is a place to linger
 	var heading := lerp_angle(rotation.y, cam.yaw - m.x * 1.15, 1.0 - exp(-delta * 2.2))
 	rotation.y = rotate_toward(rotation.y, heading, 1.9 * delta)
@@ -454,7 +457,7 @@ func _glide(delta: float, m: Vector2, hands: bool) -> void:
 	# speed above the glide's own carries upward until it is spent
 	var up := -sink + clampf(fast - best * 1.05, 0.0, 6.0) * 0.55
 	if _lift > 0.0:
-		up = _lift - sink * 0.5
+		up = -sink if _still else _lift - sink * 0.5
 	velocity.y = lerpf(velocity.y, up, 1.0 - exp(-delta * (3.5 if _lift > 0.0 else 5.0)))
 	var ahead := facing()
 	# rising air holds its guest: one need only hold on, all the way up. Whoever pushes forward is let go
@@ -474,9 +477,11 @@ func _glide(delta: float, m: Vector2, hands: bool) -> void:
 
 
 ## Called every physics frame by rising air while the traveller is in it.
-func lift(strength: float, middle: Vector3) -> void:
-	_lift = maxf(_lift, strength)
-	_middle = middle
+func lift(strength: float, middle: Vector3, still := false) -> void:
+	if strength > _lift:                 # where two of them meet the stronger one carries
+		_lift = strength
+		_middle = middle
+		_still = still
 
 
 func _fly(delta: float, m: Vector2, hands: bool) -> void:

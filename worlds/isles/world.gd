@@ -391,9 +391,10 @@ func _breeze() -> void:
 		way.lift(at(BREEZE.x, BREEZE.y), 17.0)
 
 
-## Air that hardly rises: an umbrella comes to rest in it and sinks to the ground, where otherwise only a master would land. Wings need none.
+## Air in which an umbrella comes to rest and sinks to the ground, where otherwise only a master would land. Wings need none.
 func _still_air(where: Vector3, radius: float, height: float) -> Updraft:
 	var u := Updraft.new(radius, height, 0.4)
+	u.still = true
 	u.position = where
 	u.on = not Game.can("fly")
 	add_child(u)

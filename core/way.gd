@@ -291,7 +291,7 @@ func find(from: Vector3, to: Vector3) -> PackedVector3Array:
 	if l.is_empty():
 		return walk(from, to)
 	var foot: Vector3 = l[0]
-	if from.y > to.y + 1.0 or (from.y > foot.y + 4.0 and Vector2(from.x - foot.x, from.z - foot.z).length() < 9.0):
+	if from.y > to.y + 1.0 or (from.y > foot.y + 4.0 and Vector2(from.x - foot.x, from.z - foot.z).length() < 9.0) or _on_its_shoulder(from, to):
 		return PackedVector3Array([from, to])
 	return _on_foot(from, foot) + PackedVector3Array([foot + Vector3.UP * minf(l[1], to.y - foot.y + 6.0)]) + last
 
@@ -319,6 +319,18 @@ func _straight(from: Vector3, to: Vector3) -> PackedVector3Array:
 		return none
 	out.append(to)
 	return out
+
+
+## Whether one stands up there already, only a little below the goal on the same rock or roof: then the way is up and over, not down again.
+func _on_its_shoulder(from: Vector3, to: Vector3) -> bool:
+	var n := ceili(Vector2(to.x - from.x, to.z - from.z).length())
+	if _space == null or n > 16 or to.y - from.y > 7.0 or not _is_high(from):
+		return false
+	for i in range(1, n):
+		var q := from.lerp(to, i / float(n))
+		if _space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(q.x, to.y + 2.0, q.z), Vector3(q.x, q.y - 2.5, q.z), 3)).is_empty():
+			return false
+	return true
 
 
 ## Whether something stands there that is not the goal itself.
