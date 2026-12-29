@@ -70,9 +70,7 @@ float saw(float x) { return x - floor(x); }
 void fragment() {
 	vec3 p = v_pos;
 #ifdef OPEN
-	// what comes near the lens thins out grain by grain, each leaf at its own distance, until it is cut away
-	float left = distance(g_eye, p) - (1.1 + 1.6 * v_aux.w);
-	if (left < fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) || cut_open(p, v_aux.w)) discard;
+	if (cut_open(p, v_aux.w, FRAGCOORD.xy)) discard;
 #endif
 	vec3 eye = CAMERA_POSITION_WORLD;
 	float d = distance(eye, p);

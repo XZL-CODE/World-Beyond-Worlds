@@ -63,8 +63,8 @@ func _put(s: Stone, turn: Basis, prop: String, more: float) -> void:
 	s.node = Node3D.new()
 	s.node.transform = Transform3D(turn, s.at)
 	add_child(s.node)
-	var rock := Prop.make(prop)
-	rock.scale = Vector3.ONE * (s.half.x + s.half.y) * 0.5 / 2.3
+	var rock := Prop.make(prop, false)
+	rock.scale = Vector3.ONE * (s.half.x + s.half.y) * 0.46 / 2.3
 	rock.rotation.y = s.note * 2.4
 	rock.position.y = -0.10
 	s.node.add_child(rock)

@@ -17,6 +17,7 @@ const THINGS: Array[String] = ["maple", "jetty", "house_a", "house_b", "house_c"
 const ARCH := Vector3(-288, 0, 204)
 const BERTH := Vector3(-100, 0, 115)
 const BREEZE := Vector2(0.5, 146.5)
+const FIRST_LAMP := Vector2(6.2, 154)
 ## The people of this world and how they look.
 const PEOPLE := {
 	deng = {robe = 0x57506A, under = 0xD8CDB6, hair = 0xD8D4CC, hat = "bun", size = 0.93, girth = 1.08, age = 1.0, eyes = "smile", wrinkles = true, brows = "soft", sash = 0x8A6A3C, apron = 0x9A8F78, hold = "lantern"},
@@ -60,7 +61,7 @@ func hour(h: String) -> Dictionary:
 		"dawn": return Hours.make("dawn", {sun = Vector2(66, 10), haze = Vector4(0.0018, 0.0095, 2.6, 1.2), saturation = 1.18})
 		"morning": return Hours.make("morning", {sun = Vector2(52, 30)})
 		"day": return Hours.make("day", {sun = Vector2(24, 50)})
-		"golden": return Hours.make("golden", {sun = Vector2(306, 24), haze = Vector4(0.0010, 0.0024, 5, 1.1), amb_side = Vector3(1.00, 0.85, 0.64), amb_down = Vector3(0.42, 0.35, 0.25)})
+		"golden": return Hours.make("golden", {sun = Vector2(306, 24), haze = Vector4(0.0010, 0.0024, 5, 1.1), amb_side = Vector3(1.18, 0.99, 0.74), amb_down = Vector3(0.52, 0.43, 0.31)})
 		"sunset": return Hours.make("sunset", {sun = Vector2(286, 5), haze = Vector4(0.0012, 0.0032, 4, 1.2), amb_up = Vector3(0.60, 0.68, 0.98), amb_side = Vector3(0.68, 0.58, 0.64), amb_down = Vector3(0.28, 0.24, 0.27)})
 		"blue": return Hours.make("blue", {sun = Vector2(276, -7)})
 		"night": return Hours.make("night", {sun = Vector2(38, 36)})
@@ -109,13 +110,14 @@ func lay() -> void:
 	_people()
 
 
-## No tall grass before the faces of those one talks to.
+## No tall grass before the faces of those one talks to, nor before the first lamp.
 func _mow() -> void:
+	var clear := HOMES.values() + [FIRST_LAMP]
 	var rows: PackedFloat32Array = land.lists.pampas
 	var left := PackedFloat32Array()
 	for k in range(0, rows.size(), 8):
 		var here := Vector2(rows[k], rows[k + 2])
-		if HOMES.values().all(func(home: Vector2) -> bool: return here.distance_to(home) > 4.5):
+		if clear.all(func(spot: Vector2) -> bool: return here.distance_to(spot) > 4.5):
 			left.append_array(rows.slice(k, k + 8))
 	land.lists.pampas = left
 
@@ -266,7 +268,7 @@ func _far_isles() -> void:
 
 
 func _lights() -> void:
-	lamp("village", at(6.2, 154), 1.2)
+	lamp("village", at(FIRST_LAMP.x, FIRST_LAMP.y), 1.2)
 	lamp("cross", at(34, 90), 0.4)
 	lamp("light", at(-85, -150), 1.0)
 	lamp("obs", at(143.5, 49.5), 1.4)
@@ -835,15 +837,17 @@ func homecoming() -> void:
 	add_child(inside)
 	inside.make()
 	little = inside                              # the white paper is not lifted before it can be seen
-	player.warp(end + Vector3(-1.5, 0, -2.6), toward(end + Vector3(-1.5, 0, -2.6), other.global_position))
+	var beside := end + Vector3(-1.15, 0, -1.4)
+	player.warp(beside, toward(beside, other.global_position))
 	player.figure.gaze = other.global_position + Vector3.UP * 0.3
 	player.cam.near = 0.012
 	Sound.music("title", 5.0)
 	Sound.ambience({waves = 0.8, wind = 0.3})
 	var mouth := planks + Vector3.UP * 0.2
 	var a := Transform3D(Basis(), mouth + Vector3(0.05, 0.16, 0.10)).looking_at(planks + Vector3.UP * 0.1)
-	var b := view(mouth + Vector3(0.9, 0.75, 1.3), end + Vector3(0, 0.2, 0))
-	var c := view(end + Vector3(4.6, 2.0, 5.4), end + Vector3(-1.0, 0.7, -3.0))
+	# high enough that no post of the jetty comes between the lens and the sleeper on the whole way out
+	var b := view(mouth + Vector3(0.9, 0.75, 1.3), end + Vector3(-0.2, 0.45, -0.4))
+	var c := view(end + Vector3(3.4, 3.0, 5.2), end + Vector3(0, 1.35, -4.0))
 	player.cam.shot(a, a, 0.0, 46.0)
 	await Main.seen()
 	await player.cam.shot(a, b, 7.0, 46.0)
@@ -884,17 +888,20 @@ func homecoming() -> void:
 	show_goal()
 	player.hold(true)
 	Ui.quiet(true)
+	await _last_look(other)
 	create_tween().tween_property(post, "paper", 1.0, 3.0)
 	await _pause(3.2)
 	other.queue_free()
 	if is_instance_valid(given):
 		given.queue_free()
 		glow.queue_free()
-	for page: Array in [["story.end.1", "story.end.2"], ["story.end.3", "story.end.4"], ["story.credits.1", "story.credits.2"], ["story.credits.3", "story.credits.4"]]:
-		await Ui.poem(Array(page, TYPE_STRING, &"", null), 5.0)
+	await Ui.poem(["story.credits.2"] as Array[String], 3.6)
+	await Ui.poem(["story.credits.3", "story.credits.4"] as Array[String], 4.2)
 	_home = false
 	Game.homing = false
 	Sound.music("isles")
+	player.cam.release(0.0)
+	player.figure.gaze = Vector3.INF
 	player.warp(arrival().origin, 0.0)
 	create_tween().tween_property(post, "paper", 0.0, 3.0)
 	Ui.quiet(false)
@@ -902,6 +909,44 @@ func homecoming() -> void:
 	Ui.place("story.isles")
 	Ui.toast("story.round", {n = Game.cycle})
 	Game.store()
+
+
+## The last long look: whoever woke there goes on inland with the light, and the picture rises behind them until the isles lie below.
+func _last_look(other: Trace) -> void:
+	var here := other.global_position
+	for spot: Vector2 in [Vector2(34, 90), Vector2(-85, -150)]:
+		if Vector2(here.x, here.z).distance_to(spot) > 50.0:
+			other.go_on(way.walk(here, at(spot.x, spot.y)), 2.3)
+			break
+	other.play()
+	var ahead := (other.where(9.0) - here) * Vector3(1, 0, 1)
+	ahead = ahead.normalized() if ahead.length() > 3.0 else Vector3.FORWARD
+	player.figure.gaze = here + ahead * 20.0 + Vector3.UP
+	var near := Vector3.ZERO
+	var high := Vector3.ZERO
+	for turn: float in [0.0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05]:
+		var back := -ahead.rotated(Vector3.UP, turn)
+		near = here + back * 5.5 + Vector3.UP * 2.3
+		high = here + back * 32.0 + Vector3.UP * 32.0
+		if _open_air(near, high):
+			break
+	player.cam.shot(view(near, here + ahead * 5.0 + Vector3.UP * 1.1), view(high, here + ahead * 64.0 + Vector3.UP * 5.0), 28.0, 48.0)
+	await _pause(1.6)
+	await Ui.poem(["story.end.1", "story.end.2"] as Array[String], 4.5)
+	await Ui.poem(["story.end.3", "story.end.4"] as Array[String], 4.5)
+	Ui.place("story.credits.1", "story.credits.under")
+	await _pause(5.6)
+
+
+## Can a camera go straight from a to b, through no crown and no rock?
+func _open_air(a: Vector3, b: Vector3) -> bool:
+	var rows: PackedFloat32Array = land.lists.pine
+	for k in range(0, rows.size(), 8):
+		var tree := Vector3(rows[k], rows[k + 1], rows[k + 2])
+		var by := Geometry3D.get_closest_point_to_segment(tree + Vector3.UP * 7.0, a, b)
+		if Vector2(by.x - tree.x, by.z - tree.z).length() < 5.0 and by.y < tree.y + 13.0:
+			return false
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 3)).is_empty()
 
 
 ## What the traveller did in the very first minute; where nobody remembers, what most people do.

@@ -109,7 +109,8 @@ func _look_over(land: LandData, wet: bool) -> Array[String]:
 		if p.is_empty() or p[-1].distance_to(to) > 2.0:
 			why.append("no way to %s" % k)
 			continue
-		for q in p if not k.begins_with("spot_") else PackedVector3Array():
+		# to the landmark goes the main way, and that is dry, see above: whoever swims across the mouth of a bay does so of their own accord
+		for q in p if not k.begins_with("spot_") and k != "landmark" else PackedVector3Array():
 			if wet and land.y_at(q.x, q.z) < -0.9:
 				why.append("one has to swim to %s" % k)
 				break
@@ -156,7 +157,8 @@ func _as(fixed: Dictionary) -> String:
 	var home: String = fixed.get("as", "candlestar")
 	fixed.erase("as")
 	OS.set_environment("WBW_STAY", "1")
-	seed(3)
+	seed(int(fixed.get("luck", 3)))
+	fixed.erase("luck")
 	Keys.bot = true
 	Game.as_if(home)
 	return home
@@ -196,7 +198,7 @@ func _through(bot: Bot, name_of: String) -> void:
 	print("%s  %s after %3.0f s, %3.0f s to the next, which took %.1f s to open" % [words, "done" if met else "NOT DONE", secs, out, opening / 1000.0])
 	if not met or not on:
 		_wrong(bot.stuck if bot.stuck else "too long")
-		print("       ", "\n       ".join(bot.log.slice(-3)))
+		print("       ", "\n       ".join(bot.log.slice(-9)))
 		bot.stuck = ""
 		bot.goal = ""
 		Game.deeper(w.next_kind)

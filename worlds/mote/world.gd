@@ -296,10 +296,10 @@ func _lit_from_below() -> void:
 		put("lantern_post", land.ground(at.x, at.z), World.toward(at, mark), 1.3, false)
 	var l := OmniLight3D.new()
 	l.light_color = Flame.COLOR.lerp(Color.WHITE, 0.25)
-	l.light_energy = 9.0 * smoothstep(0.2, 0.9, _look.lamps)
-	l.omni_range = 28.0
+	l.light_energy = 3.2 * smoothstep(0.2, 0.9, _look.lamps)
+	l.omni_range = 20.0
 	l.omni_attenuation = 0.9
-	l.position = mark + back.normalized() * 7.0 + Vector3.UP * 2.6
+	l.position = mark + back.normalized() * 5.0 + Vector3.UP * 1.4
 	add_child(l)
 
 

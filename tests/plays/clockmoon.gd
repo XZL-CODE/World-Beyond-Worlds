@@ -127,9 +127,6 @@ func _chase(bot: Node, w: World, p: Player) -> bool:
 		return true
 	if _leg == 1 and _i > 8 and here.y < 39.0 and p.is_on_floor():
 		_i = 6                              # fell off: up the snow again
-	if _leg == 1 and (_i in [6, 7] or _i == 8 and here.z < 253.2) and here.y < 39.0 and here.z < 255.0 and here.x > -44.0:
-		_hop(bot, w, p, Vector3(-46, here.y, 257))     # between the wall and the snow: out by the end one came in at
-		return true
 	if _leg == 2 and bot.clumsy > 0.0 and here.y > 30.0 and here.y < 42.0 and here.z > 244.0 and p.mode != Player.Mode.GLIDE:
 		return false                        # behind the house on the terrace: round it, by the path
 	if _leg == 2 and here.y < 27.0 and p.is_on_floor():
@@ -244,7 +241,7 @@ func _lifted(bot: Node, w: World, p: Player) -> bool:
 	var here := p.global_position
 	var step := k.back_at() as Vector3
 	var foot: Vector3 = k.out.global_position
-	if here.y > step.y + 2.0 and (flat(here - foot).length() > 3.0 or here.y > step.y + 5.0):
+	if here.y > step.y + 2.0 and (flat(here - foot).length() > 3.0 or here.y > step.y + 2.6):
 		_hop(bot, w, p, step)
 	elif flat(here - foot).length() > 2.0:
 		_hop(bot, w, p, foot)

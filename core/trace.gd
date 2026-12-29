@@ -58,6 +58,28 @@ func play() -> void:
 	going = false
 
 
+## From where the trace ends it goes on along these points, so many metres a second.
+func go_on(points: PackedVector3Array, pace: float) -> void:
+	if points.size() < 2:
+		return
+	var line := Curve3D.new()
+	for p in points:
+		line.add_point(p)
+	var long_way := line.get_baked_length()
+	rows = rows.duplicate()               # not into the memory of the journey
+	for i in range(1, int(long_way / (pace * PACE)) + 1):
+		var gone := i * pace * PACE
+		var p := line.sample_baked(gone)
+		var on := line.sample_baked(minf(gone + 1.6, long_way)) - p
+		rows.append_array([p.x, p.y, p.z, atan2(-on.x, -on.z) if on.length() > 0.1 else float(rows[-4]), pace, 0, 1])
+
+
+## Where it will be so many seconds from now.
+func where(seconds: float) -> Vector3:
+	var a := clampi(int((time + seconds) / PACE), 0, rows.size() / WIDE - 1) * WIDE
+	return Vector3(rows[a], rows[a + 1], rows[a + 2])
+
+
 func _stand(t: float, delta: float) -> void:
 	var n := rows.size() / WIDE
 	if n == 0:

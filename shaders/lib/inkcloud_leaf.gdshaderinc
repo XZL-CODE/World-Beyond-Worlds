@@ -38,7 +38,7 @@ void vertex() {
 void fragment() {
 	vec3 p = v_pos;
 #ifdef OPEN
-	if (cut_open(p, v_aux.w)) discard;
+	if (cut_open(p, v_aux.w, FRAGCOORD.xy)) discard;
 #endif
 	vec3 eye = CAMERA_POSITION_WORLD;
 	float d = distance(eye, p);

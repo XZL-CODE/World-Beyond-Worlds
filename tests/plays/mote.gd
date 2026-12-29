@@ -283,14 +283,20 @@ func _rings(bot: Node, w: World, p: Player) -> bool:
 		_rise(bot, p, foot)
 		return true
 	_low = false
-	# towards the first ring that lies ahead; one that was missed is left for the next flight, and when none is left it goes back
-	var to := foot
+	# towards the first ring that lies ahead; one that was missed is left for the next flight
+	var to := Vector3.INF
 	for i in range(w.rings.next, w.rings._at.size()):
 		var by: Transform3D = w.rings._at[i]
 		var off := by.affine_inverse() * here
 		if off.z > 2.0 and absf(off.x) < off.z * 1.6 + 3.0:
 			to = by.origin - by.basis.z * 2.0
 			break
+	if to == Vector3.INF:
+		# all that are left hang the other way round: straight to the one that is marked, or first up again in the rising air
+		if here.y < ring.y - 6.0:
+			_low = true
+			return true
+		to = ring + (ring - here).normalized() * 2.0
 	bot.turn(p, Vector3(to.x - here.x, 0, to.z - here.z), 0.5)
 	Keys.bot_move = Vector2(0, 1.0)
 	return true

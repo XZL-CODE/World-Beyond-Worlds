@@ -31,7 +31,6 @@ void fragment() {
 	float edge = 0.99 - 0.16 * (texture(g_noise, normalize(v_q + 1e-4) * 0.09 + seed).r) - 0.42 * onwards * smoothstep(0.62, 0.34, run);
 	if (r > edge) discard;
 	float dry = 0.30 + 0.60 * onwards;
-	if (fine < 0.28 + 0.24 * onwards * onwards * smoothstep(0.2, 0.9, r)) discard;      // where the hairs left the paper
 	if (run + 0.45 * (1.0 - r) + 0.22 * grain < 0.34 + 0.24 * dry * smoothstep(0.35, 0.95, r)) discard;
 
 	vec3 eye = CAMERA_POSITION_WORLD;

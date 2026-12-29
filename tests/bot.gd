@@ -44,6 +44,7 @@ var _riddle_of := ""
 var _aim := INF                       ## where the eyes want the camera to look, for clumsy hands
 var _tilt := INF                      ## and how far up or down
 var _late: Array[Array] = []          ## [when, move, aim, tilt]: what the hands have been told and not yet done
+var _held := 0.0                     ## seconds the traveller has been held
 var _late_keys: Array[Array] = []     ## [when, action, down]
 var _by_eye := 0.0                    ## seconds for which it goes without a way, straight at what it sees
 
@@ -152,6 +153,7 @@ func _think(delta: float) -> void:
 		_calm = 0.0
 		return
 	_talked = 0.0
+	_held = _held + delta if p.held else 0.0
 	_watch(w, p, delta)
 	if p.held:
 		return
@@ -205,6 +207,30 @@ func _watch(w: World, p: Player, delta: float) -> void:
 		stuck = "%s: %.0f s without coming nearer than %.1f m; standing at %.1v, goal at %.1v, %s" % [goal, _calm, _near, p.global_position, goal_at, Player.STATES[p.mode]]
 		say("STUCK " + stuck)
 		say("      its way: %s, now at %d of %s, floor there %.1f, speed %.1v" % ["none" if _path.is_empty() else "%d points" % _path.size(), _at, _path.slice(maxi(_at - 1, 0), _at + 5), w.way.floor_at(p.global_position.x, p.global_position.z), p.velocity])
+		say("      hands: %s" % ", ".join(_why_still(p)))
+
+
+## What may keep the traveller from moving.
+func _why_still(p: Player) -> Array[String]:
+	var out: Array[String] = []
+	if p.held:
+		out.append("held for %.1f s" % _held)
+	if get_tree().paused:
+		out.append("the world stands still")
+	if main.travelling:
+		out.append("between worlds")
+	if not Keys.playing():
+		out.append("the keys are elsewhere")
+	if Ui._quiet:
+		out.append("the screen is quiet")
+	if p.cam._taken > 0.0:
+		out.append("the camera is taken")
+	if Ui.verses.busy:
+		out.append("a poem")
+	for s in Spot.all:
+		if s.busy:
+			out.append("%s is being used" % s.label)
+	return out if out else ["free"] as Array[String]
 
 
 ## Shades: stand and let out the light.

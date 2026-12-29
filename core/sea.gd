@@ -22,6 +22,7 @@ func _init(land: LandData, water_level := 0.0, rings := 150, spokes := 200) -> v
 	mat.set_shader_parameter("u_wave_b", load("res://art/wave_b.png"))
 	material_override = mat
 	custom_aabb = AABB(Vector3(-3000, -6, -3000), Vector3(6000, 12, 6000))
+	sorting_offset = -4000.0               # drawn before all else that is clear, or it would wipe out glass and lights that stand over it
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ignore_occlusion_culling = true
 

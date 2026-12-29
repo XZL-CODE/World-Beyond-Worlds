@@ -75,7 +75,7 @@ void fragment() {
 	float comb = smoothstep(70.0, 14.0, d) * smoothstep(0.38, 0.62, texture(g_noise, p.xz * 0.027 + 0.2).b) * (1.0 - worn);
 	sand *= 1.0 + 0.09 * sin(w) * comb;
 	vec3 soft_n = vec3(0.29, 0.0, 0.96) * cos(w) * 0.09 * comb + vec3(mid - 0.5, 0.0, texture(g_noise, p.xz * 0.061 + 0.5).g - 0.5) * 0.14;
-	sand *= mix(0.70, 1.0, smoothstep(0.30, 0.95, up + (mid - 0.5) * 0.6));
+	sand *= mix(0.74, 1.06, smoothstep(0.15, 0.80, up + (mid - 0.5) * 0.6));
 	float shell = smoothstep(0.70, 0.78, texture(g_noise, p.xz * 2.7).b) * smoothstep(0.50, 0.66, texture(g_noise, p.xz * 0.13 + 0.6).r) * smoothstep(26.0, 9.0, d);
 	sand = mix(sand, vec3(0.62, 0.59, 0.53), shell * 0.7);
 	c = mix(c, sand, beach * (1.0 - worn * 0.6));

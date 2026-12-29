@@ -46,6 +46,12 @@ func _lands(bot: Node, w: World, p: Player, to: Vector3, flat: float) -> bool:
 func fly(bot: Node, w: World, p: Player, to: Vector3) -> void:
 	var off := to - p.global_position
 	var flat := Vector2(off.x, off.z).length()
+	if p.mode == Player.Mode.FLY and fmod(bot._calm, 14.0) > 10.0:
+		bot.turn(p, -off, 0.25)        # hangs under a rock: back and up, then once more
+		bot.tilt(p, 0.8, 0.3)
+		Keys.bot_move = Vector2(0, 1.0)
+		bot.hold("jump")
+		return
 	bot.turn(p, off, 0.25)
 	if bot.clumsy > 0.0 and _lands(bot, w, p, to, flat):
 		return

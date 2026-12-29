@@ -108,7 +108,6 @@ func lay() -> void:
 	# this world's own salt, water and sky
 	ground_mat.shader = load("res://shaders/candlestar_ground.gdshader")
 	sea.mat.shader = load("res://shaders/candlestar_sea.gdshader")
-	sea.sorting_offset = -4000.0                # drawn before every light that stands over it, or it would put them out
 	heavens = Heavens.new(land)
 	add_child(heavens)
 	heavens.tell(ground_mat)

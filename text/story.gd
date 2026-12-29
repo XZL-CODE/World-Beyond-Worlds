@@ -42,6 +42,7 @@ const LINES := {
 	"end.3": ["有人把灯留在你会醒来的地方。", "Someone left a light where you would wake."],
 	"end.4": ["现在你知道是谁了。", "Now you know who."],
 	"credits.1": ["界外有界", "World Beyond Worlds"],
+	"credits.under": ["World Beyond Worlds", "界外有界"],
 	"credits.2": ["山、海、字、声，都是一笔一笔算出来的。", "Every hill and sea, every word and sound, was worked out one stroke at a time."],
 	"credits.3": ["谢谢你走到这里。", "Thank you for coming this far."],
 	"credits.4": ["路是圆的。再走一圈，风景会换个时辰。", "The road is round. Go again, and the hour will be different."],
