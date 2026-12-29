@@ -127,6 +127,8 @@ func _chase(bot: Node, w: World, p: Player) -> bool:
 		return true
 	if _leg == 1 and _i > 8 and here.y < 39.0 and p.is_on_floor():
 		_i = 6                              # fell off: up the snow again
+	if _leg == 1 and _i == 6 and here.y < 39.0 and here.z < 252.0:
+		return false                        # and that behind the house: round it, by the path
 	if _leg == 2 and here.y > 30.0 and here.y < 42.0 and p.mode != Player.Mode.GLIDE:
 		_i = maxi(_i, 1)                    # it was caught down here: not up to the first roof any more
 		if here.z > 240.0:

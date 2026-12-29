@@ -9,11 +9,13 @@ const DEEP := -1.0                    ## ground below this has to be swum over
 const STEEP := 1.02                   ## metres up a metre along that nobody can walk
 const CLIFF := 1.8                    ## and not even where the painted edge of a path lies over it
 const BANK := 1.25                    ## and what this steep leads up beside a path is no way onto it
+const WALL := 2.0                     ## metres up within one metre that cut a place off from what lies above
 const ROOM := 24                      ## squares: anything smaller that is shut in on all sides is the inside of something
 const NOWHERE := Vector2i(-1, -1)
 const HIGH := 5.0                     ## metres above the ground from which a goal needs a stair or rising air
 const ALL_ROUND: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]
 const OUT := 44                       ## metres round a place shut in on the map within which feet look for a way out of it
+const LEDGE := 16                     ## metres round a ledge high up within which its brink is looked for
 const SHUT := 2500                    ## squares: nothing larger is called shut in
 const SMALL := 10000                  ## squares: anything smaller is searched to its end in no time
 const SEEN := 24.0                    ## metres within which one looks whether there is ground all the way straight to the goal
@@ -254,19 +256,24 @@ func find(from: Vector3, to: Vector3) -> PackedVector3Array:
 		if steps.size():
 			return steps
 		# from a summit the goal may be up here as well
-		var feet := PackedVector3Array() if _is_high(from) else walk(from, to)
+		var cut := _cut_off(from)
+		var feet := PackedVector3Array() if _is_high(from) or cut else walk(from, to)
 		if feet.size() and _there(feet[feet.size() - 1], to):
 			return feet
 		for c in _climbs:
 			if from.y > c[0].y + 1.5 and c[c.size() - 1].distance_to(from) < 9.0 or _on(c, from) > 6:
-				# up on something: down by its stair
-				var down := c.slice(0, _on(c, from) + 1) if _on(c, from) >= 0 else c.duplicate()
+				# up on something: down by its stair, and no further than the goal if that lies on it
+				var top := _on(c, from) if _on(c, from) >= 0 else c.size() - 1
+				var low := _beside_step(c, to)
+				var down := c.slice(low if low > 0 and low < top else 0, top + 1)
 				down.reverse()
-				return down + walk(c[0], to)
+				return down + (PackedVector3Array([to]) if low > 0 and low < top else walk(c[0], to))
 		var p := _on_foot(from, to, feet)
 		if p.is_empty() or _there(p[p.size() - 1], to):
 			return p
 		# feet alone do not get there: down through the air from the edge, or up by a stair or on rising air
+		if cut and from.y > to.y + 6.0:
+			return _brink(from) + PackedVector3Array([to])
 		var end := p[p.size() - 1]
 		if end.y > to.y + 6.0:
 			return p + PackedVector3Array([to])
@@ -374,10 +381,60 @@ func lift_to(to: Vector3) -> Array:
 ## then the way out of there comes first. known: what walk() has said already.
 func _on_foot(from: Vector3, to: Vector3, known := PackedVector3Array()) -> PackedVector3Array:
 	var p := known if known.size() else walk(from, to)
-	if p.size() and _there(p[p.size() - 1], to):
+	var cut := _cut_off(from)
+	if p.size() and _there(p[p.size() - 1], to) and not cut:
 		return p
-	var out := _out(from, to)
+	var out := _out(from, to, cut)
+	if out.is_empty() and cut:
+		return _brink(from) + PackedVector3Array([to])      # nothing but cliffs all round
 	return out if out.size() else p
+
+
+## Whether the nearest square of the map lies across a gorge from here, or up a wall.
+func _cut_off(from: Vector3) -> bool:
+	var a := _beside(from)
+	if a == _cell(from):
+		return false
+	var m := _spot(a)
+	var y := floor_at(from.x, from.z)
+	if from.y - y < 3.0:
+		y = from.y
+	var n := maxi(1, ceili(Vector2(m.x - from.x, m.y - from.z).length()))
+	for i in range(1, n + 1):
+		var next: float = _kept[a].y if i == n and _kept.has(a) else floor_at(lerpf(from.x, m.x, float(i) / n), lerpf(from.z, m.y, float(i) / n))
+		if next - y > WALL:
+			return true
+		y = next
+	return false
+
+
+## In a gully or on a ledge high up, too small for the squares of the map: a metre at a time to where it is a long way down.
+func _brink(from: Vector3) -> PackedVector3Array:
+	var n := LEDGE * 2 + 1
+	var came := {LEDGE * n + LEDGE: -1}
+	var edge: Array[int] = [LEDGE * n + LEDGE]
+	var k := 0
+	while k < edge.size():
+		var c := edge[k]
+		var x := from.x + c % n - LEDGE
+		var z := from.z + c / n - LEDGE
+		var y := floor_at(x, z)
+		k += 1
+		for o in ALL_ROUND:
+			var q := c + o.y * n + o.x
+			if came.has(q) or c % n + o.x < 0 or c % n + o.x >= n or q < 0 or q >= n * n or floor_at(x + o.x, z + o.y) - y > o.length():
+				continue
+			came[q] = c
+			edge.append(q)
+			if floor_at(x + o.x * 3.0, z + o.y * 3.0) < y - 8.0:
+				var out := PackedVector3Array([Vector3(x + o.x * 3.0, y, z + o.y * 3.0)])
+				while c != edge[0]:
+					out.append(Vector3(from.x + c % n - LEDGE, floor_at(from.x + c % n - LEDGE, from.z + c / n - LEDGE), from.z + c / n - LEDGE))
+					c = came[c]
+				out.append(from)
+				out.reverse()
+				return out
+	return PackedVector3Array([from])
 
 
 ## Whether one is as good as there at the end of a way: beside the goal, not at the foot of a ledge below it.
@@ -385,11 +442,12 @@ func _there(end: Vector3, to: Vector3) -> bool:
 	return end.distance_to(to) < 6.0 and absf(end.y - minf(to.y, floor_at(to.x, to.z))) < 2.5
 
 
-## Out of a place that is shut in on the map, a metre at a time over the land itself: up what feet can climb, down over any edge, to the
-## nearest square from which the goal can be reached. Empty if there is none, or if the place is not shut in at all.
-func _out(from: Vector3, to: Vector3) -> PackedVector3Array:
+## Out of a place that is shut in on the map, or cut off from it, a metre at a time over the land itself: up what feet can climb, down over any
+## edge, to the nearest square from which the goal can be reached. Empty if there is none, or if the place is not shut in at all. Somebody
+## cut off is led on from the nearest square as far as feet get.
+func _out(from: Vector3, to: Vector3, cut := false) -> PackedVector3Array:
 	var room := {}
-	if not _is_room(_beside(from), room):
+	if not cut and not _is_room(_beside(from), room):
 		return PackedVector3Array()
 	var n := OUT * 2 + 1
 	var high := PackedFloat32Array()        # how high one stands on every metre that has been reached
@@ -411,7 +469,7 @@ func _out(from: Vector3, to: Vector3) -> PackedVector3Array:
 		var square := _cell(on)
 		if not room.has(square) and not _grid.is_point_solid(square) and (not _is_room(square, room) or room.has(goal)):
 			var rest := walk(on, to)
-			if rest.is_empty() or not _there(rest[rest.size() - 1], to):
+			if rest.is_empty() or not cut and not _there(rest[rest.size() - 1], to):
 				return PackedVector3Array()     # out in the open, and there is no way from there either
 			var out := PackedVector3Array()
 			while c != edge[0]:

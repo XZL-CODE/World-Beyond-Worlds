@@ -11,7 +11,7 @@ const HOUSE := Vector3(62, 66.6, 382)
 const FACING := 1.12
 
 const TIMES := 1500.0                 ## as many times larger than out there, like the posts of the hourglass (passer.gd)
-const DIAL := Vector3(0, 5.6, -4.30)  ## the middle of the clock's face in the model "clock_house", which looks to -z
+const DIAL := Vector3(0, 5.6, -4.80)  ## the middle of the clock's face in the model "clock_house", which looks to -z
 const WIDE := 1.90                    ## metres from there to its rim
 const DRAWN := Vector2(3080, 3230)    ## metres from the eye: before the sky (Sky3D.DOME), behind the giants who pass
 

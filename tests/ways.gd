@@ -71,11 +71,12 @@ func _run() -> void:
 	Main.leave(get_tree(), 1 if bad or shut else 0)
 
 
-## Places at random where one can stand: how many of them the wisp cannot lead home from.
+## Places at random where one can stand: how many of them the wisp cannot lead home from, or only up a wall. And up a wall to a beacon.
 func _from_anywhere(home: Vector3) -> int:
 	seed(7)
 	var shut := 0
 	var n := 0
+	var fires := world.beacons.values()
 	while n < 250:
 		var out := Vector2.from_angle(randf() * TAU) * (world.way.reach - 80.0) * sqrt(randf())
 		var p := world.land.ground(out.x, out.y)
@@ -86,6 +87,13 @@ func _from_anywhere(home: Vector3) -> int:
 		if w.is_empty() or w[-1].distance_to(home) > NEAR + 1.0:
 			shut += 1
 			print("  from %.0v nobody is led home: ends at %.0v" % [p, w[-1] if w.size() else p])
+			continue
+		for way: PackedVector3Array in [w, world.way.find(p, fires[n % fires.size()].global_position)]:
+			for i in range(1, way.size()):
+				if _too_high(way, i, 2.5):      # a lump in the scree is no wall
+					shut += 1
+					print("  from %.0v one is led up a wall: %.1f m at %.0v" % [p, way[i].y - way[i - 1].y, way[i]])
+					break
 	print("%s: from %d of %d places at random the way home is not found" % [world.id, shut, n])
 	return shut
 
@@ -147,8 +155,7 @@ func _look(what: String, a: Vector3, b: Vector3) -> bool:
 	var space := world.get_world_3d().direct_space_state
 	for i in range(1, p.size()):
 		var flat := Vector2(p[i].x - p[i - 1].x, p[i].z - p[i - 1].z).length()
-		if p[i].y - p[i - 1].y > STEP + 1.2 * flat and p[i].y - world.way.floor_at(p[i].x, p[i].z) < Way.HIGH \
-				and not world.way._climbs.any(func(c: PackedVector3Array) -> bool: return c.has(p[i])):      # a stair has steps of its own
+		if _too_high(p, i):
 			good = _tell(what, "a step of %.1f m up at %.0v" % [p[i].y - p[i - 1].y, p[i]])
 		if minf(p[i].distance_to(a), p[i].distance_to(b)) > BESIDE and flat < 4.0:
 			var hit := _wall(space, p[i - 1], p[i], 0.0)
@@ -158,6 +165,12 @@ func _look(what: String, a: Vector3, b: Vector3) -> bool:
 					n = n.get_parent()
 				good = _tell(what, "runs into %s at %.0v" % [n.data.resource_path.get_file().get_basename() if n is Prop else "a rock" if n == null or n == world else n.name, hit.position])
 	return good
+
+
+## Whether nobody can take this step of a way: up a wall, and no stair is there.
+func _too_high(p: PackedVector3Array, i: int, step := STEP) -> bool:
+	return p[i].y - p[i - 1].y > step + 1.2 * Vector2(p[i].x - p[i - 1].x, p[i].z - p[i - 1].z).length() and p[i].y - world.way.floor_at(p[i].x, p[i].z) < Way.HIGH \
+			and not world.way._climbs.any(func(c: PackedVector3Array) -> bool: return c.has(p[i]))
 
 
 ## What stands in the way from a to b, this far beside it.

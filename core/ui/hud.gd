@@ -5,6 +5,7 @@ extends Control
 const EDGE := 52.0
 const CARD := Vector2(430, 0)
 const WASH := 0.44                   ## how dark the thin ink is that lies under words straight on the picture
+const NAMED := 5.2                    ## seconds after which the name of a world is as good as gone again
 
 signal steps_skipped
 
@@ -41,6 +42,7 @@ var _hint_key := ""
 var names: Control                   ## where the name of a place is written, see Ui
 var _toasts: VBoxContainer
 var _place: Control
+var _naming: Tween                    ## the name of a world comes and goes
 
 var _step: Control
 var _step_id := ""
@@ -369,6 +371,8 @@ func toast(key: String, args: Dictionary) -> void:
 	if not Ink.calm:
 		w.position.x = 24
 	var t := row.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if _naming and _naming.is_valid():
+		t.tween_interval(maxf(0.01, NAMED - _naming.get_total_elapsed_time()))      # the last letters of a long name reach over to here
 	t.tween_property(row, "modulate:a", 1.0, 0.35)
 	t.parallel().tween_property(w, "position:x", 0.0, 0.35)
 	t.tween_interval(3.2 + w.text.length() * (0.09 if Text.lang == "zh" else 0.035))
@@ -417,6 +421,7 @@ func place(key: String, under: String) -> void:
 	t.tween_interval(3.0 if big else 2.0)
 	t.tween_property(_place, "modulate:a", 0.0, 1.2)
 	t.tween_callback(_place.queue_free)
+	_naming = t if big else null
 
 
 ## ---- step cards, left

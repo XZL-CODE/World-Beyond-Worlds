@@ -289,7 +289,7 @@ def land():
     v = half("crane", 0.55)
     name("vista_c", v[0], v[2], look=(0, 100))
     lamps = [(19, 479), (-250, 222), (184, 250), (12, 38), (-122, -454), (foot_of["whale"][0] + 7, foot_of["whale"][1] + 5), (foot_of["crane"][0] - 5, foot_of["crane"][1] + 7),
-             (foot_of["dragon"][0] - 2, foot_of["dragon"][1] + 8), (-146, 224), (-98, -8), (82, -196), (262, 214)]
+             (foot_of["dragon"][0] - 2, foot_of["dragon"][1] + 8), (-157, 190), (-98, -8), (82, -196), (262, 214)]
     for i, (x, z) in enumerate(lamps):
         name(f"lamp_{i + 1}", x, z)
     # the stars of each constellation, as directions from the eye: for code that wants to point at them

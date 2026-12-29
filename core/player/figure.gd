@@ -667,7 +667,10 @@ func _hung(a: Vector3, b: Vector3, side: Vector3, u: Vector3, i: int, part: int)
 	var angle := TAU * i / B.FOLDS
 	var ra := build.rest[B.SKIRT + i * 2 + part]
 	var rb := build.rest[B.SKIRT + i * 2 + 1] if part == 0 else build.body(angle, build.hem)
-	return Transform3D(_frame(b - a, side, u) * _frame(rb - ra, B.dir(angle + PI * 0.5), B.dir(angle)).inverse(), a)
+	var fold := _frame(b - a, side, u) * _frame(rb - ra, B.dir(angle + PI * 0.5), B.dir(angle)).inverse()
+	# a bone can turn and stretch, but not slant. Squared twice: after once, one fold in half a million is still crooked in its last digits, and the
+	# skeleton would drop its turn for that one picture
+	return Transform3D(fold.orthonormalized().orthonormalized() * Basis.from_scale(fold.get_scale().abs()), a)
 
 
 func _frame(d: Vector3, side: Vector3, u: Vector3) -> Basis:
