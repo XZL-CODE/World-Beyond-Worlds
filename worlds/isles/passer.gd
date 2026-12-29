@@ -19,7 +19,7 @@ func _init(w: World, lake: float) -> void:
 	free = Vector2(55, 290)               # further north lies the jetty
 	front = 800.0
 	patience = 40.0
-	first = 12.0
+	first = 4.0
 
 
 ## Not in the middle of the first lessons: a newcomer has the shadows at the well to think of, and then the umbrella.

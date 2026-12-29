@@ -1112,10 +1112,10 @@ func _ride() -> void:
 	chase(dragon, Vector3(15, 4, 13), Vector3(14, 6, 20), Vector3(0, 1, -5), Vector3(0, 2, -12), 8.0, 54.0)
 	await _pause(7.8)
 	await chase(dragon, Vector3(-13, 7, 20), Vector3(-9, 10, 27), Vector3(4, -4, -18), Vector3(8, -10, -30), 10.0, 60.0)
-	# a while in one's own hands
-	await own_eyes(dragon, 14.0)
+	# a while in one's own hands, until the way dips and climbs: there the long body would come over the eyes
+	await own_eyes(dragon, 11.3)
 	# round the new mountain, which nods to them over the dragon's back
-	await chase(dragon, Vector3(14, 10, 18), Vector3(16, 14, 24), Vector3(-14, -8, -22), Vector3(-18, -4, -14), 9.0, 60.0)
+	await chase(dragon, Vector3(18, 10, 14), Vector3(16, 14, 24), Vector3(-14, -8, -22), Vector3(-18, -4, -14), 11.7, 60.0)
 	await chase(dragon, Vector3(-12, 5, 26), Vector3(-6, 9, 34), Vector3(0, 6, -20), Vector3(0, 14, -40), 10.0, 60.0)
 	# round the tallest peak, wider and higher, and into the seal
 	var to_sun := sky.sun
