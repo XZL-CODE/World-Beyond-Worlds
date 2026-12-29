@@ -316,11 +316,19 @@ func _on_deck(bot: Node, w: World, p: Player) -> bool:
 			while bot._at < bot._path.size() - 1 and bot._path[bot._at].distance_to(here) > 2.5:
 				bot._at += 1
 			bot._at = mini(bot._at + 7, bot._path.size() - 1)
-			var to: Vector3 = bot._path[bot._at]
-			var mid := Geometry3D.get_closest_point_to_segment(to, b[0], b[1])
-			_go_on(bot, w, p, mid if mid.distance_to(to) < 2.5 else to)
+			var to := _in_the_middle(bot._path[bot._at], b)
+			while bot._at < bot._path.size() - 1 and Vector2(to.x - here.x, to.z - here.z).length() < 1.2:
+				bot._at += 1               # where one stands already nobody needs to go
+				to = _in_the_middle(bot._path[bot._at], b)
+			_go_on(bot, w, p, to)
 			return true
 	return false
+
+
+## The same place in the middle of an arch, if it lies on it.
+static func _in_the_middle(at: Vector3, arch: Array) -> Vector3:
+	var mid := Geometry3D.get_closest_point_to_segment(at, arch[0], arch[1])
+	return mid if mid.distance_to(at) < 2.5 else at
 
 
 ## Stepped off an edge: open the umbrella and come down on the way again, not straight for the goal.

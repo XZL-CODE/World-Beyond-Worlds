@@ -74,6 +74,11 @@ Once in a few hundred runs a test dies with `signal 11` in the sound thread, `/r
 stands still for ever without using the processor: the engine keeps what that thread reads for two more frames, and in fast forward two
 frames are over in a few thousandths of a second. Run it again. (While somebody plays it cannot happen: `Quality.FASTEST`.)
 
+Godot does only so many jobs of low priority at once (`WorkerThreadPool`), about a third of the number of cores: one on a machine with
+four, up to three on an M1 Pro. If two of them got in each other's way there, a small machine would never show it. To test for that,
+put a file `override.cfg` with the two lines `[threading]` and `worker_pool/max_threads=10` into a copy of the project and run the tests
+in the copy.
+
 Tests and tools keep what they save in memory (`core/save.gd`): running them never touches anybody's journey or settings.
 
 There is no graphics card here: pictures are drawn in software. `dev.sh` lets two run at a time and the rest wait their turn.
