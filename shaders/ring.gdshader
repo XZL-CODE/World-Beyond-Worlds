@@ -23,7 +23,8 @@ void vertex() {
 	float R = i_ring.w * (1.0 + 0.35 * i_ring.y) * (1.0 + 0.012 * sin(g_time * 1.7 + mid.x));
 	if (v_kind < 0.5) {
 		vec3 rim = vec3(sin(a), cos(a), 0.0);
-		vec3 n = rim * VERTEX.x + vec3(0.0, 0.0, 1.0) * VERTEX.y;
+		float b = UV.x * 6.2832;                // round the tube. Not from VERTEX: that is already a place in the world here
+		vec3 n = rim * cos(b) + vec3(0.0, 0.0, 1.0) * sin(b);
 		float thick = max(0.15, near * 0.0065) * (0.75 + 0.35 * i_ring.x);
 		VERTEX = mid + m * (rim * R + n * thick);
 		v_out = m * n;

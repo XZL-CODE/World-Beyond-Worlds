@@ -11,6 +11,7 @@ global uniform float g_time;
 global uniform vec3 g_eye;
 uniform vec2 u_grid = vec2(0.22, 9.2);   // inner radius, log of the outer over it
 uniform float u_shore = 1.0;             // surf along the coast, 0..1
+uniform float u_rim = 0.0;               // light caught where the water touches the glass: from high up one sees by it how round the sea is
 varying vec3 v_pos;
 
 vec3 sea(vec2 p, float bed) {
@@ -53,6 +54,8 @@ void fragment() {
 	float thick = max(d * (zo / zw - 1.0), 0.0);
 	vec2 off = (VIEW_MATRIX * vec4(sl.x, 0.0, sl.y, 0.0)).xy * min(thick, 2.6) * 0.32 / max(zw, 1.0) * PROJECTION_MATRIX[1][1];
 	off *= smoothstep(vec2(0.0), max(vec2(0.05), 3.0 * abs(off)), min(uv, 1.0 - uv));
+	// the last fingers' breadth of water is clear: where two meshes meet on a flat beach their line is a saw, and a white edge would draw it
+	float film = smoothstep(0.0, 0.07, max(d * (zo / zw - 1.0), 0.0) * max(abs(rd.y), 0.02));
 	float zt = view_z(uv + off, INV_PROJECTION_MATRIX);
 	if (zt > zw * 1.0005) {
 		uv += off;
@@ -98,9 +101,15 @@ void fragment() {
 	}
 
 	float hush = hush_at(p);
+	foam *= film;
+	col = mix(below, col, film);
 	col = mix(col, vec3(0.80, 0.83, 0.82) * light / PI, foam * 0.92);
 	col = mix(col, vec3(luma(col)) * vec3(0.62, 0.66, 0.74), hush * 0.92);
 	col += wave_glow(v_pos) * 0.8;
+	if (u_rim > 0.0) {
+		float gap = g_sky.y - length(p) + (patchy - 0.5) * 4.0;
+		col += vec3(0.62, 0.86, 0.76) * light / PI * u_rim * (smoothstep(7.0, 1.0, gap) + 0.16 * smoothstep(46.0, 0.0, gap));
+	}
 
 	ALBEDO = vec3(0.0);
 	EMISSION = col;
@@ -111,7 +120,7 @@ void fragment() {
 	IRRADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
 	RADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
 	FOG = haze_at(eye, v_pos, 0.0);
-	v_sun = lit * (1.0 - foam) * (1.0 - hush);
+	v_sun = lit * (1.0 - foam) * (1.0 - hush) * film;
 	v_trans = 0.0;
 }
 WBW_LIGHT

@@ -24,6 +24,7 @@ void vertex() {
 	float morph = smoothstep(reach * 0.70, reach * 0.97, far);
 	g -= fract(g * 0.5) * 2.0 * morph;
 	vec2 p = origin + g * side / UV.x;
+	p *= min(1.0, g_sky.y / max(length(p), 1.0));      // the land is square, the glass is round: no corner sticks out
 	float y = land_y(p);
 	vec3 n = land_normal(p, 0.0);
 	vec3 q = vec3(p.x, y, p.y);

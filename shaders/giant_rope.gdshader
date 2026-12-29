@@ -3,7 +3,9 @@
 shader_type spatial;
 render_mode world_vertex_coords, unshaded, shadows_disabled;
 #include "lib/air.gdshaderinc"
+#include "lib/outer.gdshaderinc"
 const float R = 0.0125;                 // of a rope in the model, see net_giant() in tools/bake/isles_props.py
+instance uniform float i_water = -1e5;  // how high the water stands into which the ropes go down
 varying vec3 v_pos;
 varying vec3 v_n;
 void vertex() {
@@ -25,4 +27,12 @@ void fragment() {
 	ALBEDO = c * (sky_light(n) * mix(0.45, 1.0, furrow) + g_sun_col / PI * (max(dot(n, g_sun_dir), 0.0) * furrow + glow));
 	vec4 air = haze_at(CAMERA_POSITION_WORLD, v_pos, 1.0);
 	FOG = vec4(air.rgb, 1.0 - pow(max(1.0 - air.a, 1e-4), 0.45));
+	vec3 vx = dFdx(v_pos), vy = dFdy(v_pos);
+	if (v_pos.y < i_water) {
+		vec4 lake = outer_water(v_pos - CAMERA_POSITION_WORLD, vx, vy, CAMERA_POSITION_WORLD, i_water);
+		float seen = seen_under(i_water - v_pos.y, lake.a);
+		if (seen < 0.015) discard;
+		ALBEDO = mix(lake.rgb, mix(ALBEDO, FOG.rgb, FOG.a), seen);
+		FOG = vec4(0.0);
+	}
 }

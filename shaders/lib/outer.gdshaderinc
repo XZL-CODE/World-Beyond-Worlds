@@ -1,0 +1,40 @@
+// The water a whole world floats in, seen from high up over the rim of that world's own sea. Include after air.
+global uniform vec3 g_sea_deep;
+uniform sampler2D u_wave_a : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D u_wave_b : repeat_enable, filter_linear_mipmap_anisotropic;
+const float OUTER = 95.0;       // as many times larger is everything out there, see jetty_giant in worlds/isles/world.gd
+
+// the ripples of water.gdshaderinc once more, so many times as long and accordingly slow
+vec2 octave_out(sampler2D tex, vec2 p, vec2 px, vec2 py, float scale, float w) {
+	float k = 1.0 / (5.0 * OUTER * scale);
+	vec4 s = textureGrad(tex, p * k, px * k, py * k) * 2.0 - 1.0;
+	float a = TIME * w / sqrt(scale * OUTER);
+	return (s.rg * cos(a) + s.ba * sin(a)) * 0.42;
+}
+
+// Every ripple out there is a hill: that is how large the next world is. v: from the eye through this pixel, however long; vx, vy: how it
+// changes from pixel to pixel; level: how high that water stands. a: how much it mirrors, the rest is what one sees in it.
+vec4 outer_water(vec3 v, vec3 vx, vec3 vy, vec3 eye, float level) {
+	vec3 d = normalize(v);
+	float down = max(-v.y, 1e-3 * length(v));
+	float t = max(eye.y - level, 1.0) / down;
+	vec2 p = eye.xz + v.xz * t;
+	vec2 px = (vx.xz + v.xz * vx.y / down) * t, py = (vy.xz + v.xz * vy.y / down) * t;
+	vec2 sl = octave_out(u_wave_a, p, px, py, 1.0, 6.48) * 0.8 + octave_out(u_wave_b, p, px, py, 1.0, 15.45) * 0.6;
+	sl += (octave_out(u_wave_a, p.yx + 311.0, px.yx, py.yx, 4.2, 6.48) * 0.7 + octave_out(u_wave_b, p.yx, px.yx, py.yx, 4.2, 15.45) * 0.5).yx;
+	vec3 n = normalize(vec3(-sl.x, 1.0, -sl.y));
+	vec3 r = reflect(d, n);
+	r.y = abs(r.y) + 0.002;
+	vec4 cl = clouds_soft(r, 0.03);
+	float f = 0.02 + 0.98 * pow(max(1.0 - max(dot(n, -d), 0.0), 0.0), 5.0);
+	vec3 light = g_sun_col * max(g_sun_dir.y, 0.05) + sky_light(vec3(0.0, 1.0, 0.0)) * PI;
+	vec3 c = mix(g_sea_deep * vec3(1.6, 1.9, 1.3) * light, cl.rgb + cl.a * sky_base(r, 0.0), f);
+	c += g_sun_col * f * 9.0 * pow(max(dot(r, g_sun_dir), 0.0), 700.0);
+	vec4 air = haze_at(eye, vec3(p.x, level, p.y), 1.0);
+	// at the horizon the haze shows the clouds that stand there; further down they would hang into the water as pale streaks
+	vec3 veil = mix(air.rgb, haze_col(d), smoothstep(-0.006, -0.06, d.y));
+	return vec4(mix(veil, c, sqrt(max(1.0 - air.a, 0.0))), f);      // half the haze, as before all giant things
+}
+
+// How much one still sees of what stands in that water, so far under its surface. mirrored: a of outer_water
+float seen_under(float depth, float mirrored) { return exp(-depth / 45.0) * (1.0 - mirrored); }

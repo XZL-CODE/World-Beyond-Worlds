@@ -18,6 +18,7 @@ var dome_radius := 600.0
 var water_level := 0.0
 var pano := Vector2i(4096, 512)         ## the painted sky all round, one of its ROWS
 var band := 1.0                         ## how strong the river of stars is
+var outer := 0.0                        ## how far under this world's water lies the water it floats in; 0: it floats in none
 
 var _from: Dictionary
 var _to: Dictionary
@@ -90,6 +91,8 @@ func _ready() -> void:
 	_dome.scale = Vector3.ONE * DOME
 	_sky_mat = ShaderMaterial.new()
 	_sky_mat.shader = load("res://shaders/sky.gdshader")
+	_sky_mat.set_shader_parameter("u_wave_a", load("res://art/wave_a.png"))
+	_sky_mat.set_shader_parameter("u_wave_b", load("res://art/wave_b.png"))
 	_dome.material_override = _sky_mat
 	_dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_dome.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -202,6 +205,7 @@ func apply() -> void:
 		light.light_energy = top / PI * smoothstep(0.005, 0.05, sun.y)
 		light.look_at_from_position(Vector3.ZERO, -sun, Vector3.UP if absf(sun.y) < 0.99 else Vector3.RIGHT)
 	_sky_mat.set_shader_parameter("u_band", band)
+	_sky_mat.set_shader_parameter("u_outer", outer)
 	env.glow_mix = clampf(now.bloom * 2.2, 0.0, 0.5)
 	if _shade_for == Vector3.ZERO or sun.angle_to(_shade_for) > 0.004:     # the angle to ZERO is 0
 		_shade_for = sun

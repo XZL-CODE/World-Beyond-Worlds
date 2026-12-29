@@ -11,7 +11,6 @@ const LINES := {
 	"goal.well": ["用灯光照散井边的影子", "Clear the shadows round the well with your light"],
 	"goal.deng2": ["回去告诉灯婆婆", "Go back to Granny Deng"],
 	"goal.breeze": ["去路中间的风里，撑开伞乘上去", "Open the umbrella in the wind on the path and ride it up"],
-	"goal.beacons": ["点燃三座烽火", "Kindle the three beacons"],
 	"goal.light.way": ["去北边的灯塔", "Go to the lighthouse in the north"],
 	"goal.light.hush": ["照散灯塔脚下的影子", "Clear the shadows at the foot of the lighthouse"],
 	"goal.light.climb": ["沿外梯上塔，点燃烽火", "Climb the outside stair and kindle the beacon"],

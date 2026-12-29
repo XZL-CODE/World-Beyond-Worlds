@@ -3,6 +3,8 @@ extends World
 ## Also the worked example for the other worlds: how it looks, what stands where, who lives there, what happens.
 
 const Mirrors := preload("res://worlds/isles/mirrors.gd")
+const LAKE := 150.0                    ## so far under this sea lies the water of the next world, in which the glass float swims
+const JETTY := Vector3(-222, -LAKE, -2676)       ## where a jetty of that world stands in it: seen from the side, or it would be a mere block
 const TREES: Array[String] = ["pine_0", "pine_1", "pine_2", "pine_3", "pine_4"]
 const BUSHES: Array[String] = ["bush_0", "bush_1", "bush_2"]
 const PAMPAS: Array[String] = ["pampas_0", "pampas_1", "pampas_2"]
@@ -77,11 +79,14 @@ func arrival() -> Transform3D:
 
 func lay() -> void:
 	ground_mat.shader = load("res://shaders/isles_ground.gdshader")
-	var net := beyond.stand("net_giant", Vector3(0, 30, 0), 0.35, 842.0)      # clear of the glass, or the ropes would stick through it
-	var rope := ShaderMaterial.new()
-	rope.shader = load("res://shaders/giant_rope.gdshader")
-	net.material_override = rope
-	beyond.stand("jetty_giant", Vector3(-1500, -150, -2300), 0.55, 95.0)
+	var net := beyond.stand("net_giant", Vector3(0, 30, 0), 0.35, 842.0) as MeshInstance3D      # clear of the glass, or the ropes would stick through it
+	net.material_override = Beyond.wet("res://shaders/giant_rope.gdshader")
+	var jetty := beyond.stand("jetty_giant", JETTY, -0.175, 95.0) as MeshInstance3D
+	for giant: MeshInstance3D in [net, jetty]:
+		giant.set_instance_shader_parameter("i_water", -LAKE)
+	sea.mat.set_shader_parameter("u_rim", 1.5)
+	sky.outer = LAKE
+	sky.apply()
 	scatter.add(land, "pine", TREES, 1300.0, 0.2)
 	await breathe()
 	scatter.add(land, "bush", BUSHES, 260.0)
@@ -898,6 +903,7 @@ func homecoming() -> void:
 	await _last_look(other)
 	create_tween().tween_property(post, "paper", 1.0, 3.0)
 	await _pause(3.2)
+	sky.set_hour(hour(stage()))
 	for u in _stilled:
 		u.on = true
 	other.queue_free()
@@ -920,7 +926,8 @@ func homecoming() -> void:
 	Game.store()
 
 
-## The last long look: whoever woke there goes on inland with the light, and the picture rises behind them until the isles lie below.
+## The last long look: whoever woke there goes on inland with the light, and the picture draws back, every second by the same share of
+## the way it has come, from behind their shoulder to where this whole world lies below as one small round thing in a lake.
 func _last_look(other: Trace) -> void:
 	var here := other.global_position
 	_stilled.assign(get_children().filter(func(c: Node) -> bool: return c is Updraft and c.on and c.global_position.distance_to(here) < 80.0))
@@ -939,20 +946,46 @@ func _last_look(other: Trace) -> void:
 	var ahead := (other.where(9.0) - here) * Vector3(1, 0, 1)
 	ahead = ahead.normalized() if ahead.length() > 3.0 else Vector3.FORWARD
 	player.figure.gaze = here + ahead * 20.0 + Vector3.UP
+	var out := Vector3(sin(1.04), 0, cos(1.04))               # so that the giant jetty stands in the last picture, beside the name
+	var whole := out * 370.0 + Vector3.UP * 400.0 - here      # still under the glass
+	var last := Basis.looking_at(Vector3.DOWN * 0.49 - out)
+	var pose := func(k: float, near: Vector3) -> Transform3D:
+		var eye := here + near.normalized().slerp(whole.normalized(), smoothstep(0.0, 0.8, k)) * near.length() * pow(whole.length() / near.length(), k)
+		var seen := view(eye, here + ahead * 5.0 + Vector3.UP * 1.1)
+		seen.basis = seen.basis.slerp(last, smoothstep(0.25, 1.0, k))
+		return seen
 	var near := Vector3.ZERO
-	var high := Vector3.ZERO
 	for turn: float in [0.0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05]:
-		var back := -ahead.rotated(Vector3.UP, turn)
-		near = here + back * 5.5 + Vector3.UP * 2.3
-		high = here + back * 32.0 + Vector3.UP * 32.0
-		if _open_air(near, high):
+		near = -ahead.rotated(Vector3.UP, turn) * 5.5 + Vector3.UP * 2.3
+		var open := func(i: int) -> bool: return _open_air(pose.call(i * 0.08, near).origin, pose.call(i * 0.08 + 0.08, near).origin)
+		if range(7).all(open):
 			break
-	player.cam.shot(view(near, here + ahead * 5.0 + Vector3.UP * 1.1), view(high, here + ahead * 64.0 + Vector3.UP * 5.0), 28.0, 48.0)
+	_draw_back(pose.bind(near), 31.5)
+	var late := hour("golden" if stage() == "golden" else "day")          # the further away, the faster its hours go: a morning passes down there
+	late.haze = Vector4(0.0006, 0.0018, 5, 1.0)                           # in clear air, for the far shore of the small sea is 900 m away
+	sky.sweep(late, 24.0)
 	await _pause(1.6)
-	await Ui.poem(["story.end.1", "story.end.2"] as Array[String], 4.5)
 	await Ui.poem(["story.end.3", "story.end.4"] as Array[String], 4.5)
+	await Ui.poem(["story.end.1", "story.end.2"] as Array[String], 4.5)
 	Ui.place("story.credits.1", "story.credits.under")
-	await _pause(5.6)
+	await _pause(7.5)
+
+
+## Moves the picture along: pose gives the camera for 0..1. It starts and ends gently, and until then never stands still.
+func _draw_back(pose: Callable, seconds: float) -> void:
+	var cam := player.cam
+	cam.shot(pose.call(0.0), pose.call(0.0), 0.0, 52.0)
+	var mine := cam._take
+	var t := 0.0
+	while t < seconds and mine == cam._take:
+		await World.frame()
+		if not is_inside_tree():
+			return
+		t += get_process_delta_time()
+		if mine == cam._take:
+			var x := minf(t / seconds, 1.0)
+			x = x * x / (x + 0.08) * 1.08
+			cam._pose = pose.call(1.0 - (1.0 - x) * (1.0 - x))
 
 
 ## A way over the water is laid on top of it. From this entry on, whoever goes there wades, and swims where it is deep.

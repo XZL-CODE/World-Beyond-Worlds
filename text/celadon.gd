@@ -9,7 +9,6 @@ const LINES := {
 	"goal.wei": ["沿湖边的小路，去找那位摆渡人", "Follow the path round the shore to the ferrywoman"],
 	"goal.leap": ["踩着水里的石墩跳过去，她的船在外头", "Leap from stone to stone. Her boat is at the far end"],
 	"goal.ferry": ["上苇娘的船，过湖去", "Board Weiniang's boat and cross the lake"],
-	"goal.beacons": ["点燃三座烽火", "Kindle the three beacons"],
 	"goal.cloud.ferry": ["云台在湖对岸，坐苇娘的船过去", "The Cloud Terrace is over the lake. Take Weiniang's boat"],
 	"goal.cloud.call": ["敲响渡口的钟，叫船过来", "Ring the bell at the landing to call the boat"],
 	"goal.cloud.way": ["去最高的那座石峰脚下", "Go to the foot of the tallest pinnacle"],

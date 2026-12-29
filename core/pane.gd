@@ -95,6 +95,7 @@ func _burst() -> void:
 	_shards.material_override = Mats.of("glass" if mat.get_shader_parameter("u_paper") < 0.5 else "paper")
 	_shards.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_shards.extra_cull_margin = 200.0
+	_shards.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # they fly with the pictures, not with the steps
 	add_child(_shards)
 	var b := _basis()
 	for i in SHARDS:

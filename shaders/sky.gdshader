@@ -2,9 +2,10 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled, ambient_light_disabled;
 #include "lib/air.gdshaderinc"
+#include "lib/outer.gdshaderinc"
 global uniform vec4 g_rock_mix;  // z: whether this world lies in a sea
-global uniform vec3 g_sea_deep;
 uniform float u_band = 1.0;     // the river of stars
+uniform float u_outer = 0.0;    // how far under this world's water lies the water it floats in, which one sees over the rim from high up; 0: none
 varying vec3 v_dir;
 
 void vertex() {
@@ -40,6 +41,7 @@ vec3 starfield(vec3 d) {
 
 void fragment() {
 	vec3 d = normalize(v_dir);
+	vec3 dx = dFdx(v_dir), dy = dFdy(v_dir);
 	vec3 c = sky_base(d, 1.0);
 	float s = dot(d, g_sun_dir);
 	if (g_sky.x > 0.001 && d.y > -0.02) c += starfield(d) * g_sky.x * smoothstep(-0.02, 0.22, d.y);
@@ -56,13 +58,14 @@ void fragment() {
 	} else {
 		c += g_sun_col * 7.0 * smoothstep(0.99965, 0.99986, s);
 	}
-	vec4 cl = clouds(d);
+	vec4 cl = mix(clouds(d), vec4(0.0, 0.0, 0.0, 1.0), smoothstep(0.0, -0.015, d.y));      // their panorama ends at the horizon: its last row would hang down in streaks
 	c = cl.rgb + cl.a * c;
 	// under the horizon the sea takes over; keep it calm where the water has not been drawn. Behind the glass lies the sea of the next world
 	if (d.y < 0.0) {
 		vec3 below = haze_col(d) * 0.92;
 		c = mix(c, below, smoothstep(0.0, -0.05, d.y));
 		c = mix(c, below * 0.35 + g_mid * 0.30 + g_sea_deep, g_rock_mix.z * 0.55 * smoothstep(0.0, -0.006, d.y));
+		if (u_outer > 0.0) c = mix(c, outer_water(v_dir, dx, dy, CAMERA_POSITION_WORLD, g_sky.w - u_outer).rgb, smoothstep(-0.004, -0.03, d.y));
 	}
 	ALBEDO = c;
 }

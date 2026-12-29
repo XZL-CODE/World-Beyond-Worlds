@@ -8,9 +8,17 @@ static var _mat: ShaderMaterial
 
 static func haze() -> ShaderMaterial:
 	if _mat == null:
-		_mat = ShaderMaterial.new()
-		_mat.shader = load("res://shaders/giant.gdshader")
+		_mat = wet("res://shaders/giant.gdshader")
 	return _mat
+
+
+## A material of something that may stand in the water out there, see shaders/lib/outer.gdshaderinc.
+static func wet(shader: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load(shader)
+	m.set_shader_parameter("u_wave_a", load("res://art/wave_a.png"))
+	m.set_shader_parameter("u_wave_b", load("res://art/wave_b.png"))
+	return m
 
 
 ## Stands a prop beyond the glass. size: how many times larger than life it looks from in here.
