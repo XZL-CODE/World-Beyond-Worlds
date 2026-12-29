@@ -125,6 +125,22 @@ Security and choose Open Anyway at the bottom. The app, too, may show a blank pa
 picture stays slow, and back up when that is over. You can also choose Low, Medium or High in the settings. "Performance readout"
 shows frames a second and the time each takes.
 
+## 画面不对，或者打不开 · If something looks wrong, or it does not open
+
+换另一条画图的路试试（用 Vulkan 代替 Metal，慢一些）；应用要先放进“应用程序”。
+Try the other way of drawing (Vulkan instead of Metal, a little slower). The app has to be in Applications for this.
+
+```bash
+./play.command --rendering-driver vulkan
+```
+
+```bash
+open -a "World Beyond Worlds" --args --rendering-driver vulkan
+```
+
+出了什么事，记在这个文件里：What happened is written down in this file:
+`~/Library/Application Support/Godot/app_userdata/World Beyond Worlds/logs/godot.log`
+
 ## 想改点什么 · To change something
 
 - [docs/DESIGN.md](docs/DESIGN.md)：想法、规则、六个世界 the idea, the rules, the six worlds
