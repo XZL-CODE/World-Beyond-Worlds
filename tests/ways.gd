@@ -130,11 +130,12 @@ func _from_decks(home: Vector3) -> int:
 	var astray := 0
 	var n := 0
 	var cells: Array = world.way._deck.keys()
+	var deep := 40.0 if world.way.lowest == -INF else 5.0      # down to the floor of a canyon, not to a ledge over an abyss
 	cells.sort()
 	for i in mini(1500, cells.size() * 20):
 		var c: Vector2i = cells[randi() % cells.size()]
 		var m := world.way._spot(c) + Vector2.from_angle(randf() * TAU) * randf_range(0.0, 2.4)
-		var a := _stand(Vector3(m.x, world.way._deck[c] + (1.0 if i % 2 else -2.0), m.y))
+		var a := _stand(Vector3(m.x, world.way._deck[c] + (1.0 if i % 2 else -2.0), m.y), deep)
 		if n >= 200 or a == Vector3.INF or absf(a.y - world.way.floor_at(a.x, a.z)) < 3.0:
 			continue
 		n += 1
@@ -150,8 +151,8 @@ func _from_decks(home: Vector3) -> int:
 
 
 ## Where one stands when one is let down here, or INF.
-func _stand(from: Vector3) -> Vector3:
-	var hit := world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 5.0, 3))
+func _stand(from: Vector3, down := 5.0) -> Vector3:
+	var hit := world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * down, 3))
 	return hit.position if hit and hit.normal.y > 0.75 and not (world.has_sea() and hit.position.y < 0.2) else Vector3.INF
 
 

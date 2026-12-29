@@ -322,9 +322,10 @@ func _straight(from: Vector3, to: Vector3) -> PackedVector3Array:
 
 
 ## Whether one stands up there already, only a little below the goal on the same rock or roof: then the way is up and over, not down again.
+## More than five metres below, the rock between is a wall more often than not.
 func _on_its_shoulder(from: Vector3, to: Vector3) -> bool:
 	var n := ceili(Vector2(to.x - from.x, to.z - from.z).length())
-	if _space == null or n > 16 or to.y - from.y > 7.0 or not _is_high(from):
+	if _space == null or n > 16 or to.y - from.y > 5.0 or not _is_high(from):
 		return false
 	for i in range(1, n):
 		var q := from.lerp(to, i / float(n))
@@ -628,14 +629,20 @@ func _line(cells: Array[Vector2i], from: Vector3, first: bool, b: Vector2i, to: 
 		if is_nan(out[i].y):
 			out[i].y = floor_at(out[i].x, out[i].z)
 	# At the edge of a bridge the map knows only the depth, below a deck only the deck: evenly from the feet to where it is right again.
+	var under := out[0].y > from.y + 2.0
+	var on := from
+	var done := 0
 	for k in out.size():
-		var far := Vector2(out[k].x - from.x, out[k].z - from.z).length()
-		if far > 12.0:
+		if Vector2(out[k].x - from.x, out[k].z - from.z).length() > (18.0 if under else 12.0):
 			break
-		if absf(out[k].y - from.y) < 3.0 + far:
-			for i in k:
-				out[i].y = lerpf(from.y, out[k].y, Vector2(out[i].x - from.x, out[i].z - from.z).length() / maxf(far, 0.1))
-			break
+		var far := Vector2(out[k].x - on.x, out[k].z - on.z).length()
+		if absf(out[k].y - on.y) < 3.0 + far:
+			for i in range(done, k):
+				out[i].y = lerpf(on.y, out[k].y, Vector2(out[i].x - on.x, out[i].z - on.z).length() / maxf(far, 0.1))
+			if not under:
+				break
+			on = out[k]                       # there is more of the deck to come, perhaps
+			done = k + 1
 	return out
 
 
@@ -794,13 +801,14 @@ func _part(c: Vector2i, h: PackedFloat32Array) -> void:
 
 
 ## Where the way from or to this place begins: the nearest square one can stand in that is about as high and in sight from there,
-## not the one below the cliff or behind the wall, nor the bridge above one's head.
+## not the one below the cliff or behind the wall, nor the bridge above one's head. From a slope below a bridge it may be further down.
 func _beside(p: Vector3) -> Vector2i:
 	var c := _cell(p)
-	var y := floor_at(p.x, p.z)
-	if p.y - y < 3.0:
-		y = p.y
+	var floor_here := floor_at(p.x, p.z)
+	var y := p.y if p.y - floor_here < 3.0 else floor_here
 	var first := Vector2i(-1, -1)
+	var down := Vector2i(-1, -1)
+	var near := INF
 	for r in 7:
 		var ring := []
 		for j in range(-r, r + 1):
@@ -809,8 +817,12 @@ func _beside(p: Vector3) -> Vector2i:
 				if maxi(absi(i), absi(j)) == r and _grid.is_in_boundsv(q) and not _grid.is_point_solid(q):
 					var m := _spot(q)
 					var at := Vector3(m.x, _kept[q].y if _kept.has(q) else floor_at(m.x, m.y), m.y)
+					var far := Vector2(at.x - p.x, at.z - p.z).length_squared()
 					if absf(at.y - y) < 3.0 and not (at.y - y > WALL and _deck.has(q)):
-						ring.append([Vector2(at.x - p.x, at.z - p.z).length_squared(), q, at])
+						ring.append([far, q, at])
+					elif floor_here > p.y + 2.0 and at.y < y and at.y > y - 20.0 and far < near:
+						near = far
+						down = q
 		ring.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 		for q: Array in ring:
 			if first.x < 0:
@@ -820,6 +832,8 @@ func _beside(p: Vector3) -> Vector2i:
 			var hit := _space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, y + 0.9, p.z), q[2] + Vector3.UP * 0.9, 2))
 			if hit.is_empty() or hit.collider is AnimatableBody3D:       # whoever moves is no wall
 				return q[1]
+	if first.x < 0:
+		first = down
 	return first if first.x >= 0 else _near(c)
 
 
