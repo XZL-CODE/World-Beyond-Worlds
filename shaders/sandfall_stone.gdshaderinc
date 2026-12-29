@@ -1,5 +1,5 @@
 // The sandstone of the Sandfall. Its layers lie level under the whole land, so a cliff, a boulder and an arch agree.
-// Include after air and rock.
+// Include after air, rock and land.
 const vec3 STONE_RED = vec3(0.430, 0.128, 0.062);
 const vec3 STONE_DEEP = vec3(0.225, 0.066, 0.046);
 const vec3 STONE_OCHRE = vec3(0.560, 0.290, 0.115);
@@ -30,4 +30,14 @@ vec3 sandstone(vec3 p, vec3 n, float d, out vec3 nn, out float cav) {
 vec3 wall_light(vec3 c, float open) {
 	float shut = smoothstep(0.75, 0.15, open);
 	return c * vec3(1.25, 0.80, 0.62) * g_sun_col * sat(g_sun_dir.y * 2.0) * shut * 0.16;
+}
+
+// the same for what stands on the ground there; what rises out of the narrow place gets less of it
+vec3 wall_light_on(vec3 c, vec3 p, float land) {
+	return wall_light(c, land_mask(p.xz).a) * smoothstep(16.0, 5.0, p.y - land);
+}
+
+// blown sand: in the east, under the red rocks, it is redder
+vec3 redder(vec3 c, vec2 p) {
+	return mix(c, c * vec3(1.02, 0.80, 0.66), smoothstep(120.0, 420.0, p.x + (texture(g_noise, p * 0.0052).g - 0.5) * 260.0) * 0.8);
 }

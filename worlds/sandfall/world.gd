@@ -43,6 +43,14 @@ func palette() -> Dictionary:
 	}
 
 
+## Sand, red stone where none lies, and green only where there is water under it.
+func seen_from_above(p: Vector3, up: Vector3, mask: Color) -> Color:
+	var c := _own_colours()
+	var out: Color = c.rock_warm.lerp(c.rock_cool, 0.35 + 0.25 * sin(p.y * 0.35)).lerp(c.sand_b, smoothstep(0.28, 0.62, mask.b) * smoothstep(0.55, 0.70, up.y))
+	out = out.lerp(c.grass_a.lerp(c.grass_b, clampf(mask.g * 1.2, 0.0, 1.0)), smoothstep(0.80, 0.92, up.y) * smoothstep(0.10, 0.45, mask.g) * (1.0 - mask.r))
+	return out.lerp(c.path_b, clampf(mask.r, 0.0, 1.0) * 0.6)
+
+
 ## One arrives looking north and the dunes turn their lee to the east. So the sun never stands behind the thread: it rakes the
 ## ripples from the west in the evening, from the east at dawn, and only at noon is it high, over the right shoulder.
 func hour(h: String) -> Dictionary:

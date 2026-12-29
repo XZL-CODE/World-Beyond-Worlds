@@ -5,7 +5,7 @@ extends RefCounted
 ##   hour      [world, hour], and what is different about it;  dark: the hour for the night twist
 ##   around    what lies round the land: water, cloud, or land that goes on to the wall
 ##   grows     what the land maker plants, see _plant() in land.gd;  steep and shore things are rocks, way: beside the paths
-##   marks     what stands at the landmark: [prop, size, metres it is sunk]
+##   marks     what stands at the landmark, tall enough to be seen from the shore: [prop, size, metres it is sunk]
 ##   living    see core/life.gd;  air: see Sound.ambience
 
 const PINES := ["pine_0", "pine_1", "pine_2", "pine_3", "pine_4"]
@@ -36,7 +36,7 @@ const ALL := {
 			bush = {props = BUSHES, n = 44, size = Vector2(0.7, 1.3), apart = 2.2},
 			crag = {props = CRAGS, n = 9, on = "steep", size = Vector2(1.6, 3.4), apart = 9.0},
 			boulder = {props = BOULDERS, n = 26, on = "shore", size = Vector2(0.6, 1.7), apart = 3.0}},
-		marks = [["pavilion", 1.0, 0.0], ["pine_2", 1.7, 0.0], ["lighthouse", 0.42, 0.0], ["skiff", 1.6, -0.05]],
+		marks = [["pavilion", 1.5, 0.0], ["pine_2", 1.7, 0.0], ["lighthouse", 0.6, 0.0], ["observatory", 0.8, 0.0]],
 		living = {gulls = 14, butterflies = 12, pollen = 0.5}, air = {waves = 0.35, wind = 0.35}, lamp = "stone_lamp", stone = "rock"},
 	maple = {
 		from = ["isles"], look = "isles", ground = GROUND, around = "water",
@@ -47,7 +47,7 @@ const ALL := {
 			bush = {props = BUSHES, n = 26, size = Vector2(0.6, 1.1), apart = 2.4},
 			crag = {props = CRAGS, n = 8, on = "steep", size = Vector2(1.5, 3.0), apart = 9.0},
 			boulder = {props = BOULDERS, n = 26, on = "shore", size = Vector2(0.6, 1.7), apart = 3.0}},
-		marks = [["maple", 1.35, 0.1], ["gate", 1.0, 0.0], ["shrine", 1.9, 0.0]],
+		marks = [["maple", 1.35, 0.1], ["gate", 1.9, 0.0], ["bell_tower", 1.0, 0.0]],
 		living = {leaves = 0.8, dragonflies = 14, paper_cranes = 5}, air = {wind = 0.4, waves = 0.2}, lamp = "stone_lamp", stone = "rock"},
 	lantern = {
 		from = ["isles"], look = "isles", ground = GROUND, around = "water",
@@ -57,7 +57,7 @@ const ALL := {
 			post = {props = ["lantern_post"], n = 22, on = "way", size = Vector2(1.0, 1.15), apart = 12.0, glows = true},
 			bush = {props = BUSHES, n = 44, size = Vector2(0.7, 1.3), apart = 2.2},
 			boulder = {props = BOULDERS, n = 30, on = "shore", size = Vector2(0.6, 1.7), apart = 3.0}},
-		marks = [["white_house", 1.0, 0.0], ["lighthouse", 0.42, 0.0], ["pavilion", 1.0, 0.0]],
+		marks = [["white_house", 1.4, 0.0], ["lighthouse", 0.6, 0.0], ["pavilion", 1.5, 0.0]],
 		living = {fireflies = 160, white_moths = 8}, air = {crickets = 0.25, waves = 0.3}, lamp = "stone_lamp", stone = "rock"},
 	bamboo = {
 		from = ["celadon"], look = "celadon", ground = GROUND, around = "water",
@@ -68,7 +68,7 @@ const ALL := {
 			fern = {props = ["celadon_fern_0", "celadon_fern_1"], n = 70, size = Vector2(0.6, 1.2), apart = 1.8},
 			slab = {props = ["celadon_slab_0", "celadon_slab_2"], n = 14, on = "shore", size = Vector2(0.5, 1.2), apart = 4.0},
 			lotus = {props = ["celadon_lotus_0", "celadon_lotus_1"], n = 22, on = "shore", size = Vector2(0.5, 0.8), apart = 4.0}},
-		marks = [["celadon_willow_1", 1.7, 0.1], ["celadon_gateway", 0.85, 0.2], ["pavilion", 1.0, 0.0]],
+		marks = [["celadon_willow_1", 1.7, 0.1], ["celadon_gateway", 1.1, 0.2], ["pavilion", 1.5, 0.0]],
 		living = {swallows = 10, dragonflies = 18, koi = 14, mist = 0.7}, air = {river = 0.12, wind = 0.25}, lamp = "stone_lamp", stone = "rock"},
 	lotus = {
 		from = ["celadon"], look = "celadon", ground = GROUND, around = "water",
@@ -79,7 +79,7 @@ const ALL := {
 			slab = {props = ["celadon_slab_0", "celadon_slab_1"], n = 10, on = "steep", size = Vector2(1.0, 2.4), apart = 8.0},
 			lotus = {props = ["celadon_lotus_0", "celadon_lotus_1"], n = 60, on = "shore", size = Vector2(0.6, 1.1), apart = 3.0},
 			reed = {props = ["celadon_reed_0", "celadon_reed_1"], n = 30, on = "shore", size = Vector2(0.6, 1.0), apart = 3.0}},
-		marks = [["pavilion", 1.0, 0.0], ["celadon_plum", 2.0, 0.1], ["celadon_osmanthus", 1.9, 0.1]],
+		marks = [["pavilion", 1.5, 0.0], ["celadon_plum", 2.0, 0.1], ["celadon_osmanthus", 1.9, 0.1]],
 		living = {fireflies = 200, koi = 18, petals = 0.4}, air = {crickets = 0.35, waves = 0.2}, lamp = "stone_lamp", stone = "rock"},
 	dune = {
 		from = ["sandfall"], look = "sandfall", ground = "sandfall_ground", around = "land", dunes = 5.0, sand = 1.0, lush = 0.18, worn = 0.35, rough = 0.12, ledges = 0.5,
@@ -89,7 +89,7 @@ const ALL := {
 			crag = {props = DESERT_CRAGS, n = 9, on = "steep", size = Vector2(1.6, 3.4), apart = 9.0},
 			slab = {props = DESERT_ROCKS, n = 18, size = Vector2(0.6, 1.8), apart = 5.0, sink = 0.3},
 			thorn = {props = ["sandfall_thorn_0", "sandfall_thorn_1"], n = 40, size = Vector2(0.7, 1.3), apart = 2.6}},
-		marks = [["sandfall_arch_1", 0.62, 0.6], ["wreck", 0.62, 0.6], ["sandfall_hoodoo_0", 1.5, 0.6]],
+		marks = [["sandfall_arch_1", 0.62, 0.6], ["ruin_arch", 0.85, 0.2], ["sandfall_hoodoo_0", 1.5, 0.6]],
 		living = {sand = 0.35, swallows = 8}, air = {wind = 0.5}, lamp = "stone_lamp", stone = "sandstone"},
 	stars = {
 		from = ["sandfall"], look = "sandfall", ground = "sandfall_ground", around = "land", dunes = 5.5, sand = 1.0, lush = 0.1, worn = 0.3, rough = 0.12, ledges = 0.5,
@@ -108,7 +108,7 @@ const ALL := {
 			birch = {props = ["clockmoon_birch_0", "clockmoon_birch_1", "clockmoon_birch_2"], n = 14, size = Vector2(0.7, 1.0), apart = 4.0, solid = 0.16, off = 2.0},
 			crag = {props = SNOW_CRAGS, n = 12, on = "steep", size = Vector2(1.6, 3.2), apart = 7.0},
 			boulder = {props = SNOW_ROCKS, n = 24, size = Vector2(0.6, 1.8), apart = 5.0, sink = 0.2}},
-		marks = [["clockmoon_great_plum", 1.05, 0.1], ["hut", 1.0, 0.0], ["clockmoon_fir_2", 1.7, 0.2]],
+		marks = [["clockmoon_great_plum", 1.05, 0.1], ["clock_house", 0.8, 0.0], ["clockmoon_fir_2", 1.7, 0.2]],
 		living = {snow_up = 0.05}, air = {wind = 0.4, wind_high = 0.4}, lamp = "stone_lamp", stone = "clockmoon_rock"},
 	plum = {
 		from = ["clockmoon"], look = "clockmoon", ground = "clockmoon_ground", around = "land", lush = 0.1, worn = 0.9, rough = 0.35,
@@ -118,7 +118,7 @@ const ALL := {
 			bush = {props = ["clockmoon_bush_0", "clockmoon_bush_1", "clockmoon_bush_2"], n = 26, size = Vector2(0.7, 1.2), apart = 2.6},
 			crag = {props = SNOW_CRAGS, n = 11, on = "steep", size = Vector2(1.6, 3.2), apart = 7.0},
 			boulder = {props = SNOW_ROCKS, n = 18, size = Vector2(0.6, 1.8), apart = 5.0, sink = 0.2}},
-		marks = [["clockmoon_great_plum", 1.05, 0.1], ["shrine", 2.0, 0.0], ["pavilion", 1.0, 0.0]],
+		marks = [["clockmoon_great_plum", 1.05, 0.1], ["bell_tower", 1.0, 0.0], ["pavilion", 1.5, 0.0]],
 		living = {white_moths = 10}, air = {snowfall = 0.4, wind = 0.2}, lamp = "stone_lamp", stone = "clockmoon_rock"},
 	ink = {
 		from = ["inkcloud"], look = "inkcloud", ground = "inkcloud_ground", around = "cloud", lush = 0.7, worn = 0.8, rough = 0.5, ledges = 0.8,
@@ -129,7 +129,7 @@ const ALL := {
 			crag = {props = INK_CRAGS, n = 12, on = "steep", size = Vector2(1.6, 3.4), apart = 8.0},
 			boulder = {props = INK_ROCKS, n = 26, size = Vector2(0.6, 1.8), apart = 4.0, sink = 0.2},
 			dots = {props = ["inkcloud_dots_0", "inkcloud_dots_1", "inkcloud_dots_2"], n = 40, size = Vector2(0.6, 1.1), apart = 2.6}},
-		marks = [["inkcloud_pine_2", 1.7, 0.1], ["pavilion", 1.0, 0.0], ["inkcloud_bare_1", 1.7, 0.1]],
+		marks = [["inkcloud_pine_2", 1.7, 0.1], ["ink_pavilion", 1.3, 0.0], ["inkcloud_bare_1", 1.7, 0.1]],
 		living = {ink_birds = 12, petals = 0.2, petal_color = Color(0.13, 0.14, 0.16), mist = 0.5}, air = {wind = 0.35}, lamp = "stone_lamp", stone = "inkrock"},
 	inkmaple = {
 		from = ["inkcloud", "isles"], look = "inkcloud", ground = "inkcloud_ground", around = "cloud", lush = 0.45, worn = 0.8, rough = 0.5, ledges = 0.8,
@@ -139,7 +139,7 @@ const ALL := {
 			bare = {props = ["inkcloud_bare_0", "inkcloud_bare_1"], n = 12, size = Vector2(0.7, 1.1), apart = 6.0, solid = 0.14, off = 2.0},
 			crag = {props = INK_CRAGS, n = 12, on = "steep", size = Vector2(1.6, 3.4), apart = 8.0},
 			boulder = {props = INK_ROCKS, n = 26, size = Vector2(0.6, 1.8), apart = 4.0, sink = 0.2}},
-		marks = [["maple", 1.35, 0.1], ["gate", 1.0, 0.0]],
+		marks = [["maple", 1.35, 0.1], ["gate", 1.9, 0.0]],
 		living = {leaves = 0.55, ink_birds = 8, mist = 0.5}, air = {wind = 0.35}, lamp = "stone_lamp", stone = "inkrock"},
 	goldleaf = {
 		from = ["inkcloud"], look = "inkcloud", ground = "inkcloud_ground", around = "cloud", lush = 0.6, worn = 0.8, rough = 0.5, ledges = 0.8,
@@ -149,7 +149,7 @@ const ALL := {
 			bamboo = {props = ["inkcloud_bamboo_0", "inkcloud_bamboo_1", "inkcloud_bamboo_2"], n = 12, size = Vector2(0.8, 1.2), apart = 5.0, clump = 0.9, off = 3.0},
 			crag = {props = INK_CRAGS, n = 12, on = "steep", size = Vector2(1.6, 3.4), apart = 8.0},
 			boulder = {props = INK_ROCKS, n = 22, size = Vector2(0.6, 1.8), apart = 4.0, sink = 0.2}},
-		marks = [["inkcloud_pine_2", 1.7, 0.1], ["pavilion", 1.0, 0.0], ["inkcloud_plum", 2.0, 0.1]],
+		marks = [["inkcloud_pine_2", 1.7, 0.1], ["ink_pavilion", 1.3, 0.0], ["inkcloud_plum", 2.0, 0.1]],
 		living = {ink_birds = 16, mist = 0.4}, air = {wind = 0.35}, lamp = "stone_lamp", stone = "inkrock"},
 	mirror = {
 		from = ["candlestar"], look = "candlestar", ground = "candlestar_ground", around = "water", lush = 0.0, worn = 0.8, rough = 0.2, ledges = 0.7, pools = 1.0, heavens = true,
@@ -160,7 +160,7 @@ const ALL := {
 			salt = {props = SALT, n = 34, on = "shore", size = Vector2(0.6, 1.5), apart = 2.6},
 			reed = {props = ["candlestar_reed_0", "candlestar_reed_1", "candlestar_reed_2"], n = 30, on = "shore", size = Vector2(0.6, 1.1), apart = 2.4},
 			flower = {props = ["candlestar_flower_0", "candlestar_flower_1", "candlestar_flower_2"], n = 70, size = Vector2(0.8, 1.6), apart = 1.8}},
-		marks = [["candlestar_crystal_2", 1.7, 0.2], ["candlestar_wick", 0.5, 0.6], ["pavilion", 1.0, 0.0]],
+		marks = [["candlestar_crystal_2", 1.7, 0.2], ["candlestar_wick", 0.75, 0.6], ["pavilion", 1.5, 0.0]],
 		living = {glowing_fish = 40, white_moths = 14, paper_cranes = 6}, air = {stars = 0.5, wind = 0.1}, lamp = "candlestar_lantern", stone = "crystal"},
 	salt = {
 		from = ["candlestar"], look = "candlestar", ground = "candlestar_ground", around = "water", lush = 0.0, worn = 0.7, rough = 0.2, ledges = 0.7, pools = 1.0, heavens = true,
@@ -170,7 +170,7 @@ const ALL := {
 			spire = {props = SPIRES, n = 18, size = Vector2(0.8, 1.9), apart = 5.0, solid = 0.0, off = 2.2},
 			salt = {props = SALT, n = 40, on = "shore", size = Vector2(0.6, 1.6), apart = 2.6},
 			flower = {props = ["candlestar_flower_0", "candlestar_flower_1", "candlestar_flower_2"], n = 60, size = Vector2(0.8, 1.6), apart = 1.8}},
-		marks = [["candlestar_wick", 0.5, 0.6], ["candlestar_crystal_1", 1.7, 0.2], ["skiff", 1.6, -0.05]],
+		marks = [["candlestar_wick", 0.75, 0.6], ["candlestar_crystal_1", 1.7, 0.2], ["pavilion", 1.5, 0.0]],
 		living = {paper_cranes = 8}, air = {wind = 0.25}, lamp = "candlestar_lantern", stone = "crystal"},
 	snowdune = {
 		from = ["sandfall", "isles"], look = "sandfall", ground = "sandfall_ground", around = "land", dunes = 5.0, sand = 1.0, lush = 0.0, worn = 0.3, rough = 0.12, ledges = 0.5,
@@ -179,7 +179,7 @@ const ALL := {
 			pine = {props = PINES, n = 20, size = Vector2(0.5, 0.95), apart = 8.0, solid = 0.2, off = 2.2},
 			slab = {props = DESERT_ROCKS, n = 16, size = Vector2(0.6, 1.8), apart = 5.0, sink = 0.3},
 			crag = {props = DESERT_CRAGS, n = 8, on = "steep", size = Vector2(1.6, 3.2), apart = 9.0}},
-		marks = [["pine_2", 1.7, 0.1], ["whale_ribs", 1.7, 0.4], ["pavilion", 1.0, 0.0]],
+		marks = [["pine_2", 1.7, 0.1], ["whale_ribs", 1.7, 0.4], ["pavilion", 1.5, 0.0]],
 		living = {}, air = {snowfall = 0.4, wind = 0.3}, lamp = "stone_lamp", stone = "sandstone"},
 	plumsalt = {
 		from = ["candlestar", "celadon"], look = "candlestar", ground = "candlestar_ground", around = "water", lush = 0.0, worn = 0.7, rough = 0.2, ledges = 0.7, pools = 1.0, heavens = true,
@@ -188,7 +188,7 @@ const ALL := {
 			plum = {props = ["celadon_plum"], n = 18, size = Vector2(0.8, 1.5), apart = 6.5, solid = 0.18, off = 2.4},
 			spire = {props = SPIRES, n = 12, size = Vector2(0.8, 1.6), apart = 5.0, solid = 0.0, off = 2.2},
 			salt = {props = SALT, n = 40, on = "shore", size = Vector2(0.6, 1.6), apart = 2.6}},
-		marks = [["celadon_plum", 2.2, 0.1], ["celadon_gateway", 0.85, 0.2], ["pavilion", 1.0, 0.0]],
+		marks = [["celadon_plum", 2.2, 0.1], ["celadon_gateway", 1.1, 0.2], ["pavilion", 1.5, 0.0]],
 		living = {petals = 0.7, white_moths = 8, paper_cranes = 4}, air = {wind = 0.25}, lamp = "candlestar_lantern", stone = "crystal"},
 	sandbamboo = {
 		from = ["celadon", "sandfall"], look = "sandfall", ground = "sandfall_ground", around = "land", dunes = 3.5, sand = 1.0, lush = 0.0, worn = 0.4, rough = 0.12, ledges = 0.5,
@@ -198,7 +198,7 @@ const ALL := {
 			bamboo = {props = ["celadon_bamboo_0", "celadon_bamboo_1", "celadon_bamboo_2"], n = 34, size = Vector2(0.5, 0.95), apart = 5.0, clump = 1.0, solid = 0.0, bodiless = true, off = 3.4},
 			slab = {props = ["celadon_slab_0", "celadon_slab_1", "celadon_slab_2"], n = 16, size = Vector2(0.6, 1.7), apart = 7.0, sink = 0.3},
 			crag = {props = ["celadon_pillar_0", "celadon_pillar_1"], n = 7, on = "steep", size = Vector2(1.6, 3.0), apart = 9.0}},
-		marks = [["celadon_gateway", 0.85, 0.2], ["pavilion", 1.0, 0.0], ["celadon_pine_2", 1.2, 0.1]],
+		marks = [["celadon_gateway", 1.1, 0.2], ["pavilion", 1.5, 0.0], ["celadon_pine_2", 1.2, 0.1]],
 		living = {swallows = 10, leaves = 0.2, leaf_color = Color(0.45, 0.50, 0.25)}, air = {wind = 0.35}, lamp = "stone_lamp", stone = "rock"},
 }
 

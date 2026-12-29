@@ -3,6 +3,8 @@ extends World
 ## a seal for a sun, brocade where the painting ends. Whoever falls is carried back up. Colour is where it has been brought:
 ## the story calls colour(at, radius), and the last hour gives it to the whole sheet.
 
+const Dabs := preload("res://worlds/inkcloud/dabs.gd")
+
 const PINES: Array[String] = ["inkcloud_pine_0", "inkcloud_pine_1", "inkcloud_pine_2", "inkcloud_pine_3", "inkcloud_pine_4"]
 const BARE: Array[String] = ["inkcloud_bare_0", "inkcloud_bare_1", "inkcloud_plum"]
 const BAMBOO: Array[String] = ["inkcloud_bamboo_0", "inkcloud_bamboo_1", "inkcloud_bamboo_2"]
@@ -16,6 +18,7 @@ const BOULDERS: Array[String] = ["inkcloud_boulder_0", "inkcloud_boulder_1", "in
 
 var sheet: InkSheet
 var colours: InkColours
+var dabs: Dabs                       ## the chains of stones in the air
 var _stood := Vector3.ZERO           ## where the traveller last had ground under the feet
 var _solid_to := 0                    ## what stops the traveller; nothing does while the cloud carries
 var _carry := Vector3.INF            ## where the cloud is taking the traveller, INF when it is not
@@ -86,6 +89,20 @@ func has_sea() -> bool:
 	return false
 
 
+## Small, it is still a painting: what the brush has to know of a place (ways, green, openness), see shaders/tiny_painted.gdshader.
+func seen_from_above(_p: Vector3, _up: Vector3, mask: Color) -> Color:
+	return Color(mask.r, mask.g, mask.a)
+
+
+func small() -> Dictionary:
+	return {skin = "tiny_painted", needs = {u_strokes = "res://worlds/inkcloud/strokes.png"}, tall = 1.2, grid = 260}
+
+
+func landmarks() -> Array:
+	return few("pine", PINES, 3, 1.9) + [["studio", place("studio") + Vector3(8, 0, 6), 1.8, 2.0], ["ink_pavilion", Vector3(238, INF, 104), 0.5, 2.2],
+		["ink_pavilion", Vector3(-126, INF, 26), 0.9, 2.2], ["ink_gate", Vector3(2, INF, -118.5), 0.2, 2.2], ["ink_gate", Vector3(248, INF, -94), PI + 0.5, 2.2]]
+
+
 ## Tufts of long lines on the crowns of the rocks, see shaders/inkcloud_grass.gdshader.
 func turf() -> Dictionary:
 	return {
@@ -109,7 +126,11 @@ func lay() -> void:
 	InkSheet.brush(ground_mat, grass)
 	await breathe()
 	scatter.add(land, "span", SPANS, 1400.0, 0.0)
-	scatter.add(land, "step", STEPS, 700.0, 0.0)
+	dabs = Dabs.new()
+	add_child(dabs)
+	for k: String in land.lines:
+		if k.begins_with("steps") or k == "cloud_stair":
+			dabs.chain(land.lines[k], STEPS)
 	scatter.add(land, "floe", FLOES, 1400.0, 0.0)
 	scatter.add(land, "face", ["inkcloud_face"], 1400.0, 0.0)
 	await breathe()

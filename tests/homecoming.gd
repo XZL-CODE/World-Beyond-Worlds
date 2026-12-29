@@ -3,6 +3,8 @@ extends Node
 ##   godot --headless --path . --fixed-fps 60 res://tests/homecoming.tscn -- [picture-folder second second ...]
 
 const Snap := preload("res://tools/snap.gd")
+const Ear := preload("res://tests/careless.gd").Ear
+var ear := Ear.new()
 var clock := 0.0
 
 
@@ -12,6 +14,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	OS.add_logger(ear)
 	var a := Array(OS.get_cmdline_user_args())
 	var out: String = a.pop_front() if a.size() else ""
 	OS.set_environment("WBW_STAY", "1")
@@ -53,4 +56,4 @@ func _run() -> void:
 			get_tree().quit(1)
 			return
 	print("%.1f s: round %d has begun in %s" % [clock, Game.cycle, main.world.id])
-	get_tree().quit()
+	get_tree().quit(0 if ear.quiet() else 1)

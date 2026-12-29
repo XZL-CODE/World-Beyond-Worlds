@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_back, world_vertex_coords;
-// A world made small: land and sea in one skin. Vertex colour: rgb = square root of the albedo, a = 1 on water.
+// A world made small: land and sea in one skin. Vertex colour: rgb = square root of the albedo, a = above a half where water is.
 // It is lit by the light of the world it lies in, and a little by its own.
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
@@ -18,7 +18,7 @@ void fragment() {
 	vec3 rd = normalize(v_pos - CAMERA_POSITION_WORLD);
 	vec3 n = normalize(v_n);
 	vec3 c = COLOR.rgb * COLOR.rgb;
-	float water = smoothstep(0.6, 0.95, COLOR.a);
+	float water = smoothstep(0.50, 0.53, COLOR.a);
 	vec3 rip = textureLod(g_noise, v_pos.xz * 9.0 + TIME * 0.006, 0.0).rgb - 0.5;
 	n = normalize(mix(n, vec3(rip.x * 0.10, 1.0, rip.y * 0.10), water));
 	float nv = sat(-dot(n, rd));

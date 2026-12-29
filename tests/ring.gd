@@ -1,12 +1,14 @@
 extends Node
 ## The whole ring in one go: from the first jetty through all six worlds, home again and into the second round, played by the bot without
-## ever closing the game. Says how long each world took and what is left in memory. Exit code 1 when it gets stuck.
+## ever closing the game. Says how long each world took and what is left in memory. Exit code 1 when it gets stuck or an error is heard.
 ##   godot --headless --path . --fixed-fps 60 res://tests/ring.tscn -- [first world] [most minutes of play]
 
 const Bot := preload("res://tests/bot.gd")
+const Ear := preload("res://tests/careless.gd").Ear
 
 var main: Main
 var bot: Bot
+var ear := Ear.new()
 
 
 func _ready() -> void:
@@ -15,6 +17,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	OS.add_logger(ear)
 	var a := Array(OS.get_cmdline_user_args())
 	var id: String = a.pop_front() if a.size() and a[0] in Game.WORLDS else "isles"
 	var most := float(a.pop_front()) * 60.0 if a.size() else 9000.0
@@ -44,7 +47,7 @@ func _run() -> void:
 			await _hands_at_home()
 	var over: bool = Game.cycle > 1 and Game.count("beacon", "isles") > 0
 	_tell("the ring has closed and the second round runs" if over else "NOT FINISHED in %s at %s" % [id, bot.goal], bot.clock - began, t0)
-	get_tree().quit(0 if over else 1)
+	get_tree().quit(0 if ear.quiet() and over else 1)
 
 
 ## The last morning has no goal on the screen: take what can be taken, and put it where it belongs.

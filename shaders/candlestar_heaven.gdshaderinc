@@ -29,6 +29,9 @@ vec3 star_layer(vec2 uv, float cells, float power, float size, float seed) {
 	return tint * b * tw * (smoothstep(w, w * 0.25, l) + 0.10 * smoothstep(w * 3.6, 0.0, l));
 }
 
+// The noises along the river repeat a whole number of times on their way round, so that the river closes without a seam.
+const float ROUND = 1.0 / (2.0 * PI);
+
 vec3 night(vec3 d, float open, float crowded) {
 	vec3 k = abs(d);
 	vec2 uv = k.x > k.y && k.x > k.z ? d.yz / k.x : (k.y > k.z ? d.xz / k.y : d.xy / k.z);
@@ -38,20 +41,22 @@ vec3 night(vec3 d, float open, float crowded) {
 	vec3 a = vec3(-0.858, -0.513, 0.0);
 	vec3 b = cross(pole, a);
 	float off = dot(d, pole);
-	vec2 r = vec2(atan(dot(d, b), dot(d, a)), off);
-	vec2 warp = texture(g_noise, r * vec2(0.16, 0.34)).rg - 0.5;
-	vec2 curl = texture(g_noise, r * vec2(0.71, 1.60) + warp * 0.5).rg - 0.5;
+	float turn = atan(dot(d, b), dot(d, a));
+	float other = turn < 0.0 ? turn + 2.0 * PI : turn;      // the same place counted from elsewhere: its slope does not jump where the first one does
+	vec2 r = vec2(fwidth(other) < fwidth(turn) ? other : turn, off);
+	vec2 warp = texture(g_noise, r * vec2(ROUND, 0.34)).rg - 0.5;
+	vec2 curl = texture(g_noise, r * vec2(4.0 * ROUND, 1.60) + warp * 0.5).rg - 0.5;
 	r += warp * vec2(0.6, 0.30) + curl * vec2(0.16, 0.09);
-	float flow = texture(g_noise, r * vec2(0.42, 1.10)).r;
-	float vein = texture(g_noise, r * vec2(1.60, 5.2) + 0.37).g;
-	float hair = texture(g_noise, r * vec2(4.10, 15.0) + 0.71).r;
+	float flow = texture(g_noise, r * vec2(3.0 * ROUND, 1.10)).r;
+	float vein = texture(g_noise, r * vec2(10.0 * ROUND, 5.2) + 0.37).g;
+	float hair = texture(g_noise, r * vec2(26.0 * ROUND, 15.0) + 0.71).r;
 	float bank = exp(-r.y * r.y * 11.0);
 	float core = exp(-r.y * r.y * 70.0);
 	float wash = sat(flow * 1.1 + (vein - 0.5) * 0.9 + (hair - 0.5) * 0.45 + bank * 0.45 - 0.42);
 	// dark lanes, torn like the edge of wet paper
-	float lane = smoothstep(0.50, 0.70, texture(g_noise, r * vec2(0.9, 3.0) + 0.61).r * 0.6 + vein * 0.25 + hair * 0.15) * exp(-pow(abs(r.y + 0.04), 2.0) * 60.0);
+	float lane = smoothstep(0.50, 0.70, texture(g_noise, r * vec2(6.0 * ROUND, 3.0) + 0.61).r * 0.6 + vein * 0.25 + hair * 0.15) * exp(-pow(abs(r.y + 0.04), 2.0) * 60.0);
 	vec3 teal = vec3(0.022, 0.105, 0.130), violet = vec3(0.092, 0.058, 0.160), pale = vec3(0.215, 0.175, 0.185);
-	vec3 pigment = mix(teal, violet, smoothstep(0.38, 0.62, texture(g_noise, r * vec2(0.19, 0.5) + 0.13).g + curl.x * 0.4));
+	vec3 pigment = mix(teal, violet, smoothstep(0.38, 0.62, texture(g_noise, r * vec2(ROUND, 0.5) + 0.13).g + curl.x * 0.4));
 	pigment = mix(pigment, pale, core * (0.35 + 0.65 * vein));
 	vec3 c = pigment * bank * wash * (0.7 + 1.5 * core) * (1.0 - 0.80 * lane) * u_heaven.x;
 	// thin washes of ink away from the river, darker where the brush went twice
@@ -145,12 +150,19 @@ vec3 lantern(vec3 c, vec3 ro, vec3 rd) {
 	vec3 pole = u_paper * vec3(0.42, 0.34, 0.26) * light * (0.55 + 0.45 * sqrt(max(1.0 - round_ * round_, 0.0))) * (1.0 - 0.45 * smoothstep(2.2, 0.8, knot));
 	pole += u_paper * light * 0.55 * smoothstep(0.62, 0.95, abs(round_));
 	c = mix(c, pole + c * 0.16, max(stave * 0.88, hoop * 0.62) * show);
-	// the mouth: a hoop, then the dark beyond with a little morning in it
+	// the mouth: a hoop with the flame's light on it, and beyond it another night, clouds, a few large stars and a little morning
 	float r = length(h.xz);
-	float open = step(900.0, h.y) * smoothstep(188.0, 180.0, r);
-	vec3 dark = mix(vec3(0.004, 0.006, 0.012), vec3(0.50, 0.62, 0.70), smoothstep(-190.0, 210.0, h.z + h.x * 0.5) * u_flame.w);
-	c = mix(c, dark, open);
-	c = mix(c, u_paper * light * 0.3, step(900.0, h.y) * smoothstep(12.0, 9.0, abs(r - 188.0)));
+	if (h.y > 900.0 && r < 202.0) {
+		vec2 m = h.xz / 184.0;
+		float cloud = textureLod(g_noise, m * vec2(0.17, 0.42) + vec2(TIME * 0.0016, 0.3), 1.0).r * 0.65 + textureLod(g_noise, m * vec2(0.6, 1.5) + 0.7, 0.0).g * 0.35;
+		float dawn = smoothstep(-1.05, 1.15, m.y + m.x * 0.5);
+		vec3 beyond = mix(vec3(0.006, 0.013, 0.030), vec3(0.030, 0.062, 0.088), dawn) + star_layer(m + 40.0, 6.0, 5.0, 0.040, 11.0) * 0.9 * smoothstep(0.62, 0.45, cloud);
+		beyond += mix(vec3(0.028, 0.045, 0.066), vec3(0.110, 0.080, 0.062), dawn) * smoothstep(0.46, 0.68, cloud);
+		beyond = mix(beyond, vec3(0.50, 0.62, 0.70), dawn * u_flame.w);
+		beyond += u_paper * 0.050 * breath() * smoothstep(0.80, 1.0, length(m));
+		c = mix(c, beyond, smoothstep(188.0, 180.0, r));
+		c = mix(c, u_paper * (light * 0.3 + 0.10 * smoothstep(200.0, 181.0, r)), smoothstep(12.0, 9.0, abs(r - 188.0)));
+	}
 	return c;
 }
 

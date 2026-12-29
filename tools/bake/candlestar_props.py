@@ -860,24 +860,11 @@ def scroll_stand():
     xs, zs = np.meshgrid(np.linspace(px0, x1, 64), np.linspace(-ph, ph, 40))
     P = np.stack([xs, lie(xs) + 0.002, zs], -1)
 
-    def ink(q):
-        x, z = q[:, 0], q[:, 2]
-        far = np.hypot(x + 0.09, z)
-        c = np.tile(hexcol(0xE6DCC4), (len(q), 1)) * (0.95 + 0.05 * cloud(q, 6, 1))[:, None]
-        wash = ease(0.62, 0.40, far) * (0.45 + 0.4 * cloud(q, 5, 9)) + 0.25 * ease(0.2, 0.8, cloud(q, 3.2, 14)) * ease(0.36, 0.5, far)
-        return blend(c, hexcol(0x6C7476), np.clip(wash, 0, 0.75))
-    m.add(sheet(P, (0, 1, 0)), "paper", ink)
+    # what is painted on it, and the light it gives: shaders/solid/inkscroll.gdshader
+    m.add(sheet(P, (0, 1, 0)), "inkscroll", hexcol(0xE6DCC4))
     for z in (-ph, ph):
         m.add(tube(np.stack([np.linspace(px0, x1, 20), lie(np.linspace(px0, x1, 20)) + 0.003, np.full(20, z)], 1), 0.0035, 4), "metal", C.gold, wear=0.3)
     m.add(tube(np.stack([np.full(9, px0), lie(np.full(9, px0)) + 0.003, np.linspace(-ph, ph, 9)], 1), 0.0035, 4), "metal", C.gold, wear=0.3)
-    # mountains further off, drawn on the flat paper round the place of the hills
-    for x, z, w, t, k in ((-0.66, -0.30, 0.20, 0.16, 0.8), (-0.70, 0.02, 0.17, 0.10, 0.5), (-0.60, 0.27, 0.22, 0.13, 0.65), (0.42, -0.33, 0.24, 0.15, 0.7), (0.50, 0.05, 0.18, 0.09, 0.45), (0.40, 0.30, 0.24, 0.12, 0.7)):
-        u = np.linspace(-1, 1, 25)
-        crest = t * np.exp(-(u * 1.7) ** 2) * (1 + 0.35 * np.sin(u * 9 + x * 20)) * (1 - u * u) + 0.002
-        q = np.stack([np.stack([x + u * w * 0.5, 0 * u, z + t * 0.4 - crest * f], 1) for f in (0.0, 0.5, 1.0)])
-        q[..., 1] = lie(q[..., 0]) + 0.0045
-        f = np.repeat([0.0, 0.45, 1.0], 25)
-        m.add(sheet(q, (0, 1, 0)), "paper", blend(np.tile(hexcol(0xE0D6BE), (75, 1)), hexcol(0x3C4446), f * k))
     # what is still rolled up, and the rod at the free end
     n = 60
     a = np.linspace(0, TAU * 4.5, n * 2)

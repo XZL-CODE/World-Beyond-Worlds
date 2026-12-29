@@ -582,6 +582,37 @@ L.path = np.maximum(L.path, 0.9 * stain).astype(F)
 shade = L.sky
 L.sky = lambda: shade() * (1 - 0.72 * stain)
 
+# out of the way: crowns that have swallowed cushions of cloud or hide the next one (cloud.gd), and what stands before the lens where one lands and looks
+for name, x, z in (("tree", 47.7, -53.9), ("tree", 52.7, -54.3), ("tree", 57.2, -48.2), ("tree", -0.6, -134.4), ("tree", -0.6, -133.1), ("shrub", -0.4, -135.4),
+                   ("tree", 9.3, -140.5), ("pine", 9.2, -142.8), ("tree", 61.8, -156.6), ("tree", 30.1, 0.8), ("blossom", 30.1, 2.6), ("willow", -14.4, -0.9), ("shrub", -10.0, 3.0)):
+    q = L.lists[name]
+    L.lists[name] = q[np.hypot(q[:, 0] - x, q[:, 2] - z) > 0.3]
+L.put("blossom", [(38.5, 4.0, 1.1, 1.05, 0)])
+L.put("willow", [(-18.5, -1.5, 2.0, 0.95, 1)])
+
+# the first shore: a trodden way from the planks to the path, turf that has found the silt, and stones with ferns about them
+off, _ = _polyline(X, Z, spline([(6.0, 358.0), (6.0, 363.5), (7.4, 367.5), (10.5, 371.0), (14.0, 373.0)]), 60)
+tread = smooth(1.5, 0.7, off + 0.9 * fbm_a(X, Z, 0.35, 2, 81)) * landing
+clump = 0.5 + 0.5 * fbm_a(X, Z, 0.11, 3, 82)
+turf = smooth(0, 0.35, landing) * smooth(1.0, 1.35, L.h) * (0.42 + 0.58 * smooth(0.36, 0.58, clump)) * smooth(0.95, 0.7, s)
+L.path = np.maximum(L.path, 0.85 * tread).astype(F)
+L.lush = np.maximum(L.lush, turf * (1 - tread)).astype(F)
+L.extra = np.where(landing > 0.02, np.minimum(L.extra, 0.72 - 0.30 * turf), L.extra).astype(F)
+rng = np.random.default_rng(83)
+stones = [(0.2, 364.4, 1.15, 0), (1.7, 366.0, 0.62, 3), (-1.3, 362.4, 0.55, 1), (12.6, 361.6, 0.95, 2), (14.0, 363.0, 0.55, 4), (11.3, 360.3, 0.42, 5), (22.5, 369.8, 1.0, 1),
+          (2.4, 378.6, 1.25, 4), (0.6, 377.0, 0.60, 2), (17.6, 379.6, 0.9, 0), (19.0, 378.3, 0.5, 3)]
+L.lists["boulder"] = np.concatenate([L.lists["boulder"], np.array([[x, float(L.at(x, z)) - 0.30 * q, z, rng.uniform(0, 6.28), q, rng.normal(0, 0.15), rng.normal(0, 0.15), v] for x, z, q, v in stones], F)])
+rows = []
+for x, z, q, v in stones:                       # in the lee of every stone, thinning out
+    n = int(5 + 9 * q)
+    a, d = rng.uniform(0, 6.28, n), q * 0.9 + 0.25 + 1.7 * rng.uniform(0, 1, n) ** 1.6
+    rows += [(x + np.cos(b) * w, z + np.sin(b) * w, rng.uniform(0, 6.28), rng.uniform(0.55, 1.15), rng.integers(0, 2)) for b, w in zip(a, d)]
+rows += [(x, z, rng.uniform(0, 6.28), rng.uniform(0.5, 0.95), rng.integers(0, 2)) for x, z in zip(rng.uniform(-6, 24, 260), rng.uniform(359, 382, 260)) if L.at(x, z, clump) > 0.60]
+clear = lambda x, z, far: L.at(x, z) > 1.05 and L.at(x, z, landing) > 0.02 and L.at(x, z, off) > far and L.at(x, z, L.path) < 0.2 and all(np.hypot(x - a, z - b) > w for a, b, w in ((17, 370.5, 1.6), (11.5, 372.5, 1.8), (19.5, 374.5, 1.4)))
+L.put("fern", [q for q in rows if clear(q[0], q[1], 1.5)])
+L.put("shrub", [(-2.6, 365.6, 1.0, 1.0, 0), (15.2, 361.4, 2.2, 0.8, 1), (0.0, 379.8, 0.4, 1.1, 1), (19.6, 380.0, 4.0, 1.0, 0), (24.3, 371.0, 3.0, 0.9, 1)])
+L.put("reed", [(x, z, rng.uniform(0, 6.28), rng.uniform(0.75, 1.05), rng.integers(0, 2)) for x, z in ((1.2, 357.6), (0.4, 358.4), (-0.7, 358.2), (10.6, 357.0), (11.6, 357.7), (12.5, 356.9), (24.5, 357.6), (23.4, 357.0))])
+
 # sheets of mist about the pinnacles and over the water. A row is x y z number width height - kind
 rng = np.random.default_rng(16)
 rows = []

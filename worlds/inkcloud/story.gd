@@ -33,6 +33,9 @@ const HAT := Vector3(-2.0, 53.6, 386.0)    ## the cloud with Diandian's brush on
 const HAT_FOOT := Vector3(0.9, 0, 387.9)   ## under its edge: right below it one would only bump one's head
 const WORD := Vector3(-86, 110.5, 4)       ## the one with Shiju's word
 
+## Lamps at places that are hard to come to: whoever has once stood near one wakes there, lit or not. Metres round the lamp.
+const WAKES := {ledge = 30.0, bridge = 22.0, water = 42.0, cloud = 24.0, gate = 20.0}
+
 ## Chains of floating stones with open air between their ends.
 const GAPS := [["steps_water_a", "steps_water_b"], ["steps_bend_a", "steps_bend_b"], ["steps_south_a", "steps_south_b"], ["steps_bend_b", "steps_gate"]]
 
@@ -61,7 +64,7 @@ func props() -> Array[String]:
 
 ## On the table of the rock, which is turned to where one arrives: the rock itself is only what stands behind it.
 func cradle() -> Dictionary:
-	return {world = "clockmoon", prop = "snow_globe", at = _rock() * Vector3(0, 1.02, -0.55), yaw = 0.0, size = 1.0, inside = Vector3(0, 0.68, 0), radius = 0.52, ball = 0.6, reach = 3.4}
+	return {world = "clockmoon", prop = "snow_globe", at = _rock() * Vector3(0, 1.02, -0.55), yaw = 0.0, size = 1.0, inside = Vector3(0, 0.68, 0), radius = 0.52, reach = 3.4}
 
 
 ## The painting climbs without a stair here: what the land has of one is taken out of it.
@@ -69,20 +72,13 @@ func prepare() -> void:
 	super()
 	if not land.lines.has("cloud_stair"):
 		return
-	var stair: PackedVector3Array = land.lines.cloud_stair
-	var steps: PackedFloat32Array = land.lists.step
-	var kept := PackedFloat32Array()
-	for k in range(0, steps.size(), 8):
-		var here := Vector3(steps[k], steps[k + 1], steps[k + 2])
-		var part := false
-		for q in stair:
-			part = part or q.distance_squared_to(here) < 9.0
-		if not part:
-			kept.append_array(steps.slice(k, k + 8))
-	land.lists = land.lists.duplicate()
-	land.lists.step = kept
 	land.lines = land.lines.duplicate()
 	land.lines.erase("cloud_stair")
+	# the last stones of the southern chain come down to the flat rock they lead to
+	var south: PackedVector3Array = land.lines.steps_south_a.duplicate()
+	for i in 4:
+		south[south.size() - 1 - i].y -= 1.2 - 0.3 * i
+	land.lines.steps_south_a = south
 
 
 func lay() -> void:
@@ -283,10 +279,10 @@ func _lights() -> void:
 	# on the strokes
 	for i in 9:
 		glimmers.add("stroke_%d" % i, strokes[2].point(8.0 + i * 12.5) + Vector3.UP * 1.1)
-	# over the gaps in the chains of stones
-	glimmers_along("gap_water", [Vector3(-152, 101, 50), Vector3(-158, 103, 61), Vector3(-164, 100, 73)] as Array[Vector3], 4)
-	glimmers_along("gap_bend", [Vector3(60, 116, -132), Vector3(72, 118.5, -130), Vector3(84, 116, -128)] as Array[Vector3], 4)
-	glimmers_along("gap_south", [Vector3(-76, 53, 340), Vector3(-73, 55.5, 352), Vector3(-70, 52, 363)] as Array[Vector3], 4)
+	# over the flat rocks in the middle of the chains of stones
+	glimmers_along("gap_water", [Vector3(-152, 99.3, 50), Vector3(-157, 99.2, 62), Vector3(-164, 98.8, 73)] as Array[Vector3], 4)
+	glimmers_along("gap_bend", [Vector3(60, 115.3, -132), Vector3(72, 115.2, -130), Vector3(84, 115.3, -128)] as Array[Vector3], 4)
+	glimmers_along("gap_south", [Vector3(-76, 52.3, 340), Vector3(-73, 51.4, 352), Vector3(-70, 50.5, 363)] as Array[Vector3], 4)
 	# and down again
 	glimmers_along("leap_cloud", [place("cloud_top") + Vector3(6, 0, 14), Vector3(-24, 168, -160), Vector3(-10, 140, -140)] as Array[Vector3], 7)
 	glimmers_round("ring_blank", place("blank"), 6.4, 8)
@@ -619,6 +615,7 @@ func _sit() -> void:
 ## ------------------------------------------------------------------ what happens
 
 func begin(_first: bool) -> void:
+	_wake()
 	Game.noted.connect(_after_noted)
 	Sound.ambience({wind = 0.45, wind_high = 0.25}, 3.0)
 	_send_ferry()
@@ -628,7 +625,34 @@ func begin(_first: bool) -> void:
 		warden()
 
 
-func _after_noted(_kind: String, _what: String) -> void:
+## Who closed the game half way up the clouds wakes on the one reached last, and on the peak while its fire is still to be kindled.
+func _wake() -> void:
+	var i := _clouds_done()
+	if Game.lamp != "cloud" or Game.has("beacon", "cloud") or i == 0:
+		return
+	if not Game.has("story", "inkcloud.top"):
+		player.warp(climb.below(i) + Vector3.UP * 0.2, toward(climb.below(i), CLOUDS[i] if i < CLOUDS.size() else climb.peak))
+		return
+	var top := place("cloud_top")
+	player.warp(top + Vector3(3, 0.2, 3), toward(top + Vector3(3, 0, 3), beacons.cloud.global_position))
+
+
+## A hard way that has been gone once need not be gone again.
+func _remember_way() -> void:
+	for k: String in WAKES:
+		var l: Lamp = lamps[k]
+		if Game.has("story", "inkcloud.way." + k) or not near(l.global_position, WAKES[k]) or absf(l.global_position.y - player.global_position.y) > 6.0:
+			continue
+		if k == "ledge" and not Game.has("hush", "ledge"):
+			continue
+		Game.note("story", "inkcloud.way." + k, Vector3.INF, 0)
+		Game.lamp = k
+		Game.store()
+
+
+func _after_noted(kind: String, _what: String) -> void:
+	if kind == "hush":
+		_remember_way()
 	_marks()
 
 
@@ -727,6 +751,9 @@ func tick(delta: float) -> void:
 	paper = smoothstep(0.1, 0.5, sky.now.mid.y)       # words are ink on the pale sheet, and light when night has washed over it
 	if player == null:
 		return
+	if player.is_on_floor() and not player.held and Engine.get_process_frames() % 20 == 0:
+		_remember_way()
+	_look_down(delta)
 	var k := _strokes_done()
 	if k < 3 and not strokes[k].ready_to_run and Game.has("hush", "ledge"):
 		strokes[k].ready_to_run = true
@@ -744,6 +771,12 @@ func tick(delta: float) -> void:
 	var sign_ := get_node_or_null("LooseWord") as Label3D
 	if sign_ and Game.has("item", "word"):
 		sign_.queue_free()
+
+
+## On a chain of stones the camera looks over the hat, so that the next stone is seen behind the one underfoot. Hands go first.
+func _look_down(delta: float) -> void:
+	if dabs.on() and not player.held and player.cam._idle > 0.5:
+		player.cam.pitch = lerpf(player.cam.pitch, -0.36, 1.0 - exp(-delta * 2.2))
 
 
 ## Somebody who hangs on a steep flank half way down has fallen too: the cloud comes up for them.
@@ -766,7 +799,7 @@ func _watch(delta: float) -> void:
 		var back := _missed()
 		if back != Vector3.INF:
 			_fetch(back)
-	if _carry != Vector3.INF or p.y > _stood.y - 4.0 or p.y < 1.0 or p.distance_to(_hung_at) > 3.0 or _is_firm(p):
+	if _carry != Vector3.INF or player.is_on_floor() and _aloft != Vector3.INF or p.y > _stood.y - 4.0 or p.y < 1.0 or p.distance_to(_hung_at) > 3.0 or _is_firm(p):
 		_hung = 0.0
 		_hung_at = p
 		return

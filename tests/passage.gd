@@ -1,9 +1,11 @@
 extends Node
 ## From the last beacon of a world up into the next one: everything after the warden wakes, played by itself.
 ##   godot --headless --path . --fixed-fps 60 res://tests/passage.tscn -- isles [picture-folder second second ...]
-## With a folder and seconds (counted from climbing on) it takes pictures; without a screen it only checks that one arrives.
+## With a folder and seconds (counted from climbing on) it takes pictures; without a screen it only checks that one arrives and that nothing goes wrong on the way.
 
 const Snap := preload("res://tools/snap.gd")
+const Ear := preload("res://tests/careless.gd").Ear
+var ear := Ear.new()
 var clock := 0.0
 var riding := -1.0
 
@@ -14,6 +16,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	OS.add_logger(ear)
 	var a := Array(OS.get_cmdline_user_args())
 	var id: String = a.pop_front() if a.size() else "isles"
 	var out: String = a.pop_front() if a.size() else ""
@@ -72,4 +75,4 @@ func _run() -> void:
 			get_tree().quit(1)
 			return
 	print("%.1f s: arrived in %s, %.1f s after climbing on" % [clock, main.world.id, clock - riding])
-	Main.leave(get_tree())
+	Main.leave(get_tree(), 0 if ear.quiet() else 1)

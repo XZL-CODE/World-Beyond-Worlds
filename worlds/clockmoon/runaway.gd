@@ -1,6 +1,7 @@
 extends Node3D
 ## A paper rabbit with a candle in it that has got away. It bounds along its way from rest to rest, looks back, and only goes on when
 ## somebody comes near; on its last stretch from the street below it as well. At the end of each of the three stretches it is out of breath and lets itself be touched.
+## Whoever cannot follow it over the roofs is not left behind: after a while it comes down to them.
 
 signal caught(times: int)
 signal rested(leg: int, at: int)
@@ -10,9 +11,12 @@ const PACE := 8.6
 const SHY := 7.0                     ## metres at which it goes on
 const TOUCH := 2.4
 const HOP := 1.9                     ## metres of one bound
+const PATIENCE := 75.0                ## seconds of a stretch after which it comes down to whoever stands below
+const DOWN: Array[int] = [2, 1, 3]    ## per stretch: the rest it comes to then
 
 var times := 0                       ## how often it has been touched
 var running := false                 ## let go
+var tired := false                   ## it has come down by itself
 var way: Array[PackedVector3Array] = []   ## per stretch: every bend of its way, the rests among them
 var rests: Array[Array] = []         ## per stretch: which bends are rests
 
@@ -22,6 +26,7 @@ var _at := 0                         ## the rest it sits on, in rests[times]
 var _busy := false
 var _sat := 0.0
 var _time := 0.0
+var _long := 0.0                      ## seconds since this stretch began
 
 
 func setup(already: int, stand: Vector3) -> void:
@@ -39,16 +44,18 @@ func setup(already: int, stand: Vector3) -> void:
 func start() -> void:
 	running = true
 	_at = 0
+	_long = 0.0
 	await _go_to(way[times], 0, rests[times][0])
 
 
 ## It sits at the end of a stretch and lets itself be touched.
 func out_of_breath() -> bool:
-	return running and not _busy and times < 3 and _at == rests[times].size() - 1
+	return running and not _busy and times < 3 and (tired or _at == rests[times].size() - 1)
 
 
 func _process(delta: float) -> void:
 	_time += delta
+	_long += delta
 	if not running or times >= 3:
 		return
 	var p := World.current.player
@@ -60,12 +67,17 @@ func _process(delta: float) -> void:
 	var to := p.global_position - global_position
 	# it sits, looks back, and trembles when it is out of breath
 	rotation.y = lerp_angle(rotation.y, atan2(-to.x, -to.z), 1.0 - exp(-delta * 4.0))
-	var tired := out_of_breath()
-	_prop.position.y = absf(sin(_time * (9.0 if tired else 3.0))) * (0.05 if tired else 0.10)
-	_prop.rotation.z = 0.05 * sin(_time * 13.0) if tired else 0.0
-	if tired:
+	var spent := out_of_breath()
+	_prop.position.y = absf(sin(_time * (9.0 if spent else 3.0))) * (0.05 if spent else 0.10)
+	_prop.rotation.z = 0.05 * sin(_time * 13.0) if spent else 0.0
+	if spent:
 		if to.length() < TOUCH and _sat > 0.3:
 			_touched()
+	elif _long > PATIENCE and _sat > 3.0 and to.y < -3.0 and p.is_on_floor():
+		tired = true
+		var from: int = rests[times][_at]
+		_at = DOWN[times]
+		_go_to(way[times], from, rests[times][_at])
 	elif Vector3(to.x, to.y * (0.6 if times < 2 else 0.35), to.z).length() < SHY and _sat > 0.25:
 		_at += 1
 		_go_to(way[times], rests[times][_at - 1], rests[times][_at])
@@ -74,6 +86,7 @@ func _process(delta: float) -> void:
 func _touched() -> void:
 	times += 1
 	_busy = true
+	tired = false
 	Sound.note("n_glimmer", 4 + times, global_position)
 	Sound.note("n_bell", 4 + times, global_position, -4.0)
 	Fx.burst("sparks", global_position + Vector3.UP * 0.5)
@@ -87,16 +100,18 @@ func _touched() -> void:
 	_busy = false
 	if times < 3:
 		_at = 0
+		_long = 0.0
 		await _go_to(way[times], 0, rests[times][0])
 
 
-## Bounds along the bends from one to the other.
+## Bounds along the bends from one to the other, there or back.
 func _go_to(line: PackedVector3Array, from: int, to: int) -> void:
 	_busy = true
 	var leg := times
 	if global_position.distance_to(line[from]) > 0.5:
 		await _step(line[from])
-	for i in range(from + 1, to + 1):
+	var on := 1 if to > from else -1
+	for i in range(from + on, to + on, on):
 		if not is_inside_tree():
 			return
 		await _step(line[i])

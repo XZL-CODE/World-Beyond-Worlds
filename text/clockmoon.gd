@@ -14,6 +14,7 @@ const LINES := {
 	"goal.lantern.talk": ["问问小寒，灯会怎么还不开始", "Ask Xiaohan why the lantern night hasn't begun"],
 	"goal.lantern.catch.1": ["追上兔子灯，碰它一下。它跑累了会歇", "Go after the rabbit lantern and touch it. It rests when it's tired"],
 	"goal.lantern.catch.2": ["它上了屋顶：绕到最西那间屋后，沿雪坡上去", "It's on the roofs. Climb the snow piled up behind the westernmost house"],
+	"goal.lantern.catch.down": ["它自己下来找你了，正歇着：过去碰它一下", "It has come down to look for you and is resting. Go and touch it"],
 	"goal.lantern.catch.3": ["它往下面那排屋顶飘去了，撑伞跟上", "It floated down to the lower roofs. Open your umbrella and follow"],
 	"goal.lantern.catch.3.wings": ["它往下面那排屋顶飘去了，飞过去跟上", "It floated down to the lower roofs. Fly after it"],
 	"goal.lantern.kindle": ["点燃广场的烽火", "Kindle the beacon in the square"],

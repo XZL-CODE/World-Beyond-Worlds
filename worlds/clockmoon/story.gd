@@ -52,7 +52,7 @@ var _upward := 150.0                 ## seconds until the snow falls upward agai
 
 func props() -> Array[String]:
 	return super() + (["hourglass", "clock_terrace", "clock_house", "snow_house_a", "snow_house_b", "snow_house_c", "bell_tower", "chime", "chime_ice", "gear_big", "gear_mid", "gear_wall",
-		"gear_axle", "works_top", "sledge", "dog", "dog_run", "dog_head", "dog_tail", "rabbit_lantern", "macaque", "macaque_head", "fox", "fox_head", "fox_tail", "fox_shop", "persimmon",
+		"gear_axle", "works_drum", "works_top", "sledge", "dog", "dog_run", "dog_head", "dog_tail", "rabbit_lantern", "macaque", "macaque_head", "fox", "fox_head", "fox_tail", "fox_shop", "persimmon",
 		"spring_bath", "letter_ice", "letter", "snowman", "stone_lantern_snow", "rope_line", "snow_shaker", "desk_giant", "scroll_giant", "moth_moon", "moth_moon_cocoon"] as Array[String])
 
 
@@ -133,7 +133,6 @@ func _village() -> void:
 		var p := at(h[2], h[3])
 		p.y = [37.0, 24.0, 11.0][0 if h[3] > 230 else (1 if h[3] > 180 else 2)]
 		_roofs[h[0]] = put(h[1], p, h[4])
-		_fill_bank(_roofs[h[0]])
 	for x: Array in [[-24, 184.6, 0.0], [-39.2, 195, PI * 0.5], [-9, 195, PI * 0.5]]:
 		var l := put("rope_line", at(x[0], x[1], 4.4), x[2], 1.0, false)
 		for e: float in [-6.0, 6.0]:
@@ -157,26 +156,6 @@ func _village() -> void:
 	rabbit.caught.connect(_on_caught)
 	rabbit.home.connect(_on_home)
 	rabbit.visible = not _done("rabbit.3")
-
-
-## The snow piled up behind a house is a thin shell and open towards the wall: nobody shall get in under it.
-func _fill_bank(house: Prop) -> void:
-	if not house.has_mark("up"):
-		return
-	var foot := house.at("up")
-	var body := StaticBody3D.new()
-	body.collision_layer = 2
-	body.collision_mask = 0
-	body.transform = Transform3D(foot.basis.orthonormalized(), foot.origin)
-	var wall := signf((house.global_position - foot.origin).dot(body.basis.z)) * 4.05
-	for s: Vector2 in [Vector2(2.2, 2.3), Vector2(3.4, 1.3)]:
-		var c := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = Vector3(s.x, s.y, 0.3)
-		c.shape = box
-		c.position = Vector3(0, s.y * 0.5, wall)
-		body.add_child(c)
-	add_child(body)
 
 
 func _rabbit_times() -> int:
@@ -815,7 +794,7 @@ func _beacon_goal() -> Dictionary:
 				return {text = "clockmoon.goal.lantern.talk", at = people.xiaohan.global_position}
 			if _done("rabbit.3"):
 				return {text = "clockmoon.goal.lantern.kindle", at = beacons.lantern.global_position}
-			return {text = "clockmoon.goal.lantern.catch.%d" % mini(rabbit.times + 1, 3), at = func() -> Vector3: return rabbit.global_position + Vector3.UP * 0.4, to = _after_rabbit()}
+			return {text = "clockmoon.goal.lantern.catch.%s" % ("down" if rabbit.tired else str(mini(rabbit.times + 1, 3))), at = func() -> Vector3: return rabbit.global_position + Vector3.UP * 0.4, to = _after_rabbit()}
 		"lake":
 			if chimes.free == 0 and not _done("chime_early") and not _done("rope"):
 				_on_lake = near(place("lake_mid"), 130.0 if _on_lake else 105.0)

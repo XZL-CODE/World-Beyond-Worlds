@@ -933,5 +933,5 @@ func _ascent() -> void:
 ## ------------------------------------------------------------------ seen from the desert
 
 func landmarks() -> Array:
-	return [["mill", place("mill"), land.places.mill.yaw, 1.5], ["temple", place("temple"), land.places.temple.yaw, 1.5], ["cloud_terrace", place("cloud_top"), 0.0, 1.5],
+	return few("tree", TREES, 8, 1.6) + few("willow", WILLOWS, 3, 1.5) + [["mill", place("mill"), land.places.mill.yaw, 1.5], ["temple", place("temple"), land.places.temple.yaw, 1.5], ["cloud_terrace", place("cloud_top"), 0.0, 1.5],
 		["bamboo_house_a", place("house_a"), 0.0, 1.5], ["bamboo_house_b", place("house_b"), 1.0, 1.5], ["mender_house", place("mender"), land.places.mender.yaw, 1.5], ["tea_pavilion", place("tea"), 0.0, 1.5]]

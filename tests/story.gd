@@ -71,9 +71,7 @@ func _run() -> void:
 		bot.clock / 60.0, (Time.get_ticks_msec() - t0) / 1000.0, Game.level, Game.light, Game.count("glimmer"), Game.count("lamp"), Game.count("beacon")])
 	if Prop.missing:
 		print("models that do not exist yet: ", ", ".join(Prop.missing.keys()))
-	for h: String in ear.heard:
-		print("ERROR HEARD  ", h)
-	get_tree().quit(0 if over and ear.heard.is_empty() else 1)
+	get_tree().quit(0 if ear.quiet() and over else 1)
 
 
 func _do(what: String) -> void:

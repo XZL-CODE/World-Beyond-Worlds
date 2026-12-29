@@ -139,7 +139,8 @@ Hours: white noon → gold → red evening → deep starlight → dawn.
 - **Folk:** the caravan leader 驼铃 Tuoling · 掘井人 the well-digger · the glass-blower 琉 Liu · 沙沙 Shasha, who draws maps that the
   wind rubs out · an old camel with opinions.
 - **Beacons:** the sundial court (turn stone discs until shadows touch the right marks) · the ember road (carry a live coal
-  across the dunes from shelter to shelter through gusts) · the red canyon (a dash run over falling stones).
+  across the dunes from shelter to shelter through gusts) · the red canyon (a dash run over falling stones; from there two
+  dust devils carry whoever opens the umbrella in them over the sand to the ember road).
 - **Warden:** the sand manta 沙鳐. It swims in dunes and climbs the falling sand. New ability: dash.
 
 ### W4 `clockmoon` 钟月岭 Clockmoon Ridge, in a snow globe

@@ -754,7 +754,8 @@ class Model:
 
     def pack(self, ao=True, rays=40, far=2.5, floor=None):
         surf = []
-        tri = self.triangles()
+        solid = [p.pos[p.idx] for k, ps in self.bins.items() if not k.endswith("glass") for p, *_ in ps]      # glass throws no shade on what lies in it
+        tri = np.concatenate(solid) if solid else self.triangles()
         for kind, ps in self.bins.items():
             whole = Part()
             for p, *_ in ps:

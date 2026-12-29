@@ -65,8 +65,9 @@ void fragment() {
 	crack = max(crack, dust * (0.35 + 0.65 * textureLod(g_noise, UV / 2.3, 0.0).g));
 	vec3 n = normalize(v_n);
 	if (dot(n, rd) > 0.0) n = -n;
-	vec3 u1 = textureLod(g_noise, UV / 230.0, 0.0).rgb - 0.5;
-	vec3 u2 = textureLod(g_noise, UV / 41.0 + 0.3, 0.0).rgb - 0.5;
+	// old glass is wavy in wide bends; finer ones than the picture can show would tear every edge behind it to shreds
+	vec3 u1 = texture(g_noise, UV / 230.0, 2.0).rgb - 0.5;
+	vec3 u2 = texture(g_noise, UV / 41.0 + 0.3, 2.0).rgb - 0.5;
 	vec3 tilt = u1 * 0.55 + u2 * 0.20 + (vec3(pc.yz, fract(pc.y * 7.0)) - 0.5) * 0.45 * broken;
 	n = normalize(n + tilt);
 	float nv = sat(-dot(n, rd));

@@ -60,7 +60,7 @@ func hour(h: String) -> Dictionary:
 		"dawn": return Hours.make("dawn", {sun = Vector2(66, 10), haze = Vector4(0.0018, 0.0095, 2.6, 1.2), saturation = 1.18})
 		"morning": return Hours.make("morning", {sun = Vector2(52, 30)})
 		"day": return Hours.make("day", {sun = Vector2(24, 50)})
-		"golden": return Hours.make("golden", {sun = Vector2(306, 24), haze = Vector4(0.0010, 0.0024, 5, 1.1)})
+		"golden": return Hours.make("golden", {sun = Vector2(306, 24), haze = Vector4(0.0010, 0.0024, 5, 1.1), amb_side = Vector3(1.00, 0.85, 0.64), amb_down = Vector3(0.42, 0.35, 0.25)})
 		"sunset": return Hours.make("sunset", {sun = Vector2(286, 5), haze = Vector4(0.0012, 0.0032, 4, 1.2), amb_up = Vector3(0.60, 0.68, 0.98), amb_side = Vector3(0.68, 0.58, 0.64), amb_down = Vector3(0.28, 0.24, 0.27)})
 		"blue": return Hours.make("blue", {sun = Vector2(276, -7)})
 		"night": return Hours.make("night", {sun = Vector2(38, 36)})
@@ -74,7 +74,8 @@ func arrival() -> Transform3D:
 ## ------------------------------------------------------------------ what stands where
 
 func lay() -> void:
-	beyond.stand("net_giant", Vector3(0, 30, 0), 0.35, 820.0)
+	ground_mat.shader = load("res://shaders/isles_ground.gdshader")
+	beyond.stand("net_giant", Vector3(0, 30, 0), 0.35, 842.0)      # clear of the glass, or the ropes would stick through it
 	beyond.stand("jetty_giant", Vector3(-1500, -150, -2300), 0.55, 95.0)
 	scatter.add(land, "pine", TREES, 1300.0, 0.2)
 	await breathe()
@@ -93,6 +94,7 @@ func lay() -> void:
 	await breathe()
 	scatter.add(land, "boulder", BOULDERS, 420.0, 0.0)
 	await breathe()
+	scatter.put(PropData.of("maple"), Transform3D(Basis(Vector3.UP, 0.6), at(90.4, 5.2)), 1300.0, 0.28)
 	_harbour()
 	_village()
 	await breathe()
@@ -282,7 +284,7 @@ func _lights() -> void:
 	hush.add("pines", at(356, -92), 22.0, 4, 1)
 
 	vista("jetty", at(25, 205), Vector3(-420, 90, -900))
-	vista("maple", at(97, 10), Vector3(40, 4, 130))
+	vista("maple", at(98.5, 0), Vector3(40, 4, 130))
 	vista("summit", at(51.5, -36.5), Vector3(-60, 330, -260))
 	vista("lighthouse", at(-114, -204), Vector3(-300, 20, -700))
 	vista("observatory", at(168, 62), Vector3(404, 4, 66))
@@ -921,6 +923,6 @@ func _first_steps() -> Array:
 ## ------------------------------------------------------------------ seen from the valley
 
 func landmarks() -> Array:
-	return [["jetty", Vector3(15, 0, 206), 0.0, 1.2], ["lighthouse", place("lighthouse"), PI, 1.5], ["observatory", Vector3(161, INF, 33), PI, 1.3],
+	return few("pine", TREES, 2, 1.7) + few("bush", BUSHES, 2, 1.8) + [["jetty", Vector3(15, 0, 206), 0.0, 1.2], ["lighthouse", place("lighthouse"), PI, 1.5], ["observatory", Vector3(161, INF, 33), PI, 1.3],
 		["arch_rock", ARCH, 0.0, 1.0], ["white_house", place("white"), 0.0, 1.5], ["house_a", place("house_a"), 0.0, 1.5], ["house_b", place("house_b"), 1.0, 1.5],
 		["house_c", place("house_c"), 2.0, 1.5], ["house_d", place("house_d"), 3.0, 1.5], ["maple", place("maple"), 0.0, 1.3]]

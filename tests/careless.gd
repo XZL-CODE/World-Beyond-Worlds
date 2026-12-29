@@ -20,6 +20,12 @@ class Ear extends Logger:
 				break
 		heard["%s  (%s:%d) %s" % [what, file.get_file(), line, from]] = true
 
+	## Says what was heard. True when it was nothing.
+	func quiet() -> bool:
+		for k: String in heard:
+			print("ERROR HEARD  ", k)
+		return heard.is_empty()
+
 var main: Main
 var ear := Ear.new()
 var wrong: Array[String] = []

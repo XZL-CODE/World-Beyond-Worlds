@@ -31,7 +31,8 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		return true
 	if goal.begins_with("mote.goal.top") and _flat(p.global_position, w.place("open")) > 16.0 and _stranded(bot, w, p, w.place("open")):
 		return true
-	if not goal.begins_with("mote.goal.top") and goal != "mote.goal.rings.air" and _at_an_edge(bot, w, p):
+	var aloft := p.global_position.y > w.land.y_at(p.global_position.x, p.global_position.z) + 3.0      # on a stone in the air
+	if not aloft and not goal.begins_with("mote.goal.top") and goal != "mote.goal.rings.air" and _at_an_edge(bot, w, p):
 		return true
 	match goal:
 		"mote.goal.top.drums":
@@ -163,7 +164,7 @@ func _stones(bot: Node, w: World, p: Player) -> bool:
 	if p.spot and p.spot.label == "mote.use.up":
 		bot.press("use", 0.05, 0.5)        # after a fall a light leads back up
 		return true
-	if here.distance_to(steps[1]) > 7.0 and here.y < steps[1].y + 0.5:
+	if here.distance_to(steps[1]) > 7.0 and here.y < steps[1].y + 0.5 and not w.near(w.place("open"), 13.0):
 		return false
 	# from the ground one goes round to where the stair begins
 	if p.is_on_floor() and here.y < steps[1].y - 0.2:

@@ -7,6 +7,7 @@
 #include "lib/rock.gdshaderinc"
 #include "lib/wet.gdshaderinc"
 #include "lib/land.gdshaderinc"
+#include "sandfall_stone.gdshaderinc"
 instance uniform vec4 i_tint : source_color = vec4(1.0);
 
 varying vec3 v_pos;
@@ -78,11 +79,12 @@ void fragment() {
 	c = mix(c, c * vec3(0.66, 0.60, 0.56), smoothstep(0.52, 0.76, run) * 0.5 * (1.0 - abs(face.y)));
 #endif
 	// blown sand lies on every ledge and against every foot
+	float land = land_y(p.xz);
 	float grain = texture(g_noise, p.xz * 0.43).g;
 	float lies = smoothstep(0.62, 0.92, face.y + (0.5 - cav) * 0.5 + (grain - 0.5) * 0.5) * 0.7;
-	lies = max(lies, 0.85 * smoothstep(0.55, 0.0, p.y - land_y(p.xz) + (grain - 0.5) * 0.9) * smoothstep(-0.3, 0.5, face.y));
+	lies = max(lies, 0.85 * smoothstep(0.55, 0.0, p.y - land + (grain - 0.5) * 0.9) * smoothstep(-0.3, 0.5, face.y));
 	lies *= 1.0 - v_aux.z;
-	c = mix(c, mix(g_sand_a, g_sand_b, grain) * 0.94, lies);
+	c = mix(c, redder(mix(g_sand_a, g_sand_b, grain), p.xz) * 0.94, lies);
 	n = normalize(mix(n, face, lies * 0.7));
 	float rough = 0.92;
 	float wet = g_weather.y * 0.6;
@@ -97,7 +99,7 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.0;
 	IRRADIANCE = vec4(sky_light(n), 1.0);
 	RADIANCE = vec4(sky_light(n) * PI * 0.4, 1.0);
-	EMISSION = c * wave_glow(p) + wave_glow(p) * 0.12;
+	EMISSION = c * wave_glow(p) + wave_glow(p) * 0.12 + wall_light_on(c, p, land) * ao;
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = far_sun(p);
 	v_trans = 0.0;

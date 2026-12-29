@@ -41,6 +41,9 @@ void vertex() {
 	// thin out with distance, and let the rest grow wider so the meadow keeps its weight
 	float share = min(1.0, u_amount * pow(max(u_near / max(d, u_near), 0.0), 1.35)) * smoothstep(u_reach, u_reach * 0.72, d);
 	float stay = clamp((share * lush - UV2.x) / max(share * 0.18, 0.004) + 0.5, 0.0, 1.0);
+	// right before the lens every blade shrinks away
+	float clear = smoothstep(0.7, 2.0, distance(g_eye, vec3(root.x, y + 0.6 * u_blade.x, root.y)));
+	stay *= clear;
 	float wide = u_blade.y * pow(max(max(d, u_near) / u_near, 0.0), 0.74);
 
 	float side = UV.x;
@@ -70,7 +73,7 @@ void vertex() {
 		// a head on a stem, in drifts of one kind
 		float patch_a = textureLod(g_noise, root * 0.0231 + 0.3, 0.0).g;
 		float patch_b = textureLod(g_noise, root * 0.0173 + 0.7, 0.0).r;
-		float there = smoothstep(0.56, 0.70, patch_a) * lush * step(r.w, 0.25 + 0.9 * smoothstep(0.55, 0.8, patch_a)) * smoothstep(46.0, 34.0, d);
+		float there = smoothstep(0.56, 0.70, patch_a) * lush * step(r.w, 0.25 + 0.9 * smoothstep(0.55, 0.8, patch_a)) * smoothstep(46.0, 34.0, d) * clear;
 		tall = u_blade.x * mix(0.8, 1.45, r.x) * (0.7 + 0.5 * m.g) * there;
 		stem = vec3(bend.x * 0.55, 1.0, bend.y * 0.55) * tall * min(t, 1.0);
 		p += stem;

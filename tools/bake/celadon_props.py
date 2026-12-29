@@ -2283,27 +2283,12 @@ def lake_step():
 
 
 def cloud_pad():
-    """a cushion of pine on a wisp of cloud, 3 m across, soft to land on. y 0 is the top; it hangs in the air"""
+    """a cushion of pine, 3 m across, soft to land on. y 0 is the top; it hangs in the air, and the mist it rides on is made by worlds/celadon/billow.gd"""
     m = Model("cloud_pad")
     rng = np.random.default_rng(63)
-    # the cloud: a low bank of flat billows, drawn out to both sides
-    puffs = [(np.cos(t) * r, y, np.sin(t) * r * 0.86, k) for t, r, y, k in ((0.15, 1.12, -0.60, 0.50), (0.95, 0.98, -0.64, 0.46), (1.75, 1.05, -0.57, 0.54), (2.60, 1.02, -0.63, 0.45), (3.35, 1.12, -0.57, 0.52),
-             (4.15, 1.00, -0.65, 0.46), (4.90, 1.04, -0.58, 0.52), (5.70, 1.08, -0.62, 0.44))]
-    puffs += [(0.05, -0.74, 0.0, 0.86), (0.50, -0.98, 0.12, 0.50), (-0.45, -1.00, -0.10, 0.54), (0.10, -1.17, 0.05, 0.34), (1.60, -0.74, 0.22, 0.30), (-1.62, -0.72, -0.24, 0.32)]
-    def f(P):
-        d = np.full(len(P), 9.0)
-        for x, y, z, k in puffs:
-            d = soft(d, (np.linalg.norm((P - [x, y, z]) * [1, 1.75, 1], axis=1) - k) * 0.75, 0.07)
-        for pts, rr in (([(1.5, -0.76, 0.22), (2.05, -0.82, 0.10), (2.50, -0.76, -0.12)], (0.20, 0.11, 0.045)), ([(-1.5, -0.74, -0.24), (-2.0, -0.80, -0.08), (-2.40, -0.73, 0.16)], (0.20, 0.11, 0.045)),
-                        ([(0.1, -1.15, 0.0), (0.75, -1.27, 0.12), (1.30, -1.22, 0.10)], (0.20, 0.10, 0.045))):
-            d = soft(d, limb(P * [1, 1.35, 1], [V(*q) * [1, 1.35, 1] for q in pts], rr), 0.10)
-        return d + 0.03 * cloud(P, 2.3, 4)
-    p = surface(f, (-2.6, -1.55, -1.8), (2.7, -0.10, 1.8), 0.105)
-    k = ease(-1.25, -0.45, p.pos[:, 1])[:, None]
-    m.add(p, "leaf", V(0.47, 0.56, 0.58) * (1 - k) + V(0.76, 0.77, 0.74) * k, glow=0.55, sway=0.35, phase=0.3)
     # the bough that carries the pine: one crooked limb, forked
     bark = lambda q: dapple(C.pine_bark * 1.3, 0.3, 0.5, 2.0, W.moss_deep)(q)
-    for pts, r in (([(-1.45, -0.50, 0.35), (-0.7, -0.33, 0.10), (0.0, -0.34, -0.08), (0.65, -0.28, 0.05), (1.32, -0.24, -0.15)], 0.085), ([(-0.55, -0.32, 0.10), (-0.25, -0.30, -0.55), (0.1, -0.25, -1.20)], 0.055),
+    for pts, r in (([(-1.20, -0.30, 0.30), (-0.7, -0.31, 0.10), (0.0, -0.34, -0.08), (0.65, -0.28, 0.05), (1.32, -0.24, -0.15)], 0.085), ([(-0.55, -0.32, 0.10), (-0.25, -0.30, -0.55), (0.1, -0.25, -1.20)], 0.055),
                    ([(0.1, -0.33, -0.05), (0.35, -0.29, 0.55), (0.25, -0.25, 1.20)], 0.055), ([(0.62, -0.28, 0.04), (0.95, -0.25, 0.65)], 0.035), ([(-0.9, -0.38, 0.2), (-1.0, -0.26, -0.55)], 0.035)):
         m.add(tube(curve(pts, 5), lambda t, r=r: r * (1 - 0.55 * t) * (1 + 0.08 * np.sin(t * 23)), 8), "bark", bark)
     # the pad: cushions of needles, side by side, their tops at one height
@@ -2317,25 +2302,26 @@ def cloud_pad():
         return d
     q = surface(g, (-1.65, -0.36, -1.65), (1.65, 0.06, 1.65), 0.085)
     lit = ease(-0.22, -0.02, q.pos[:, 1])[:, None]
-    m.add(q, "leaf", W.moss_deep * 0.42 * (1 - lit) + (W.moss_deep * 0.62 + W.glaze * 0.10) * lit, glow=0.2, sway=0.1)
+    m.add(q, "leaf", W.moss_deep * 0.42 * (1 - lit) + (W.moss_deep * 0.72 + W.glaze * 0.14) * lit, glow=0.2, sway=0.1)
     t = q.idx[rng.permutation(len(q.idx))]
     size = np.linalg.norm(np.cross(q.pos[t[:, 1]] - q.pos[t[:, 0]], q.pos[t[:, 2]] - q.pos[t[:, 0]]), axis=1)
-    pick = rng.choice(len(t), 900, p=size * (q.nrm[t[:, 0], 1] > -0.35) / (size * (q.nrm[t[:, 0], 1] > -0.35)).sum())
-    foot = (q.pos[t[pick]] * rng.dirichlet((1, 1, 1), 900)[:, :, None]).sum(1)
-    out = norm(q.nrm[t[pick, 0]] + V(0, 0.35, 0) + rng.normal(0, 0.22, (900, 3)))
+    size = size * np.where(q.nrm[t[:, 0], 1] > 0.7, 1.7, q.nrm[t[:, 0], 1] > -0.35)       # most stand on top, where one looks
+    pick = rng.choice(len(t), 1300, p=size / size.sum())
+    foot = (q.pos[t[pick]] * rng.dirichlet((1, 1, 1), 1300)[:, :, None]).sum(1)
+    out = norm(q.nrm[t[pick, 0]] + V(0, 0.35, 0) + rng.normal(0, 0.22, (1300, 3)))
     u = norm(np.cross(out, (0.3, 0.2, 1.0)))
     w = np.cross(out, u)
     n = 5                                                # needles from one spot
-    b = (rng.uniform(0, TAU, 900)[:, None] + np.arange(n) * TAU / n).ravel()
+    b = (rng.uniform(0, TAU, 1300)[:, None] + np.arange(n) * TAU / n).ravel()
     big = lambda a: np.repeat(a, n, 0)
     e = big(u) * np.cos(b)[:, None] + big(w) * np.sin(b)[:, None]
-    l = big(rng.uniform(0.085, 0.155, 900) * (1 + 0.45 * (out[:, 1] < 0.6)))[:, None]
+    l = big(rng.uniform(0.085, 0.155, 1300) * (1 + 0.45 * (out[:, 1] < 0.6)))[:, None]
     s = np.cross(big(out), e) * 0.010
     pos = np.stack([big(foot) - s, big(foot) + s, big(foot) + (big(out) * 0.75 + e * 0.72) * l], 1).reshape(-1, 3)
-    along = np.tile([0.0, 0.0, 1.0], 900 * n)
-    tint = np.repeat(rng.uniform(0.7, 1.3, 900 * n), 3)[:, None]
+    along = np.tile([0.0, 0.0, 1.0], 1300 * n)
+    tint = np.repeat(rng.uniform(0.7, 1.3, 1300 * n), 3)[:, None]
     m.add(Part(pos, np.repeat(big(norm(out * [0.6, 1, 0.6])), 3, 0), np.zeros((len(pos), 2)), np.arange(len(pos)).reshape(-1, 3)), "leaf",
-          (W.moss_deep * 0.55 * (1 - along[:, None]) + (W.moss * 0.72 + W.glaze * 0.16) * along[:, None]) * tint, wear=along * 0.4, glow=0.45, sway=along * 0.4, phase=np.repeat(rng.uniform(0, 1, 900), 3 * n), shade=0.55 + 0.45 * along)
+          (W.moss_deep * 0.55 * (1 - along[:, None]) + (W.moss * 0.72 + W.glaze * 0.16) * along[:, None]) * tint, wear=along * 0.4, glow=0.45, sway=along * 0.4, phase=np.repeat(rng.uniform(0, 1, 1300), 3 * n), shade=0.55 + 0.45 * along)
     c = np.linspace(0, TAU, 15)[:-1]
     m.solid_hull([(np.cos(t) * r, y, np.sin(t) * r) for t in c for r, y in ((1.46, -0.14), (1.25, 0.0), (1.1, -0.55))])
     return m.save(rays=32, far=0.8, floor=None)

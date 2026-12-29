@@ -375,23 +375,49 @@ func goal_place(g: Dictionary) -> Vector3:
 
 ## Its colour as somebody sees it who looks into the glass. Called on a thread, before anything is built. mask: see LandData.mask.
 func seen_from_above(p: Vector3, up: Vector3, mask: Color) -> Color:
-	var c := func(k: String) -> Color:
-		var v: Variant = palette().get(k)
-		if v == null:
-			v = ProjectSettings.get_setting("shader_globals/g_" + k).value
-		return Color(v.x, v.y, v.z) if v is Vector3 or v is Vector4 else v
+	var c := _own_colours()
 	if has_sea() and p.y < 0.0:
 		return Color(0.20, 0.42, 0.42).lerp(Color(0.030, 0.105, 0.160), clampf(-p.y / 11.0, 0.0, 1.0))
-	var rock: Color = c.call("rock_warm").lerp(c.call("rock_cool"), clampf(p.y / 90.0, 0.0, 1.0))
-	var green: Color = c.call("grass_a").lerp(c.call("grass_b"), clampf(mask.g * 1.2, 0.0, 1.0))
+	var rock: Color = c.rock_warm.lerp(c.rock_cool, clampf(p.y / 90.0, 0.0, 1.0))
+	var green: Color = c.grass_a.lerp(c.grass_b, clampf(mask.g * 1.2, 0.0, 1.0))
 	var out := green.lerp(rock, smoothstep(0.86, 0.66, up.y))
-	out = out.lerp(c.call("sand_b"), clampf(mask.b + smoothstep(1.6, 0.5, p.y) * float(has_sea()), 0.0, 1.0) * smoothstep(0.6, 0.85, up.y))
-	return out.lerp(c.call("path_b"), clampf(mask.r * 1.4, 0.0, 1.0))
+	out = out.lerp(c.sand_b, clampf(mask.b + smoothstep(1.6, 0.5, p.y) * float(has_sea()), 0.0, 1.0) * smoothstep(0.6, 0.85, up.y))
+	return out.lerp(c.path_b, clampf(mask.r * 1.4, 0.0, 1.0))
+
+
+var _seen_in := {}
+
+
+## The colours of its ground, from its palette or as the project has them. Looked up once, for they are asked for many thousand times.
+func _own_colours() -> Dictionary:
+	if _seen_in.is_empty():
+		var mine := palette()
+		for k: String in ["rock_warm", "rock_cool", "grass_a", "grass_b", "sand_b", "path_b"]:
+			var v: Variant = mine.get(k)
+			if v == null:
+				v = ProjectSettings.get_setting("shader_globals/g_" + k).value
+			_seen_in[k] = Color(v.x, v.y, v.z) if v is Vector3 or v is Vector4 else v
+	return _seen_in
+
+
+## How it is drawn when somebody can hold it: its skin (shaders/<skin>.gdshader) and what that skin needs, how much taller its heights
+## are drawn, squares along a side.
+func small() -> Dictionary:
+	return {skin = "tiny", needs = {}, tall = 1.5, grid = 300}
 
 
 ## What one recognises from far away: [[prop, place, yaw, size], ...]. A y of INF means on the ground. Called on a thread.
 func landmarks() -> Array:
 	return []
+
+
+## Some of what grows here, for landmarks(): every n-th of a list, so much larger than it is.
+func few(list: String, plants: Array[String], every: int, size: float) -> Array:
+	var out := []
+	var a: PackedFloat32Array = land.lists.get(list, PackedFloat32Array())
+	for i in range(0, a.size(), 8 * every):
+		out.append([plants[int(a[i + 7]) % plants.size()], Vector3(a[i], INF, a[i + 2]), a[i + 3], a[i + 4] * size])
+	return out
 
 
 ## The world one came out of stands somewhere in this one, as a thing: {world, prop, at, yaw, size, inside = Vector3, radius}.

@@ -83,7 +83,7 @@ func setup(world: World, which: String, eye: Vector3, foot: Vector3) -> void:
 			var b := Beam.new(THREAD, 0.34)
 			add_child(b)
 			_threads.append(b)
-	_live = Beam.new(THREAD, 0.22)
+	_live = Beam.new(THREAD, 0.16)
 	add_child(_live)
 	_call = Fx.gleam(Color(1.0, 0.80, 0.46, 0.85), 5.0, 0.55)
 	add_child(_call)
@@ -258,9 +258,22 @@ func _draw() -> void:
 	var hand := _world.player
 	if hand and got > 0 and not done and hand.global_position.distance_to(_now[got - 1]) < 90.0:
 		_live.strength = clampf(_left / HOLD * 1.3, 0.0, 1.0) * (0.75 + 0.25 * sin(Sky3D.clock * lerpf(26.0, 3.0, clampf(_left / HOLD, 0.0, 1.0)))) if kind == "crane" else 0.8
-		_live.reach(_now[got - 1], _pearl if kind == "dragon" else hand.figure.point("lantern"))
+		if kind == "dragon":
+			_live.reach(_now[got - 1], _pearl)
+		else:
+			_trail_behind(hand.figure.point("lantern"), _now[got - 1])
 	else:
 		_live.visible = false
+
+
+## The thread from the hand back to the last star. Where that star lies behind the eye it fades out before it would cross the picture.
+func _trail_behind(hand: Vector3, star: Vector3) -> void:
+	var eye := get_viewport().get_camera_3d().global_position
+	var beside := Geometry3D.get_closest_point_to_segment(eye, hand, star)
+	if beside.distance_to(eye) > 7.0 or beside.distance_to(star) < 1.0:
+		_live.reach(star, hand)
+	else:
+		_live.reach(hand, hand + hand.direction_to(star) * maxf(hand.distance_to(beside) * 0.55, 0.8), 0.002)
 
 
 func _finish() -> void:

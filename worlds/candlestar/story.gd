@@ -6,6 +6,7 @@ const Constellation := preload("res://worlds/candlestar/constellation.gd")
 const Homes := preload("res://worlds/candlestar/homes.gd")
 const Candle := preload("res://worlds/candlestar/candle.gd")
 const MoonBoat := preload("res://worlds/candlestar/moon_boat.gd")
+const Scroll := preload("res://worlds/candlestar/scroll.gd")
 
 const PEOPLE := {
 	diniang = {robe = 0x4E6A62, under = 0xD8D2BE, hair = 0xB9B6AE, hat = "scarf", hat_col = 0x7E8F86, sash = 0x8A7A52, trim = 0x2F4640, age = 0.78, eyes = "smile", wrinkles = true, brows = "soft", size = 0.98, sleeve = 0.07},
@@ -71,6 +72,13 @@ func hour(h: String) -> Dictionary:
 
 func cradle() -> Dictionary:
 	return {world = "inkcloud", prop = "scroll_stand", at = at(STAND.x, STAND.z), yaw = 2.43, size = BIG, inside = Vector3(-0.09, 0.47, 0) * BIG, radius = 0.40 * BIG, reach = 2.6}
+
+
+func _set_down_cradle() -> void:
+	super()
+	var day := Scroll.new(self, little)
+	day.position = little.position + Vector3.UP * 0.8
+	add_child(day)
 
 
 func lay() -> void:
@@ -320,8 +328,14 @@ func _talk_diniang() -> void:
 	elif not Game.has("story", "diniang"):
 		if Game.cycle > 1:
 			await f.say("candlestar.diniang.again.")
-		await f.say("candlestar.diniang.hello.")
+		var hello := Text.keys("candlestar.diniang.hello.")
+		await Ui.talk(f, hello.slice(0, 2))
 		f.figure.play("point")
+		_look_after_it()
+		await Ui.talk(f, hello.slice(2, 3))
+		player.figure.gaze = f.figure.point("head")
+		player.cam.shot(player.cam.global_transform, f._over_shoulder(player), 1.2, 42.0)
+		await Ui.talk(f, hello.slice(3))
 		await gift("fly")
 		Game.note("story", "diniang", Vector3.INF, 0)
 	elif not Game.has("folk", "diniang"):
@@ -336,6 +350,16 @@ func _talk_diniang() -> void:
 	else:
 		await small_talk(f, 4)
 	_marks()
+
+
+## Up past the traveller to the lantern that hangs in the sky, with the flame behind it.
+func _look_after_it() -> void:
+	var from := player.global_position
+	var off := (STRAY - from) * Vector3(1, 0, 1)
+	var ahead := off.normalized()
+	var eye := view(from - ahead * 3.4 + ahead.cross(Vector3.UP) * 1.3 + Vector3.UP * 1.1, from + ahead * 12.0 + Vector3.UP * 5.6)
+	player.figure.gaze = STRAY
+	player.cam.shot(player.cam.global_transform, eye, 1.6, 50.0)
 
 
 ## Out of the hand and onto its way.

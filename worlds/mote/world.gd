@@ -17,7 +17,7 @@ const TASKS := {
 const TWISTS: Array[String] = ["light", "wind", "night", "mist", "shades", "giant"]
 const VIEWS := 8                      ## pairs of lines for the look-out
 const LINES := 4                      ## lines for each kind of vessel
-const THINGS: Array[String] = ["stone_lamp", "vista_stone", "fence_post", "songbird", "inkcloud_step_0", "inkcloud_step_1", "inkcloud_step_2"]
+const THINGS: Array[String] = ["stone_lamp", "vista_stone", "fence_post", "lantern_post", "songbird", "inkcloud_step_0", "inkcloud_step_1", "inkcloud_step_2"]
 const LIGHT_PULL := 9.5               ## how much of their weight things lose, m/s²
 
 ## The very small people one may meet, each with one thing to say: mote.<name>.idle.1
@@ -283,6 +283,24 @@ func _landmark() -> void:
 	var size: float = m[1] * (1.2 if "giant" in twists else 1.0)
 	put(m[0], place("landmark", -m[2] * size), land.places.landmark.yaw, size)
 	glimmers.trail("mark", _circle(place("landmark"), 6.6), 7, 1.0)
+	_lit_from_below()
+
+
+## Two lanterns where the way arrives there, and in the evening a warm light on whatever it is: seen from everywhere.
+func _lit_from_below() -> void:
+	var mark := place("landmark")
+	var line: PackedVector3Array = land.lines.way_0
+	var back := (line[maxi(line.size() - 5, 0)] - mark) * Vector3(1, 0, 1)
+	for side: float in [-1.0, 1.0]:
+		var at := mark + back.normalized().rotated(Vector3.UP, side * 0.32) * 8.2
+		put("lantern_post", land.ground(at.x, at.z), World.toward(at, mark), 1.3)
+	var l := OmniLight3D.new()
+	l.light_color = Flame.COLOR.lerp(Color.WHITE, 0.25)
+	l.light_energy = 3.2 * smoothstep(0.2, 0.9, _look.lamps)
+	l.omni_range = 20.0
+	l.omni_attenuation = 0.9
+	l.position = mark + back.normalized() * 5.0 + Vector3.UP * 1.4
+	add_child(l)
 
 
 func _circle(middle: Vector3, radius: float) -> PackedVector3Array:
@@ -371,12 +389,17 @@ func begin(_first: bool) -> void:
 	back = back.normalized()
 	var side := back.cross(Vector3.UP)
 	var far := view(here + back * 7.0 + side * 6.0 + Vector3.UP * 13.0, here.lerp(mark, 0.75) + Vector3.UP * 9.0)
-	var near := view(here + back * 5.0 + Vector3.UP * 2.6, mark)
+	# it stands beside the traveller in the picture, not behind their hat, on the side away from what there is to do
+	var to: Vector3 = goal_place(current_goal()) - here
+	var aside := 0.24 if to.is_finite() and back.cross(to).y < 0.0 else -0.24
+	var ahead := (mark - here).rotated(Vector3.UP, aside)
+	ahead.y = minf(ahead.y, Vector2(ahead.x, ahead.z).length() * 0.13)
+	var near := view(here + back.rotated(Vector3.UP, aside) * 5.0 + Vector3.UP * 2.6, here + ahead)
 	p.cam.shot(far, far, 0.0, 58.0)
 	await Main.seen()
 	Ui.place("mote.here", "mote.%s.%d" % [kind, 1 + rng.randi() % LINES])
 	await p.cam.shot(far, near, 3.8, 58.0)
-	p.cam.face(mark, 0.1)
+	p.cam.face(here + ahead, 0.1)
 	Fx.fade(_door, 0.3, 4.0)
 	p.cam.release(1.2)
 	p.hold(false)

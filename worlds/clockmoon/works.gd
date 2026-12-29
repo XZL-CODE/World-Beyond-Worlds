@@ -15,6 +15,7 @@ const TO: Array[Vector2] = [Vector2(216.8, -79), Vector2(248.4, -102), Vector2(2
 const GROUP: Array[int] = [0, 1, 1, 1, 2, 2]         ## which ice holds the machine above each step
 const PATIENCE := 75.0                ## seconds after which the steam comes anyway
 const LYING := 6.0                   ## seconds below a step after which steam comes to where one is
+const OVER := Vector2(3.6, 7.0)      ## metres above a step at which that steam lets go: close by, and from far off
 const LONG := 90.0                   ## metres of way back that nobody has to walk
 const LOCK: Array[Vector2] = [Vector2(199.5, -78.5), Vector2(231.5, -75.5), Vector2(296.6, -89.8)]
 const LOCK_STEP: Array[int] = [0, 1, 3]              ## the step each ice stands on
@@ -251,7 +252,7 @@ func _way_out(i: int, at: Vector3) -> void:
 	_axle(at + Vector3.DOWN * 0.3, 3.0)
 
 
-## A drum of stone a lift comes down on, so that nobody gets under it.
+## A drum of stone and brass a lift comes down on, so that nobody gets under it.
 func _base(top: Vector3, r: float) -> void:
 	var body := StaticBody3D.new()
 	body.collision_layer = 2
@@ -263,13 +264,8 @@ func _base(top: Vector3, r: float) -> void:
 	k.height = 8.0
 	c.shape = k
 	body.add_child(c)
-	var m := CylinderMesh.new()
-	m.top_radius = r
-	m.bottom_radius = r + 0.5
-	m.height = 8.0
-	m.radial_segments = 28
-	body.add_child(tinted(m, Color(0.17, 0.17, 0.18), "stone"))
 	add_child(body)
+	_put("works_drum", top, 0.4, r / 4.4, false)
 
 
 ## Nine wheels on three tall shafts, each a little higher than the last: a stair that turns.
@@ -521,7 +517,8 @@ func _lift_out(i: int, from: Vector3) -> void:
 			break
 	_lying = 0.0
 	out_to = i
-	out = _world.updraft(best, 3.2, (_step_y[i] + 7.0 - best.y) * 1.15, 12.0)
+	var over := lerpf(OVER.x, OVER.y, smoothstep(12.0, 30.0, Vector2(best.x, best.z).distance_to(Vector2(back_at().x, back_at().z))))
+	out = _world.updraft(best, 3.2, (back_at().y + over - best.y) / 0.95, 12.0)
 	out.tint = _steam.tint
 	Sound.play("gale", best)
 	Fx.burst("mist", best)

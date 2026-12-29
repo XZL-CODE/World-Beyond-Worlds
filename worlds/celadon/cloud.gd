@@ -9,6 +9,8 @@ signal shoulder(number: int)         ## a shoulder of the pinnacle has been reac
 signal top
 signal helped(how: String)          ## "spread": the cushions are broader; "mist": the mist has come for whoever fell
 
+const Billow := preload("res://worlds/celadon/billow.gd")
+
 enum {STAND, THROW, MIST, ROCK}
 
 const SIZE := Vector3(1.8, 1.45, 1.8) ## how much larger a cushion is here than the model
@@ -42,6 +44,7 @@ var lost := false                     ## somebody has fallen, and the mist is un
 var home := -1                        ## the step it carries them to
 
 var _catch: Catch
+var _hand: Billow                     ## what one sees of it
 var _snag := 0.0                      ## seconds somebody hangs below a rock instead of rising
 var _still := 0.0                     ## seconds without getting anywhere at all
 var _over := 0.0                      ## metres more it lifts, when a rock is in the way of the step
@@ -93,6 +96,8 @@ func setup(w: World) -> void:
 	_catch = Catch.new(5.0, 140.0, 13.0)
 	_catch.on = false
 	add_child(_catch)
+	_hand = Billow.new()
+	add_child(_hand)
 	if Game.has("story", "celadon.cloud.1") or Game.has("story", "celadon.cloud.mist"):
 		_rise()
 	_gleam = Fx.gleam(Color(1.0, 0.80, 0.48, 0.8), 3.6, 0.5, true)
@@ -106,6 +111,7 @@ func _pad(i: int, p: Vector3) -> void:
 	look.scale = SIZE
 	look.rotation.y = i * 2.1
 	look.position = p
+	look.add_child(Billow.bank(i * 1.3))
 	add_child(look)
 	pads[i] = look
 	var b := AnimatableBody3D.new()
@@ -178,6 +184,8 @@ func _physics_process(delta: float) -> void:
 	var feet := p.global_position
 	var here := Vector2(feet.x - at[EAST].x, feet.z - at[EAST].z).length() < 160.0
 	visible = here or get_viewport().get_camera_3d() != null and get_viewport().get_camera_3d().global_position.distance_to(at[SUMMIT]) < 420.0
+	_hand.holds = lost and here
+	_hand.follow(feet, p.velocity, at[home] - feet if lost and home >= 0 else Vector3.FORWARD, delta)
 	if not here:
 		reached = -1
 		_found()
@@ -402,6 +410,11 @@ func _show_next(delta: float) -> void:
 ## Mist that goes where it is needed and lifts no higher than it has to.
 class Catch extends Updraft:
 	var lifts := 0.0
+
+	## The hand is what one sees; the column only breathes about it.
+	func _process(delta: float) -> void:
+		super(delta)
+		_look.set_instance_shader_parameter("i_air", Vector4(radius, height, _blows * 0.3, clampf(strength / 9.0, 0.5, 1.8) * 24.0 / maxf(height, 8.0)))
 
 	func pull(at: Vector3) -> float:
 		return lifts if Vector2(at.x - global_position.x, at.z - global_position.z).length() < radius and at.y < global_position.y + height else 0.0

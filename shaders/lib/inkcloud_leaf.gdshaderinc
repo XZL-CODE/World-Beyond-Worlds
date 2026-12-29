@@ -9,6 +9,7 @@ global uniform vec4 g_feet;
 global uniform vec3 g_eye;
 #include "open.gdshaderinc"
 #endif
+instance uniform float i_still = 0.0; // 1 for what is no larger than a hand: no wind reaches it
 varying vec3 v_pos;
 varying vec3 v_n;
 varying vec4 v_aux;
@@ -26,9 +27,9 @@ void vertex() {
 	v_full = 0.74 + 0.26 * smoothstep(0.25, 0.6, hash12(seat.xz));
 	vec3 p = VERTEX;
 	float h = max(p.y - seat.y, 0.0);
-	p += gust(seat, TIME * 0.7) * g_weather.x * min(h * h * 0.0011, 0.6);
+	p += gust(seat, TIME * 0.7) * g_weather.x * (1.0 - i_still) * min(h * h * 0.0011, 0.6);
 	float a = TIME * (2.4 + 3.0 * v_aux.w) + v_aux.w * 50.0;
-	p += (gust(p, TIME) * 0.035 + vec3(sin(a), cos(a * 1.3), sin(a * 0.8 + 1.0)) * 0.03 * v_aux.x) * v_aux.z * (0.15 + g_weather.x);
+	p += (gust(p, TIME) * 0.035 + vec3(sin(a), cos(a * 1.3), sin(a * 0.8 + 1.0)) * 0.03 * v_aux.x) * v_aux.z * (0.15 + g_weather.x) * (1.0 - i_still);
 	VERTEX = p;
 	v_pos = p;
 	v_n = NORMAL;

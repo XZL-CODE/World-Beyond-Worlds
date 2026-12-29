@@ -111,17 +111,45 @@ def drift(at, hx, hz, high, wide, seed=0, gaps=()):
     heap(at, smooth_normals(sheet(q, (0, 1, 0))))
 
 
-def bank(at, w, high, run, seed=0):
-    """snow piled against a wall at z = 0, up to `high`: one can walk up it from z = run"""
-    def q(nu, nv):
-        u, v = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(0, 1, nv))
-        side = np.cos(np.clip(np.abs(u), 0, 1) ** 1.6 * PI / 2) ** 0.8
-        y = high * (1 - v) ** (1.05 + 0.5 * np.abs(u)) * side - 0.12 * v - 0.15 * (1 - side)
-        p = np.stack([u * w / 2 * (1.1 + 0.18 * np.sin(v * 5 + seed + u)), y, v * run * (1 - 0.18 * u * u) - 0.25 * (1 - v)], -1)
-        p[..., 1] += cloud(p.reshape(-1, 3), 0.7, seed).reshape(v.shape) * 0.16 * side * np.sin(np.clip(v * 1.1, 0, 1) * PI)
+def bank(at, w, high, run, seed=0, corner=1.1):
+    """a drift the wind has piled against a wall: up to `high` where the eave hangs at z = 0, filled in back to the wall, with a soft foot from z = run on.
+    One walks up its crest. On the left it runs out long, on the right, where the wall ends at `corner`, it breaks off in a lip"""
+    # from the long foot over the crest to the lip and down under it: how far from the middle, how high, how much of it leans out
+    edge = np.array([(-3.05, -0.10, 0), (-2.70, 0.02, 0), (-2.35, 0.10, 0), (-2.00, 0.25, 0), (-1.65, 0.47, 0), (-1.30, 0.70, 0), (-0.95, 0.88, 0), (-0.55, 0.975, 0), (0.0, 1.0, 0), (0.55, 1.0, 0),
+                     (0.98, 0.995, 0.2), (1.24, 0.96, 0.8), (1.36, 0.90, 1), (1.36, 0.82, 1), (1.27, 0.74, 0.7), (1.20, 0.62, 0.25), (1.24, 0.46, 0), (1.42, 0.28, 0), (1.74, 0.12, 0), (2.15, 0.02, 0),
+                     (2.50, -0.10, 0)]) * [w / 4.4, 1, 1]
+    mild = edge.copy()               # towards its foot the lip smooths out
+    mild[9:] = np.stack([np.linspace(0.45, 2.6, 12) * w / 4.4, np.interp(np.linspace(0.45, 2.6, 12), -edge[::-1, 0] * 0.88 * 4.4 / w, edge[::-1, 1]), 0 * edge[9:, 0]], 1)
+
+    def q(nv, fine=True):
+        v = np.linspace(0, 1, nv)
+        z = -1.2 + (run + 2.4) * v ** 1.1
+        crest = 0.5 * np.log1p(np.exp(high * (1 - z / (run * 0.97)) / 0.5)) - 0.06 * ease(0, 1.5, z) - 0.12 * ease(run + 0.2, run + 1.2, z)
+        crest = np.minimum(crest, high - 0.55 * ease(-0.45, -1.0, z))
+        thick = np.clip(crest / high, 0, 1)
+        bow = 0.16 * np.sin(z * 1.15 + seed)
+        k = ease(0.35, 1.5, crest)[:, None, None]
+        form = mild[None] * (1 - k) + edge[None] * k
+        out = form[..., 0] * (0.74 + 0.26 * thick[:, None] ** 0.6) * np.sqrt(1 - 0.92 * np.clip((z - run + 0.6) / 1.8, 0, 1) ** 2)[:, None]
+        out = out + form[..., 2] * (0.26 * thick * (1 + 0.5 * np.sin(z * 2.1 + seed * 2)))[:, None] * fine
+        y = np.where(form[..., 1] > 0, form[..., 1] * crest[:, None], form[..., 1] * 1.2)
+        x = out + bow[:, None]
+        y = y - np.maximum(y + 0.1, 0) * ease(corner - 0.05, corner + 0.55, x) * ease(0.4, -0.8, z)[:, None]     # round the corner of the house the wind has kept it low
+        y = y - 0.10 * (np.clip(z - run + 0.9, 0, 3)[:, None] * x) ** 2 * (y > 0)
+        p = np.stack([x, y, np.repeat(z[:, None], len(edge), 1)], -1)
+        if fine:
+            f = p.reshape(-1, 3)
+            k = cloud(f, 0.8, seed).reshape(y.shape) * 0.10 + 0.022 * np.sin(f[:, 0] * 2.2 + f[:, 2] * 7.5 + 2.5 * cloud(f, 0.6, seed + 4)).reshape(y.shape)     # the wind has combed it
+            p[..., 1] += k * np.clip(form[..., 1] * 1.6, 0, 1) * np.clip(crest[:, None] * 1.5, 0, 1)
         return p
-    heap(at, smooth_normals(sheet(q(17, 15), (0, 1, 0.5))))
-    solid(at, sheet(q(9, 8), (0, 1, 0.5)))
+
+    def skin(p):
+        back = np.stack([p[0], p[0] * [1, 0, 1] - V(0, 0.15, 0)])
+        return smooth_normals(sheet(p, lambda f: f - V(0, 0.2, run * 0.3))), sheet(back, (0, 0, -1))
+    for part in skin(q(44)):
+        heap(at, part)
+    for part in skin(q(12, False)):
+        solid(at, part)
 
 
 def solid(at, part, both=False):
@@ -492,6 +520,54 @@ def gear_axle():
     m.solid_cylinder((0, -4, 0), 0.42, 4.95)
     m.mark("wheel", (0, 0, 0))
     m.save(far=0.8, floor=None)
+
+
+def works_drum():
+    """what a lift comes down on: a tower of stone under a toothed brass crown, 4.4 m in radius, its top at y 0 and 10.5 m deep. White where the frost has had it"""
+    m = Model("works_drum")
+    f = At(m)
+    rng = np.random.default_rng(58)
+    rime = lambda fn, seed, top: lambda p: blend(fn(p), SNOW * 0.72, 0.85 * ease(0.12, 0.5, cloud(p, 0.8, seed) + 0.6 * cloud(p, 3.1, seed + 2) + top(p)))
+    iron = patina(K.iron * 1.35, 9, 0.45, 1.2, hexcol(0x7A5A44))
+    brass = patina(K.brass * 1.05, 12, 0.75, 0.8)
+    w = Wheel(34)
+    f.add(w.rim(3.55, 0.44, 0.04).move(0, -0.27, 0), "metal", brass, wear=0.6)
+    # the plate: iron, with a dial of brass let in, white towards the rim
+    f.add(lathe([(3.86, -0.06), (3.84, -0.02), (3.62, -0.02), (3.60, 0.0)] + [(2.95, 0.0), (2.93, -0.02), (0, -0.02)], 64, 0.4), "metal",
+          rime(iron, 21, lambda p: 0.45 * ease(1.4, 3.8, np.hypot(p[:, 0], p[:, 2])) - 0.2), wear=0.7)
+    f.add(lathe([(2.90, -0.02), (2.88, 0.005), (2.62, 0.005), (2.60, -0.02)], 64, 0.4), "metal", brass, wear=0.7)
+    for i in range(12):
+        l = 0.62 if i % 3 == 0 else 0.36
+        f.add(box(0.13 if i % 3 == 0 else 0.08, 0.03, l).move(0, -0.005, 2.45 - l / 2).rot_y(i * TAU / 12), "metal", patina(K.brass, i), wear=0.6)
+        f.add(icosphere(1).scale(0.07, 0.03, 0.07).move(0, 0.0, 3.27).rot_y((i + 0.5) * TAU / 12), "metal", brass, wear=0.5)
+    # below the crown an iron collar, and rough stone going down, held by hoops and straps
+    f.add(lathe([(3.95, -0.46), (4.22, -0.50), (4.26, -0.60), (4.26, -0.92), (4.18, -1.0), (3.95, -1.02)], 64, 0.4), "metal", rime(iron, 5, lambda p: 0 * p[:, 0] - 0.1), wear=0.7)
+    R = lambda y: 4.10 - 0.055 * y
+    p, col = rubble(rng, TAU * 4.1, 9.7, 0.72, K.stone * 0.9, 0.07)
+    a, y, out = p.pos[:, 0] / 4.1, p.pos[:, 1] - 10.6, p.pos[:, 2]
+    c, s = np.cos(a), np.sin(a)
+    n = p.nrm.copy()
+    p.pos = np.stack([(R(y) + out) * s, y, (R(y) + out) * c], 1)
+    p.nrm = np.stack([n[:, 0] * c + n[:, 2] * s, n[:, 1], n[:, 2] * c - n[:, 0] * s], 1)
+    f.add(isles.face_out(p), "stone", rime(lambda q: col, 30, lambda q: 0.55 * ease(-6.0, -1.0, q[:, 1]) - 0.12))
+    f.add(lathe([(R(y) - 0.07, y) for y in (-10.6, -0.9)], 48), "stone", K.dark_stone * 0.5)
+    for y in (-3.3, -6.4):
+        r = R(y) + 0.07
+        f.add(lathe([(r, y - 0.20), (r + 0.07, y - 0.17), (r + 0.07, y + 0.17), (r, y + 0.20)], 64, 0.4), "metal", brass, wear=0.75)
+    for i in range(8):
+        g = lambda q: q.rot_y((i + 0.5) * TAU / 8)
+        f.add(g(beam([(0, y, R(y) + 0.09) for y in (-0.9, -3.3, -6.4, -10.4)], 0.30, 0.09)), "metal", iron, wear=0.7)
+        for y in (-1.5, -2.4, -3.3, -4.3, -5.4, -6.4, -7.4):
+            f.add(g(icosphere(1).scale(0.075, 0.075, 0.05).move(0, y, R(y) + (0.17 if y in (-3.3, -6.4) else 0.14))), "metal", K.brass, wear=0.4)
+    # snow on the crown between the teeth, and ice hanging from the collar
+    for i in range(34):
+        if rng.uniform() < 0.7:
+            heap(f, loaf(0.34, 0.40, rng.uniform(0.18, 0.40), i, 8, 2.4).move(w.root + 0.12, -0.49, 0).rot_y(-(i + 0.5) * TAU / 34))
+    for i in range(24):
+        a0, a1 = i * TAU / 24, (i + 1) * TAU / 24
+        if cloud(V(np.cos(a0) * 4, 0, np.sin(a0) * 4)[None], 0.5, 3)[0] > -0.25:
+            icicles(f, (np.cos(a0) * 4.24, -0.93, np.sin(a0) * 4.24), (np.cos(a1) * 4.24, -0.93, np.sin(a1) * 4.24), rng, 5, 1.3, 1.5)
+    m.save(rays=32, far=1.2, floor=None)
 
 
 # ---------------------------------------------------------------- houses
@@ -1119,16 +1195,16 @@ def hourglass():
     # the bulbs: one skin, narrow in the middle
     half = [(0.355, 0.125), (0.425, 0.19), (0.463, 0.28), (0.470, 0.37), (0.450, 0.47), (0.395, 0.57), (0.300, 0.66), (0.190, 0.73), (0.095, 0.785), (0.045, 0.822), (0.030, 0.85)]
     prof = curve(half + [(r, 1.70 - y) for r, y in half[::-1][1:]], 3)
-    m.add(lathe(prof, 48, 3), "glass", hexcol(0xC9D8D2), wear=0.0)
+    m.add(lathe(prof, 48, 3), "clockmoon_glass", hexcol(0xC9D8D2), wear=0.0)
     m.add(lathe([(0.032, 0.835), (0.042, 0.842), (0.042, 0.858), (0.032, 0.865)], 20, 0.6), "metal", trim, wear=0.3)
     # sand: a bed below for the desert to lie on, the rest of it above, drawn down in the middle
     sand = lambda p: hexcol(0xC9A878) * (0.95 + 0.12 * cloud(p, 9, 2))[:, None]
     inside = lambda y: np.interp(y, prof[:, 1], prof[:, 0]) - 0.008
     low = [(0, 0.128)] + [(inside(y), y) for y in np.linspace(0.13, 0.335, 7)] + [(0.30, 0.337), (0, 0.337)]
-    m.add(lathe(low, 40, 0.8), "stone", sand)
+    m.add(lathe(low, 40, 0.8), "clockmoon_sand", sand)
     ys = np.linspace(0.875, 1.20, 12)
     high = [(0, 0.874)] + [(inside(y) + 0.002, y) for y in ys] + [(0.36, 1.195), (0.26, 1.150), (0.13, 1.095), (0.04, 1.062), (0, 1.055)]
-    m.add(lathe(high, 40, 0.8), "stone", sand)
+    m.add(lathe(high, 40, 0.8), "clockmoon_sand", sand)
     m.solid_cylinder((0, 0, 0), 0.55, 1.7)
     m.mark("land", (0, 0.34, 0))
     m.mark("neck", (0, 0.85, 0))
@@ -2600,7 +2676,7 @@ def cocoon():
     m.save(rays=36, far=0.8, floor=None)
 
 
-ALL = {f.__name__: f for f in (hourglass, clock_terrace, clock_house, snow_house_a, snow_house_b, snow_house_c, bell_tower, chime, chime_ice, gear_big, gear_mid, gear_wall, gear_axle,
+ALL = {f.__name__: f for f in (hourglass, clock_terrace, clock_house, snow_house_a, snow_house_b, snow_house_c, bell_tower, chime, chime_ice, gear_big, gear_mid, gear_wall, gear_axle, works_drum,
                                works_top, sledge, dog, dog_run, dog_head, dog_tail, rabbit_lantern, macaque, macaque_head, fox, fox_head, fox_tail, fox_shop, persimmon, spring_bath, cocoon,
                                letter_ice, snowman, stone_lantern_snow, rope_line, snow_shaker, desk_giant, scroll_giant)}
 if __name__ == "__main__":

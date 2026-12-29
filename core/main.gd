@@ -322,7 +322,7 @@ func settled(longest := 12.0) -> void:
 	while calm < 6 and Time.get_ticks_msec() - began < longest * 1000.0:
 		await get_tree().process_frame
 		var now := Time.get_ticks_msec()
-		calm = calm + 1 if now - last < 60 else 0
+		calm = calm + 1 if now - last < 60 and (world.little == null or world.little.made) else 0
 		last = now
 	await quality.fit()
 	_settling = false

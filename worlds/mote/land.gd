@@ -11,6 +11,7 @@ const STEP := SPAN / (ROUGH - 1)
 const SHAPES: Array[String] = ["peak", "twins", "bay", "gorge", "table", "ring", "isles", "crater", "terraces", "pillars", "spiral", "hollow"]
 const RISE := 0.40                    ## the steepest a way gets
 const SPOTS := 15
+const SHORE := 1.9                    ## metres above the water at which one arrives: grass grows there, and no stones
 
 class Path:
 	var points := PackedVector2Array()
@@ -195,12 +196,13 @@ func _plan_pillars() -> void:
 			clear = clear and p.distance_to(Vector2(d.x, d.y)) > r + d.z + 4.0
 		if clear and _discs.size() < 11:
 			_discs.append(Vector4(p.x, p.y, r, rng.randf_range(6, 21)))
-	var climb := _round(_c, 19.5, 16.0, 70.0, 0.93, 20)
+	# the way winds up round the great one and bends in over its top while it still climbs: no sharp turn beside the drop
+	var climb := _round(_c, 19.5, 16.2, 70.0, 0.86, 19) + _round(_c, 14.4, 5.0, 104.0, 0.16, 4)
 	var y := PackedFloat32Array([NAN, NAN, NAN])
 	for i in climb.size():
-		y.append(lerpf(2.6, _tall + 2.8, i / 19.0))
+		y.append(lerpf(2.6, _tall + 2.8, minf(i / 19.0, 1.0)))
 	y.append(NAN)
-	_way([Vector2(0, 62), Vector2(3, 44), Vector2(4, 22)] + climb + [_c], 1.7, y, 4.5)
+	_way([Vector2(0, 62), Vector2(3, 44), Vector2(4, 22)] + climb + [_c], 2.0, y, 4.5)
 	_way([Vector2(3, 44), Vector2(-16, 30), _look], 1.6)
 
 
@@ -334,6 +336,8 @@ func _level(p: Path) -> void:
 		for i in range(1, n - 1):
 			if free[i]:
 				y[i] = (y[i - 1] + y[i] * 2.0 + y[i + 1]) * 0.25
+	if p == _paths[0] and wet:
+		y[0] = maxf(y[0], SHORE)
 	# it begins and ends level, as wide as the places there, and a side way crosses the others at their height
 	var level := 9.6 if p == _paths[0] else 3.4
 	var pin := PackedByteArray()
@@ -446,13 +450,16 @@ func _set_pads() -> void:
 	if shape != "isles":
 		_pads.append(Vector4(_look.x, _look.y, 3.0, maxf(_rough_y(_look), least + 0.4)))
 	for p in _pads:
-		var wide := p.z + 12.0
+		# round the arrival it falls and rises gently: the first look goes over a meadow, not up a bank
+		var bank := 0.32 if p == _pads[0] else 1.1
+		var soft := 22.0 if p == _pads[0] else 12.0
+		var wide := p.z + soft
 		for j in range(maxi(int((p.y - wide + SPAN * 0.5) / STEP), 0), mini(int((p.y + wide + SPAN * 0.5) / STEP) + 2, ROUGH)):
 			for i in range(maxi(int((p.x - wide + SPAN * 0.5) / STEP), 0), mini(int((p.x + wide + SPAN * 0.5) / STEP) + 2, ROUGH)):
 				var d := Vector2(i * STEP - SPAN * 0.5 - p.x, j * STEP - SPAN * 0.5 - p.y).length() - p.z
-				if d < 12.0:
+				if d < soft:
 					var k := j * ROUGH + i
-					var give := maxf(d, 0.0) * 1.1
+					var give := maxf(d, 0.0) * bank * (1.0 + 2.5 * smoothstep(10.0, 22.0, d))
 					if _near[k] > 5.0 or d < 0.0:
 						_h[k] = clampf(_h[k], p.w - give, p.w + give)
 						_near[k] = minf(_near[k], maxf(d, 0.5))
@@ -526,7 +533,7 @@ func _name_places() -> void:
 		if score > best:
 			best = score
 			open = p
-	spots.erase(open)
+	spots = spots.filter(func(p: Vector3) -> bool: return Vector2(p.x - open.x, p.z - open.z).length() > 13.5)      # see _level_open()
 	_land.places.open = {p = open, yaw = 0.0}
 	for i in spots.size():
 		_land.places["spot_%d" % i] = {p = spots[i], yaw = 0.0}
@@ -589,11 +596,11 @@ func _reached(from: Vector3) -> Array[Vector3]:
 func _level_open() -> void:
 	var o: Vector3 = _land.places.open.p
 	var c := _land.cell
-	for j in range(int((o.z - 12.0 + SPAN * 0.5) / c), int((o.z + 12.0 + SPAN * 0.5) / c) + 2):
-		for i in range(int((o.x - 12.0 + SPAN * 0.5) / c), int((o.x + 12.0 + SPAN * 0.5) / c) + 2):
+	for j in range(int((o.z - 15.0 + SPAN * 0.5) / c), int((o.z + 15.0 + SPAN * 0.5) / c) + 2):
+		for i in range(int((o.x - 15.0 + SPAN * 0.5) / c), int((o.x + 15.0 + SPAN * 0.5) / c) + 2):
 			var d := Vector2(i * c - SPAN * 0.5 - o.x, j * c - SPAN * 0.5 - o.z).length()
 			var k := j * SIZE + i
-			_land.heights[k] = lerpf(o.y, _land.heights[k], smoothstep(6.6, 12.0, d))
+			_land.heights[k] = lerpf(o.y, _land.heights[k], smoothstep(6.6, 15.0, d))
 
 
 ## Says how high it is, and lays the ways and places on it.
@@ -648,7 +655,7 @@ func _cover(mood: Dictionary) -> void:
 			var n := _coast.get_noise_2d(x * 2.6 + 90.0, z * 2.6)
 			var level := smoothstep(0.75, 0.30, slope)
 			var way := smoothstep(0.4, -1.1, near + n * 1.6)
-			var green := lush * level * clampf(0.62 + n * 1.3, 0.0, 1.0) * (1.0 - way) * (smoothstep(0.6, 1.8, y) if wet else 1.0)
+			var green := lush * level * clampf(0.74 + n * 1.3, 0.0, 1.0) * (1.0 - way) * (smoothstep(0.6, 1.8, y) if wet else 1.0)
 			var k := (j * N + i) * 4
 			bytes[k] = int(255.0 * way * worn)
 			bytes[k + 1] = int(255.0 * green)

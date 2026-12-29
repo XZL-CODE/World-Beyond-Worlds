@@ -49,6 +49,8 @@ Tests, all without a screen (`godot --headless --path . --fixed-fps 60 <scene> -
 |---|---|
 | `res://tests/story.tscn -- isles 14 [again] [round2] [clumsy] [keyboard]` | a bot that knows only what a newcomer sees plays a world to its end, in at most so many minutes of play; `round2` is the second time round the ring; `again` closes and reopens the game on the way. Riddles are solved in `tests/plays/<world>.gd`. An error of the engine or of a script on the way counts as a failure |
 | … `-- isles 40 clumsy` | the same with a person's hands instead of a machine's: 0.2 s late, a mouse with a pace of its own that never rests quite on the mark, keys that are only down or up; with `keyboard`, no mouse at all. **Run this whenever something has to be hit, caught, ridden or landed on**: what only a perfect player can do passes every other test |
+| … `-- isles 14 seed7 "do:…" "after:8:…"` | another roll of the dice; an expression before the first step (`world`, `player`, `game` …), or when the bot has played for eight seconds: puts it into a corner to see it get out |
+| `res://tests/ways.tscn -- isles` | the wisp's way: from the arrival to every beacon, lamp, person, thing and rising air, back, and from each to the next. It has to come near, take no step that nobody can take, and go through no wall |
 | `res://tests/passage.tscn -- isles` | the warden and the ride out of the world, until the next one is entered |
 | `res://tests/homecoming.tscn` | the ending |
 | `res://tests/ring.tscn -- [first world]` | all six worlds, the ending and the start of the second round without closing the game, with the memory in use at every border; about half an hour |
@@ -151,12 +153,14 @@ crowds. No more than 4 textures of your own in one shader. The renderer is Metal
 | class | what it does |
 |---|---|
 | `World.cradle()` | returns `{world, prop, at, yaw, size, inside, radius, ball, reach}`: which finished world hangs or stands here, in which thing. The world base puts both down, opens with a slow pull-back from it (`arrive()`) and lets one step back into it |
-| `World.landmarks()` | the few props that make this world known when it is seen from outside, `[[prop, Transform3D], …]` |
+| `World.landmarks()` | the few props that make this world known when it is seen from outside, `[[prop, place, yaw, size], …]`; a y of `INF` is on the ground. `few(list, plants, every, size)` adds some of what grows there |
+| `World.small()`, `seen_from_above()` | how it is drawn when it can be held: its skin and what that needs, how tall, how fine; its colour at a place. Inkcloud Heights stays a painting (`shaders/tiny_painted.gdshader`) |
 | `Tiny` | a whole world made small: its land, landmarks, and a spark for every lamp and beacon that burns |
 | `Pane` | the skin of a world (glass or paper): cracks and gives way with `await shatter()` |
 | `Puffs` | clouds to fly through, along a curve |
 | `World.chase()` | a camera travelling with a warden; `World.view(eye, target)` makes a camera's place |
 | `Trace` | records the traveller's first minute, and plays it back at the very end |
+| `world.way` | where one can walk: the wisp's way and the bot's. It knows the ground, the paths and what stands about; tell it what one walks on above the land with `way.bridge(from, to, half_width, cliff)` |
 | `Beast` | an animal as a person: `folk("laotuo", {beast = "camel_lying", size = 1.4}, at, yaw)`, a puppet of `<name>`, `<name>_head`, `<name>_tail` |
 
 ## Models and marks others rely on

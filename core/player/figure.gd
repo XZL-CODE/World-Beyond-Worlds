@@ -437,6 +437,7 @@ func _limb(first: int, a: Vector3, b: Vector3, l1: float, l2: float, pole: Vecto
 
 func _bone(a: Vector3, b: Vector3, x: Vector3, k: float) -> Transform3D:
 	var y := (a - b).normalized()
+	x = (x - y * y.dot(x)).normalized()        # exactly at right angles, or the skeleton complains
 	return Transform3D(Basis(x, y * k, x.cross(y)), a)
 
 

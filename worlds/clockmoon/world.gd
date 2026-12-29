@@ -82,14 +82,13 @@ func arrival() -> Transform3D:
 
 ## Through the glass of the globe it is all snow, with dark rock, a dark lake and a darker spot where the springs are.
 func seen_from_above(p: Vector3, up: Vector3, mask: Color) -> Color:
-	if p.y < 0.0:
-		return Color(0.10, 0.19, 0.25)
 	var snow := Color(0.78, 0.83, 0.90).lerp(Color(0.58, 0.66, 0.78), clampf(mask.r, 0.0, 1.0))
-	return snow.lerp(Color(0.075, 0.088, 0.110), maxf(smoothstep(0.68, 0.54, up.y), smoothstep(0.4, 0.6, mask.b)))
+	snow = snow.lerp(Color(0.075, 0.088, 0.110), maxf(smoothstep(0.68, 0.54, up.y), smoothstep(0.4, 0.6, mask.b)))
+	return snow.lerp(Color(0.10, 0.19, 0.25), smoothstep(0.9, -0.9, p.y))
 
 
 func landmarks() -> Array:
-	return [["clockmoon_great_plum", Vector3(place("moth_tree").x, INF, place("moth_tree").z), 0.4, 1.0]]
+	return few("fir", FIRS, 11, 1.5) + [["clockmoon_great_plum", Vector3(place("moth_tree").x, INF, place("moth_tree").z), 0.4, 1.0]]
 
 
 func has_sea() -> bool:

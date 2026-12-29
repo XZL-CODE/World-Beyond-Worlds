@@ -9,6 +9,7 @@ global uniform sampler2D g_wood : repeat_enable, filter_linear_mipmap_anisotropi
 global uniform float g_lamps;        // evening lights, 0..1
 instance uniform vec4 i_tint : source_color = vec4(1.0);
 instance uniform float i_lit = 1.0;  // for lamps that must first be kindled
+instance uniform float i_still = 0.0; // 1 for what stands in a glass: no wind blows there, and no snow falls but its own
 #if defined(LEAF) || defined(BARK)
 instance uniform float i_low = 0.0;  // 1 for plants one walks through
 global uniform vec4 g_feet;          // where the traveller stands
@@ -37,7 +38,7 @@ void vertex() {
 	// the whole tree leans with the wind, then every leaf trembles on its own
 	float h = max(p.y - v_seat.y, 0.0);
 	vec3 g = gust(v_seat, TIME * 0.7);
-	p += g * g_weather.x * min(h * h * 0.0011, 0.6);
+	p += g * g_weather.x * (1.0 - i_still) * min(h * h * 0.0011, 0.6);
 	if (i_low > 0.5) {
 		// it parts round the traveller's legs, and bows when it stands between the eye and the traveller
 		vec2 off = v_seat.xz - g_feet.xz;
@@ -51,12 +52,12 @@ void vertex() {
 	}
 #ifdef LEAF
 	float a = TIME * (2.4 + 3.0 * v_aux.w) + v_aux.w * 50.0;
-	p += (gust(p, TIME) * 0.035 + vec3(sin(a), cos(a * 1.3), sin(a * 0.8 + 1.0)) * 0.03 * v_aux.x) * v_aux.z * (0.15 + g_weather.x);
+	p += (gust(p, TIME) * 0.035 + vec3(sin(a), cos(a * 1.3), sin(a * 0.8 + 1.0)) * 0.03 * v_aux.x) * v_aux.z * (0.15 + g_weather.x) * (1.0 - i_still);
 #endif
 #endif
 #ifdef CLOTH
 	float w = TIME * 2.6 + v_aux.w * 40.0 - p.y * 1.6;
-	p += (gust(p, TIME * 1.4) * 0.16 + NORMAL * sin(w) * 0.05) * v_aux.z * (0.2 + 1.3 * g_weather.x);
+	p += (gust(p, TIME * 1.4) * 0.16 + NORMAL * sin(w) * 0.05) * v_aux.z * (0.2 + 1.3 * g_weather.x) * (1.0 - i_still);
 #endif
 	VERTEX = p;
 	v_pos = p;
@@ -69,7 +70,9 @@ float saw(float x) { return x - floor(x); }
 void fragment() {
 	vec3 p = v_pos;
 #ifdef OPEN
-	if (cut_open(p, v_aux.w)) discard;
+	// what comes near the lens thins out grain by grain, each leaf at its own distance, until it is cut away
+	float left = distance(g_eye, p) - (1.1 + 1.6 * v_aux.w);
+	if (left < fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) || cut_open(p, v_aux.w)) discard;
 #endif
 	vec3 eye = CAMERA_POSITION_WORLD;
 	float d = distance(eye, p);
@@ -213,7 +216,7 @@ void fragment() {
 	trans = v_aux.y;
 	rough = 0.66;
 	dry = 0.0;
-	float sn = g_weather.z * smoothstep(0.30, 0.9, wear + (v_aux.w - 0.5) * 0.4 + n.y * 0.25) * 0.85;
+	float sn = g_weather.z * (1.0 - i_still) * smoothstep(0.30, 0.9, wear + (v_aux.w - 0.5) * 0.4 + n.y * 0.25) * 0.85;
 	c = mix(c, vec3(0.80, 0.84, 0.90), sn);
 #endif
 
@@ -221,7 +224,7 @@ void fragment() {
 	float wet = max(g_weather.y * 0.6, smoothstep(0.55, -0.1, p.y - g_sky.w + (grime - 0.5) * 0.4) * g_rock_mix.z) * dry;
 	c *= 1.0 - 0.45 * wet;
 	rough = mix(rough, 0.22, wet * 0.8);
-	c = snow_on(c, n, face, p, 0.0, rough);
+	c = snow_on(c, n, face, p, -9.0 * i_still, rough);
 #endif
 	float hush = hush_at(p.xz);
 	c = mix(c, vec3(luma(c)) * vec3(0.50, 0.53, 0.60), hush * 0.96);

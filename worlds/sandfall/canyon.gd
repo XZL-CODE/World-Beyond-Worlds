@@ -3,7 +3,7 @@ extends Node3D
 ## that sink two seconds after they are stepped on and come back three seconds later. On the banks between hang five bells:
 ## when all have rung, the hall at the end has heard. Who steps into the sand has a moment to jump out of it again; then it carries
 ## them back to the bank they came from. Who falls in twice in the same place finds a stone more in every wide gap, all of them hold
-## twice as long, and from then on the sand sets one down on the last stone one stood on.
+## twice as long, and from then on the sand sets one down on the last stone one stood on. That stays so when the game is closed.
 
 signal rung(n: int)                   ## how many bells have rung now
 
@@ -74,6 +74,9 @@ func setup(w: World, rung_before: Dictionary) -> void:
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(m)
 		_lay_slabs(i)
+		if Game.has("story", "sandfall.stones_%d" % (i + 1)):
+			_falls[i] = 2
+			_fill_gaps(i)
 		_hang_bell(i + 1)
 	for i in 6:
 		_banks.append(_on(_bank[i], 0.0))
@@ -189,18 +192,26 @@ func _slab(i: int, s: float, side: float, skew: float) -> Slab:
 	return b
 
 
-## A stone comes up in the middle of every wide gap.
+## A stone comes up in the middle of every wide gap, and from now on belongs there.
 func _help(i: int) -> void:
+	for b in _fill_gaps(i):
+		b.state = 4
+		b.y = -1.7
+		Fx.burst("dust", b.home, {size = 1.2, color = Color(0.72, 0.50, 0.36, 0.7)})
+	Game.note("story", "sandfall.stones_%d" % (i + 1), Vector3.INF, 0)
+	Ui.toast("sandfall.toast.slabs")
+
+
+func _fill_gaps(i: int) -> Array[Slab]:
 	var row: Array[Slab] = _slabs[i]
+	var new: Array[Slab] = []
 	for k in range(ROWS[i].length() - 1, -1, -1):
 		if ROWS[i][k] == "-":
 			var s := (_line.get_closest_offset(row[k].home) + _line.get_closest_offset(row[k + 1].home)) * 0.5
 			var b := _slab(i, s, 0.0, 0.1)
-			b.state = 4
-			b.y = -1.7
 			row.insert(k + 1, b)
-			Fx.burst("dust", b.home, {size = 1.2, color = Color(0.72, 0.50, 0.36, 0.7)})
-	Ui.toast("sandfall.toast.slabs")
+			new.append(b)
+	return new
 
 
 func _slab_body() -> AnimatableBody3D:
@@ -229,7 +240,7 @@ func _slab_body() -> AnimatableBody3D:
 	return b
 
 
-## A bell on a post of rock beside the way.
+## A bell in its frame beside the way.
 func _hang_bell(i: int) -> void:
 	var p := _on(_bank[i], 2.6)
 	var q := _on(_bank[i], -2.6)
@@ -238,22 +249,12 @@ func _hang_bell(i: int) -> void:
 	p = p if p.y < q.y else q             # not up on the wall
 	var ahead := _on(_bank[i] + 1.0, 0.0) - _on(_bank[i] - 1.0, 0.0)
 	var yaw := atan2(-ahead.x, -ahead.z)
-	var frame := Node3D.new()
+	var frame := Prop.make("bell_frame", false)
 	frame.position = p
 	frame.rotation.y = yaw
 	add_child(frame)
-	for beam: Array in [[Vector3(-0.75, 1.15, 0), Vector3(0.2, 2.5, 0.2), 0.05], [Vector3(0.75, 1.15, 0), Vector3(0.2, 2.5, 0.2), -0.05], [Vector3(0, 2.35, 0), Vector3(2.1, 0.2, 0.22), 0.0]]:
-		var m := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = beam[1]
-		m.mesh = box
-		m.position = beam[0]
-		m.rotation.z = beam[2]
-		m.material_override = Mats.of("wood")
-		m.set_instance_shader_parameter("i_tint", Color(0.36, 0.26, 0.19))
-		frame.add_child(m)
 	var b := Node3D.new()
-	b.position = Vector3(0, 2.26, 0)
+	b.position = frame.data.marks.bell.origin
 	frame.add_child(b)
 	var bronze := Prop.make("bell", false) if PropData.exists("bell") else Prop.stand_in("bell")
 	bronze.scale = Vector3.ONE * 1.5

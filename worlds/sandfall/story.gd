@@ -16,7 +16,7 @@ const PEOPLE := {
 	liu = {robe = 0x4E6468, under = 0xD8CDB4, trim = 0xA9804A, hat = "bun", hair = 0x3A241C, apron = 0x6A4630, eyes = "dot", brows = "stern", age = 0.35, sleeve = 0.02, sash = 0x3C332C},
 }
 const PLACES := {sundial = ["sundial"], ember = ["ember_start", "ember_2", "ember_4", "ember_5", "ember_end"], canyon = ["canyon_in", "canyon_2", "canyon_3", "canyon_4", "canyon_5", "canyon_6", "hall"]}
-const RED := Color(1.3, 0.80, 0.60)     ## makes grey stone belong to the canyon
+const RED := Color(1.04, 0.88, 0.80)    ## makes pale stone belong to the canyon
 const PALE := Color(1.20, 1.03, 0.82)    ## and to the pale rock in the west
 const COURT := Vector3(0, 27.83, 399.4)
 const DEVILS := [[Vector3(326, 0, -327), 52.0], [Vector3(30, 0, -176), 84.0]]      ## where sand is whirled up, and how far
@@ -47,7 +47,7 @@ var _wind := 0.0
 func props() -> Array[String]:
 	return super() + (["ruin_court", "ruin_hall", "ruin_arch", "ruin_column", "ruin_column_broken", "ruin_column_fallen", "stone_table", "tray", "stone_head", "stone_head_b", "stone_head_c", "camel_whole", "tent_a", "tent_b",
 		"camel", "camel_lying", "camel_head", "camel_tail", "camel_bell", "sundial_floor", "sundial_gnomon", "sundial_ring", "shelter", "coal", "canyon_slab", "glass_kiln", "glass_rack",
-		"well_dig", "bucket_old", "map_stone", "carpet", "oasis_house", "bell", "manta"] as Array[String])
+		"well_dig", "bucket_old", "map_stone", "carpet", "oasis_house", "bell", "bell_frame", "manta"] as Array[String])
 
 
 func lay() -> void:
@@ -300,7 +300,7 @@ func _plank_road(p: PackedVector3Array, mid: Vector3, wall: float, stone: Color)
 			box.size = Vector3(0.26, 0.26, 3.6)
 			beam.mesh = box
 			beam.material_override = Mats.of("wood")
-			beam.set_instance_shader_parameter("i_tint", Color(0.36, 0.26, 0.19))
+			beam.set_instance_shader_parameter("i_tint", Color(0.60, 0.46, 0.34))
 			add_child(beam)
 			beam.look_at_from_position(a + Vector3.DOWN * 0.62 + out * 0.5, a + Vector3.DOWN * 0.62 + out * 4.0)
 			# what fell from here lies below, so that nobody looks for a way up through it
@@ -364,23 +364,11 @@ func _answer() -> void:
 
 ## The top of the great dune: a bell, a drum, a carpet to go down on, and the thread itself.
 func _dune() -> void:
-	var post := Node3D.new()
-	post.position = _top(6.5, 7.5)
-	post.rotation.y = 0.5
-	add_child(post)
-	for q: Array in [[Vector3(-0.85, 1.2, 0), Vector3(0.18, 2.9, 0.18), -0.07], [Vector3(0.85, 1.2, 0), Vector3(0.18, 2.9, 0.18), 0.07], [Vector3(0, 2.55, 0), Vector3(2.3, 0.2, 0.2), 0.0]]:
-		var m := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = q[1]
-		m.mesh = box
-		m.position = q[0]
-		m.rotation.z = q[2]
-		m.material_override = Mats.of("wood")
-		m.set_instance_shader_parameter("i_tint", Color(0.36, 0.26, 0.19))
-		post.add_child(m)
+	var post := put("bell_frame", _top(6.5, 7.5), 0.5, 1.1, false)
 	_bell = Node3D.new()
-	_bell.position.y = 2.45
-	post.add_child(_bell)
+	_bell.position = post.position + Vector3.UP * post.data.marks.bell.origin.y * 1.1
+	_bell.rotation.y = 0.5
+	add_child(_bell)
 	var bronze := Prop.make("bell", false)
 	bronze.scale = Vector3.ONE * 2.1
 	_bell.add_child(bronze)
@@ -687,7 +675,7 @@ func cradle() -> Dictionary:
 
 
 func landmarks() -> Array:
-	return [["ruin_court", COURT, PI, 1.0], ["ruin_arch", place("arch"), PI * 0.5, 1.6], ["stone_head", place("head_2"), 0.0, 1.8], ["ruin_hall", place("hall"), 0.0, 1.2],
+	return few("palm", PALMS, 1, 2.0) + few("tamarisk", TAMARISKS, 4, 2.0) + [["ruin_court", COURT, PI, 1.0], ["ruin_arch", place("arch"), PI * 0.5, 1.6], ["stone_head", place("head_2"), 0.0, 1.8], ["ruin_hall", place("hall"), 0.0, 1.2],
 		["sundial_gnomon", place("sundial"), 0.0, 2.4], ["oasis_house", Vector3(-318, INF, 160), 0.0, 1.5]]
 
 
@@ -860,7 +848,7 @@ func _watch(here: Vector3) -> void:
 		player.cam.shot(view(p + out * 7.0 + side * 3.0 + Vector3.UP * 3.4, here + Vector3.UP * 4.0), view(p + out * 4.6 + side * 2.6 + Vector3.UP * 2.7, here + Vector3.UP * 5.0), 14.0, 44.0)
 
 
-## Through the dunes round the great one, over the arch, and up along the falling sand to where it comes from.
+## Through the dunes round the great one, over the arch and the oasis, and up along the falling sand to where it comes from.
 func _ascent() -> void:
 	_riding = true
 	Ui.goal("")
@@ -868,21 +856,26 @@ func _ascent() -> void:
 	player.held = true
 	Sound.music("warden", 1.0)
 	var round_the_dune: Array[Vector3] = [great.global_position, _swim(-60, -282), _swim(40, -236), _swim(150, -176), _swim(206, -60), _swim(208, 60), _swim(170, 168), _swim(80, 232), _swim(-30, 238),
-		at(-100, 226, 9.0), at(-160, 212, 25.0), at(-218, 188, 12.0), _swim(-262, 128), _swim(-272, 40), _swim(-226, -52), at(-170, -104, 14.0)]
+		at(-100, 226, 9.0), at(-160, 212, 25.0), _over(-222, 184, 21.0), _over(-262, 122, 25.0), _over(-268, 36, 27.0), _over(-232, -44, 29.0), _over(-170, -104, 32.0)]
 	great.carry(Warden.path(round_the_dune), 45.0, true, false)
-	chase(great, Vector3(6.5, 5.5, 9.5), Vector3(4.5, 4.5, 10.5), Vector3(0, 1.5, -4), Vector3(0, 2, -12), 9.0, 50.0)
+	chase(great, Vector3(6.5, 5.5, 9.5), Vector3(8, 7.5, 16), Vector3(0, 1.5, -4), Vector3(0, 1, -8), 9.0, 50.0)
 	await _pause(8.8)
 	# the inner side of the turn is where its back is seen. From before its head, back at the one who sits there and the wake behind
-	await chase(great, Vector3(6, 6.5, -10), Vector3(8, 7.5, -8), Vector3(0, 1.2, -1), Vector3(0, 0, 10), 9.0, 52.0)
-	await chase(great, Vector3(8, 9, 13), Vector3(7, 13, 20), Vector3(0, 1, -9), Vector3(0, 2, -22), 13.5, 58.0)
-	await chase(great, Vector3(9, 6, 10), Vector3(8, 12, 19), Vector3(0, 1, -7), Vector3(2, 4, -26), 13.7, 56.0)
+	await chase(great, Vector3(6, 6.5, -10), Vector3(10, 9, -13), Vector3(0, 1.2, -1), Vector3(0, 0, 3), 8.0, 52.0)
+	# with it, over crest after crest
+	await chase(great, Vector3(9, 8, 15), Vector3(8, 12, 24), Vector3(0, 1, -6), Vector3(0, 1, -14), 13.0, 56.0)
+	# above and behind it as it lifts off, with the arch before it
+	await chase(great, Vector3(6, 10, 15), Vector3(8, 14, 23), Vector3(-1, 1, -10), Vector3(-1, 0, -12), 6.4, 56.0)
+	# from within the wide turn, past the one who sits there, at the oasis and the land beyond
+	await chase(great, Vector3(13, 8, -9), Vector3(20, 11, 5), Vector3(0, 0.5, -1), Vector3(0, 0, -3), 8.8, 54.0)
 	var up: Array[Vector3] = [round_the_dune[-1]]
 	var from := atan2(-170.0, -104.0)
 	for i in range(1, 17):
 		var k := i / 16.0
-		var a := from + 2.6 * TAU * pow(k, 0.82)
+		var a := from - 2.4 * TAU * pow(k, 0.82)
 		var r := lerpf(199.0, 11.0, pow(k, 0.62))
-		up.append(Vector3(sin(a) * r, lerpf(land.y_at(-170, -104) + 14.0, NECK, pow(k, 1.28)), cos(a) * r))
+		var foot := up[0].y
+		up.append(Vector3(sin(a) * r, maxf(lerpf(foot, NECK, pow(k, 1.28)), land.y_at(sin(a) * r, cos(a) * r) + 32.0), cos(a) * r))
 	up[-1] = Vector3(0, NECK + 6.0, 0)
 	var pane := Pane.new(560.0, Vector3.UP, false, 300.0)
 	pane.position = Vector3(0, NECK - 554.0, 0)
@@ -893,14 +886,23 @@ func _ascent() -> void:
 	puffs.along(curve, 60, 230.0, 26.0)
 	puffs.come(8.0)
 	Sound.ambience({sandfall = 0.6, wind_high = 0.5}, 6.0)
+	# out over the land that stays behind, down on all of it, close to the traveller, and up into the neck
 	await break_out(curve, pane, [
-		[Vector3(1, 11, 13), Vector3(-9, 9, 16), Vector3(0, 2, -8), Vector3(0, 5, -14), 9.0, 56.0],
-		[Vector3(-6, 12, 15), Vector3(-11, 21, 22), Vector3(0, -1, -6), Vector3(4, -14, -4), 11.0, 60.0],
-		[Vector3(-10, 4, 10), Vector3(-9, 2, 13), Vector3(0, 2, -3), Vector3(0, 5, -5), 9.0, 50.0],
-		[Vector3(-9, -1, 14), Vector3(-6, -7, 22), Vector3(0, 7, -8), Vector3(0, 18, -8), 12.0, 60.0],
+		[Vector3(7, 7, 16), Vector3(14, 9, 21), Vector3(0, 1, -7), Vector3(-2, 1, -9), 9.0, 56.0],
+		[Vector3(8, 13, 17), Vector3(13, 23, 24), Vector3(0, -1, -5), Vector3(-4, -12, -4), 11.0, 60.0],
+		[Vector3(10, 5, 11), Vector3(10, 4, 16), Vector3(0, 2, -3), Vector3(0, 4, -5), 9.0, 50.0],
+		[Vector3(10, 6, 15), Vector3(13, 8, 19), Vector3(0, 4, -6), Vector3(0, 9, -7), 12.0, 60.0],
 	], ["sandfall.up.1", "sandfall.up.2"] as Array[String], "clockmoon")
 
 
 ## Low enough for the manta to swim in the sand here.
 func _swim(x: float, z: float) -> Vector3:
 	return at(x, z, -0.5)
+
+
+## So high above whatever crest is near here that it glides straight over all of them.
+func _over(x: float, z: float, metres: float) -> Vector3:
+	var top := land.y_at(x, z)
+	for i in 8:
+		top = maxf(top, land.y_at(x + sin(i * PI * 0.25) * 22.0, z + cos(i * PI * 0.25) * 22.0))
+	return Vector3(x, top + metres, z)

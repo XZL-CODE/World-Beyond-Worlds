@@ -1122,11 +1122,11 @@ def snow_globe():
     for _ in range(26):  # flakes that never quite settle
         d = norm(rng.normal(size=3)) * R * 0.9 * rng.uniform(0.25, 1) ** 0.5
         if d[1] > -0.12:
-            at.add(icosphere(0).scale(rng.uniform(0.004, 0.009)).move(d[0], Y + d[1], d[2]), "inkpaper", PAPER)
+            at.add(icosphere(1).scale(rng.uniform(0.0020, 0.0042)).move(d[0], Y + d[1], d[2]), "inkpaper", PAPER)
     lvl = Y - 0.20
     r = np.sqrt(R**2 - 0.20**2) * 0.985
-    bowl = [(0, lvl - 0.028), (r * 0.9, lvl - 0.030), (r, lvl - 0.045)]
-    at.add(lathe(bowl[::-1], 48, 2), "inkpaper", PAPER * 0.95)  # snow under the land
+    bowl = [(0, lvl - 0.012), (0.50, lvl - 0.012), (0.535, lvl + 0.006), (0.565, lvl - 0.004), (r, lvl - 0.030)]
+    at.add(lathe(bowl[::-1], 64, 2), "inkpaper", PAPER * 1.05)  # snow under the land, blown up against its edge
     a = np.linspace(np.arcsin(-0.245 / R), -PI / 2 + 0.05, 8)
     at.add(lathe([(np.cos(k) * R * 0.985, Y + np.sin(k) * R * 0.985) for k in a[::-1]], 48, 2), "inkbrush", INK, wear=0.0, glow=0.8)
     # the foot: a lacquer ring, a waist, six feet that curl like clouds

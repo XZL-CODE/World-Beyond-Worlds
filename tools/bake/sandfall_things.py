@@ -9,7 +9,7 @@ import sys
 import numpy as np
 
 import isles_buildings as ib
-from common_props import blend, box_uv, cloud, ease, facet, laid_rope, lash, seat_stone, surface, worn
+from common_props import blend, box_uv, cloud, ease, facet, laid_rope, lash, rubble as found_stone, seat_stone, surface, timber, worn
 from isles_buildings import PI, At, basket, build, jar, sheet, tone
 from isles_props import limb, soft
 from kit import C, TAU, V, Model, Part, box, curve, cylinder, extrude, hexcol, icosphere, lathe, norm, patch, rod, rot, smooth_normals, sphere, tube
@@ -908,7 +908,35 @@ def _brush(flat, line, wide, s):
     return sheet(np.stack([P - side, P + side]) + V(0, 0, s * 0.0012), (0, 0, s))
 
 
-MAKERS = [camel, camel_lying, camel_head, camel_tail, camel_whole, camel_bell, stone_head, stone_head_b, stone_head_c, coal, canyon_slab, well_dig, bucket_old, map_stone, hand_drum]
+def bell_frame():
+    """two bleached poplar trunks and a yoke for a bell, wedged up with stones. The mark `bell` is where it hangs, 2.26 m up"""
+    m, rng, h = build("bell_frame", 226)
+    wood = lambda k=0.12: tone(rng, blend(S.poplar[None], S.cream, V(0.18))[0], k)
+    for s in (-1, 1):
+        foot, head = V(s * 0.90, -0.7, 0.02 * s), V(s * 0.66, 2.44, -0.02 * s)
+        t = np.linspace(0, 1, 7)[:, None]
+        P = foot + (head - foot) * t + V(s * 0.035, 0, 0.03 * s) * np.sin(t * PI) + rng.normal(0, 0.006, (7, 3))
+        h.add(tube(P, np.linspace(0.118, 0.084, 7), 11), "wood", wood())
+        h.add(timber([(s * 0.755, 1.62, 0), (s * 0.43, 2.30, 0)], 0.075, 0.085, 0.014, (0, 0, 1), rng), "wood", wood())
+        h.add(lash((s * 0.752, 1.63, 0.0), (0, 1, 0), 0.112, 4, 0.013, 12), "rope", C.cord)
+        for sz in (-1, 1):
+            q = [(s * 0.67 - 0.13, 2.20, sz * 0.10), (s * 0.67, 2.32, sz * 0.135), (s * 0.67 + 0.13, 2.45, sz * 0.10)]
+            h.add(laid_rope(np.array(q), 0.020), "rope", C.cord)
+            h.add(laid_rope(np.array(q) * [1, 1, 0] + V(0, 0, sz * 0.115) + V(0, 0, 0.012 * sz) + np.array([(0.26, 0, 0), (0, 0, 0.02 * sz), (-0.26, 0, 0)]), 0.018), "rope", C.cord)
+        for i in range(9):
+            a, r = i * TAU / 6 + rng.uniform(-0.3, 0.3), 0.19 + 0.10 * (i % 3) + rng.uniform(0, 0.05)
+            size = rng.uniform(0.10, 0.19) * (1.15 - r)
+            part = found_stone((size * 1.25, size, size), 300 + i + 20 * s, 2).rot_y(a).move(s * 0.86 + np.cos(a) * r, 0.02 + size * 0.25, np.sin(a) * r)
+            h.add(part, CARVED, tone(rng, (S.rose, S.pale, S.deep)[i % 3], 0.14), wear=0)
+    # the yoke sags a little under its bell and turns up at the ends
+    x = np.linspace(-1, 1, 13)
+    y = 2.36 + 0.13 * np.abs(x) ** 3 - 0.025 * (1 - x ** 2)
+    h.add(timber(np.stack([x * 1.16, y, 0.012 * np.sin(x * 4)], 1), 0.17, 0.17, 0.035, rng=rng), "wood", wood(0.06))
+    m.mark("bell", (0, 2.26, 0), 0)
+    return m.save(rays=32, far=0.8, floor=None)
+
+
+MAKERS = [camel, camel_lying, camel_head, camel_tail, camel_whole, camel_bell, stone_head, stone_head_b, stone_head_c, coal, canyon_slab, well_dig, bucket_old, map_stone, hand_drum, bell_frame]
 
 if __name__ == "__main__":
     want = sys.argv[1:]
