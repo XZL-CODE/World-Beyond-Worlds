@@ -1086,7 +1086,7 @@ def small_cloud():
         return np.maximum(d, level)
     p = surface(fn, (-2.4, -0.95, -1.8), (1.8, 0.3, 1.9), 0.09)
     p.uv = p.pos[:, [0, 2]]
-    at.add(p, "inkpaper", lambda q: PAPER * (1.02 - 0.34 * ease(-0.12, -0.7, q[:, 1]))[:, None])
+    at.add(p, "inkcloud_cloud", PAPER)
     for i, (x, z, r) in enumerate(lumps):  # each lump of it one curl of thin ink
         c = np.arctan2(x, z)
         out, side = V(np.sin(c), 0, np.cos(c)), V(np.cos(c), 0, -np.sin(c))

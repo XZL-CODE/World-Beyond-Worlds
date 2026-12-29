@@ -10,7 +10,7 @@ from kit import Model, Part, V, _grid, hexcol, icosphere, norm, smooth_normals, 
 from noise import cells, fbm, gnoise
 from rocks import boulder, crag, n3
 import trees
-from trees import PETAL, Tree, cores, leaves, tufts
+from trees import PETAL, Tree, cores, leaves, over_pads, tufts
 
 BARK = hexcol(0x2C2826)
 INK, SHADE = hexcol(0x141A1C), hexcol(0x3E5550)
@@ -67,7 +67,13 @@ def pine(name, seed, h, lean, layers, scale=1.25):
         tone = r.uniform(0.6, 1.35, count)[which]
         shade = np.clip(0.55 + 0.45 * q[:, 1] + 0.2 * np.hypot(q[:, 0], q[:, 2]), 0.25, 1)[which] * (0.6 + 0.4 * along)
         m.add(part, "leaf", (INK + (SHADE - INK) * along[:, None]) * tone[:, None], wear=along, glow=0.25, sway=np.clip(0.2 + 0.7 * part.pos[:, 1] / h, 0, 1), phase=r.uniform(0, 1, count)[which], shade=shade)
-        cores(m, T, INK * 0.6, size=0.58, level=(2, 1, 1)[lv], seed=seed)
+        # what fills a shelf are dark needles that stick out all round, not a slab; only from afar there is a small heart in it
+        n, blades, width, fat = [(560, 9, 0.054, 1.0), (170, 6, 0.11, 1.4), (70, 5, 0.20, 1.9)][lv]
+        p, _, d = over_pads([(c, b * [0.72, 0.55, 0.72]) for c, b in ((c, np.asarray(b)) for c, b in pads)], n, r, low=-1.0, seed=seed, top=0.45)
+        part, along, which = tufts(p, r.uniform(0.24, 0.38, n) * fat, blades, width, norm(d * [1, 0.7, 1] + [0, 0.15, 0]), seed + 8, spread=(0.0, 1.0))
+        m.add(part, "leaf", INK * 0.8 * (0.8 + 0.5 * along[:, None]), wear=along * 0.6, glow=0.2, sway=np.clip(0.2 + 0.7 * part.pos[:, 1] / h, 0, 1), phase=r.uniform(0.3, 1, n)[which], shade=0.42 + 0.2 * along)
+        if lv:
+            cores(m, T, INK * 0.6, size=(0, 0.34, 0.42)[lv], level=1, seed=seed)
         grown(m, scale)
     finish(models, (0, 36, 120))
 
@@ -187,8 +193,8 @@ def dots(name, seed, n=26):
 # ---------------------------------------------------------------- rock in the air
 
 
-def hanging(seed, radius, depth, level, flat=0.10):
-    """a rock with a level top at y = 0 that tapers to points below, split along upright joints"""
+def hanging(seed, radius, depth, level, flat=0.10, blunt=0.0):
+    """a rock with a level top at y = 0 that tapers to points below, split along upright joints. blunt: 1 for the round belly of a boulder"""
     rng = np.random.default_rng(seed)
     p = icosphere(level)
     u = p.pos.copy()
@@ -196,7 +202,7 @@ def hanging(seed, radius, depth, level, flat=0.10):
     rho = np.hypot(u[:, 0], u[:, 1] * 0 + u[:, 2])
     edge = np.array([1 + 0.30 * gnoise(np.cos(q) * 1.4 + seed, np.sin(q) * 1.4, seed) + 0.13 * gnoise(np.cos(q) * 4 + seed, np.sin(q) * 4, seed + 1) for q in a])
     t = np.clip(-u[:, 1], 0, 1)
-    out = np.where(u[:, 1] > 0, np.minimum(1, rho * 1.04) , (1 - t) ** 0.62)
+    out = np.where(u[:, 1] > 0, np.minimum(1, rho * 1.04) , (1 - t ** (1 + 1.6 * blunt)) ** 0.62)
     x, z = np.cos(a) * out * edge * radius, np.sin(a) * out * edge * radius
     col = np.array([cells(px / radius * 2.6 + seed, pz / radius * 2.6, seed + 5)[1] for px, pz in zip(x, z)])
     down = np.where(u[:, 1] > 0, -0.05 * smoothstep(0.86, 1.0, rho) * depth * 0.4, -depth * (0.05 + 0.95 * t ** 1.25) * (0.62 + 0.7 * col))
@@ -216,9 +222,9 @@ def smoothstep(a, b, x):
     return t * t * (3 - 2 * t)
 
 
-def stone(name, seed, radius, depth, level, far):
+def stone(name, seed, radius, depth, level, far, blunt=0.0):
     m = Model(name)
-    m.add(hanging(seed, radius, depth, level), "inkrock", np.ones(3))
+    m.add(hanging(seed, radius, depth, level, blunt=blunt), "inkrock", np.ones(3))
     m.solid_mesh()
     m.save(ao=True, rays=24, far=far, floor=None)
 
@@ -281,7 +287,8 @@ ALL = {
     "bamboo": lambda: [bamboo("inkcloud_bamboo_0", 91, 9), bamboo("inkcloud_bamboo_1", 92, 14, 7.0), bamboo("inkcloud_bamboo_2", 93, 5, 4.6)],
     "orchid": lambda: [orchid("inkcloud_orchid_0", 101), orchid("inkcloud_orchid_1", 102, 18, 0.5)],
     "dots": lambda: [dots("inkcloud_dots_0", 111), dots("inkcloud_dots_1", 112, 16), dots("inkcloud_dots_2", 113, 36)],
-    "step": lambda: [stone(f"inkcloud_step_{i}", 121 + i, 2.3, (4.0, 5.5, 3.2)[i], 3, 1.5) for i in range(3)],
+    # round below: pointed ones hang in a chain like a string of flags
+    "step": lambda: [stone(f"inkcloud_step_{i}", 121 + i, 2.3, (2.0, 2.7, 1.6)[i], 3, 1.5, 1.0) for i in range(3)],
     "floe": lambda: [stone(f"inkcloud_floe_{i}", 131 + i, 12.0, (17, 24, 13, 30)[i], 5, 5.0) for i in range(4)],
     "span": lambda: [span(f"inkcloud_span_{i}", 141 + i) for i in range(3)],
     "face": face,

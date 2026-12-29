@@ -7,6 +7,7 @@ global uniform vec3 g_eye;
 global uniform float g_time;
 uniform sampler2D u_depth : hint_depth_texture, repeat_disable, filter_nearest;
 uniform float u_level = 1.0;
+uniform float u_wide = 140.0;    // metres from the middle to where it ends, behind the wall
 varying vec3 v_pos;
 
 float height(vec2 p) {
@@ -26,7 +27,7 @@ void vertex() {
 void fragment() {
 	vec3 eye = CAMERA_POSITION_WORLD;
 	vec3 p = v_pos;
-	if (length(p.xz) > g_sky.y + 6.0) discard;
+	if (length(p.xz) > u_wide) discard;
 	float d = distance(eye, p);
 	vec3 rd = (p - eye) / d;
 	float e = 0.8 + d * 0.02;

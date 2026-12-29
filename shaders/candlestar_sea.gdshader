@@ -5,6 +5,7 @@ render_mode cull_disabled, world_vertex_coords, depth_draw_always;
 #include "lib/light.gdshaderinc"
 #include "lib/land.gdshaderinc"
 #include "lib/swell.gdshaderinc"
+#define MIRROR_ENDS 1600.0                // the painted sky is no thing that stands somewhere: heaven_seen() mirrors it
 #include "lib/water.gdshaderinc"
 #include "candlestar_heaven.gdshaderinc"
 
@@ -75,7 +76,7 @@ void fragment() {
 	float nv = max(abs(dot(n, rd)), 0.02);
 	vec3 r = reflect(rd, n);
 	r = normalize(vec3(r.x, abs(r.y) + 0.002, r.z));
-	vec3 refl = heaven(v_pos, r);         // also where the mirror covers it: its textures ask the neighbouring pixels how fine to be
+	vec3 refl = heaven_seen(v_pos, r, g_sky.w - eye.y, d);         // also where the mirror covers it: its textures ask the neighbouring pixels how fine to be
 	float dither = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 	vec4 m = mirror(VERTEX, normalize((VIEW_MATRIX * vec4(r, 0.0)).xyz), 0.35 + 0.65 * dither, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
 	refl = mix(refl, m.rgb, m.a);
@@ -83,6 +84,7 @@ void fragment() {
 	// whoever flies looks down into stars, whoever wades sees the salt under their feet
 	float F = mix(0.10, 0.62, smoothstep(5.0, 45.0, eye.y - v_pos.y));
 	F += (1.0 - F) * pow(max(1.0 - nv, 0.0), 2.7);
+	F = mix(F, 1.0, smoothstep(g_sky.y - 130.0, g_sky.y - 4.0, length(p)));      // at its rim it meets the paper: nothing but mirror there
 	F *= smoothstep(0.0, 0.05, dep + 0.012);
 	vec3 col = mix(body, refl * vec3(0.93, 0.95, 0.98), F);
 

@@ -53,6 +53,8 @@ void fragment() {
 	vec3 light = sky_light(n) * 1.05 + g_sun_col / PI * (lit * 1.05 + through * 1.4);
 	vec3 col = u_sand * light * (0.72 + 0.62 * strand) + u_sand * u_own * (0.5 + strand);
 	ALBEDO = col + wave_glow(v_pos) * 0.4;
-	ALPHA = sat(alpha) * 0.97;
+	// whoever stands under it is in a rain of sand, not before a painted card
+	vec3 off = CAMERA_POSITION_WORLD - NODE_POSITION_WORLD;
+	ALPHA = sat(alpha) * 0.97 * smoothstep(2.0, 8.0, length(off.xz)) * smoothstep(1.0, 7.0, v_far);
 	FOG = haze_at(CAMERA_POSITION_WORLD, v_pos, 0.0) * vec4(1.0, 1.0, 1.0, 0.72);
 }

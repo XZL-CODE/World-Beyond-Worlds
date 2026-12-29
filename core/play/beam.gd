@@ -41,6 +41,6 @@ func reach(from: Vector3, to: Vector3, open := 0.0) -> void:
 	var y := d / long
 	var x := y.cross(Vector3.UP if absf(y.y) < 0.98 else Vector3.RIGHT).normalized()
 	global_transform = Transform3D(Basis(x, y, x.cross(y)), from)
-	custom_aabb = AABB(Vector3(-width * 3.0, 0, -width * 3.0), Vector3(width * 6.0, long, width * 6.0))
+	custom_aabb = AABB(Vector3(-width * 3.0, -width, -width * 3.0), Vector3(width * 6.0, long + width * 2.0, width * 6.0))
 	set_instance_shader_parameter("i_color", color)
 	set_instance_shader_parameter("i_beam", Vector4(long, width, strength, open))

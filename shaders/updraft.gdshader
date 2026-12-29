@@ -6,6 +6,7 @@ render_mode unshaded, cull_disabled, world_vertex_coords, depth_draw_never, shad
 global uniform float g_time;
 instance uniform vec4 i_air = vec4(3.0, 24.0, 1.0, 1.0);    // radius, height, how much of it blows 0..1, pace
 instance uniform vec4 i_tint : source_color = vec4(0.93, 0.90, 0.84, 1.0);
+instance uniform float i_dust = 0.0;                         // 1: the air is full of sand. It has the sand's colour, and its lines are for near by
 varying vec2 v_uv;
 varying float v_show;
 varying flat float v_kind;
@@ -39,6 +40,7 @@ void vertex() {
 		float width = (0.010 + 0.022 * r.z * r.y) * (1.0 + d * 0.035);
 		VERTEX = a + side * UV.y * width;
 		v_show = step(0.0, s) * step(s, 1.0) * smoothstep(0.0, 0.05, s) * smoothstep(1.0, 0.45, s) * (0.45 + 0.55 * r.w);
+		v_show *= 1.0 - i_dust * smoothstep(18.0, 60.0, d);
 		v_side = UV.y;
 	} else if (v_kind > 1.5) {
 		float s = fract(r.x + g_time * i_air.w * 0.028);
@@ -70,16 +72,17 @@ void vertex() {
 
 void fragment() {
 	vec3 light = sky_light(vec3(0.0, 1.0, 0.0)) * PI;
+	vec3 air = mix(vec3(1.0, 0.99, 0.96), i_tint.rgb, i_dust);
 	if (v_kind < 0.5) {
 		float line = 1.0 - v_side * v_side;
 		float taper = pow(max(sin(v_uv.x * PI), 0.0), 0.8);
-		ALBEDO = vec3(1.0, 0.99, 0.96) * (light * 0.75 + g_sun_col * 0.10 + g_glow * 0.3) + 0.02;
+		ALBEDO = air * (light * 0.75 + g_sun_col * 0.10 + g_glow * 0.3) + 0.02;
 		ALPHA = line * taper * v_show * 0.62;
 	} else if (v_kind > 1.5) {
 		float r2 = dot(v_uv, v_uv);
 		float n = texture(g_noise, v_uv * vec2(0.17, 0.08) + vec2(v_side * 7.0, v_side * 3.0 + g_time * 0.010)).r * 0.62 + texture(g_noise, v_uv * vec2(0.45, 0.19) + vec2(v_side * 3.0, g_time * 0.026)).g * 0.38;
 		float body = smoothstep(1.0, 0.15, r2) * smoothstep(0.34, 0.74, n + 0.22 * (1.0 - r2));
-		ALBEDO = vec3(1.0, 0.99, 0.96) * (light * 0.66 + g_sun_col * 0.09 + g_glow * 0.28) + 0.01;
+		ALBEDO = air * (light * 0.66 + g_sun_col * 0.09 + g_glow * 0.28) + 0.01;
 		ALPHA = body * v_show * 0.36;
 	} else {
 		vec2 p = v_uv;

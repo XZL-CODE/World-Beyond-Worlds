@@ -6,6 +6,7 @@ const WIDE := 2.5                     ## half its width
 const LONG := 0.475                   ## half its length, as a part of the way to its neighbour
 const END := 3.0                      ## half its length at either end of a chain, where it reaches for the land
 const DIP := 0.16                     ## metres it gives under the feet
+const DEEP: Array[float] = [0.8, 0.55, 1.2, 0.7, 0.95, 0.5, 1.35]   ## how far each rock hangs down: were they all alike, a chain would be a string of flags
 const SEES := 90.0                    ## metres beyond which nothing here moves
 
 class Stone:
@@ -64,7 +65,7 @@ func _put(s: Stone, turn: Basis, prop: String, more: float) -> void:
 	s.node.transform = Transform3D(turn, s.at)
 	add_child(s.node)
 	var rock := Prop.make(prop, false)
-	rock.scale = Vector3.ONE * (s.half.x + s.half.y) * 0.46 / 2.3
+	rock.scale = Vector3(1.0, DEEP[s.note % DEEP.size()], 1.0) * (s.half.x + s.half.y) * 0.46 / 2.3
 	rock.rotation.y = s.note * 2.4
 	rock.position.y = -0.10
 	s.node.add_child(rock)

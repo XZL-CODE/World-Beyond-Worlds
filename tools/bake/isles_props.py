@@ -631,6 +631,17 @@ def bone_paint(seed):
     return paint
 
 
+def snapped(q, top, seed):
+    """the upper end of a bone broken across: a long splinter at one side, teeth along the rim, hollow within"""
+    d = q - top
+    r = np.hypot(d[:, 0] / 0.72, d[:, 2] / 1.25) / 0.2
+    a = np.arctan2(d[:, 2], d[:, 0])
+    rim = 0.42 * np.cos(a - 1.2 - seed) + 0.17 * np.sin(a * 3 + seed) + 0.10 * np.sin(a * 5 + 2 * seed)
+    q = q.copy()
+    q[:, 1] += ease(-1.1, 0.0, d[:, 1]) * np.where(r > 0.4, rim + 0.15, -0.55)      # over a metre, or the side would fold over itself
+    return q
+
+
 def whale_ribs():
     """a nave of bone 13 m long along z, 5 m wide inside"""
     m = Model("whale_ribs")
@@ -650,7 +661,11 @@ def whale_ribs():
             P[:, 0] += rng.uniform(-0.08, 0.08) * P[:, 1] / 6
             t = np.linspace(0, 1, len(P))
             R = 0.19 + 0.05 * np.sin(np.pi * t * 0.9) - (0.0 if stump else 0.13 * t**2.5)
-            p = tube(P, R, 10, oval=(0.72, 1.25), up=(1, 0, 0.001))
+            if not stump:
+                R *= np.sqrt(np.clip(1 - ((t - 0.90) / 0.104).clip(0) ** 2, 0, 1))      # worn round, not sawn off
+            p = tube(P, R, 14 if stump else 10, oval=(0.72, 1.25), up=(1, 0, 0.001))
+            if stump:
+                p.bend(lambda q, top=P[-1], k=i: snapped(q, top, k))
             p.pos += p.nrm * (0.022 * cloud(p.pos, 2.3, i * 3 + (s > 0)))[:, None]
             m.add(p, "plaster", paint(p), solid=True, phase=rng.uniform())
     for i in range(9):   # the spine, sunk in sand
@@ -893,7 +908,7 @@ def rope_coil():
 
 
 def anchor():
-    """leans on the sand, 1.7 m of old iron"""
+    """lies as it was dropped: the stock flat on the sand, one arm dug in, the other in the air. 1.7 m of old iron"""
     m = Model("anchor")
     iron = lambda q: blend(np.tile(hexcol(0x3A3532), (len(q), 1)), RUST * 1.2, ease(-0.4, 0.5, cloud(q, 4, 6)))
     p = tube([(0, 0.05, 0), (0, 1.0, 0), (0, 1.62, 0)], [0.062, 0.05, 0.042], 8)
@@ -904,12 +919,12 @@ def anchor():
     a = np.arange(16) / 16 * TAU
     p.merge(tube(np.stack([0 * a, np.cos(a) * 0.11 + 1.73, np.sin(a) * 0.11], 1), 0.021, 7, closed=True, up=(1, 0, 0)))
     stock = timber(curve([(0, 1.38, -0.72), (0, 1.40, 0), (0, 1.38, 0.72)], 3), 0.10, 0.11, 0.025)
-    T = lambda q: q.rot_x(-0.95).rot_z(0.12).move(0, 0.17, 0.35)
+    T = lambda q: q.rot_y(np.pi / 2).rot_x(-1.70).rot_z(0.07).move(0, 0.29, 0.45)
     m.add(T(p), "metal", iron, wear=1.0)
     m.add(T(stock), "wood", OLD_WOOD)
     for z in (-0.35, 0.35):
         m.add(T(lathe([(0.083, -0.03), (0.083, 0.03)], 4).rot_y(np.pi / 4).rot_x(np.pi / 2).move(0, 1.39, z)), "metal", iron, wear=1.0)
-    m.add(rope(curve([T(Part([(0, 1.80, 0)], [(0, 1, 0)])).pos[0], (-0.35, 0.42, -1.45), (-0.62, 0.03, -1.30), (-0.95, 0.03, -0.75), (-0.75, 0.03, -0.2), (-1.05, 0.03, 0.2)], 6), 0.027, 7), "rope", OLD_ROPE * 0.85)
+    m.add(rope(curve([T(Part([(0, 1.80, 0)], [(0, 1, 0)])).pos[0], (-0.12, 0.03, -1.62), (-0.55, 0.03, -1.70), (-1.02, 0.03, -1.10), (-0.85, 0.03, -0.45), (-1.15, 0.03, 0.05)], 6), 0.027, 7), "rope", OLD_ROPE * 0.85)
     m.solid_box((0, 0.4, -0.35), (0.5, 0.8, 1.5))
     m.save(far=0.6)
 
@@ -995,9 +1010,15 @@ def net(m, r, fine, low_fine=None, color=C.tarred, loop=0.22):
         up = np.cross(side, n)
         c = k * (R + r * 0.2)
         for d, lift in ((side + up, 1.25), (side - up, 0.95), (up, 1.1)):   # turns drawn tight over the crossing
+            if low_fine:            # seen from within the ball: they must close on that side, too, or one looks at their cut ends
+                a = np.arange(12)[:, None] / 12 * TAU
+                p = tube(c + norm(d) * np.cos(a) * r * 1.75 + n * np.sin(a) * r * lift, r * 0.80, 7, closed=True)
+                p.uv[:, 1] /= 0.80  # three strands, however thin
+                m.add(p, "rope", np.asarray(color) * 0.9)
+                continue
             a = np.linspace(-0.25, np.pi + 0.25, 11)[:, None]
             m.add(tube(c + norm(d) * np.cos(a) * r * 1.75 + n * np.sin(a) * r * lift, r * 0.80, 7), "rope", np.asarray(color) * 0.9)
-        m.add(sphere(r * 1.5, 12, 8).at(c), "rope", np.asarray(color) * 0.8)
+        m.add(sphere(r * 1.5, *((9, 6) if low_fine else (12, 8))).at(c), "rope", np.asarray(color) * 0.8)
     a = np.arange(60) / 60 * TAU
     for y, q, k in ((0.988, 0.157, 1.35), (-0.988, 0.157, 1.2)):
         m.add(laid_rope(np.stack([np.cos(a) * q, 0 * a + y * R, np.sin(a) * q], 1), r * k, closed=True), "rope", color)

@@ -43,7 +43,8 @@ vec3 night(vec3 d, float open, float crowded) {
 	float off = dot(d, pole);
 	float turn = atan(dot(d, b), dot(d, a));
 	float other = turn < 0.0 ? turn + 2.0 * PI : turn;      // the same place counted from elsewhere: its slope does not jump where the first one does
-	vec2 r = vec2(fwidth(other) < fwidth(turn) ? other : turn, off);
+	// a clear step only: where both slopes are the same, their last digits would choose pixel by pixel, and the noises would crumble
+	vec2 r = vec2(fwidth(other) + 0.5 < fwidth(turn) ? other : turn, off);
 	vec2 warp = texture(g_noise, r * vec2(ROUND, 0.34)).rg - 0.5;
 	vec2 curl = texture(g_noise, r * vec2(4.0 * ROUND, 1.60) + warp * 0.5).rg - 0.5;
 	r += warp * vec2(0.6, 0.30) + curl * vec2(0.16, 0.09);
@@ -106,7 +107,13 @@ vec4 flame(vec3 d) {
 	c = mix(vec3(0.16, 0.20, 0.42), c, smoothstep(0.03, 0.30, t));
 	float near = length(vec2(q.x, (q.y + 0.12) * 0.62));
 	vec3 halo = vec3(1.0, 0.50, 0.19) * (exp(-near * 1.9) * 0.62 + exp(-near * 0.62) * 0.13);
-	return vec4((c * body * 1.25 + halo * (1.0 - body)) * u_flame.y * breath(), body * smoothstep(0.02, 0.4, t));
+	halo *= smoothstep(0.90, 0.955, s);      // gone before the cone ends, or its rim stands in the sky as a line
+	vec4 lit = vec4((c * body * 1.25 + halo * (1.0 - body)) * u_flame.y * breath(), body * smoothstep(0.02, 0.4, t));
+	// what it burns on: a curl of charred wick, its tip still red; further down it is lost in the glow
+	float along = sat((q.y + 1.40) / 0.90);
+	float wick = smoothstep(0.044, 0.020, abs(q.x - 0.13 * along * along * along)) * smoothstep(-1.36, -0.84, q.y) * smoothstep(-0.50, -0.55, q.y);
+	vec3 char_ = mix(vec3(0.030, 0.018, 0.016), vec3(0.90, 0.24, 0.05), smoothstep(-0.74, -0.52, q.y)) * u_flame.y;
+	return mix(lit, vec4(char_, 1.0), wick * 0.92 * sat(u_flame.y * 2.5));      // goes with the painted flame when the near one takes its place
 }
 
 // the lantern's body: glowing paper, ribs of bamboo, ink; and the open mouth far above. Laid over the sky behind it
@@ -166,17 +173,31 @@ vec3 lantern(vec3 c, vec3 ro, vec3 rd) {
 	return c;
 }
 
-// the whole sky as seen from ro along rd
-vec3 heaven(vec3 ro, vec3 rd) {
-	vec3 d = rd;
+// The painted sky ends where the paper stands in the water, and from high up that is well below the level of the eye: near the
+// water the sky is drawn from the foot of the paper upwards, further up from the eye. For something mirrored, tall is the height of
+// the mirrored eye (below the water, less than 0) and back how far the eye is from ro; so sky and mirror meet at the water's edge.
+vec3 heaven_seen(vec3 ro, vec3 rd, float tall, float back) {
+	vec3 o = ro / LANTERN, v = rd / LANTERN;
+	float a = dot(v, v), b = dot(o, v);
+	float h2 = b * b - a * (dot(o, o) - 1.0);
+	float t = (-b + sqrt(max(h2, 0.0))) / a;
+	vec3 d = vec3(rd.x, abs(rd.y), rd.z);
+	if (h2 > 0.0 && t > 0.0) {
+		float up = clamp(tall, -250.0, 250.0) * smoothstep(400.0, 0.0, ro.y + rd.y * t);
+		d = normalize(vec3(rd.x, max(rd.y + up / (t + back), 0.0), rd.z));
+	}
 	vec3 c = sky_base(d, 0.15);
 	float open = smoothstep(0.0, 0.16, d.y);
-	vec2 uv = disc(d);
+	// the constellations stay where they are: their stars hang before them
+	vec2 uv = disc(rd);
 	vec4 near = textureLod(u_stars, uv, 0.0);
 	// lesser stars step back from the constellations
 	c += night(d, open, 1.0 - 0.75 * smoothstep(0.55, 0.12, min(near.b, near.a)));
-	c += constellations(uv, near) * smoothstep(0.02, 0.12, d.y) * min(1.0, g_sky.x * 1.6);
-	c = lantern(c, ro, d);
-	vec4 f = flame(d);
+	c += constellations(uv, near) * smoothstep(0.02, 0.12, rd.y) * min(1.0, g_sky.x * 1.6);
+	c = lantern(c, ro, rd);
+	vec4 f = flame(rd);
 	return c * (1.0 - f.a) + f.rgb;
 }
+
+// the whole sky as seen from ro along rd
+vec3 heaven(vec3 ro, vec3 rd) { return heaven_seen(ro, rd, 0.0, 0.0); }

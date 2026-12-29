@@ -87,12 +87,15 @@ Rock ink_rock(vec3 p, vec3 n, float d, float open) {
 	float blank = smoothstep(0.36, 0.62, texture(g_noise, p.xz * 0.0071 + p.y * 0.0093).r);     // places the painter left alone
 	float steep = smoothstep(0.86, 0.45, n.y);
 	r.want = away * 0.62 + (0.62 - cavity) * 0.95 + (0.75 - open) * 0.40 - 0.06 - 0.16 * blank;
+	// in full sun, too, some dry strokes here and there tell that this is rock and not a hole cut in the picture
+	r.want = max(r.want, 0.05 + 0.24 * smoothstep(0.40, 0.60, texture(g_noise, p.xz * 0.037 + p.y * vec2(0.023, -0.031)).r));
 	r.want *= mix(0.45, 1.0, steep);
 	float tone = (turned * 0.46 + (0.75 - open) * 0.45 + 0.05 - 0.14 * blank) * mix(0.45, 1.0, steep);
+	tone = max(tone, 0.25 * steep);               // and a first pale wash, here and there
 	vec4 b = brushed(p, n, d);
 	float cut = smoothstep(0.42, 0.62, texture(g_noise, p.xz * 0.011 + p.y * 0.004).g + 0.25 * smoothstep(0.5, 0.2, n.y) - 0.10);
 	float line = mix(b.r, b.g, cut);
-	r.strokes = laid(line, sat(r.want * 1.15 + 0.22 * steep), b.a) * mix(0.60, 0.97, sat(r.want * 1.3));
+	r.strokes = laid(line, sat(r.want * 1.15 + 0.27 * steep), b.a) * mix(0.60, 0.97, sat(r.want * 1.3));
 	r.strokes = max(r.strokes, laid(b.b, sat((r.want - 0.12) * 0.8 + 0.13 * smoothstep(0.5, 0.8, n.y)), b.a) * 0.92);
 	r.strokes *= mix(1.0, 0.25, smoothstep(110.0, 420.0, d));
 	float far = smoothstep(110.0, 340.0, d);

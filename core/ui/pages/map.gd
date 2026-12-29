@@ -4,6 +4,7 @@ extends Page
 const MIDDLE := Vector2(590, 506)
 const RADIUS := 436.0
 const REACH := 620.0                  ## metres from the middle to the ring
+const SMALL := 116.0                  ## the same in a small world: beyond that is only the wall of the thing it lies in
 
 ## low ground, high ground, water
 const INKS := {
@@ -15,6 +16,7 @@ const INKS := {
 	candlestar = [Color("e2dccb"), Color("cdbfae"), Color("8b8fae")],
 }
 
+var _reach := REACH if Game.mote.is_empty() else SMALL
 var _paper: Sheet
 var _mat: Sheet                       ## the same paper with a round window, over the nest
 var _land_leaf: Control
@@ -138,7 +140,7 @@ func _make_land() -> void:
 	m.set_shader_parameter("u_mask", World._mask)
 	m.set_shader_parameter("u_noise", load("res://art/noise.png"))
 	m.set_shader_parameter("u_land", Vector4(l.span, l.size, l.low, l.high - l.low))
-	m.set_shader_parameter("u_reach", REACH / 0.965)
+	m.set_shader_parameter("u_reach", _reach / 0.965)
 	m.set_shader_parameter("u_pixels", chart.size.x)
 	m.set_shader_parameter("u_water", 1.0 if w.has_sea() else 0.0)
 	var inks: Array = INKS.get(Game.world, INKS.isles)
@@ -228,7 +230,7 @@ func _sign(kind: String) -> Control:
 
 
 func _on_map(p: Vector3) -> Vector2:
-	var v := Vector2(p.x, p.z) / REACH
+	var v := Vector2(p.x, p.z) / _reach
 	return MIDDLE + v.limit_length(0.985) * RADIUS
 
 

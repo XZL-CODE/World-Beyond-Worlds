@@ -3,4 +3,5 @@ shader_type spatial;
 render_mode world_vertex_coords;
 #define ROCK
 #define instance
+#define GROUNDED
 #include "lib/solid.gdshaderinc"

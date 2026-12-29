@@ -24,7 +24,9 @@ void fragment() {
 	vec2 q = (UV - 0.5) * u_pixels;
 	float r = length(q) / (u_pixels * 0.5);
 	float wob = texture(u_noise, q / 330.0).r - 0.5;
-	float grain = texture(u_noise, q / 95.0).g;
+	// the leaf of noise lies nine times across the map: a slower one pushes it about, or one sees the same stamp again and again
+	vec2 push = vec2(texture(u_noise, q / 710.0 + 0.2).r, texture(u_noise, q / 710.0 + 0.7).r) - 0.5;
+	float grain = texture(u_noise, mat2(vec2(0.83, 0.56), vec2(-0.56, 0.83)) * (q + push * 260.0) / 118.0).g;
 	float wood = texture(u_noise, vec2(q.x / 1300.0, q.y / 34.0) + 0.3).r;
 	vec2 e = vec2(1.0 / u_pixels, 0.0);
 	vec2 uv = UV + (vec2(texture(u_noise, q / 70.0).r, texture(u_noise, q / 70.0 + 0.5).g) - 0.5) * 2.2 / u_pixels;

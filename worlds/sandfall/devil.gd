@@ -16,6 +16,7 @@ func _init(r := 4.5, h := 55.0, s := 11.0) -> void:
 
 func _ready() -> void:
 	super()
+	_look.set_instance_shader_parameter("i_dust", 1.0)
 	if _funnel == null:
 		_funnel = _turned()
 	var w := radius * 3.2

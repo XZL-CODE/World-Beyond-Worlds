@@ -215,6 +215,8 @@ func lay() -> void:
 	thick = 16.0
 	sky.dome_radius = Vessel.RIM
 	sky.water_level = 0.0 if has_sea() else -0.8
+	if mood.around == "cloud":
+		sky.apply()                       # tells the shaders, or the cloud lies five hundred metres down
 	post.ink = _look.get("ink", 0.0)
 	_ground()
 	vessel = Vessel.new(kind)
@@ -269,7 +271,9 @@ func _ground() -> void:
 		c.material_override = ShaderMaterial.new()
 		c.material_override.shader = load("res://shaders/mote_cloud.gdshader")
 		c.material_override.set_shader_parameter("u_level", _look.get("level", 1.0))
+		c.material_override.set_shader_parameter("u_wide", 250.0 if Vessel.WALLS[kind].has("square") else Vessel.RIM + 6.0)      # into the corners of a box
 		c.custom_aabb = AABB(Vector3(-200, -6, -200), Vector3(400, 12, 400))
+		c.sorting_offset = -4000.0        # as the sea: before all else that is clear
 		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(c)
 

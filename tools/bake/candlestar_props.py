@@ -941,6 +941,32 @@ class Wall:
         return self.patch(a + (u * c + v * s) / 135, y + v * c - u * s, off)
 
 
+def mirrored(m, w, a0, y0, wide, tall, lean, rows, tone_, off=1.2):
+    """the window of a room mirrored in old glass: bowed like the wall it lies on, its bars and edges soft, its foot lost in the glass.
+    With sharp edges it would be a card that hangs in the sky"""
+    s, t = np.meshgrid(np.linspace(-1, 1, 19), np.linspace(-1, 1, 8 * rows + 1))
+    a = a0 + wide * s * (1 - 0.16 * t * t) * (1 - 0.14 * t) + lean * (0.5 + 0.5 * t) ** 2 + 0.05 * wide * np.sin(t * 5.0 + s * 1.5)
+    y = y0 + tall * (0.5 + 0.5 * t * (1 + 0.09 * (1 - s * s))) + 0.015 * tall * np.sin(s * 4.0 + 1)
+    bar_ = np.minimum(np.abs(s), 1)
+    row = (0.5 + 0.5 * t) * rows
+    row = np.where((row > 0.5) & (row < rows - 0.5), np.abs(row - np.round(row)), 1.0)
+    lit = ease(0.0, 0.17, bar_) * ease(0.0, 0.26, row) * ease(1.0, 0.74, np.abs(s)) * ease(1.0, 0.80, np.abs(t)) * (0.42 + 0.58 * ease(-1.0, 0.7, t + 0.35 * s))
+    lit = lit.ravel()
+    m.add(w.patch(a, y, off), "glass", hexcol(0xF4F5EA) * (tone_ * lit)[:, None], wear=lit)
+
+
+def sheen(m, w, points, wide, milk, color, off=0.8, per=5):
+    """a line of light in glass that swells and melts away, soft on both sides: sharp and even it would be a wire in the sky, or a trail of smoke"""
+    q = curve([(a, y, 0) for a, y in points], per)[:, :2]
+    t = np.linspace(0, 1, len(q))
+    d = np.gradient(q * [135, 1], axis=0)
+    d = d / np.maximum(np.hypot(*d.T), 1e-6)[:, None]
+    side = np.array([-1.0, 0.0, 1.0])[:, None]
+    b = wide * np.sin(PI * np.clip(t, 0.02, 0.98)) ** 0.7
+    lit = (1 - np.abs(side)) * np.sin(PI * t) ** 1.2 * milk * (1 + 0.3 * np.sin(t * 13 + q[0, 0] * 5))
+    m.add(w.patch(q[:, 0] - side * b * d[:, 1] / 135, q[:, 1] + side * b * d[:, 0], off), "glass", color, wear=lit.ravel())
+
+
 def vessel_bottle():
     """green glass: shoulders that close to a neck and a cork 190 m up, bubbles, a window mirrored on the shoulder, a paper label outside"""
     m = Model("vessel_bottle")
@@ -950,38 +976,50 @@ def vessel_bottle():
     green = hexcol(0x74B48F)
     m.add(within(prof, 60, 3), "glass", lambda q: blend(blend(np.tile(green * 0.75, (len(q), 1)), hexcol(0x9FD2B0), ease(10, 70, q[:, 1])), green * 0.7, ease(92, 135, q[:, 1])), wear=lambda q: 1.0 - 0.45 * ease(5, 62, q[:, 1]) + 0.45 * ease(80, 128, q[:, 1]))
     # rings where the glass is thick: the foot, the root of the neck, the lip
-    for y, r, k in ((-3, 5.0, 0.9), (9, 1.6, 0.5), (150, 1.5, 0.7), (157, 2.6, 0.9), (184, 1.4, 0.8)):
+    m.add(within([(137.5, -2), (138.6, 0.9), (140.4, 2.1), (142.0, 2.4)], 60, 3), "glass", green, wear=0.9)
+    for y, r, k in ((9, 1.6, 0.5), (150, 1.5, 0.7), (157, 2.6, 0.9), (184, 1.4, 0.8)):
         a = np.arange(60) / 60 * TAU
         m.add(giant(tube(w.at(a, y, r * 0.5), r, 4, closed=True)), "glass", green * (0.6 + 0.4 * k), wear=1.0)
-    # the glass was turned while it was soft: long slow threads
+    # the glass was turned while it was soft: long slow threads, no two alike
     for i in range(9):
-        a0, y0 = i * 0.71, rng.uniform(4, 20)
-        n = 5
-        pts = [(a0 + 0.35 * j + 0.05 * np.sin(j * 2 + i), y0 + (118 - y0) * (j / n) ** 1.25) for j in range(n + 1)]
-        m.add(w.stroke(pts, lambda t, b=rng.uniform(0.7, 1.8): b * np.sin(PI * np.clip(t, 0.02, 0.98)), 0.8, 3), "glass", hexcol(0xD6EFDF), wear=0.9)
+        a0, y0, y1 = i * 0.71 + rng.uniform(-0.2, 0.2), rng.uniform(4, 46), rng.uniform(74, 122)
+        pts = [(a0 + 0.24 * j + 0.06 * np.sin(j * 1.7 + i), y0 + (y1 - y0) * (j / 5) ** 1.25) for j in range(6)]
+        sheen(m, w, pts, rng.uniform(1.6, 3.4), 0.30, hexcol(0xD6EFDF))
+    # bubbles that never got out: a bright skin round next to nothing
     for i in range(34):
         a, y = rng.uniform(0, TAU), rng.uniform(6, 128)
-        r = rng.uniform(0.5, 2.3) * (1.5 if i % 11 == 0 else 1)
-        m.add(sphere(r, 7, 4).scale(1, rng.uniform(1.1, 2.0), 1).at(w.at(a, y, 2.5)), "glass", hexcol(0xDDF2E4), wear=1.0)
+        r, long = rng.uniform(0.5, 2.0) * (1.5 if i % 11 == 0 else 1), rng.uniform(1.1, 1.7)
+        s, k = np.meshgrid(np.linspace(0, TAU, 15), [0.0, 0.60, 0.88, 1.0])
+        lit = np.interp(k, [0.0, 0.60, 0.88, 1.0], [0.04, 0.14, 0.62, 0.0]) * (0.75 + 0.25 * np.cos(s - 0.6))
+        m.add(w.patch(a + np.cos(s) * k * r / 135, y + np.sin(s) * k * r * long, 1.0), "glass", hexcol(0xDDF2E4), wear=lit.ravel())
     # the window of a room, mirrored twice: large and bent on the shoulder, small and low across from it
-    def window(a0, y0, wide, tall, bend, tone_):
-        for i in (-1, 1):
-            for j in (0, 1, 2):
-                u, v = np.meshgrid(np.linspace(0, 1, 5), np.linspace(0, 1, 4))
-                y = y0 + tall * (j + v * 0.90) / 3
-                a = a0 + (i * (0.04 + 0.96 * u) * wide * (1 - 0.35 * (y - y0) / tall)) + bend * ((y - y0) / tall) ** 2
-                for off in (1.2, 1.6):
-                    m.add(w.patch(a, y, off), "glass", hexcol(0xF4F5EA) * tone_, wear=1.0)
-    window(0.62, 74, 0.20, 52, 0.10, 1.0)
-    window(3.55, 26, 0.075, 26, -0.03, 0.8)
-    # a label on the far side, one corner come loose
-    u, v = np.meshgrid(np.linspace(0, 1, 15), np.linspace(0, 1, 9))
-    out = -2.2 - 9 * np.clip(u + v - 1.55, 0, 1) ** 2 * 6
-    q = w.at(-1.25 + 0.72 * u, 16 + 48 * v - 5 * np.clip(u + v - 1.6, 0, 1), out)
-    m.add(giant(sheet(q, lambda p: -p * [1, 0, 1])), "paper", lambda p: hexcol(0xDCCFAE) * (0.90 + 0.12 * cloud(p, 0.05, 3))[:, None], glow=0.10)
-    b = [(-1.19, 21), (-1.19, 59), (-0.59, 59), (-0.59, 21), (-1.19, 21)]
-    for (a0, y0), (a1, y1) in zip(b[:-1], b[1:]):
-        m.add(w.stroke([(a0, y0), ((a0 + a1) / 2, (y0 + y1) / 2), (a1, y1)], 0.9, -1.7, 4), "paper", hexcol(0x8C9A8A))
+    mirrored(m, w, 0.62, 74, 0.20, 52, 0.10, 3, 1.0)
+    mirrored(m, w, 3.55, 26, 0.075, 26, -0.03, 3, 0.8)
+    # what is left of a label on the far side, seen from behind: torn round about, a corner gone, the picture on it shining through:
+    # hills, a sun, and the paste in long pale strokes
+    nu, nv = 46, 26
+    u, v = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv))
+    torn = lambda k, i: 0.009 * np.sin(k * 11 + i) + 0.006 * np.sin(k * 29 + 2.3 * i) + 0.004 * np.sin(k * 67 + 4.1 * i) + 0.002 * np.sin(k * 131 + i)
+    lo_, hi_ = 0.03 + torn(v, 1.0) + 0.30 * ease(0.30, 0.0, v) ** 2, 0.97 + torn(v, 5.0) - 0.05 * ease(0.5, 1.0, v)
+    us = lo_ + (hi_ - lo_) * u
+    lo_, hi_ = 0.04 + 1.7 * torn(us, 3.0) + 0.10 * ease(0.25, 0.0, us), 0.96 + 1.7 * torn(us, 7.0) - 0.34 * ease(0.74, 1.0, us) ** 1.5
+    vs = lo_ + (hi_ - lo_) * v
+    q = w.at(-1.25 + 0.72 * us, 16 + 48 * vs, -2.2 - 10 * ease(0.74, 1.0, us) * ease(0.35, 0.75, vs))
+
+    def print_(p):
+        x, y = us.ravel(), vs.ravel()
+        c = hexcol(0xE6DCC2) * (0.88 + 0.14 * cloud(p, 0.05, 3))[:, None]
+        c = c * (1 + 0.07 * np.sin(x * 40 + 3 * np.sin(y * 6)) * ease(0.2, 0.8, cloud(p, 0.02, 5)))[:, None]
+        far = 0.40 + 0.20 * np.exp(-((x - 0.34) / 0.12) ** 2) + 0.12 * np.exp(-((x - 0.56) / 0.09) ** 2)
+        near = 0.22 + 0.17 * np.exp(-((x - 0.70) / 0.13) ** 2) + 0.05 * np.sin(x * 9)
+        c = blend(c, hexcol(0x8FA6A0), 0.80 * ease(far + 0.02, far - 0.02, y) * ease(far - 0.36, far, y))
+        c = blend(c, hexcol(0x5F7F7C), 0.92 * ease(near + 0.02, near - 0.02, y) * ease(near - 0.30, near, y))
+        return blend(c, hexcol(0xA88D62), 0.40 * ease(0.10, 0.0, np.minimum(np.minimum(u, 1 - u), np.minimum(v, 1 - v) * 0.6).ravel()))
+    # at night the lamp of that room shines through it, or it would be a black slab before the stars
+    lamp = 0.03 + 0.05 * np.exp(-((us - 0.42) / 0.34) ** 2 - ((vs - 0.52) / 0.40) ** 2).ravel()
+    m.add(giant(sheet(q, lambda p: -p * [1, 0, 1]), 0.12), "paper", print_, glow=lamp)
+    s, r = np.meshgrid(np.linspace(0, TAU, 25), [0.0, 3.4])
+    m.add(w.patch(-0.775 + np.cos(s) * r / 135, 49.5 + np.sin(s) * r, -1.8), "paper", hexcol(0xC9674A), glow=0.12)
     # the cork, seen from below, and the string round the neck
     cork = lambda p: blend(np.tile(hexcol(0xC29A6C), (len(p), 1)), hexcol(0x7C5A3C), ease(0.1, 0.6, cloud(p, 0.16, 6)))
     m.add(giant(cp.worn(lathe([(0, 187), (14, 186.2), (26, 187), (29.2, 190), (30, 200), (33, 214), (0, 216)], 36, 0.7), 0.7, 0.12, 4), 0.1), "wood", cork)
@@ -1023,21 +1061,22 @@ def vessel_shell():
     tt, vv = np.meshgrid(T, v)
     P = wind(tt, vv)
     hub = lambda q: V(0, 40, 0) - q
-    m.add(giant(sheet(P, hub)), "paper", nacre(tt, vv).reshape(-1, 3), glow=0.10, shade=(0.72 + 0.28 * np.clip(vv * 5, 0, 1)).ravel())
+    # painted, not paper with a flame behind it: by night the walls are as dark as the land
+    m.add(giant(sheet(P, hub)), "paint", nacre(tt, vv).reshape(-1, 3), wear=0.12, shade=(0.72 + 0.28 * np.clip(vv * 5, 0, 1)).ravel())
     # below the first winding the wall goes down to the ground; at its end the edge lifts and leaves the mouth open
-    a = np.linspace(0, 1, 96)
+    full = 1 - gone / TAU
+    a = np.append(T[T < full - 0.002], full) / full                                   # the same corners as above it: no gaps to see the sky through
     s = np.concatenate([np.linspace(0, 1, 7)])
     aa, ss = np.meshgrid(a, s)
-    full = 1 - gone / TAU
     tr = aa * full
     y1 = H * (1 - G**-tr)
     r1 = R * G**-tr
     foot = -16 + (y1 + 16) * ease(0.86, 1.0, aa) ** 1.6
     y = foot + (y1 - foot) * ss
     r = r1 + 0.10 * R * np.sin(ss * PI) * (1 - 0.4 * aa) + (R * 0.96 - r1) * (1 - ss) ** 1.5 * (1 - ease(0.86, 1.0, aa))
-    r = r * (1 + 0.010 * np.sin(tr * TAU * 14))
+    r = r * (1 + 0.012 * np.sin(tr * TAU * 14))
     q = np.stack([np.sin(at0 - tr * TAU) * r, y, -np.cos(at0 - tr * TAU) * r], -1)
-    m.add(giant(sheet(q, hub)), "paper", nacre(tr, 0.15 + 0.85 * (1 - ss) ** 0.8).reshape(-1, 3), glow=0.10, shade=(0.70 + 0.30 * np.clip((1 - ss) * 5, 0, 1)).ravel())
+    m.add(giant(sheet(q, hub)), "paint", nacre(tr, 0.15 + 0.85 * (1 - ss) ** 0.8).reshape(-1, 3), wear=0.12, shade=(0.70 + 0.30 * np.clip((1 - ss) * 5, 0, 1)).ravel())
     # the lip: thick, turned outward, the pink of the inside of a hand
     lip = hexcol(0xEBCFC2)
     t = np.linspace(full - 0.10, 1.0, 26)
@@ -1327,29 +1366,22 @@ def vessel_snow_shaker():
     for y, r, t in ((23.4, 139.2, 0.7), (17.6, 137.4, 0.6)):
         q = np.arange(84) / 84 * TAU
         m.add(giant(tube(np.stack([np.sin(q) * r, 0 * q + y, -np.cos(q) * r], 1), t, 5, closed=True)), "metal", BRASS * 1.05, wear=0.2)
-    around = np.linspace(0, TAU, 85)
-    drift = 2.0 + 1.5 * np.sin(around * 5) + 1.2 * np.sin(around * 11 + 1)
-    s = np.stack([np.stack([np.sin(around) * r, y + drift * k, -np.cos(around) * r], 1) for r, y, k in ((123.5, -5.4, 0.0), (127.5, 1.5, 0.8), (130.5, 4.4, 0.7), (132.4, 5.6, 0.9))])
-    m.add(giant(sheet(s, lambda q: -q * [1, 0, 1] + V(0, 90, 0))), "plaster", hexcol(0xDDE3E8))
+    # it leans on the foot like snow on a wall, and comes down to the ground: cut off above it, it would be a paper cloud
+    around = np.linspace(0, TAU, 169)
+    drift = np.clip(1.5 + 1.5 * np.sin(around * 5) + 1.2 * np.sin(around * 11 + 1), 0.2, 4) + 0.22 * np.sin(around * 37 + 2) + 0.16 * np.sin(around * 61)
+    s = np.stack([np.stack([np.sin(around) * r, y + drift * k, -np.cos(around) * r], 1) for r, y, k in ((113, -2.6, 0.0), (120, 0.6, 0.15), (125.5, 3.5, 0.4), (129.5, 5.2, 0.75), (131.6, 5.7, 0.95), (133.0, 5.4, 1.0))])
+    m.add(giant(sheet(s, lambda q: -q * [1, 0, 1] + V(0, 90, 0))), "plaster", lambda q: hexcol(0xDDE3E8) * (0.92 + 0.10 * cloud(q, 0.09, 4))[:, None])
     # reflections: long thin arcs, some broken
     pearl = hexcol(0xF2F7FA)
     arcs = [(0.50, 34, 0.42, 118, 2.0), (0.57, 40, 0.50, 104, 0.8), (-0.95, 30, -1.10, 88, 1.5), (2.35, 36, 2.55, 124, 1.7), (2.44, 44, 2.63, 112, 0.7), (-2.3, 32, -2.15, 74, 1.1), (1.55, 30, 1.50, 60, 0.9)]
     for a0, y0_, a1, y1_, b in arcs:
         t = np.linspace(0, 1, 6)
         pts = [(a0 + (a1 - a0) * k * k**0.2, y0_ + (y1_ - y0_) * k) for k in t]
-        for off in (1.0, 1.5):
-            m.add(w.stroke(pts, lambda t, b=b: b * np.sin(PI * np.clip(t, 0.02, 0.98)) ** 0.6, off, 5), "glass", pearl, wear=1.0)
+        sheen(m, w, pts, b * 1.5, 0.34, pearl, 1.0)
     for y, a0, a1 in ((132, 0.1, 1.9), (140, 2.6, 4.2), (150, 0.4, 2.8)):
         t = np.linspace(a0, a1, 9)
-        for off in (1.0, 1.5):
-            m.add(w.stroke([(x, y + 2 * np.sin(x * 2)) for x in t], lambda t: 0.9 * np.sin(PI * np.clip(t, 0.02, 0.98)), off, 3), "glass", pearl, wear=1.0)
-    for i in (0, 1):                                                                  # the window
-        for j in (0, 1):
-            u, v = np.meshgrid(np.linspace(0, 1, 6), np.linspace(0, 1, 6))
-            y = 88 + 20 * (j + v * 0.90)
-            a_ = -0.55 + 0.15 * (i + u * 0.90) + 0.0016 * (y - 88)
-            for off in (1.2, 1.8):
-                m.add(w.patch(a_, y, off), "glass", pearl, wear=1.0)
+        sheen(m, w, [(x, y + 2 * np.sin(x * 2)) for x in t], 1.8, 0.30, pearl, 1.0, 3)
+    mirrored(m, w, -0.42, 86, 0.17, 42, 0.05, 2, 1.0, 1.4)
     for i in range(16):
         a_, y = rng.uniform(0, TAU), rng.uniform(34, 110)
         m.add(sphere(rng.uniform(0.4, 1.1), 6, 4).at(w.at(a_, y, 2.0)), "glass", pearl, wear=1.0)

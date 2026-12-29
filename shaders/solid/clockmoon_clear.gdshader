@@ -33,12 +33,13 @@ void fragment() {
 	vec3 deep = COLOR.rgb * COLOR.rgb * i_tint.rgb;
 	vec3 white = vec3(0.74, 0.82, 0.88);
 	float milk = sat(0.5 * veil + frost + 0.5 * v_milk);
-	vec3 body = mix(deep * 0.8, white, milk) * (sky_light(n) + g_sun_col * (0.05 + 0.12 * sat(dot(n, g_sun_dir)))) * 1.5;
+	vec3 body = mix(deep * vec3(0.34, 0.50, 0.62), white, milk) * (sky_light(n) + g_sun_col * (0.05 + 0.12 * sat(dot(n, g_sun_dir)))) * 1.5;
 	vec3 r = reflect(rd, n);
 	vec3 sky = mix(g_amb_down * 0.4, sky_seen(r, 0.2), smoothstep(-0.25, 0.2, r.y));
 	float F = 0.04 + 0.6 * rim;
 	float shine = pow(sat(dot(n, normalize(g_sun_dir - rd))), 160.0) * 2.0;
-	float a = clamp(0.30 + 0.45 * milk + F * 0.6, 0.0, 0.94);
+	// blue enough to be seen in front of snow, or its cap of snow hangs in the air
+	float a = clamp(0.50 + 0.35 * milk + F * 0.6, 0.0, 0.94);
 	vec3 c = mix(body, sky, F * 0.7) + g_sun_col * shine;
 	c += deep * wave_glow(v_pos);
 	float hush = hush_at(v_pos.xz);

@@ -8,6 +8,7 @@ import sys
 import numpy as np
 
 from kit import C, Model, Part, V, curve, hexcol, icosphere, norm, patch, smooth_normals, tube
+from common_props import surface
 from noise import fbm, gnoise
 from rocks import boulder, crag, n3
 from trees import OVAL, Tree, cores, finish, leaves, tufts
@@ -104,7 +105,7 @@ def poplar(name, seed, h, spread, gold):
     cols = np.array([hexcol(c) for c in gold])
     twigs = np.where((T.r < 0.022) & (T.P[:, 1] > h * 0.25))[0]
     models = []
-    for lv, (count, fat) in enumerate([(9000, 1.0), (2700, 1.75), (640, 3.4)]):
+    for lv, (count, fat) in enumerate([(13000, 1.45), (4000, 2.5), (950, 4.8)]):
         m = Model(name if lv == 0 else f"{name}.{lv}")
         T.wood(m, hexcol(0x6E5F50), thinnest=(0, 0.016, 0.045)[lv], sides=(1, 0.6, 0.4)[lv], skip=(1, 2, 3)[lv], rough=0.34, height=h)
         g = np.random.default_rng(seed)
@@ -112,15 +113,16 @@ def poplar(name, seed, h, spread, gold):
         at = T.P[k] + g.normal(0, 1, (count, 3)) * [0.24, 0.19, 0.24]
         # half of them hang on the outside of the crown, where the light is
         pick = g.integers(0, len(T.pads), count)
-        shell = np.array([c for c, _ in T.pads])[pick] + np.array([r for _, r in T.pads])[pick] * norm(g.normal(size=(count, 3))) * g.uniform(0.75, 1.08, (count, 1))
-        at = np.where(g.uniform(0, 1, (count, 1)) < 0.6, shell, at)
+        shell = np.array([c for c, _ in T.pads])[pick] + np.array([r for _, r in T.pads])[pick] * norm(g.normal(size=(count, 3))) * g.uniform(0.62, 1.04, (count, 1))
+        at = np.where(g.uniform(0, 1, (count, 1)) < 0.86, shell, at)
         _, q, out = T.pad_of(at)
         part, along, which = leaves(at, g.uniform(0.13, 0.20, count) * fat, norm(out * 0.7 + [0, 0.7, 0]), OVAL, seed + 1, 0.7)
         part.nrm = norm(part.nrm * 0.4 + out[which] * 0.65 + [0, 0.2, 0])
         lump = np.array([fbm(p[0] * 0.55, p[1] * 0.7 + p[2] * 0.55, 2, seed) for p in at])
         u = np.clip(0.5 + 0.55 * lump + g.normal(0, 0.16, count), 0, 1)
         c = np.where(u[:, None] < 0.5, cols[0] + (cols[1] - cols[0]) * u[:, None] * 2, cols[1] + (cols[2] - cols[1]) * (u[:, None] * 2 - 1))
-        cores(m, T, cols[0] * 0.8, size=0.6, level=(2, 1, 1)[lv], seed=seed)
+        # dark and small: gaps between leaves should look into shade, never on a smooth lump
+        cores(m, T, cols[0] * 0.62, size=0.42, level=(2, 1, 1)[lv], seed=seed, shade=0.3)
         shade = np.clip(0.60 + 0.38 * q[:, 1] + 0.16 * np.hypot(q[:, 0], q[:, 2]), 0.3, 1)[which]
         m.add(part, "leaf", c[which], wear=along, glow=0.8, sway=1.0, phase=g.uniform(0, 1, count)[which], shade=shade)
         models.append(m)
@@ -273,20 +275,32 @@ def wrapped(p, seed, amount, fine=0.10):
     return smooth_normals(p, 1e-3)
 
 
-def hoodoo(name, seed, h, neck):
-    """a pinnacle the wind has gnawed at the foot, with a harder cap"""
-    def make(nu, nv):
-        def at(u, v):
-            y = -1.2 + (h + 1.2) * np.minimum(v * 1.12, 1)
-            q = np.clip(y / h, 0, 1)
-            r = h * (0.17 + 0.10 * np.exp(-((q - 0.86) / 0.13) ** 2) - neck * np.exp(-((q - 0.30) / 0.20) ** 2) + 0.10 * np.exp(-np.maximum(y, 0) * 1.1) + 0.03 * np.sin(q * 13 + seed))
-            r = r * np.sqrt(np.clip((1 - v) / 0.107, 0, 1))
-            a = -u * 2 * np.pi
-            r = r * (1 + 0.16 * np.sin(2 * a + seed) + 0.08 * np.sin(3 * a + seed * 2))
-            return np.cos(a) * r + 0.10 * h * q * np.sin(seed), y, np.sin(a) * r + 0.05 * h * q
-        p = patch(nu, nv, at)
-        return wrapped(smooth_normals(p, 1e-3), seed, 0.42, 0.07)
-    stone(name, make(64, 84), make(18, 22), far=2.0)
+def hoodoo(name, seed, h, beds, cap, cell):
+    """a pinnacle left standing under a slab of harder stone. beds: (share of the height, radius in heights) of the soft layers, which never
+    lie quite above each other; cap: (from, to, radius, how far it sits to one side)"""
+    rng = np.random.default_rng(seed)
+    Q, R = np.array(beds, float).T
+    off = np.cumsum(rng.normal(0, 0.016, (len(Q), 2)), 0) * h
+    way, low, high, wide = rng.uniform(0, 6.28), *cap[:3]
+
+    def make(cell):
+        def f(P):
+            x, y, z = P.T
+            q = y / h
+            cx, cz = np.interp(q, Q, off[:, 0]), np.interp(q, Q, off[:, 1])
+            a = np.arctan2(z - cz, x - cx)
+            k = 1 + 0.14 * np.sin(2 * a + seed + q * 2) + 0.09 * np.sin(3 * a + seed * 2 - q * 3) + 0.05 * np.sin(5 * a + seed)
+            d = np.hypot(x - cx, z - cz) - np.interp(q, Q, R) * h * k - 0.30 * bands(y + 0.3 * n3(P, 0.12, seed), seed)
+            # the cap: a slab with corners, sloping a little, broken off unevenly
+            ux, uz = x - cx - np.cos(way) * cap[3] * h, z - cz - np.sin(way) * cap[3] * h
+            tilt = q + 0.10 * (ux * np.cos(way) + uz * np.sin(way)) / h
+            flat = (np.abs(ux) ** 2.5 + np.abs(uz * 1.22) ** 2.5) ** (1 / 2.5) - wide * h * (1 + 0.15 * np.sin(3 * a + seed) + 0.07 * np.sin(7 * a) - 1.6 * np.abs(q - (low + high) / 2 - 0.02))
+            lid = np.maximum(tilt - high, low - tilt) * h
+            slab = np.where((flat > 0) & (lid > 0), np.hypot(flat, lid), np.maximum(flat, lid)) - 0.018 * h
+            return np.maximum(np.minimum(np.maximum(d, (q - high) * h), slab) * 0.8 - 0.26 * n3(P, 0.5, seed + 3) - 0.05 * n3(P, 1.6, seed + 7), -1.2 - y)
+        w = max(wide + cap[3], R.max()) * h * 1.35 + 0.4
+        return smooth_normals(surface(f, (-w, -1.4, -w), (w, h * 1.12 + 0.3, w), cell), 1e-3)
+    stone(name, make(cell), make(cell * 3), far=2.0)
 
 
 def arch(name, seed, path, thick, oval=(1.0, 1.0), rows=130, seg=52, amount=0.95):
@@ -302,9 +316,48 @@ def arch(name, seed, path, thick, oval=(1.0, 1.0), rows=130, seg=52, amount=0.95
     stone(name, make(rows, seg), make(44, 14), far=5.0)
 
 
+def fin(name, seed, out, hole, thick, cell):
+    """a wall of rock the wind has broken through, not a hoop: out is its outline from one foot over the top to the other, hole the
+    outline of the opening, thick (height, half depth)"""
+    ring = lambda q: curve([(x, y, 0) for x, y in q], 4)[:, :2]
+    body, gap = ring(out), ring(hole)
+    H, D = np.array(thick, float).T
+
+    def make(cell):
+        def signed(line, x, y):
+            """distance to a closed outline, below 0 inside"""
+            near, inside = np.full(len(x), np.inf), np.zeros(len(x), bool)
+            for a, b in zip(line, np.roll(line, -1, 0)):
+                e, px, py = b - a, x - a[0], y - a[1]
+                t = np.clip((px * e[0] + py * e[1]) / max(e @ e, 1e-9), 0, 1)
+                near = np.minimum(near, np.hypot(px - t * e[0], py - t * e[1]))
+                if a[1] != b[1]:
+                    inside ^= ((a[1] > y) != (b[1] > y)) & (px < e[0] * py / e[1])
+            return np.where(inside, -near, near)
+
+        def f(P):
+            x, y, z = P.T
+            n = n3(P, 0.10, seed)
+            beds = bands(y + 0.5 * n, seed)
+            wx, wy = x + 0.9 * n3(P, 0.16, seed + 3), y + 0.5 * n3(P, 0.2, seed + 5)
+            o, g = signed(body, wx, wy) - 0.85 * beds, signed(gap, wx, wy) + 0.45 * beds
+            side = np.abs(z + 0.9 * n) - np.interp(y, H, D) - 0.9 * beds - 0.35 * np.clip(g, 0, 3)
+            k = 1.1               # soft edges: stone that has stood in the wind
+            s = lambda a, b: np.maximum(a, b) + np.maximum(k - np.abs(a - b), 0) ** 2 / (4 * k)
+            both = s(s(o, side), -g * 0.9)
+            return both * 0.8 - 0.55 * n3(P, 0.30, seed + 7) - 0.16 * n3(P, 0.95, seed + 9)
+        (x0, y0), (x1, y1) = body.min(0), body.max(0)
+        d = D.max() + 3.2
+        return smooth_normals(surface(f, (x0 - 1.6, -4.2, -d), (x1 + 1.6, y1 + 1.8, d), cell), 1e-3)
+    stone(name, make(cell), make(cell * 2.9), far=5.0)
+
+
 def arches():
-    arch("sandfall_arch_0", 31, [(-13.5, -4, 0.6), (-13, 5, 0), (-10.5, 14, -0.4), (-4, 20.5, 0), (4.5, 21, 0.3), (10.5, 15.5, 0), (13, 6, -0.3), (14.5, -4, 0)], [6.0, 4.6, 3.6, 2.9, 2.5, 2.9, 3.9, 6.2], (1.15, 1.0))
-    arch("sandfall_arch_1", 57, [(-9, -4, 0), (-9.5, 4, 0.4), (-7, 11, 0), (-1, 14.6, 0), (5, 12, -0.4), (9, 5.5, 0), (14, 1.5, 0.3), (18, -4, 0)], [4.6, 3.6, 2.7, 2.1, 2.3, 3.0, 3.4, 4.2], (1.2, 1.0), 110, 44, 0.75)
+    # what one walks through is as wide and high as ever; round it stands what is left of a cliff: a broad pier, a shoulder, a thin leg
+    fin("sandfall_arch_0", 31, [(-19.5, -6), (-19, 3), (-17.2, 9), (-17, 14.5), (-13.6, 18.4), (-12.4, 22), (-6, 23.6), (0, 23.0), (5.5, 23.8), (10.4, 21.6), (12.6, 17), (15.8, 12), (16.4, 5), (19.2, -6)],
+        [(-8.4, -8), (-9.2, 2), (-8.6, 8), (-6.2, 14), (-1.0, 17.9), (4.2, 18.0), (8.0, 14), (9.6, 7), (9.4, -8)], [(-5, 5.6), (2, 4.4), (9, 3.4), (16, 2.7), (24, 2.2)], 0.56)
+    fin("sandfall_arch_1", 57, [(-14, -6), (-13.2, 3), (-12.6, 9), (-9.4, 12.6), (-8, 16), (-1.5, 17.0), (5, 15.4), (8.4, 11.8), (13, 7.6), (17.2, 4.4), (21.5, -6)],
+        [(-5.0, -8), (-5.8, 3), (-4.6, 8.6), (-0.8, 12.2), (3.4, 10.4), (6.0, 4.6), (10.5, 0.4), (12, -8)], [(-5, 4.4), (2, 3.4), (8, 2.7), (17, 2.0)], 0.53)
 
 
 ALL = {
@@ -317,7 +370,9 @@ ALL = {
     "tumble": tumble,
     "slab": slabs,
     "crag": crags,
-    "hoodoo": lambda: [hoodoo("sandfall_hoodoo_0", 81, 8.5, 0.085), hoodoo("sandfall_hoodoo_1", 82, 6.0, 0.10), hoodoo("sandfall_hoodoo_2", 83, 4.2, 0.06)],
+    "hoodoo": lambda: [hoodoo("sandfall_hoodoo_0", 81, 8.5, [(-0.2, 0.34), (0.0, 0.27), (0.16, 0.185), (0.30, 0.165), (0.40, 0.185), (0.52, 0.135), (0.62, 0.155), (0.76, 0.12), (1.0, 0.12)], (0.76, 0.96, 0.235, 0.045), 0.18),
+                       hoodoo("sandfall_hoodoo_1", 82, 6.0, [(-0.2, 0.36), (0.05, 0.27), (0.22, 0.21), (0.38, 0.225), (0.50, 0.16), (0.66, 0.175), (0.80, 0.115), (1.0, 0.11)], (0.80, 0.93, 0.185, 0.06), 0.13),
+                       hoodoo("sandfall_hoodoo_2", 83, 4.2, [(-0.3, 0.44), (0.05, 0.34), (0.26, 0.25), (0.44, 0.27), (0.60, 0.19), (0.74, 0.20), (1.0, 0.17)], (0.74, 1.0, 0.27, -0.05), 0.108)],
     "arch": arches,
     "bridge": lambda: arch("sandfall_bridge", 91, [(-19, -7, 0.5), (-14, -3.2, 0), (-7, -0.6, -0.3), (0, 0.2, 0), (7, -0.8, 0.3), (14, -3.4, 0), (19, -7, 0)], [5.5, 4.6, 3.5, 2.9, 3.4, 4.6, 5.5], (1.25, 0.72), 110, 44, 0.6),
 }

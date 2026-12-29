@@ -166,6 +166,14 @@ About 2.5 M triangles and 1 500 draw calls in view, under 40 lights near the cam
 particles, under 3 ms of script a frame. No per-frame allocation in loops over many things; use MultiMesh or RenderingServer for
 crowds. No more than 4 textures of your own in one shader. The renderer is Metal: no `#extension`, no arrays of samplers.
 
+## Two faults that took long to be seen
+
+- With `world_vertex_coords`, `VERTEX` in `vertex()` is already a place in the world. What the shape of a mesh is to tell the shader
+  (round where, how far along) belongs in UV, UV2 or COLOR: read from `VERTEX` it is right at the origin and hundreds of metres wide
+  elsewhere.
+- The sky is a ball of `Sky3D.DOME` metres round the eye. What stands farther off than that, seen from any place one can reach, is
+  cut to pieces by it.
+
 ## Worlds inside things, and the ways between them
 
 | class | what it does |

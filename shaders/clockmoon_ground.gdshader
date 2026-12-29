@@ -68,6 +68,7 @@ void fragment() {
 	float warm = smoothstep(0.35, 0.62, m.b + (mid - 0.5) * 0.35 + (fine - 0.5) * 0.12);
 	float k = smoothstep(0.55, 0.64, hold);
 	k = max(k, 0.35 * smoothstep(0.36, 0.54, hold));
+	k = max(k, smoothstep(0.61, 0.66, n.y + (cav - 0.5) * 0.16 + (mid - 0.5) * 0.08));      // on a mere slope it lies whole: no crumbs of rock in the middle of a snowfield
 	k *= smoothstep(0.0, 0.6, g_weather.z) * (1.0 - warm);
 
 	float trod = smoothstep(0.18, 0.72, m.r + (fine - 0.5) * 0.24);
@@ -106,6 +107,8 @@ void fragment() {
 	}
 	EMISSION = em * (1.0 - 0.9 * hush_at(p.xz));
 	FOG = haze_at(eye, p, 0.0);
+	// towards the glass the land ends in blown snow, not at a ruler's edge
+	FOG.a = mix(FOG.a, 1.0, smoothstep(590.0, 745.0, length(p.xz) + (big - 0.5) * 60.0));
 	v_sun = lit;
 	v_trans = 0.0;
 }

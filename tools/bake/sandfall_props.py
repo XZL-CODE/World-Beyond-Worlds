@@ -159,6 +159,9 @@ def column(at, y0, y1, r, seed=0, capital=True, broken=0.0, base=False, taper=0.
         p.rot_y(rng.uniform(-0.03, 0.03)).rot_z(rng.normal(0, 0.004)).move(*(rng.normal(0, 0.014, 2).tolist() + [0]))
         p.move(0, a, 0)
         carve(at, tip(p, a), uv=False, seed=seed, phase=(i * 0.37 + seed * 0.13) % 1, color=lambda q, k=rng.uniform(0.9, 1.1): paint(q) * k)
+    # the drums have no lids: a heart of stone, or one sees the sky through the joints
+    top = ys[-2] + 0.05 if broken else y1
+    carve(at, tip(lathe([(rad(y0) * 0.86, y0), (rad(top) * 0.86, top)], 14, 0.9), 0), seed=seed)
     if base:
         carve(at, tip(lathe([(0, 0.28), (r * 1.42, 0.28), (r * 1.46, 0.36), (r * 1.40, 0.50), (r * 1.18, 0.54), (r * 1.14, 0.62), (r * 1.26, 0.70), (r * 1.2, 0.80), (r * 1.0, 0.82)], 32, 0.7).move(0, y0 - 0.8, 0), 0), seed=seed)
         carve(at, ashlar(r * 3, 1.2, r * 3, seed + 3).move(0, y0 - 1.08, 0), seed=seed)
@@ -361,7 +364,7 @@ def ruin_hall():
     # walls: x runs from left to right as one looks at each from inside
     back = h.sub((-X - 0.6, 0, -Z - 0.2))
     old_wall(back, 2 * X + 1.2, lambda x: np.interp(x, [0, 1.5, 2.6, 4.2, 5.5, 8.0, 9.4, 10.6, 12.0, 14.4], [4.6, 5.6, 7.0, 8.6, 9.3, 9.1, 7.6, 6.8, 4.2, 3.4]), 1.15, 51, 0.24, CARVED, 0.16, 0.05,
-             extra=lambda P, d: _eye(_niches(P, d, [(1.9, 1.5, 0.55, 2.4), (12.3, 1.0, 0.55, 1.9), (7.2, 0.9, 1.5, 4.0)], 1, 1.15), P, 7.2, 6.7, 0.95))
+             extra=lambda P, d: _oculus(_niches(P, d, [(1.9, 1.5, 0.55, 2.4), (12.3, 1.0, 0.55, 1.9), (7.2, 0.9, 1.5, 4.0)], 1, 1.15), P, 7.2, 6.7, 0.95))
     for k, prof in ((1, [3.6, 4.6, 5.2, 4.1, 2.6, 1.3, 1.0, 2.2, 2.9, 2.0]), (-1, [3.2, 5.4, 5.9, 5.6, 4.4, 4.9, 3.7, 1.9, 1.2, 1.5])):
         run = np.linspace(0, 2 * Z, 10)
         w = h.sub((X + 0.2, 0, Z), PI / 2) if k > 0 else h.sub((-X - 0.2, 0, -Z), -PI / 2)
@@ -412,7 +415,7 @@ def _niches(P, d, spots, side, thick):
     return d
 
 
-def _eye(d, P, x, y, r):
+def _oculus(d, P, x, y, r):
     """a round window"""
     return np.maximum(d, r - np.hypot(P[:, 0] - x, P[:, 1] - y))
 

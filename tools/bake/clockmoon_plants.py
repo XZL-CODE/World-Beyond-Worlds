@@ -61,7 +61,7 @@ def sprays(bs, n, rng, fat=1.0):
         a = b[1]
         for s in (-1, 1):
             turn = a + s * rng.uniform(0.55, 1.15, n)
-            fall = rng.uniform(0.25, 0.75, n)
+            fall = rng.uniform(0.42, 0.88, n)
             at.append(p - [0, 0.02, 0])
             d.append(np.stack([np.cos(turn), -fall, np.sin(turn)], -1))
             size.append(width_at(b[2], t) * rng.uniform(0.85, 1.35, n) + 0.10)
@@ -86,7 +86,7 @@ def sprays(bs, n, rng, fat=1.0):
 
 
 def cushions(bs, nu, nv, rng, seed, fat=1.0):
-    """the snow each bough carries: a loaf that follows it, thick in the middle, lumpy, hanging over the edge"""
+    """the snow each bough carries: a loaf that follows it, thick in the middle, lumpy, hanging over the edge, which is bitten and never straight"""
     out = Part()
     for i, b in enumerate(bs):
         t = np.linspace(0.06, 0.97, nu + 1)
@@ -94,12 +94,13 @@ def cushions(bs, nu, nv, rng, seed, fat=1.0):
         a = b[1]
         side = np.array([-np.sin(a), 0, np.cos(a)])
         v = np.linspace(-1, 1, nv + 1)
-        w = width_at(b[2], t) * 0.86 * fat
+        pillow = np.abs(np.sin(np.pi * (t * b[2] * 0.95 + 0.37 * i))) ** 0.7                       # it slid and settled in cushions, narrow between them
+        w = width_at(b[2], t) * 0.98 * fat * (0.66 + 0.44 * pillow) * np.sqrt(1.02 - np.linspace(0, 1, nu + 1) ** 2.4)
         end = np.sin(np.pi * np.clip(t * 0.93 + 0.05, 0, 1)) ** 0.5
-        thick = (0.07 + 0.085 * b[2]) * end
+        thick = (0.08 + 0.10 * b[2]) * end * (0.85 + 0.25 * pillow)
         lump = np.array([[1 + 0.55 * fbm(q * 2.3 * b[2] + i * 3.1, u * 1.4 + seed, 2, 9) for u in v] for q in t])
-        g = p[:, None] + side * (v[None] * w[:, None] * (0.85 + 0.25 * lump))[..., None]
-        g[..., 1] += thick[:, None] * (1 - np.abs(v[None]) ** 2.4) * lump - (np.abs(v[None]) ** 2) * w[:, None] * 0.42 + 0.02
+        g = p[:, None] + side * (v[None] * w[:, None] * (0.62 + 0.50 * lump))[..., None]
+        g[..., 1] += thick[:, None] * (1 - np.abs(v[None]) ** 2.4) * (0.55 + 0.45 * lump) - (np.abs(v[None]) ** 2) * w[:, None] * 0.42 * (0.55 + 0.45 * lump) + 0.05
         out.merge(Part(g.reshape(-1, 3), np.zeros((g.shape[0] * g.shape[1], 3)), np.zeros((g.shape[0] * g.shape[1], 2)), _grid(nv + 1, nu + 1)))
     out = smooth_normals(out)
     return out if out.nrm[:, 1].mean() > 0 else out.flip().warp(lambda p: p)
@@ -134,7 +135,11 @@ def fir(name, seed, h, spread, droop, bare=0.10, tiers=11, per=8):
         g = np.random.default_rng(seed + 1)
         rad = 0.021 * h * (1 - np.linspace(0, 1, 9)) ** 0.8 + 0.02
         rad[0] *= 1.5
-        m.add(tube(spine, rad, (9, 6, 4)[lv], caps=False), "clockmoon_bark", C.bark * 0.75)
+        m.add(tube(spine, rad, (9, 6, 4)[lv], caps=False), "clockmoon_bark", C.bark * 1.25)
+        if lv < 2:          # snow blown up against the foot: the trunk grows out of it and is not cut off by it
+            drift = icosphere(2 - lv)
+            drift.pos = drift.pos * [0.050 * h + 0.42, 0.028 * h + 0.24, 0.044 * h + 0.36] * np.array([1 + 0.3 * fbm(v[0] * 1.6 + seed, v[2] * 1.6, 2, 4) for v in drift.pos])[:, None] + [0.06, -0.05, -0.04]
+            heap(m, smooth_normals(drift))
         if lv < 2:
             some = bs if lv == 0 else [(y, a, l * 1.12, r, d) for y, a, l, r, d in bs[::2]]
             part, along, tone, which = sprays(some, (10, 5)[lv], g, (1.0, 1.9)[lv])
@@ -142,7 +147,7 @@ def fir(name, seed, h, spread, droop, bare=0.10, tiers=11, per=8):
             out = np.hypot(part.pos[:, 0], part.pos[:, 2]) / (h * spread * (1.05 - high) + 0.3)
             col = (NEEDLE + (NEEDLE_TIP - NEEDLE) * along[:, None]) * tone[:, None]
             m.add(part, "clockmoon_leaf", col, wear=0.16 + 0.42 * along, glow=0.25, sway=0.25 + 0.5 * high, phase=(which * 0.618) % 1, shade=np.clip(0.30 + 0.75 * out, 0.3, 1))
-            loaf = cushions(some, (6, 3)[lv], (4, 2)[lv], g, seed, (1.0, 1.3)[lv])
+            loaf = cushions(some, (10, 4)[lv], (4, 2)[lv], g, seed, (1.0, 1.3)[lv])
             heap(m, loaf, shade=np.clip(0.55 + 0.6 * np.hypot(loaf.pos[:, 0], loaf.pos[:, 2]) / (h * spread), 0.55, 1))
         else:
             for i in range(7):
@@ -359,38 +364,129 @@ def icicles():
     finish(models, (0, 25))
 
 
+# the cliff the icefall hangs on, as clockmoon.py lays it: how far back its face stands (z) every 1.5 m up from the foot; a row for every 2 m from x -14 to 14
+CLIFF = np.array([
+    [-1.6, -1.9, -2.1, -2.7, -6.2, -7.1, -7.6, -8.1, -9.0, -11.0, -11.7],
+    [-1.4, -1.7, -2.0, -2.7, -6.7, -7.6, -8.0, -8.4, -9.0, -10.7, -11.4],
+    [-0.8, -1.2, -1.6, -2.0, -6.8, -7.4, -7.8, -8.1, -8.9, -9.6, -10.3],
+    [-0.8, -1.5, -2.0, -2.6, -5.3, -5.6, -6.0, -6.4, -6.7, -7.1, -7.7],
+    [-1.0, -2.0, -2.4, -2.9, -3.4, -3.8, -4.0, -4.3, -4.6, -4.9, -6.3],
+    [-1.0, -1.6, -2.0, -2.4, -2.8, -3.2, -3.6, -3.9, -4.2, -4.5, -6.3],
+    [-0.7, -1.1, -1.5, -2.0, -2.4, -2.9, -3.2, -3.5, -3.9, -4.3, -6.3],
+    [-0.8, -1.4, -1.8, -2.3, -2.9, -3.2, -3.5, -3.7, -4.0, -4.3, -6.3],
+    [-1.0, -1.6, -2.1, -2.6, -3.0, -3.4, -3.7, -3.9, -4.2, -4.5, -6.3],
+    [-1.4, -2.2, -2.6, -2.9, -3.3, -3.7, -3.9, -4.1, -4.4, -4.8, -6.3],
+    [-1.8, -2.8, -3.3, -3.7, -4.2, -4.5, -4.7, -5.0, -5.3, -5.6, -6.4],
+    [-1.4, -2.2, -2.8, -4.5, -5.0, -5.4, -5.8, -6.1, -6.5, -7.5, -8.1],
+    [-2.0, -2.4, -2.7, -7.2, -7.6, -7.8, -8.0, -8.5, -9.1, -9.4, -9.9],
+    [-2.7, -3.0, -3.5, -7.8, -8.2, -8.6, -8.9, -9.5, -10.6, -10.9, -11.3],
+    [-3.7, -4.1, -6.1, -8.1, -8.5, -8.9, -9.3, -9.6, -10.9, -11.3, -11.6]])
+
+
+def cliff_z(x, y):
+    i, j = np.clip((np.asarray(x) + 14) / 2, 0, 13.999), np.clip(np.asarray(y) / 1.5, 0, 9.999)
+    a, b = i.astype(int), j.astype(int)
+    f, g = i - a, j - b
+    return (CLIFF[a, b] * (1 - g) + CLIFF[a, b + 1] * g) * (1 - f) + (CLIFF[a + 1, b] * (1 - g) + CLIFF[a + 1, b + 1] * g) * f
+
+
 def icefall():
-    """a waterfall that froze: 15 m high, 11 m wide, falls towards +z, its foot at the origin"""
+    """a waterfall that froze: it comes over the edge of a cliff 15 m high, under the snow, and falls towards +z; the foot of the cliff is at the origin.
+    Narrow and in two arms above, wide and heaped below, with rock between the strands and smaller falls from the ledges beside it"""
+    g = np.random.default_rng(83)
+    runs = []       # x at the top, x at the foot, from y, to y, half its width, how far it stands off the rock, does it come over the edge, seed
+
+    def fall(n, tops, feet, top, low, wide, off, over, ragged=0.15):
+        for k in range(n):
+            u = (k + g.uniform(0.1, 0.9)) / n
+            x = np.interp(u, [0, 1], tops)
+            y = top + g.uniform(-0.2, 0.1) if over else top + ragged * (np.sin(x * 1.1 + top) + g.uniform(-0.7, 0.7))        # no two begin at one height
+            runs.append((x, np.interp(u, [0, 1], feet) + g.normal(0, 0.15), y, g.uniform(*low), g.uniform(*wide), g.uniform(*off), over, g.uniform(0, 99)))
+
+    # the body: broad and thick. Then what ran down over it: thin, of every length
+    fall(6, (-2.9, 0.1), (-4.6, 1.9), 15, (-0.4, -0.2), (0.62, 0.95), (0.0, 0.2), True)
+    fall(2, (2.7, 3.9), (2.6, 4.6), 15, (-0.4, 0.8), (0.42, 0.58), (0.0, 0.1), True)
+    fall(26, (-3.6, 0.8), (-5.4, 2.6), 15, (-0.4, 11.0), (0.14, 0.36), (0.25, 0.55), True)
+    fall(11, (2.2, 4.6), (1.8, 5.8), 15, (0.0, 11.5), (0.12, 0.30), (0.1, 0.4), True)
+    # new curtains where the rock steps forward
+    fall(15, (-4.3, 1.3), (-5.3, 2.0), 9.2, (-0.3, 6.6), (0.14, 0.42), (0.40, 0.75), False, 1.3)
+    fall(17, (-4.6, 5.2), (-5.9, 6.2), 5.0, (-0.4, 2.4), (0.16, 0.50), (0.30, 0.85), False, 1.1)
+    # beside it, from ledge to ledge
+    fall(9, (-9.2, -6.6), (-9.0, -6.3), 11.6, (5.0, 10.4), (0.10, 0.34), (0.0, 0.2), False)
+    fall(13, (-12.6, -7.2), (-12.4, -7.0), 4.5, (-0.3, 3.7), (0.10, 0.36), (0.0, 0.25), False)
+    fall(7, (6.6, 8.6), (6.8, 8.4), 13.2, (6.5, 12.0), (0.10, 0.32), (0.0, 0.2), False)
+    fall(9, (6.8, 11.4), (6.9, 11.2), 3.1, (-0.3, 2.3), (0.10, 0.30), (0.0, 0.2), False)
+    # icicles that hang free from the bulges: x, y, z, length
+    drips = []
+    for _ in range(110):
+        r = runs[g.integers(8, len(runs))]
+        q = g.uniform(0, 0.8)
+        y = r[2] + (r[3] - r[2]) * q
+        if y > 1.6:
+            x = r[0] + (r[1] - r[0]) * (r[2] - y) / max(r[2], 1) + g.normal(0, 0.25)
+            drips.append((x, y, cliff_z(x, y) + r[5] + r[4] * 0.5, min(g.uniform(0.5, 1.0) ** 2 * 2.6, y * 0.6)))
+    foot = [(g.uniform(-5.6, 4.6), g.uniform(0.9, 1.7), g.uniform(0, 1)) for _ in range(11)]
+
     models = []
     for lv in range(3):
         m = Model("clockmoon_icefall" if lv == 0 else f"clockmoon_icefall.{lv}")
-        g = np.random.default_rng(83)
-        for i in range(96):
-            u = g.uniform(-1, 1)
-            ledge = g.choice([15.2, 15.0, 10.4, 6.2], p=[0.45, 0.2, 0.2, 0.15])
-            deep = (15.5 - ledge) * 0.16
-            l = g.uniform(3.5, 7.0) if ledge < 14 else g.uniform(8.0, 19.0) * (1 - 0.4 * abs(u) ** 2)
-            r = g.uniform(0.24, 0.78) * (0.6 + 0.4 * (1 - abs(u)))
-            p = spike(u * 5.2, g.uniform(-0.6, 0.9) + deep, ledge, min(l, ledge + 0.3), r, i * 2.3, (10, 7, 4)[lv], (16, 8, 4)[lv])
-            m.add(p, "clockmoon_ice", lambda q: ICE_DEEP * 0.8 + (ICE - ICE_DEEP * 0.8) * np.clip(0.5 + 0.5 * np.sin(q[:, 1:2] * 0.9 + q[:, :1]), 0, 1))
-        for i in range(16):
-            # pillars that have reached the ground, wide at the foot, lower towards the sides
-            u = -1 + (i + 0.5) / 8 + g.uniform(-0.05, 0.05)
-            top = 15.3 - 5.5 * abs(u) ** 3 * g.uniform(0.6, 1.2)
-            foot = spike(u * 5.0, g.uniform(-0.2, 0.7), 0.0, -top, g.uniform(0.8, 1.15), i * 1.7 + 40, (12, 8, 5)[lv], (16, 8, 4)[lv])
-            m.add(foot, "clockmoon_ice", lambda q: ICE_DEEP * 0.8 + (ICE - ICE_DEEP * 0.8) * np.clip(0.6 + 0.4 * np.sin(q[:, 1:2] * 0.7 + q[:, :1]), 0, 1))
+
+        def colour(q):
+            """white where it froze thin and late, blue in the depth of it"""
+            t = 0.55 + 0.30 * np.sin(q[:, 1:2] * 0.9 + q[:, :1] * 1.7) + 0.35 * np.sin(q[:, 1:2] * 2.3 + q[:, :1] * 0.8)
+            return ICE_DEEP + (ICE - ICE_DEEP) * np.clip(t, 0, 1)
+
+        for k, (x0, x1, top, low, r, off, over, seed) in enumerate(runs):
+            if lv == 2 and k >= 8 and r < 0.2:
+                continue        # finer than a pixel from there on
+            if low < 0.4 and abs(x1) > 6:
+                low -= 1.3      # the ground falls away there
+            n = max(5, round((top - low) * (1.9, 1.0, 0.4)[lv]))
+            y = np.linspace(top - 0.9 if over else top, low, n)
+            x = x0 + (x1 - x0) * ((top - y) / max(top, 1)) ** 0.8 + 0.30 * np.sin(y * 0.55 + seed * 0.4)
+            z = cliff_z(x, y) + off
+            z = np.maximum.accumulate(z)                                                 # water falls: never back under itself
+            t = np.linspace(0, 1, n)
+            lump = np.array([1 + 0.55 * fbm(q * 0.55 + seed, seed * 0.7, 2, 3) for q in y])      # it froze shelf upon shelf
+            down = low < 0.4
+            w = r * lump * (0.72 + 0.75 * t ** 1.5 if down else np.clip((1 - t) * 1.35, 0, 1) ** 0.7) + 0.004
+            P = np.stack([x, y, z], -1)
+            if over:            # out from under the snow and round the edge
+                P = np.vstack([[[x0, 15.10, -7.4], [x0, 15.12, -6.4], [x0, 14.95, -5.6]], P])
+                w = np.concatenate([[0.8 * w[0], 0.85 * w[0], 0.95 * w[0]], w])
+            else:
+                P = np.vstack([P[:1] + ([0, 0.45, -0.9] if abs(x0) < 6 else [0, 0.02, -0.7]), P])
+                w = np.concatenate([[0.35 * w[0]], w])
+            m.add(tube(P, w, ((12, 7, 5) if r > 0.4 else (9, 6, 4))[lv], caps=False, oval=(0.62, 1.12), up=(0, 0.6, 1)), "clockmoon_ice", colour, shade=0.8 if k < 8 else 1.0)
+        for i, (x, y, z, l) in enumerate(drips[:: (1, 2, 5)[lv]]):
+            m.add(spike(x, z, y, l, 0.03 + 0.055 * l * (1, 1.3, 2)[lv], i * 2.3, (7, 5, 3)[lv], (7, 4, 3)[lv]), "clockmoon_ice", colour)
+        # what splashed and froze: a slope of ice hummocks, with snow in its lap
+        for i, (x, s, q) in enumerate(foot):
+            b = icosphere((3, 2, 1)[lv])
+            b.pos = b.pos * [s * 1.15, s * (0.95 + 0.5 * q) * (1.25 - 0.1 * abs(x)), s * 0.9] * np.array([1 + 0.35 * fbm(v[0] * 2 + i, v[2] * 2 + v[1], 2, 5) for v in b.pos])[:, None] + [x, -0.15, 0.2 + 0.6 * q]
+            m.add(smooth_normals(b), "clockmoon_ice", colour)
+        h = np.random.default_rng(84)
         for i in range(12):
-            b = icosphere((3, 2, 1)[lv])
-            s = g.uniform(0.9, 1.9)
-            b.pos = b.pos * [s * 1.3, s * 0.6, s] * np.array([1 + 0.25 * fbm(v[0] * 2 + i, v[2] * 2, 2, 5) for v in b.pos])[:, None] + [g.uniform(-5.5, 5.5), 0.1, g.uniform(0.6, 2.8)]
+            b = icosphere((2, 2, 1)[lv])
+            s = h.uniform(0.9, 1.7)
+            b.pos = b.pos * [s * 1.6, s * 0.42, s] * np.array([1 + 0.25 * fbm(v[0] * 2 + i, v[2] * 2, 2, 5) for v in b.pos])[:, None] + [-6.6 + i * 1.12 + h.uniform(-0.4, 0.4), 0.0, h.uniform(1.0, 2.3)]
             heap(m, smooth_normals(b))
-        for i in range(9):
-            b = icosphere((3, 2, 1)[lv])
-            b.pos = b.pos * [g.uniform(0.9, 1.6), 0.45, 0.9] + [-5.0 + i * 1.25, 15.3 + g.uniform(-0.15, 0.2), -0.3]
-            heap(m, b)
+        # the snow above hangs over the edge, further to both sides than the ice, and on every ledge a little of it
+        for x0, x1, y, z, r, seed in [(-7.4, 7.2, 15.05, -5.75, 0.75, 3), (-9.6, -6.0, 11.7, -6.5, 0.36, 5), (-13.4, -6.6, 4.55, -3.4, 0.42, 7), (6.2, 9.0, 13.3, -6.6, 0.34, 9), (6.3, 12.0, 3.15, -3.5, 0.40, 11)]:
+            n = max(5, round((x1 - x0) * (3.5, 1.6, 0.9)[lv]))
+            x = np.linspace(x0, x1, n)
+            t = np.linspace(0, 1, n)
+            wob = np.array([fbm(q * 0.6 + seed, seed * 1.3, 3, 12) for q in x])
+            lie = z if y > 14 else cliff_z(x, np.full(n, y)) - 0.25
+            w = r * np.sin(np.pi * np.clip(t, 0.004, 0.996)) ** 0.45 * (1 + 0.5 * wob)
+            heap(m, tube(np.stack([x, y + 0.12 * wob, lie + 0.45 * wob * r / 0.4], -1), w, (14, 8, 6)[lv], caps=False, oval=(0.55, 1.5), up=(0, 1, 0)))
         models.append(m)
-    models[0].solid_box((0, 7.5, -0.4), (10, 15, 2.4))
-    finish(models, (0, 60, 180))
+    # as wide as before where one can walk up to it; above, it leans back with the cliff
+    models[0].solid_box((0, 1.6, -0.4), (10, 3.2, 2.4))
+    models[0].solid_hull([(x, y, z) for x in (-4.6, 4.8) for y, z in ((3.0, 0.2), (3.0, -4.0), (15.2, -4.6), (15.2, -7.0))])
+    models[0].lod(models[1], 60)
+    models[0].lod(models[2], 180)
+    models[0].save(ao=True, rays=24, far=1.4, floor=None, lods=False)      # dark between the strands
 
 
 def stones():

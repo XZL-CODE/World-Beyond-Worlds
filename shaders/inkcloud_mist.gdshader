@@ -29,8 +29,7 @@ void fragment() {
 	float a = texture(g_noise, UV * vec2(0.42, 0.20) + drift).r;
 	float b = texture(g_noise, UV * vec2(1.10, 0.62) + drift * 1.7).g;
 	float body = 1.0 - smoothstep(0.15, 1.0, length(q * vec2(1.0, 1.05 + 0.3 * q.y)) + (0.5 - a) * 0.9 + (0.5 - b) * 0.35);
-	vec2 rim = 1.0 - smoothstep(vec2(0.62), vec2(0.98), abs(q));      // never the edge of the card
-	body *= rim.x * rim.y;
+	body *= 1.0 - smoothstep(0.30, 0.96, length(q));      // never the edge of the card, nor its shape: mist has no straight side
 	vec3 eye = CAMERA_POSITION_WORLD;
 	float d = distance(eye, v_pos);
 	float z = texture(u_depth, SCREEN_UV).r;

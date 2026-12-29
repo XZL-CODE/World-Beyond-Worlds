@@ -115,10 +115,18 @@ func lay() -> void:
 	ground_mat.shader = load("res://shaders/celadon_ground.gdshader")
 	sea.mat.set_shader_parameter("u_shore", 0.12)
 	_waters()
-	beyond.stand("celadon_colonnade", Vector3(620, -260, -2500), 0.30, 112.0)
-	beyond.stand("celadon_gateway", Vector3(-1500, -260, -2350), 0.62, 104.0)
-	beyond.stand("sandfall_palm_0", Vector3(-2500, -260, -500), 0.0, 105.0)
-	beyond.stand("sandfall_palm_1", Vector3(2350, -260, 900), 1.0, 95.0)
+	# with all their height and breadth nearer than Sky3D.DOME, even from the far side of the valley: the sky would cut them to pieces.
+	# At that distance the fronds of the finest palm are thinner than a point of the picture: the next one has fewer and broader leaves
+	var palms: Array[Mesh] = [PropData.of("sandfall_palm_0").levels[1], PropData.of("sandfall_palm_1").levels[1]]
+	var sands := ShaderMaterial.new()
+	sands.shader = load("res://shaders/giant_sand.gdshader")
+	for giant: MeshInstance3D in [
+			beyond.stand("celadon_colonnade", Vector3(350, -200, -1400), 0.30, 63.0),
+			beyond.stand("ruin_arch", Vector3(-900, -200, -1410), 0.62, 54.0),        # the very one one will walk through out there
+			beyond.mesh(palms[0], Vector3(-1600, -200, -320), 0.0, 68.0),
+			beyond.mesh(palms[1], Vector3(1500, -200, 575), 1.0, 62.0)]:
+		giant.material_override = sands
+		giant.set_instance_shader_parameter("i_leaf", 1.0 if giant.mesh in palms else 0.0)
 	await breathe()
 	scatter.add(land, "pillar", PILLARS, 1300.0, 0.0)
 	scatter.add(land, "blossom", BLOSSOMS, 700.0, 0.15)

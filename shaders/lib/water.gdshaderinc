@@ -28,7 +28,7 @@ float view_z(vec2 uv, mat4 inv_proj) {
 	return -(inv_proj[2].z * z + inv_proj[3].z) / (inv_proj[2].w * z + inv_proj[3].w);
 }
 vec3 on_line(vec4 c, float z) { return vec3(c.xy / c.w * 0.5 + 0.5, -z); }
-// What a mirror ray meets on screen. rgb and how much to trust it
+// What a mirror ray meets on screen. rgb and how much to trust it. MIRROR_ENDS: metres before the eye beyond which nothing counts
 vec4 mirror(vec3 from, vec3 dir, float jitter, mat4 proj, mat4 inv_proj) {
 	const int STEPS = 18;
 	float len = 0.35 + from.z * -0.05;
@@ -39,6 +39,9 @@ vec4 mirror(vec3 from, vec3 dir, float jitter, mat4 proj, mat4 inv_proj) {
 	for (int i = 0; i < STEPS; i++) {
 		vec3 q = on_line(a + b * t, from.z + dir.z * t);
 		if (q.z < 0.05 || any(lessThan(q.xy, vec2(0.0))) || any(greaterThan(q.xy, vec2(1.0)))) return vec4(0.0);
+#ifdef MIRROR_ENDS
+		if (q.z > MIRROR_ENDS) return vec4(0.0);
+#endif
 		float gap = q.z - view_z(q.xy, inv_proj);
 		if (gap > 0.0) {
 			float lo = before, hi = t;

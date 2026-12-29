@@ -16,6 +16,7 @@ from trees import BLADE, OVAL, PETAL, Tree, finish, leaves, over_pads, pine, tuf
 
 SPRIG = [(0, 0), (-0.34, 0.42), (0, 1.0), (0.34, 0.42)]
 LANCE = [(0, 0), (-0.15, 0.32), (0, 1.0), (0.15, 0.32)]
+SPIKE = [(0, 0), (-0.24, 1.0), (0.10, 0.92)]              # a spray of leaves from far away: one triangle, narrow where it hangs from the culm
 
 
 def level(name, lv):
@@ -39,12 +40,12 @@ def bamboo(name, seed, culms=7, tall=13.0):
         t = np.linspace(0, 1, 40)
         lines.append((foot + np.column_stack([lean[0] * bow * t**2.6, h * (t - 0.10 * t**4) - 0.2, lean[2] * bow * t**2.6]), h, lean, g.uniform(0, 1)))
     models = []
-    for lv, (count, fat, sides, cuts) in enumerate([(210, 0.82, 5, 10), (56, 1.6, 3, 5), (13, 3.7, 3, 3), (6, 5.8, 0, 0)]):
+    for lv, (count, fat, sides, cuts) in enumerate([(210, 0.82, 5, 10), (56, 1.6, 3, 5), (45, 2.6, 3, 3), (12, 4.6, 3, 2)]):
         m, r = level(name, lv), np.random.default_rng(seed + 1)
         for P, h, lean, tone in lines:
             if sides:
                 k = np.linspace(0, 39, cuts).astype(int)
-                R = 0.052 * (h / tall) * (1 - 0.72 * k / 39) * (1, 1.2, 1.7)[lv]
+                R = 0.052 * (h / tall) * (1 - 0.72 * k / 39) * (1, 1.2, 1.7, 2.6)[lv]
                 culm = tube(P[k], R, sides, caps=False)
                 nodes = 0.86 + 0.14 * np.cos(culm.pos[:, 1] * 2.1 * np.pi)
                 m.add(culm, "leaf", (stem + (old - stem) * tone * 0.7) * nodes[:, None] * 0.8, glow=0.05, shade=np.clip(0.45 + culm.pos[:, 1] / h * 0.6, 0, 1))
@@ -55,7 +56,7 @@ def bamboo(name, seed, culms=7, tall=13.0):
             out = np.column_stack([np.cos(a), np.zeros(count), np.sin(a)])
             at = at + out * reach[:, None] + np.column_stack([np.zeros(count), 0.22 - 0.38 * reach + r.normal(0, 0.16, count), np.zeros(count)])
             size = r.uniform(0.38, 0.62, count) * fat
-            part, along, which = leaves(at, size, norm(out * 0.7 + [0, 0.8, 0]), LANCE if lv == 0 else BLADE if lv == 1 else SPRIG, seed + 5, 0.5)
+            part, along, which = leaves(at, size, norm(out * 0.7 + [0, 0.8, 0]), LANCE if lv == 0 else BLADE if lv == 1 else SPIKE, seed + 5, 0.5)
             part.pos[:, 1] -= along * size[which] * 0.35
             part.nrm = norm(part.nrm * 0.4 + out[which] * 0.5 + [0, 0.55, 0])
             tone2 = r.uniform(0.7, 1.2, count)[which]
@@ -458,23 +459,43 @@ def standing(name, seed, tall, waist, details, far, squash=(1, 1, 1)):
 SAND = hexcol(0xC9A67C)
 
 
+def weathered_block(w, h, d, seed, cuts=(3, 2, 1)):
+    """a hewn stone after a thousand years: its faces belly a little and its edges are eaten"""
+    p = box(w, h, d, 0.12, div=cuts)
+    k = n3(p.pos + 9.0 * seed, 0.55, seed, 2)
+    out = np.abs(p.pos) / (np.array([w, h, d]) / 2)
+    edge = np.clip(np.sort(out, axis=1)[:, 1:2] * 4 - 3, 0, 1)            # 1 where two faces meet
+    p.pos *= 1 - edge * np.clip(0.05 + 0.16 * k[:, None], 0, 0.2)
+    p.pos[:, 1] += 0.10 * n3(p.pos, 0.9, seed + 3, 2)
+    return p
+
+
 def colonnade():
-    """for the sky: a fallen palace of sandstone, 10 m to the lintel. Few big shapes, a clear outline"""
+    """for the sky: a fallen palace of sandstone, 10 m to the lintel. Few big shapes, a clear outline: columns of drums, and on
+    them what is left of the beam, stone by stone"""
     m = Model("celadon_colonnade")
     r = np.random.default_rng(171)
+    grain = lambda c, s: lambda q: np.asarray(c)[None, :] * (1 + 0.22 * n3(q * [0.5, 1.6, 0.5] + s, 1.0, 5) - 0.16 * np.clip(1 - q[:, 1] / 2.5, 0, 1))[:, None]
     for i, (x, h) in enumerate(((-6.6, 10), (-2.2, 10), (2.2, 10), (6.6, 6.3), (11.0, 2.4))):
-        p = lathe([(0.98, 0), (0.98, 0.5), (0.80, 0.8), (0.74, 1.1), (0.66, min(h, 8.7))], 24)
+        top = min(h, 8.7)
+        joints = [y for y in (2.75, 4.35, 5.8, 7.3) if y < top - 0.4]
+        thick = lambda y: np.interp(y, [1.1, 8.7], [0.76, 0.66])
+        line = [(0.98, 0), (0.98, 0.5), (0.80, 0.8), (0.76, 1.1)]
+        for y in joints:
+            line += [(thick(y), y - 0.07), (thick(y) - 0.075, y), (thick(y), y + 0.07)]
+        p = lathe(line + [(thick(top), top)] + ([(thick(top) * 0.5, top), (0, top)] if h < 9 else []), 13)
         a = np.arctan2(p.pos[:, 2], p.pos[:, 0])
-        p.pos[:, [0, 2]] *= (1 - 0.05 * np.abs(np.sin(a * 6)) * (p.pos[:, 1] > 1))[:, None]
-        p.pos[:, 1] += (p.pos[:, 1] > h - 0.1) * (h < 9) * 0.7 * np.sin(a * 2 + i)
-        m.add(p.at((x, 0, 0)), "stone", SAND * r.uniform(0.88, 1.08))
+        if h < 9:                       # broken off aslant, with a tooth or two
+            far = np.hypot(p.pos[:, 0], p.pos[:, 2]) / thick(top)
+            p.pos[:, 1] += (p.pos[:, 1] > h - 0.05) * far * (0.42 * np.sin(a + 2 * i) + 0.22 * np.sin(a * 3 + i) + 0.12 * np.sin(a * 5))
+        m.add(p.at((x, 0, 0)), "stone", grain(SAND * r.uniform(0.88, 1.08), i))
         if h > 9:
-            m.add(lathe([(0.66, 8.6), (0.74, 8.8), (1.18, 9.6), (1.18, 10.0), (0, 10.0)], 24).at((x, 0, 0)), "stone", SAND * 1.05)
-        else:
-            m.add(icosphere(2).scale(0.6).at((x, h - 0.35, 0)), "stone", SAND * 0.9)
-    m.add(box(5.6, 1.5, 2.2, 0.10).at((-4.6, 10.75, 0)), "stone", SAND)
-    m.add(box(4.6, 0.8, 2.6, 0.10).at((-5.0, 11.9, 0)), "stone", SAND * 1.06)
-    m.add(box(2.4, 1.5, 2.2, 0.10).rot_z(-0.05).at((1.6, 10.72, 0)), "stone", SAND * 0.94)
+            m.add(lathe([(0.66, 8.6), (0.80, 8.72), (0.70, 8.86), (0.80, 9.2), (1.14, 9.62)], 14).at((x, 0, 0)), "stone", SAND * 1.05)
+            m.add(weathered_block(2.5, 0.42, 2.5, 20 + i, (1, 1, 1)).at((x, 9.8, 0)), "stone", SAND * 0.98)
+    # each stone of the beam reaches from column to column; the outermost broke off short, and of the course above it three are left
+    for i, (x0, x1, y, h, d, tilt, c) in enumerate(((-7.9, -4.45, 10.72, 1.4, 2.1, 0.0, 1.0), (-4.38, -0.55, 10.70, 1.36, 2.1, 0.0, 0.93), (0.9, 3.25, 10.62, 1.3, 2.1, -0.05, 0.95),
+                                                     (-7.6, -5.75, 11.80, 0.82, 2.5, 0.0, 1.06), (-5.68, -3.9, 11.76, 0.76, 2.5, 0.015, 0.97), (-3.75, -2.5, 11.66, 0.6, 2.3, -0.06, 1.03))):
+        m.add(weathered_block(x1 - x0, h, d, 30 + i).rot_z(tilt).at(((x0 + x1) / 2, y, 0)), "stone", grain(SAND * c, 10 + i))
     m.save()
 
 

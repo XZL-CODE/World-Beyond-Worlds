@@ -18,6 +18,9 @@ global uniform vec3 g_eye;           // where the picture is taken from
 #ifdef OPEN
 #include "open.gdshaderinc"
 #endif
+#ifdef GROUNDED
+#include "land.gdshaderinc"
+#endif
 
 varying vec3 v_pos;
 varying vec3 v_n;
@@ -112,6 +115,9 @@ void fragment() {
 	c *= rock_surf(p, n, d, nn, cav);
 	n = normalize(n + nn);
 	ao *= 0.45 + 0.6 * cav;
+#ifdef GROUNDED
+	ao *= land_mask(p.xz).a;             // what is set against a wall sees as little of the sky as the wall
+#endif
 	rough = 0.84;
 
 #elif defined(STONE)
@@ -143,7 +149,7 @@ void fragment() {
 	}
 	float streak = texture(g_noise, vec2(dot(p.xz, vec2(t.x, t.z)) * 0.9 + v_aux.w, p.y * 0.045)).r;
 	c *= 0.70 + 0.42 * grime;
-	c = mix(c, c * vec3(0.62, 0.60, 0.55), smoothstep(0.50, 0.78, streak) * 0.55 * (1.0 - abs(n.y)));
+	c = mix(c, c * vec3(0.62, 0.60, 0.55), smoothstep(0.50, 0.78, streak) * 0.55 * (1.0 - abs(n.y)) * smoothstep(0.7, 0.9, length(t.xz)));      // on walls, not on bones, whose u runs upward
 	n = normalize(n + (texture(g_noise, uv * 0.9).rgb - 0.5) * 0.12);
 	rough = 0.88;
 

@@ -93,10 +93,12 @@ void fragment() {
 	sand *= 1.0 + (0.06 * r1.y + 0.045 * r2.y) * combed;
 	vec3 push = vec3(u_wind.x, 0.0, u_wind.y) * (r1.x * 0.135 + r2.x * 0.05) * combed;
 	// tongues of sand that have slid down the lee
-	float across = dot(p.xz, vec2(-u_wind.y, u_wind.x));
-	float tongue = texture(g_noise, vec2(across * 0.21, p.y * 0.035)).r;
-	sand *= 1.0 + slip * (tongue - 0.5) * 0.20;
-	push += vec3(-u_wind.y, 0.0, u_wind.x) * (texture(g_noise, vec2(across * 0.21 + 0.02, p.y * 0.035)).r - tongue) * 1.6 * slip * smoothstep(90.0, 20.0, d);
+	// (broad and wandering, here and there only: fine straight lines all the way down look like a stretched picture)
+	float across = dot(p.xz, vec2(-u_wind.y, u_wind.x)) + 5.0 * (mid - 0.5);
+	float some = slip * (0.25 + 0.75 * smoothstep(0.38, 0.62, texture(g_noise, p.xz * 0.019 + 0.4).g));
+	float tongue = texture(g_noise, vec2(across * 0.17, p.y * 0.085), 1.5).r;
+	sand *= 1.0 + some * (tongue - 0.5) * 0.20;
+	push += vec3(-u_wind.y, 0.0, u_wind.x) * (texture(g_noise, vec2(across * 0.17 + 0.02, p.y * 0.085), 1.5).r - tongue) * 1.1 * some * smoothstep(90.0, 20.0, d);
 	// and little avalanches that never stop under the falling thread
 	float r = length(p.xz);
 	if (u_flow > 0.0 && r < 150.0) {
