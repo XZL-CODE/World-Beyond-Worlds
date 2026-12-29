@@ -15,6 +15,7 @@ const HIGH := 5.0                     ## metres above the ground from which a go
 const ALL_ROUND: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]
 const OUT := 44                       ## metres round a place shut in on the map within which feet look for a way out of it
 const SHUT := 2500                    ## squares: nothing larger is called shut in
+const SMALL := 10000                  ## squares: anything smaller is searched to its end in no time
 
 var ready := false
 var cell := 2.0                       ## metres across a square of the map
@@ -34,6 +35,7 @@ var _paths: Array[PackedVector3Array] = []      ## the paths of the land, a poin
 var _passes: Dictionary = {}          ## cell -> which points of them lie in it: Vector2i(path, point)
 var _barred: Dictionary = {}          ## those of them on which something stands
 var _narrow: Dictionary = {}          ## cells beside a wall through which one has to go all the same
+var _part_of := PackedInt32Array()    ## for every square, which piece of land it belongs to; 0 if the piece is small or nobody can stand there
 var _space: PhysicsDirectSpaceState3D
 var _ask: PhysicsShapeQueryParameters3D
 var _ask_path: PhysicsShapeQueryParameters3D
@@ -233,6 +235,7 @@ func survey() -> void:
 					_grid.set_point_weight_scale(c, 1.5)
 	if cell > 1.0:
 		_fill()
+	_count_parts()
 	ready = true
 	if OS.has_environment("WBW_TICK"):
 		print("the ways of this land took %d ms" % (Time.get_ticks_msec() - began))
@@ -426,7 +429,7 @@ func walk(from: Vector3, to: Vector3) -> PackedVector3Array:
 	var left := INF                       # squares from its end to the goal
 	var long := INF
 	for turn in 16:
-		var cells := _grid.get_id_path(a, b, true)
+		var cells := _route(a, b)
 		var away := (cells[cells.size() - 1] - b).length() if cells.size() else INF
 		if closed != NOWHERE and (away > left + 1.0 or cells.size() > long + 50.0):
 			_grid.set_point_solid(closed, false)
@@ -442,6 +445,56 @@ func walk(from: Vector3, to: Vector3) -> PackedVector3Array:
 			break
 		_grid.set_point_solid(closed)
 	return out
+
+
+## The squares from a to b. Where no way leads to b, to the nearest one that can be reached: asked for b itself the grid would look at every
+## square of the land first, and the picture stops for a tenth of a second.
+func _route(a: Vector2i, b: Vector2i) -> Array[Vector2i]:
+	var mine := _part_of[a.y * _n + a.x] if ready else 0
+	var end := b
+	if mine != 0 and _part_of[b.y * _n + b.x] != mine:
+		var least := INF
+		var r := 1
+		while r <= least and r < 150:
+			for k in range(-r, r + 1):
+				for q: Vector2i in [b + Vector2i(k, -r), b + Vector2i(k, r), b + Vector2i(-r, k), b + Vector2i(r, k)]:
+					if q.x < 0 or q.y < 0 or q.x >= _n or q.y >= _n or _part_of[q.y * _n + q.x] != mine or _grid.is_point_solid(q):
+						continue
+					var far := r + 0.414 * absi(k) + (q - a).length() * 0.0001
+					if far < least:
+						least = far
+						end = q
+			r += 1
+	return _grid.get_id_path(a, end, true)
+
+
+## Which squares hang together. Great rocks that are minded later can only cut a piece in two, and then it just takes longer.
+func _count_parts() -> void:
+	_part_of.resize(_n * _n)
+	var open := PackedByteArray()
+	open.resize(_n * _n)
+	for j in _n:
+		for i in _n:
+			open[j * _n + i] = 0 if _grid.is_point_solid(Vector2i(i, j)) else 1      # its rim is solid: no step leads over it
+	var parts := 0
+	for first in _n * _n:
+		if open[first] == 0:
+			continue
+		parts += 1
+		open[first] = 0
+		var edge := PackedInt32Array([first])
+		var k := 0
+		while k < edge.size():
+			var c := edge[k]
+			k += 1
+			_part_of[c] = parts
+			for q: int in [c + 1, c - 1, c + _n, c - _n]:
+				if q >= 0 and q < open.size() and open[q]:
+					open[q] = 0
+					edge.append(q)
+		if edge.size() < SMALL:
+			for c in edge:
+				_part_of[c] = 0
 
 
 ## The way through these squares with its corners cut. A start with a height has its own square still before it.

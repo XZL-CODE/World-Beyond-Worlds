@@ -7,6 +7,7 @@ const HEAD := 1.35                   ## what it looks at, above the feet
 const REST := -0.14                  ## the pitch it comes back to by itself
 const LOW := 0.35                    ## least height above ground and water
 const ROOM := 0.24                   ## the ball that must fit between things
+const STOOP := 0.13                  ## so much lower it has room wherever the traveller has
 const ALONG := 7                     ## places tried between traveller and camera
 const LIFT := 0.5                    ## the most it is lifted off its line from one frame to the next
 const SOON := 0.25                   ## seconds it thinks ahead: a cliff about to come between is met softly
@@ -37,6 +38,7 @@ var _clock := 0.0
 var _pose := Transform3D.IDENTITY    ## the picture that has taken over, its lens, and how far it has
 var _pose_fov := 50.0
 var _taken := 0.0
+var _settled := -9                   ## the step in which it was last put straight behind the traveller
 var _own := Vector3.ZERO              ## where the lens is when no scene has it
 var _take := 0                       ## counts pictures and turns, so a new one ends the one before
 var _turn := 0
@@ -71,6 +73,7 @@ func _process(delta: float) -> void:
 func settle() -> void:
 	if not is_inside_tree():
 		return
+	_settled = Engine.get_physics_frames()
 	_focus = _target()
 	_ahead = Vector3.ZERO
 	_speed = 0.0
@@ -82,6 +85,9 @@ func settle() -> void:
 
 
 func _target() -> Vector3:
+	# whoever has just been put somewhere is still drawn at the old place for a step
+	if Engine.get_physics_frames() - _settled < 3:
+		return player.figure.global_position + Vector3(0, HEAD, 0)
 	return player.figure.get_global_transform_interpolated().origin + Vector3(0, HEAD, 0)
 
 
@@ -167,15 +173,17 @@ func _place(at_once := false) -> void:
 	var part := minf(room.x, _free(from, back))
 	if soon.length() > 0.4:
 		part = minf(part, _free(from + soon, back))
+	part = minf(part, _above_ground(from, back))
 	if at_once:
 		_near = part
 		_near_v = 0.0
 	else:
 		_near_v = _spring(_near, _near_v, part, 18.0 if part < _near else 3.5, delta)
 		_near = clampf(_near + _near_v * delta, 0.05, 1.0)
-	# the springs take a moment and a cliff does not wait: nearer at once, never up over its edge
+	# the springs take a moment and a cliff does not wait: nearer at once, never up over its edge.
+	# an edge between the two is passed with the springs alone
 	var clear := _above_ground(from, back * _near)
-	if clear < 1.0:
+	if clear < 1.0 and _under(from + back * _near):
 		_near = maxf(_near * clear, 0.05)
 		_near_v = minf(_near_v, 0.0)
 	var eye := from + back * _near
@@ -227,11 +235,19 @@ func _room_behind(from: Vector3, back: Vector3) -> Vector2:
 
 
 ## How much of the way back lies above the ground, give or take what the lens may be lifted, 0..1.
+## An edge that the line only just clears is not in the way: it counts when the lens itself would end there, or when the ground cuts the line.
 func _above_ground(from: Vector3, back: Vector3) -> float:
 	var good := 0.0
+	var bad := 0.0
 	for i in range(1, ALONG + 1):
-		var bad := float(i) / ALONG
-		if _under(from + back * bad):
+		var t := float(i) / ALONG
+		var p := from + back * t
+		if not _under(p):
+			good = t
+			continue
+		if bad <= good:
+			bad = t
+		if i == ALONG or _under(p, 0.0):
 			for k in 5:
 				var mid := (good + bad) * 0.5
 				if _under(from + back * mid):
@@ -239,17 +255,16 @@ func _above_ground(from: Vector3, back: Vector3) -> float:
 				else:
 					good = mid
 			return good
-		good = bad
 	return 1.0
 
 
 ## Too low for the lens. Beside a steep wall what counts is the way to the wall, not down to the ground, and nothing is lifted over it.
-func _under(p: Vector3) -> bool:
+func _under(p: Vector3, apart := 0.2) -> bool:
 	var above := p.y - _floor(p)
 	if above > 1.4:
 		return false
 	var flat := _flat(p)
-	return above < 0.2 / flat - lerpf(0.0, 0.06 + LIFT, smoothstep(0.35, 0.8, flat))
+	return above < apart / flat - lerpf(0.0, 0.06 + LIFT, smoothstep(0.35, 0.8, flat))
 
 
 ## 1 on level ground and on water, towards 0 on a wall.
@@ -263,13 +278,19 @@ func _flat(p: Vector3) -> float:
 func _free(from: Vector3, back: Vector3, trunks := true) -> float:
 	var space := get_world_3d().direct_space_state
 	var skip: Array[RID] = []
+	var stooped := false
 	_cast.motion = back
-	for i in 5:
+	for i in 6:
 		_cast.exclude = skip
 		_cast.transform = Transform3D(Basis(), from)
 		var free := space.cast_motion(_cast)
 		if free[0] >= 1.0:
 			return 1.0
+		if not stooped and free[0] * back.length() < 0.8:
+			# something hangs close over the head: a little lower the ball lies within the traveller, where nothing else can be
+			stooped = true
+			from.y -= STOOP
+			continue
 		_cast.transform.origin = from + back * free[1]
 		var hit := space.get_rest_info(_cast)
 		if hit.is_empty() or not (trunks and _thin(hit.rid)):

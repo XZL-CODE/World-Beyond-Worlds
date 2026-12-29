@@ -125,14 +125,15 @@ func _cushions(bot: Node, w: World, p: Player) -> bool:
 	var k: int = c.next()
 	var here := p.global_position
 	var to: Vector3 = c.at[k]
-	if c.reached < 0 and Vector2(here.x - to.x, here.z - to.z).length() > 9.0:
-		return false
+	var far := Vector2(here.x - to.x, here.z - to.z).length()
+	if c.reached < 0 and far > 9.0 or far > 25.0 and p.is_on_floor():
+		return false                   # no leap: on foot, or down under the umbrella
 	var now: int = c.reached
 	if not p.is_on_floor() and p.mode == Player.Mode.AIR and p._off_ground > 0.5 and p.velocity.y < -6.0 and _drop(bot, p, to):
 		return true
 	if now >= 0 and Cloud.STEPS[now][3] == Cloud.MIST and not p.is_on_floor():
 		return _rise(bot, p, c.at[now], to)
-	if Cloud.STEPS[k][3] == Cloud.MIST and Vector2(here.x - to.x, here.z - to.z).length() < 3.0 and here.y > to.y - 1.0:
+	if Cloud.STEPS[k][3] == Cloud.MIST and far < 3.0 and here.y > to.y - 1.0:
 		return _rise(bot, p, to, Vector3.INF)
 	if Cloud.STEPS[k][3] == Cloud.ROCK and p.is_on_floor() and absf(here.y - to.y) < 5.0:
 		return false

@@ -184,7 +184,7 @@ func _physics_process(delta: float) -> void:
 	if _spray < 0.0 and _air <= 0.01:
 		_spray = 2.2
 		Fx.burst("snow", _sledge.global_position + _sledge.global_basis.z * 0.8, {amount = clampf(0.25 + absf(_drift) * 0.12, 0.2, 1.0), size = 1.1, dir = _sledge.global_basis.z + Vector3.UP})
-	Sound.loop("glide", clampf(_speed / FAST, 0.0, 1.0))
+	Sound.loop("glide", clampf(_speed / FAST, 0.0, 1.0), _sledge)      # its own: the traveller's is set to nothing every frame on foot
 	if left < 1.2:
 		_arrive()
 
@@ -243,13 +243,13 @@ func _on_ring(_i: int) -> void:
 
 func _arrive() -> void:
 	riding = false
-	Sound.loop("glide", 0.0)
+	Sound.loop("glide", 0.0, _sledge)
 	rings.clear()
 	var p := _world.player
 	p.ride(null)
 	p.cam.ride_distance = 10.0
 	var side := _ahead(_long).cross(Vector3.UP)
-	p.warp(_sledge.position + side * 1.6 + Vector3.UP * 0.1, _yaw)
+	p.warp(_sledge.position + side * 1.6 + Vector3.UP * 0.1, _yaw, false)
 	_rest_at(_long)
 	arrived.emit(taken)
 

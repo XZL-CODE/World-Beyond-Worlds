@@ -113,7 +113,7 @@ func steps(i: int) -> PackedVector3Array:
 func stream_at(p: Vector3) -> int:
 	if Vector2(p.x - 320.0, p.z + 80.0).length() > 260.0:
 		return -1
-	var s := _line.get_closest_offset(Vector3(p.x, 20, p.z))
+	var s := _line.get_closest_offset(p)
 	if _flat(_line.sample_baked(s) - p).length() > HALF + 3.0:
 		return -1
 	for i in 5:
@@ -291,7 +291,7 @@ func _physics_process(dt: float) -> void:
 	if _here < 0:
 		_last = null
 	if _here >= 0 and not _firm and p.mode != Player.Mode.RIDE and not p.held:
-		var s := _line.get_closest_offset(Vector3(at.x, 20, at.z))
+		var s := _line.get_closest_offset(at)
 		if _depth(_here, s) <= KNEE:
 			if p.is_on_floor():
 				_sunk = 0.0
@@ -374,6 +374,7 @@ func _sweep(p: Player, i: int, s: float) -> void:
 		stone.state = 4
 		stone.t = 0.0
 	var side := clampf((p.global_position - _on(s, 0.0)).dot((_on(s, 1.0) - _on(s, 0.0))), -2.6, 2.6)
+	var aside := _flat(p.global_position - _on(s, side))      # where the stream is wider than that
 	var yaw := p.rotation.y
 	_raft.global_transform = Transform3D(Basis(Vector3.UP, yaw), p.global_position)
 	_raft.reset_physics_interpolation()
@@ -395,6 +396,7 @@ func _sweep(p: Player, i: int, s: float) -> void:
 		var here := lerpf(s, end, k)
 		var q := _on(here, lerpf(side, beside, k))
 		var sink := _line.sample_baked(here, true).y + maxf(_depth(i, here) - 0.7, 0.05)
+		q += aside * (1.0 - smoothstep(0.0, 0.5, t))
 		q.y = lerpf(y0, sink, smoothstep(0.0, 0.25, t))
 		if stone:
 			for b: Slab in _slabs[i]:
@@ -415,7 +417,8 @@ func _sweep(p: Player, i: int, s: float) -> void:
 		foot.y = stone.home.y
 	else:
 		foot = world.land.ground(foot.x, foot.z)
-	p.warp(foot + Vector3.UP * 0.1, World.toward(foot, ahead))
+	p.warp(foot + Vector3.UP * 0.1, World.toward(foot, ahead), false)
+	p.cam.face(ahead + Vector3.UP, 0.9)
 	Sound.play("land_1", foot, -4.0)
 	_swept = false
 	if not bells.has(i + 1):

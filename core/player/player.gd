@@ -403,9 +403,11 @@ func _wants_wings() -> bool:
 		return false
 	if _lift > 0.0 or _open_free > 0.0:
 		return true
+	if fly:
+		return _off_ground > 0.25 and (velocity.y < 1.0 or _jump_early == 0.0) and _clear() > 0.4      # also with a steep rock close below: they carry one up along it
 	if _jump_early == 0.0:
 		return _clear() > 0.7
-	return _off_ground > 0.25 and (velocity.y < (1.0 if fly else -4.0)) and _clear() > 1.2
+	return _off_ground > 0.25 and velocity.y < -4.0 and _clear() > 1.2
 
 
 ## Metres of air under the feet, to the ground or the water.
@@ -638,8 +640,8 @@ func _swim(delta: float, aim: Vector3, hands: bool) -> void:
 
 ## ------------------------------------------------------------------ what others do to the traveller
 
-## Puts the traveller somewhere, at rest, with the camera behind.
-func warp(at: Vector3, yaw := 0.0) -> void:
+## Puts the traveller somewhere, at rest, with the camera behind; a few steps off in plain sight (cut = false) it follows by itself.
+func warp(at: Vector3, yaw := 0.0, cut := true) -> void:
 	global_position = at
 	rotation = Vector3(0, yaw, 0)
 	velocity = Vector3.ZERO
@@ -652,8 +654,9 @@ func warp(at: Vector3, yaw := 0.0) -> void:
 	_open_free = 0.0
 	figure.position.y = 0.0
 	reset_physics_interpolation()
-	cam.yaw = yaw
-	cam.settle()
+	if cut:
+		cam.yaw = yaw
+		cam.settle()
 
 
 func hold(on: bool) -> void:

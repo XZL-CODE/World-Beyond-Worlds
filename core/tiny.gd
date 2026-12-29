@@ -38,7 +38,13 @@ func make() -> void:
 	while _job >= 0 and not WorkerThreadPool.is_task_completed(_job):
 		await get_tree().process_frame
 	_wait_for_job()
+	await _build()
 	made = true
+
+
+## One thing in a frame: all of them together would stop the picture for a tenth of a second. The thread must not load them: meshes
+## wait for the main thread, and that waits for the thread when the little land is taken away.
+func _build() -> void:
 	if _arrays.is_empty() or not is_inside_tree():
 		return
 	var m := ArrayMesh.new()
@@ -56,8 +62,12 @@ func make() -> void:
 		mat.set_shader_parameter(what, load(_looks.needs[what]))
 	add_child(_skin)
 	_skin.set_instance_shader_parameter("i_glow", 0.35)
+	_arrays.clear()
 	for prop: String in _marks:
 		if PropData.exists(prop):
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
 			var d := PropData.of(prop)
 			var many := MultiMesh.new()
 			many.transform_format = MultiMesh.TRANSFORM_3D
@@ -76,7 +86,6 @@ func make() -> void:
 		s.position = p + Vector3.UP * radius * 0.012
 		add_child(s)
 		sparks.append(s)
-	_arrays.clear()
 
 
 ## Nobody may take it away while the thread still writes into it.

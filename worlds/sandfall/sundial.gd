@@ -153,7 +153,7 @@ func _let_go(p: Player) -> void:
 	out.y = 0.0
 	var feet := _mid + out.normalized() * (_round + 0.5)
 	feet.y = _spot.global_position.y + 0.1
-	p.warp(feet, World.toward(feet, _mid))
+	p.warp(feet, World.toward(feet, _mid), false)
 
 
 func _put_hands(v: float) -> void:

@@ -89,10 +89,10 @@ func poem(keys: Array[String], seconds := 5.0) -> void:
 	await verses.poem(keys, seconds)
 
 
-## The name of a place in brush letters, once there is a picture to write it on. under: a text key for the small line below it.
+## The name of a place in brush letters, once there is a picture to write it on and no poem on it. under: a text key for the small line below it.
 func place(key: String, under := "") -> void:
 	var here := _world()
-	while here and on_paper() > 0.4 and here == _world():
+	while here and (on_paper() > 0.4 or verses.busy) and here == _world():
 		await get_tree().process_frame
 	if here == _world():
 		hud.place(key, under)
@@ -331,7 +331,7 @@ func _process(delta: float) -> void:
 		Ink.fade(hud, show, 0.35)
 	speech.visible = page == null and not slips.open
 	verses.modulate.a = move_toward(verses.modulate.a, 1.0 if page == null and not slips.open else 0.0, delta * 4.0)
-	names.modulate.a = move_toward(names.modulate.a, 1.0 if page == null and not slips.open and not gift.open and not speech.busy() else 0.0, delta * 4.0)
+	names.modulate.a = move_toward(names.modulate.a, 1.0 if page == null and not slips.open and not gift.open and not speech.busy() and not verses.busy else 0.0, delta * 4.0)
 	var asker := _asker()
 	if asker:
 		_hands(asker, delta)

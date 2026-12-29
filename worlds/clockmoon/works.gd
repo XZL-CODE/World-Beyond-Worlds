@@ -108,7 +108,6 @@ var _hub_yaw := 0.0
 var _turn := 0.0                     ## sixths of a turn of the great wheel
 var _seen := 0                       ## what has been shown to somebody it carries: 1 the way up, 2 the way on
 var _aboard := 0.0                   ## seconds somebody has stood still on one of its boards
-var _landing := Vector3.ZERO
 var _beat := 0.0
 var _count := 0
 var _world: World
@@ -340,7 +339,6 @@ func _great_wheel(i: int) -> void:
 	from.y = _step_y[6] + 0.02
 	to.y = from.y
 	_gallery(from, to)
-	_landing = to
 
 
 ## Boards on posts with a rail to either side.
@@ -596,10 +594,10 @@ func _look_in(p: Player, delta: float) -> void:
 		return
 	if _seen == 0 and high < 0.4:
 		_seen = 1
-		p.cam.face(p.global_position - Basis(Vector3.UP, _hub_yaw).x * 10.0 + Vector3.UP * 1.0, 1.4)
+		p.cam.face(p.global_position + Basis(Vector3.UP, _hub_yaw) * Vector3(-9.6, 1, -2.9), 1.4)      # a little past the rod it hangs on
 	elif _seen < 2 and high > 0.6:
 		_seen = 2
-		p.cam.face(_landing + Vector3.UP * 1.2, 1.3)
+		p.cam.face(p.global_position + Basis(Vector3.UP, _hub_yaw) * Vector3(0, 1, -10), 1.3)
 
 
 ## The sound of it: each group has its own beat, and they fit.

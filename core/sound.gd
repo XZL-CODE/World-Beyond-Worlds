@@ -8,6 +8,7 @@ extends Node
 const VOICES := 24
 const FLAT_VOICES := 8
 const SAME := 4                          ## how many of one name may sound at once
+const SAME_TUNED := 8                    ## and of one that is sung on notes: a fifth note must not cut the first, which still rings
 const LOOP_FADE := 0.4                   ## seconds from silent to full
 const OPEN := 20000.0                    ## the low-pass when nothing is muffled, Hz
 const MUFFLED := 520.0
@@ -259,7 +260,7 @@ func _voice(name: String, path: String, at: Vector3, db: float, pitch: float) ->
 		p.reset_physics_interpolation()
 		_near_name[i] = name
 		_near_at[i] = now
-		_start(p, path, db - 1.5 * _count(_near, _near_name, name, i), pitch)
+		_start(p, path, db - 1.5 * mini(_count(_near, _near_name, name, i), SAME - 1), pitch)
 	else:
 		i = _free(_flat, _flat_name, _flat_at, name)
 		_flat_name[i] = name
@@ -291,7 +292,7 @@ func _free(pool: Array, names: Array[String], since: PackedInt64Array, name: Str
 			twins += 1
 			if twin < 0 or since[i] < since[twin]:
 				twin = i
-	if twins >= SAME:
+	if twins >= (SAME_TUNED if name.begins_with("n_") and pool.size() > SAME_TUNED else SAME):
 		return twin
 	return idle if idle >= 0 else oldest
 
@@ -474,9 +475,9 @@ func _find_files() -> void:
 			if f.get_extension() != "ogg":
 				continue
 			var name: String = folder + f.get_basename()
+			_files.get_or_add(name, []).append(dir + f)              # one variant can also be asked for by its number
 			var tail := name.get_slice("_", name.get_slice_count("_") - 1)
 			if tail.is_valid_int():
-				name = name.trim_suffix("_" + tail)
-			_files.get_or_add(name, []).append(dir + f)
+				_files.get_or_add(name.trim_suffix("_" + tail), []).append(dir + f)
 			if folder == "":
 				_warm.append(dir + f)

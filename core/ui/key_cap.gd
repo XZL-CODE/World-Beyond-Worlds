@@ -3,6 +3,8 @@ extends Control
 ## A key, a button or the mouse, drawn for the device in use. what: an action, or a letter to print as it is.
 ## To look about, the mouse has the two arrow keys beside it that do the same.
 
+const LEAST := 19                     ## smaller letters cannot be read in a small window
+
 var what := "use": set = _set_what
 var tall := 38.0
 var force := ""                      ## "keys" or "pad" shows one device whatever is in use
@@ -75,7 +77,7 @@ func _width(s: String, h: float) -> float:
 
 
 func _points(h: float) -> int:
-	return int(h * (0.56 if _label().length() < 3 else 0.48))
+	return maxi(LEAST, int(h * (0.56 if _label().length() < 3 else 0.48)))
 
 
 func _draw() -> void:

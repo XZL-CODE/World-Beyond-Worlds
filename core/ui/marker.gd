@@ -5,6 +5,9 @@ extends Control
 
 const NEAR := 7.0
 const RIM := Vector2(74, 96)
+const CLEAR := 40.0                  ## how far below words the arrow stays
+
+var words: Array[Rect2] = []         ## what is written along the top: the arrow passes below it
 
 var _at := Vector3.INF
 var _for := ""
@@ -43,7 +46,8 @@ func _process(delta: float) -> void:
 		var off := (_where - size * 0.5).length() / size.y
 		_seen = maxf(0.0, _seen + (delta if off < 0.2 and _arrow < 0.5 else -delta * 0.7))
 		_seen = minf(_seen, 5.0)
-		to = 1.0 if _seen < 3.5 else 0.0
+		var reading := _arrow < 0.5 and (Ui.verses.busy or Ui.names.get_child_count() > 0)     # not in the middle of a poem or a name
+		to = 1.0 if _seen < 3.5 and not reading else 0.0
 	_alpha = move_toward(_alpha, to, delta * 2.2)
 	if _alpha > 0.0 or visible:
 		visible = _alpha > 0.0
@@ -66,6 +70,10 @@ func _find(cam: Camera3D) -> void:
 		_way = _way.normalized()
 		var half := box.size * 0.5
 		on = size * 0.5 + _way * minf(half.x / maxf(absf(_way.x), 0.001), half.y / maxf(absf(_way.y), 0.001))
+		for r in words:
+			# down in a slope beside them, so that it does not leap
+			var beside := maxf(r.position.x - on.x, on.x - r.end.x)
+			on.y = maxf(on.y, lerpf(r.end.y + CLEAR, RIM.y, smoothstep(CLEAR, CLEAR * 4.0, beside)))
 	_arrow = 1.0 if outside else 0.0
 	_where = on
 

@@ -593,7 +593,7 @@ func _sit() -> void:
 	p.pose = "sit"
 	p.cam.shot(view(here + Vector3(4.6, 1.9, 2.2), here + Vector3(-6, 0.4, -1.5)), view(here + Vector3(5.6, 2.6, -0.4), here + Vector3(-9, 0.2, -1.2)), 12.0, 44.0)
 	Ui.quiet(true)
-	Sound.dip(-14.0, 11.0)
+	Sound.dip(14.0, 11.0)
 	await _pause(9.0)
 	var bite := here + Vector3(-5.4, -0.4, -2.0)
 	Sound.note("n_glimmer", 7, bite)

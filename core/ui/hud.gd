@@ -103,8 +103,19 @@ func _process(delta: float) -> void:
 		_goal_far.say(Text.t("ui.metres", {n = far}) if far >= 0 else "")
 		if _most > 0:
 			_goal_under.queue_redraw()
+	marker.words = _written()
 	if _step and _tick > 0.0:
 		_step.get_node("tick").queue_redraw()
+
+
+## What stands along the top: flame and Light at the left, the goal at the right.
+func _written() -> Array[Rect2]:
+	var foot := _boon.position.y + _boon.size.y if _boon.visible else _light.position.y + _level.get_combined_minimum_size().y + 10.0
+	var out: Array[Rect2] = [Rect2(EDGE, 0, 210, foot)]
+	if _goal.visible:
+		var wide := maxf(_goal_text.filled().size.x, 90.0 + mini(_most, 10) * 26.0)
+		out.append(Rect2(size.x - EDGE - wide, 0, wide, _goal.position.y + _goal_under.position.y + 34.0))
+	return out
 
 
 ## How strong words stay that nobody needs just now. Colours are blended as light: thin ink on white paper turns pale grey.

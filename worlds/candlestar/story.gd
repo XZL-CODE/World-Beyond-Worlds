@@ -544,7 +544,7 @@ func _on_joined(f: String) -> void:
 	var a := Transform3D(Basis(), eye - out * 3.0 + Vector3.UP * 0.6).looking_at(mid)
 	var b := Transform3D(Basis(), eye).looking_at(mid)
 	player.cam.shot(a, b, 6.6, 54.0)
-	Sound.dip(-6.0, 5.0)
+	Sound.dip(6.0, 5.0)
 	c.stir(6.0)
 	_paint_sign(f)
 	await _pause(2.0)
@@ -713,7 +713,7 @@ func _look_inside() -> void:
 	var b := view(there + ahead * 1.30 + side * 0.50 + Vector3.UP * 0.86, there - ahead * 0.25 + Vector3.UP * 0.40)
 	await p.cam.shot(p.cam.global_transform, a, 1.6, 50.0)
 	p.cam.shot(a, b, 5.0, 50.0)
-	Sound.dip(-9.0, 6.0)
+	Sound.dip(9.0, 6.0)
 	Sound.play("keepsake_in", there, -8.0)
 	await _pause(0.9)
 	# the paper goes, and what is inside takes its room

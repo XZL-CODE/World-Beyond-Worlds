@@ -155,6 +155,8 @@ func prepare() -> void:
 	for p in props():
 		if PropData.exists(p):
 			_keep.append(PropData.of(p))
+		if ResourceLoader.exists("res://creatures/%s.gd" % p):
+			_keep.append(load("res://creatures/%s.gd" % p))     # reading its thousand lines takes a tenth of a second
 
 
 func raise() -> void:
