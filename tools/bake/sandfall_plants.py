@@ -349,7 +349,7 @@ def fin(name, seed, out, hole, thick, cell):
         (x0, y0), (x1, y1) = body.min(0), body.max(0)
         d = D.max() + 3.2
         return smooth_normals(surface(f, (x0 - 1.6, -4.2, -d), (x1 + 1.6, y1 + 1.8, d), cell), 1e-3)
-    stone(name, make(cell), make(cell * 2.9), far=5.0)
+    stone(name, make(cell), make(cell * 1.7), far=5.0)      # fine enough that nobody walks into the drawn rock
 
 
 def arches():

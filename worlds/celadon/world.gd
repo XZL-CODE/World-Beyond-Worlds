@@ -4,6 +4,7 @@ extends World
 const Crowd := preload("res://worlds/celadon/crowd.gd")
 const Waters := preload("res://worlds/celadon/waters.gd")
 const MAINS: PackedInt32Array = [0, 4, 8, 12, 16]        ## which of the hill's levels are terrace_1 to terrace_5
+const SANDS := 200.0                                     ## how far below the lake lies the desert the tray stands on
 const BAMBOO: Array[String] = ["celadon_bamboo_0", "celadon_bamboo_1", "celadon_bamboo_2"]
 const TREES: Array[String] = ["celadon_tree_0", "celadon_tree_1", "celadon_tree_2", "celadon_tree_3"]
 const PINES: Array[String] = ["celadon_pine_0", "celadon_pine_1", "celadon_pine_2"]
@@ -120,11 +121,20 @@ func lay() -> void:
 	var palms: Array[Mesh] = [PropData.of("sandfall_palm_0").levels[1], PropData.of("sandfall_palm_1").levels[1]]
 	var sands := ShaderMaterial.new()
 	sands.shader = load("res://shaders/giant_sand.gdshader")
+	sands.set_shader_parameter("u_level", -SANDS)
+	sky.sands = SANDS
+	sky.apply()
+	var posts := PackedVector4Array()                # the columns and what is left of two, see celadon_colonnade in celadon_plants.py
+	for p: Vector2 in [Vector2(-6.6, 12.0), Vector2(-2.2, 12.0), Vector2(2.2, 12.0), Vector2(6.6, 6.3), Vector2(11.0, 2.4)]:
+		var foot := Vector2(350, -1400) + Vector2(cos(0.30), -sin(0.30)) * p.x * 63.0
+		posts.append(Vector4(foot.x, foot.y, 45.0, p.y * 63.0))
+	for m: ShaderMaterial in [sands, sky._sky_mat]:
+		m.set_shader_parameter("u_posts", posts)
 	for giant: MeshInstance3D in [
-			beyond.stand("celadon_colonnade", Vector3(350, -200, -1400), 0.30, 63.0),
-			beyond.stand("ruin_arch", Vector3(-900, -200, -1410), 0.62, 54.0),        # the very one one will walk through out there
-			beyond.mesh(palms[0], Vector3(-1600, -200, -320), 0.0, 68.0),
-			beyond.mesh(palms[1], Vector3(1500, -200, 575), 1.0, 62.0)]:
+			beyond.stand("celadon_colonnade", Vector3(350, -SANDS, -1400), 0.30, 63.0),
+			beyond.stand("ruin_arch", Vector3(-900, -SANDS, -1410), 0.62, 54.0),        # the very one one will walk through out there
+			beyond.mesh(palms[0], Vector3(-1600, -SANDS, -320), 0.0, 68.0),
+			beyond.mesh(palms[1], Vector3(1500, -SANDS, 575), 1.0, 62.0)]:
 		giant.material_override = sands
 		giant.set_instance_shader_parameter("i_leaf", 1.0 if giant.mesh in palms else 0.0)
 	await breathe()
@@ -181,7 +191,7 @@ func _waters() -> void:
 		spills.append(_show(Waters.river(land, "spill_%d" % (i + 1)), thread))
 	fields = _water("celadon_paddy")
 	_show(Waters.paddies(land, MAINS), fields)
-	_show(Waters.rim(land), _water("celadon_glaze"))
+	_show(Waters.rim(land, SANDS), _water("celadon_glaze"))
 	var mist := MultiMeshInstance3D.new()
 	mist.multimesh = Waters.mist(land)
 	mist.material_override = _water("celadon_mist")

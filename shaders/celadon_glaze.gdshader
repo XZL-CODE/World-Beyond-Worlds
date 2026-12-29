@@ -38,7 +38,7 @@ void fragment() {
 	float d = distance(eye, p);
 	vec3 rd = (p - eye) / d;
 	vec3 n = normalize(v_n);
-	if (dot(n, rd) > 0.0) n = -n;
+	n = normalize(n - rd * max(dot(n, rd), 0.0));      // turned right round, it would be dark specks along the edge one sees against the sand
 	float big = texture(g_noise, UV * 0.0031).r;
 	float pool = clamp(0.62 - 0.72 * UV.y / 80.0 + (big - 0.5) * 0.7, 0.0, 1.0);
 	vec3 c = mix(vec3(0.470, 0.590, 0.490), vec3(0.205, 0.345, 0.275), pool);

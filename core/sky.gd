@@ -5,7 +5,7 @@ extends Node3D
 
 const ROWS := 3
 const FILL := 1.0                      ## prints have open shadows: skylight is this much stronger than life
-const DOME := 2600.0                    ## the sky is drawn this far away, just inside the camera's far plane
+const DOME := 3600.0                    ## the sky is drawn this far away, inside the camera's far plane (4000). It hides whatever stands beyond it
 
 const ROUND := 14400.0                 ## the clock begins anew after four hours, seen as one jump of all that moves; more would be too coarse for 32 bits. TIME: time_rollover_secs
 static var clock := 0.0                 ## seconds the waves have run, also g_time in shaders
@@ -19,6 +19,7 @@ var water_level := 0.0
 var pano := Vector2i(4096, 512)         ## the painted sky all round, one of its ROWS
 var band := 1.0                         ## how strong the river of stars is
 var outer := 0.0                        ## how far under this world's water lies the water it floats in; 0: it floats in none
+var sands := 0.0                        ## the same for the sand it stands on
 
 var _from: Dictionary
 var _to: Dictionary
@@ -152,6 +153,19 @@ func sweeping() -> bool:
 	return _t < 1.0
 
 
+## From where to where the light is on its way, and how far it has come. Empty when it stands.
+func on_its_way() -> Array:
+	return [_from, _to, _t, _secs] if sweeping() else []
+
+
+## Lets it go on from there.
+func go_on(way: Array) -> void:
+	_from = way[0]
+	_to = way[1]
+	_t = way[2]
+	_secs = way[3]
+
+
 func _process(delta: float) -> void:
 	clock = fmod(clock + delta, ROUND)
 	RenderingServer.global_shader_parameter_set("g_time", clock)
@@ -206,6 +220,7 @@ func apply() -> void:
 		light.look_at_from_position(Vector3.ZERO, -sun, Vector3.UP if absf(sun.y) < 0.99 else Vector3.RIGHT)
 	_sky_mat.set_shader_parameter("u_band", band)
 	_sky_mat.set_shader_parameter("u_outer", outer)
+	_sky_mat.set_shader_parameter("u_sands", sands)
 	env.glow_mix = clampf(now.bloom * 2.2, 0.0, 0.5)
 	if _shade_for == Vector3.ZERO or sun.angle_to(_shade_for) > 0.004:     # the angle to ZERO is 0
 		_shade_for = sun

@@ -1,7 +1,8 @@
-// The water a whole world floats in, seen from high up over the rim of that world's own sea. Include after air.
+// What a whole world stands in, seen from high up over its own rim: the water it floats in, or the sand under its tray. Include after air.
 global uniform vec3 g_sea_deep;
 uniform sampler2D u_wave_a : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D u_wave_b : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform vec4 u_posts[5];        // what stands on that sand and throws a shadow: x, z, how thick, how high
 const float OUTER = 95.0;       // as many times larger is everything out there, see jetty_giant in worlds/isles/world.gd
 
 // the ripples of water.gdshaderinc once more, so many times as long and accordingly slow
@@ -34,6 +35,48 @@ vec4 outer_water(vec3 v, vec3 vx, vec3 vy, vec3 eye, float level) {
 	// at the horizon the haze shows the clouds that stand there; further down they would hang into the water as pale streaks
 	vec3 veil = mix(air.rgb, haze_col(d), smoothstep(-0.006, -0.06, d.y));
 	return vec4(mix(veil, c, sqrt(max(1.0 - air.a, 0.0))), f);      // half the haze, as before all giant things
+}
+
+// The sand on which a whole valley stands in its tray, seen over the rim: the ripples the wind has left there are as long as a village.
+// Height of that sand; w: length of a pixel on it.
+float outer_dunes(vec2 p, vec2 px, vec2 py, float w) {
+	const float LONG = 104.0;      // metres from crest to crest
+	vec4 slow = textureGrad(g_noise, p / 3100.0, px / 3100.0, py / 3100.0);
+	vec4 mid = textureGrad(g_noise, p.yx / 1270.0 + 0.3, px.yx / 1270.0, py.yx / 1270.0);
+	float k = 6.2831853 * (dot(p, vec2(0.80, 0.60)) / LONG + slow.r * 4.0 + mid.g * 0.55);
+	float ripple = sin(k) + 0.30 * sin(2.0 * k + 0.9);
+	return slow.g * 190.0 + mid.r * 46.0 + ripple * 5.2 * mix(0.45, 1.3, mid.b) * smoothstep(0.42, 0.10, w / LONG);
+}
+
+// v, vx, vy, eye, level: as for the water. What stands on it (the tray, round and 620 m wide) keeps the light from the sand beside it.
+vec3 outer_sand(vec3 v, vec3 vx, vec3 vy, vec3 eye, float level) {
+	vec3 d = normalize(v);
+	float down = max(-v.y, 1e-3 * length(v));
+	float high = max(eye.y - level, 1.0);
+	float t = high / down;
+	vec2 p = eye.xz + v.xz * t;
+	vec2 px = (vx.xz + v.xz * vx.y / down) * t, py = (vy.xz + v.xz * vy.y / down) * t;
+	float w = max(length(px), length(py));
+	float e = clamp(w * 0.5, 5.0, 60.0);
+	float h = outer_dunes(p, px, py, w);
+	vec3 n = normalize(vec3(h - outer_dunes(p + vec2(e, 0.0), px, py, w), e, h - outer_dunes(p + vec2(0.0, e), px, py, w)));
+	vec2 off = -g_sun_dir.xz / max(g_sun_dir.y, 0.16) * 230.0;
+	float along = clamp(dot(p, off) / max(dot(off, off), 1.0), 0.0, 1.0);
+	float sun = smoothstep(560.0, 700.0, distance(p, off * along));
+	vec2 to = off / 230.0;
+	float far = max(length(to), 1e-3);
+	for (int i = 0; i < 5; i++) {
+		vec4 post = u_posts[i];
+		vec2 q = p - post.xy;
+		float a = dot(q, to) / far, s = abs(q.x * to.y - q.y * to.x) / far, soft = 5.0 + w + 0.02 * max(a, 0.0);
+		sun *= 1.0 - smoothstep(post.z + soft, post.z - soft, s) * smoothstep(-post.z, 0.0, a) * smoothstep(post.w * far + soft, post.w * far - soft, a) * step(1.0, post.z);
+	}
+	float open = 0.45 + 0.55 * smoothstep(560.0, 1150.0, length(p));
+	vec3 c = mix(vec3(0.560, 0.355, 0.225), vec3(0.720, 0.510, 0.345), smoothstep(40.0, 190.0, h));      // the sands of World 3
+	c *= sky_light(n) * open + g_sun_col / PI * max(dot(n, g_sun_dir), 0.0) * sun;
+	vec4 air = haze_at(eye, vec3(p.x, level, p.y), 1.0);
+	vec3 veil = mix(air.rgb, haze_col(d), smoothstep(-0.006, -0.06, d.y));
+	return mix(veil, c, sqrt(max(1.0 - air.a, 0.0)));
 }
 
 // How much one still sees of what stands in that water, so far under its surface. mirrored: a of outer_water

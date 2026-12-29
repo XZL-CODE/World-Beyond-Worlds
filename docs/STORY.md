@@ -77,7 +77,8 @@ from its origin), `moon_gate`, `tea_pavilion` (marks `table`, `seat`), `mender_h
 `bench`, `shelf`, `door`), `buffalo` (lying; and `buffalo_up` standing; `buffalo_head`, `buffalo_tail`), `lotus` (one flower to carry), `glaze_shard` (a palm-sized
 sherd of crackled glaze), `cloud_pad` (a round pad of cloud and pine, 3 m), `cloud_terrace` (a stone platform with a rail and a
 one-legged table; marks `beacon`, `seat`), `scarecrow`, `fish_trap`.
-Beyond the rim stand the land's own `celadon_colonnade` and the `ruin_arch` and palms of W3.
+Beyond the rim, on the desert 200 m below the lake, stand the land's own `celadon_colonnade` and the `ruin_arch` and palms of W3. One
+sees that sand from the heights, and at the end from the crane's back, when it flies out over the rim.
 
 ---
 
@@ -223,8 +224,9 @@ the first morning. `Main.it.ascend("isles", …)` begins the ending, which World
 
 **The ending** (`homecoming()` in `worlds/isles/world.gd`) Somebody sleeps on the first jetty, in your clothes of the first day. The lamp in your hand still
 holds the Candlestar Sea. You set it on the bench where you once found it; the sleeper wakes, takes it, and does what you did in your own first minute
-(`core/trace.gd` has kept it). Then they go on inland while the picture draws back, faster and faster, until their whole world lies there as one small round sea in a lake, with the last words and the name of the
-game. Blank paper, thanks, and the next round begins with the hour changed.
+(`core/trace.gd` has kept it). Then they go on inland while the picture draws back, faster and faster, until their whole world lies
+there as one small round sea in a lake, with the last words and the name of the game. Blank paper, thanks, and the next round begins
+with the hour changed.
 
 **Models** (`candlestar_props.py`): `scroll_stand` (marks `land`), `salt_house_a`, `salt_house_b` (small, white, one lit window; marks `door`, `step`),
 `star_node` (a star one can touch, 1.2 m, glass and light), `keeper_lamp` (the first lamp, tall, unlit until the end; marks `flame`, `seat`),

@@ -83,8 +83,9 @@ static func paddies(land: LandData, mains: PackedInt32Array) -> ArrayMesh:
 	return _mesh(v, n, uv, PackedColorArray(), idx, uv2)
 
 
-## The lip of the tray, ring by ring from its foot, over the crest and down the outside. UV: metres round and up.
-static func rim(land: LandData) -> ArrayMesh:
+## The lip of the tray, ring by ring from its foot, over the crest and down the outside to the sand it stands on: the crane flies out
+## over it. UV: metres round and up.
+static func rim(land: LandData, sands: float) -> ArrayMesh:
 	var v := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var up := PackedFloat32Array()
@@ -98,6 +99,12 @@ static func rim(land: LandData) -> ArrayMesh:
 			up[i % wide] += p.distance_to(v[i - wide])
 		v.append(p)
 		uv.append(Vector2(float(i % wide) / (wide - 1) * TAU * 590.0, up[i % wide]))
+	for ring: Vector2 in [Vector2(604, -6), Vector2(592, -0.3 * sands), Vector2(566, -0.68 * sands), Vector2(548, -0.93 * sands), Vector2(560, -sands)]:
+		for i in wide:
+			var k := Vector2(v[i].x, v[i].z).normalized() * ring.x
+			v.append(Vector3(k.x, ring.y, k.y))
+			uv.append(Vector2(uv[i].x, 60.0 + ring.y))      # thick and green where the glaze ran down
+		rings += 1
 	var n := PackedVector3Array()
 	for j in rings:
 		for i in wide:

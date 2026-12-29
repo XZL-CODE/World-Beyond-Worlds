@@ -434,7 +434,7 @@ func _corners() -> void:
 		if not Game.has("item", q[0]):
 			pickup(q[0], "map_stone", "map_stone", q[1], 0.7).picked.connect(_on_stone)
 	if not Game.has("item", "camel_bell"):
-		pickup("camel_bell", "camel_bell", "camel_bell", at(-143, 206, 0.05), 0.4)
+		pickup("camel_bell", "camel_bell", "camel_bell", at(-142, 203.5, 0.05), 0.4)
 	if not Game.has("item", "bucket"):
 		pickup("bucket", "bucket", "bucket_old", at(-147, 361.5, 0.05), 0.4)
 	keepsake("bottle", "bottle", at(219.5, 151.5), 0.4)
@@ -863,7 +863,7 @@ func _ascent() -> void:
 	player.held = true
 	Sound.music("warden", 1.0)
 	var round_the_dune: Array[Vector3] = [great.global_position, _swim(-60, -282), _swim(40, -236), _swim(150, -176), _swim(206, -60), _swim(208, 60), _swim(170, 168), _swim(80, 232), _swim(-30, 238),
-		at(-100, 226, 9.0), at(-160, 212, 25.0), _over(-222, 184, 21.0), _over(-262, 122, 25.0), _over(-268, 36, 27.0), _over(-232, -44, 29.0), _over(-170, -104, 32.0)]
+		at(-100, 226, 9.0), at(-160, 212, 37.0), _over(-222, 184, 21.0), _over(-262, 122, 25.0), _over(-268, 36, 27.0), _over(-232, -44, 29.0), _over(-170, -104, 32.0)]
 	great.carry(Warden.path(round_the_dune), 45.0, true, false)
 	chase(great, Vector3(6.5, 5.5, 9.5), Vector3(8, 7.5, 16), Vector3(0, 1.5, -4), Vector3(0, 1, -8), 9.0, 50.0)
 	await _pause(8.8)

@@ -105,6 +105,10 @@ func has_sea() -> bool:
 	return mood.around == "water"
 
 
+func wall() -> float:
+	return Vessel.WALLS[kind].line[1][0]
+
+
 func palette() -> Dictionary:
 	var p: Dictionary = _from.palette().duplicate()
 	p.merge(mood.get("palette", {}), true)

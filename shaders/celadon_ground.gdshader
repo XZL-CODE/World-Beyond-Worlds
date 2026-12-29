@@ -24,7 +24,8 @@ void vertex() {
 	float morph = smoothstep(reach * 0.70, reach * 0.97, far);
 	g -= fract(g * 0.5) * 2.0 * morph;
 	vec2 p = origin + g * side / UV.x;
-	float y = land_y(p);
+	p *= min(1.0, 598.0 / max(length(p), 1.0));      // the land ends under the rim of the tray: beyond it one looks down on the sand it stands on
+	float y = land_y(p) - 16.0 * smoothstep(562.0, 585.0, length(p));      // well under it, or it would come through
 	vec3 n = land_normal(p, 0.0);
 	vec3 q = vec3(p.x, y, p.y);
 	// not right before the eye: the camera keeps clear of the ground, not of what is broken out of it

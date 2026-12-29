@@ -925,7 +925,9 @@ def anchor():
     for z in (-0.35, 0.35):
         m.add(T(lathe([(0.083, -0.03), (0.083, 0.03)], 4).rot_y(np.pi / 4).rot_x(np.pi / 2).move(0, 1.39, z)), "metal", iron, wear=1.0)
     m.add(rope(curve([T(Part([(0, 1.80, 0)], [(0, 1, 0)])).pos[0], (-0.12, 0.03, -1.62), (-0.55, 0.03, -1.70), (-1.02, 0.03, -1.10), (-0.85, 0.03, -0.45), (-1.15, 0.03, 0.05)], 6), 0.027, 7), "rope", OLD_ROPE * 0.85)
-    m.solid_box((0, 0.4, -0.35), (0.5, 0.8, 1.5))
+    m.solid_box((0, 0.1, -0.7), (0.3, 0.2, 0.85))            # the shank, the stock across it, the arms with their upper fluke
+    m.solid_box((0, 0.1, -0.95), (1.44, 0.2, 0.16))
+    m.solid_box((0, 0.42, 0.1), (0.3, 0.84, 0.84))
     m.save(far=0.6)
 
 

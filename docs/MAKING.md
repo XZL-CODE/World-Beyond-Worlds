@@ -120,8 +120,9 @@ way `solid.gdshaderinc` does (IRRADIANCE, RADIANCE, FOG, `v_sun`, `v_trans`, `WB
 `unshaded` but should still fade with `haze_at`.
 
 What stands outside a world, `beyond.stand(prop, at, yaw, size)` puts there: large, hazy (`i_air`, how much of the haze lies before it),
-without shadows. The water a world floats in is painted by the sky (`sky.outer`, how many metres it lies under this world's own sea;
-`shaders/lib/outer.gdshaderinc`); what stands in that water gets its height as `i_water` and fades below it.
+without shadows. The water a world floats in, or the sand it stands on, is painted by the sky (`sky.outer`, `sky.sands`: how many metres
+it lies under this world's own sea; `shaders/lib/outer.gdshaderinc`). What stands in that water gets its height as `i_water` and fades
+below it; about what stands in the sand the wind drives dust (`giant_sand.gdshader`).
 
 What is seen of a plant or rock and what throws its shadow are two meshes: shadows are drawn up to four times, so `Scatter` takes the
 next simpler level for them. A view should stay below about 4 million triangles with its shadows (`cost:` tells).

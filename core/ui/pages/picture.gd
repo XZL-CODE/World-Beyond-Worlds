@@ -13,8 +13,10 @@ var _from := Vector3.ZERO
 var _way := Vector2.ZERO              ## where it looks: round, up
 var _lens := 58.0
 var _look := {}                       ## the light to give back
+var _change := []                     ## and where that light was going
 var _hours: Array[String] = []        ## the hours seen here
 var _hour := -1                       ## which of them is tried, -1 for the one it is
+var _tried := false
 var _busy := false
 var _since := 0.0                     ## for so many seconds
 var _row: HBoxContainer
@@ -33,6 +35,7 @@ func _ready() -> void:
 	_was = get_viewport().get_camera_3d()
 	_from = _was.global_position
 	_look = w.sky.now
+	_change = w.sky.on_its_way()
 	var all := w.stages()
 	_hours = all if Game.cycle > 1 else all.slice(0, all.find(w.stage()) + 1)
 	_cam = Camera3D.new()
@@ -70,6 +73,7 @@ func _process(delta: float) -> void:
 		World.current.player.visible = not World.current.player.visible
 		Sound.play("ui_move")
 	if Keys.struck("map") and _hours.size() > 1:
+		_tried = true
 		_hour = _hour + 1 if _hour < _hours.size() - 1 else -1
 		_light(_look if _hour < 0 else World.current.hour(_hours[_hour]))
 		Sound.play("ui_page")
@@ -101,13 +105,15 @@ func _zoom(by: float) -> void:
 	_lens = clampf(_lens * by, LENS.x, LENS.y)
 
 
-## Moves the camera, but not through things, into the ground or out of the neighbourhood.
+## Moves the camera, but not through things, into the ground, through the glass or out of the neighbourhood.
 func _go(by: Vector3) -> void:
 	var w := World.current
 	_cast.transform = Transform3D(Basis(), _cam.global_position)
 	_cast.motion = by
 	var to := _cam.global_position + by * w.get_world_3d().direct_space_state.cast_motion(_cast)[0]
 	to = _from + (to - _from).limit_length(ROOM)
+	var out := Vector2(to.x, to.z).limit_length(maxf(w.wall() - 4.0, Vector2(_from.x, _from.z).length()))
+	to = Vector3(out.x, to.y, out.y)
 	to.y = maxf(to.y, maxf(w.land.y_at(to.x, to.z), 0.0 if w.has_sea() else -INF) + 0.25)
 	_cam.global_position = to
 
@@ -232,9 +238,10 @@ func _give_back() -> void:
 	if w == null or not is_instance_valid(w) or w.player == null:
 		return
 	w.player.visible = true
-	if _hour >= 0:
+	if _tried:
 		_light(_look)
-		w.to_stage(6.0)                # in case the light was on its way to another hour
+		if not _change.is_empty():
+			w.sky.go_on(_change)
 
 
 ## ---- what the keys do, along the foot

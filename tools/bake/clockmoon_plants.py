@@ -483,7 +483,7 @@ def icefall():
         models.append(m)
     # as wide as before where one can walk up to it; above, it leans back with the cliff
     models[0].solid_box((0, 1.6, -0.4), (10, 3.2, 2.4))
-    models[0].solid_hull([(x, y, z) for x in (-4.6, 4.8) for y, z in ((3.0, 0.2), (3.0, -4.0), (15.2, -4.6), (15.2, -7.0))])
+    models[0].solid_hull([(x, y, z) for x in (-4.6, 4.8) for y, z in ((3.0, 0.8), (3.0, -4.0), (15.2, -4.6), (15.2, -7.0))])      # from the front edge of the foot: no shelf to stand on
     models[0].lod(models[1], 60)
     models[0].lod(models[2], 180)
     models[0].save(ao=True, rays=24, far=1.4, floor=None, lods=False)      # dark between the strands

@@ -103,6 +103,11 @@ func has_sea() -> bool:
 	return true
 
 
+## Metres from the middle to the glass, or to whatever this world lies in. The camera of the picture mode stays inside.
+func wall() -> float:
+	return sky.dome_radius
+
+
 ## Puts everything in place. May await breathe() between heavy steps.
 func lay() -> void:
 	pass
