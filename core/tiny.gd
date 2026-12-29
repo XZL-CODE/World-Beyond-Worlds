@@ -115,7 +115,7 @@ func _read() -> void:
 	w.land = land
 	_looks = w.small()
 	tall = _looks.tall
-	var grid: int = _looks.grid
+	var grid := mini(_looks.grid, 60 + int(radius * 700.0))      # nobody sees more in what is no larger than a hand
 	var sea := w.has_sea()
 	var k := radius / REACH
 	var n := land.height.get_width()

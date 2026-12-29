@@ -41,6 +41,7 @@ void fragment() {
 	c *= vec3(1.0, 0.90, 0.80);
 	float streak = smoothstep(0.60, 0.74, h);
 	c = mix(c, vec3(0.86, 0.68, 0.50), streak * 0.45);
+	c = redder(c, v_pos.xz) * vec3(1.0, 0.90, 0.82);     // it comes out of the red rock
 	ALBEDO = hushed(c, v_pos.xz);
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.2;

@@ -834,6 +834,7 @@ func homecoming() -> void:
 	inside.position = planks + Vector3.UP * 0.12
 	add_child(inside)
 	inside.make()
+	little = inside                              # the white paper is not lifted before it can be seen
 	player.warp(end + Vector3(-1.5, 0, -2.6), toward(end + Vector3(-1.5, 0, -2.6), other.global_position))
 	player.figure.gaze = other.global_position + Vector3.UP * 0.3
 	player.cam.near = 0.012
@@ -860,6 +861,7 @@ func homecoming() -> void:
 	Sound.play("pickup", planks)
 	lamp_there.queue_free()
 	inside.queue_free()
+	little = null
 	_told = {text = "isles.home.goal.put", at = bench, done = never}
 	await use_once("ui.use.put", bench - Vector3.UP * 0.4)
 	var given := put("hand_lantern", bench, 0.3, 1.0, false)

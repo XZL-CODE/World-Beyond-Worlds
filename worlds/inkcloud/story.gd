@@ -641,7 +641,7 @@ func _wake() -> void:
 func _remember_way() -> void:
 	for k: String in WAKES:
 		var l: Lamp = lamps[k]
-		if Game.has("story", "inkcloud.way." + k) or not near(l.global_position, WAKES[k]) or absf(l.global_position.y - player.global_position.y) > 6.0:
+		if Game.has("story", "inkcloud.way." + k) or not near(l.global_position, WAKES[k]) or absf(l.global_position.y - player.global_position.y) > 12.0:
 			continue
 		if k == "ledge" and not Game.has("hush", "ledge"):
 			continue
@@ -751,7 +751,7 @@ func tick(delta: float) -> void:
 	paper = smoothstep(0.1, 0.5, sky.now.mid.y)       # words are ink on the pale sheet, and light when night has washed over it
 	if player == null:
 		return
-	if player.is_on_floor() and not player.held and Engine.get_process_frames() % 20 == 0:
+	if not player.held and Engine.get_process_frames() % 20 == 0:
 		_remember_way()
 	_look_down(delta)
 	var k := _strokes_done()
