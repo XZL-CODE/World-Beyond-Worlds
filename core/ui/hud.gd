@@ -38,6 +38,7 @@ var _hint: HBoxContainer
 var _hint_text: Words
 var _hint_key := ""
 
+var names: Control                   ## where the name of a place is written, see Ui
 var _toasts: VBoxContainer
 var _place: Control
 
@@ -360,7 +361,7 @@ func place(key: String, under: String) -> void:
 	_place = Control.new()
 	_place.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_place.process_mode = Node.PROCESS_MODE_PAUSABLE
-	add_child(_place)
+	names.add_child(_place)
 	var big := key.begins_with("story.")
 	var w := Words.make(key, 128 if big else 76, "brush", "paper").fit(size.x * 0.8)
 	w.size = w.get_combined_minimum_size()

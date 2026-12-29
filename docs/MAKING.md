@@ -14,7 +14,7 @@ resources. No downloaded models, textures or sounds: everything is generated her
 | `worlds/<id>/` | `world.gd` (the place), `story.gd` (the people and what happens there, extends the place), `land.res` (its ground) |
 | `creatures/` | wardens and animals |
 | `props/` | packed models, `PropData` |
-| `shaders/` | `lib/` is shared; `solid/<kind>.gdshader` one per material |
+| `shaders/` | `lib/` is shared; `solid/<kind>.gdshader` one per material; `<world>_ground.gdshader` the ground of each world, `ground.gdshader` where a world names none |
 | `text/` | every visible word, `["中文", "English"]` |
 | `sound/`, `art/` | baked sounds, music; textures, fonts |
 | `tools/` | `dev.sh` and the scripts it runs; `tools/bake/` the Python makers |

@@ -47,7 +47,8 @@ func palette() -> Dictionary:
 func seen_from_above(p: Vector3, up: Vector3, mask: Color) -> Color:
 	var c := _own_colours()
 	var out: Color = c.rock_warm.lerp(c.rock_cool, 0.35 + 0.25 * sin(p.y * 0.35)).lerp(c.sand_b, smoothstep(0.28, 0.62, mask.b) * smoothstep(0.55, 0.70, up.y))
-	out = out.lerp(c.grass_a.lerp(c.grass_b, clampf(mask.g * 1.2, 0.0, 1.0)), smoothstep(0.80, 0.92, up.y) * smoothstep(0.10, 0.45, mask.g) * (1.0 - mask.r))
+	# the tufts stand apart, and red ground shows between them
+	out = out.lerp(c.grass_a.lerp(c.grass_b, clampf(mask.g * 1.2, 0.0, 1.0)), smoothstep(0.80, 0.92, up.y) * smoothstep(0.10, 0.45, mask.g) * (1.0 - mask.r) * 0.55)
 	return out.lerp(c.path_b, clampf(mask.r, 0.0, 1.0) * 0.6)
 
 

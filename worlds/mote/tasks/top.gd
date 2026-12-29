@@ -115,4 +115,7 @@ func _physics_process(_delta: float) -> void:
 	if not over and reached(top, 4.8 if kind == "air" else 2.4, 1.6) and world.player.is_on_floor():
 		_light.visible = false
 		Fx.burst("light", _light.global_position, {size = 1.6})
+		if _up:
+			_up.queue_free()
+			_up = null
 		finish()

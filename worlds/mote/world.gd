@@ -54,6 +54,7 @@ var _done := false
 var _free := false                    # the next keepsake and the way out are there
 var _inner: Keepsake                 # the next one
 var _door: MeshInstance3D            # the light one can leave by at any time
+var _tied := 0.0                      # seconds the traveller has been held with nothing going on
 var _gust := 0.0
 var _gust_way := Vector3.RIGHT
 
@@ -516,6 +517,14 @@ func _go_deeper(k: Keepsake) -> void:
 	create_tween().tween_property(post, "passing", 1.0, 1.5).set_ease(Tween.EASE_IN)
 	await player.cam.shot(eye, Transform3D(Basis(), close).looking_at(mid), 1.6, 50.0)
 	await Main.it.deeper(next_kind)
+	_untie()                              # one is still here: no way opened
+
+
+func _untie() -> void:
+	post.passing = 0.0
+	player.cam.release(0.6)
+	player.hold(false)
+	Ui.quiet(false)
 
 
 func _leave() -> void:
@@ -530,6 +539,10 @@ func tick(delta: float) -> void:
 		heavens.apply(sky.now)
 	if "wind" in twists and player:
 		_gust = move_toward(_gust, maxf(0.0, sin(Sky3D.clock * 0.55) * 1.6 - 0.5), delta)
+	# nothing in here ties the hands for longer than a poem
+	_tied = _tied + delta if player and player.held and Main.it and not Main.it.travelling and not Ui.verses.busy and Ui.on_paper() < 0.4 else 0.0
+	if _tied > 9.0:
+		_untie()
 
 
 func _physics_process(delta: float) -> void:

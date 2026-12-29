@@ -66,7 +66,7 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 		bot.turn(p, bot.goal_at - p.global_position)
 		Keys.bot_move = Vector2(0, 1.0)
 		return true
-	return _hop(bot, w, p) or _on_stroke(bot, w, p) or _on_deck(bot, w, p) or _back_to_road(bot, w, p) or _along(bot, w, p)
+	return _over_gap(bot, w, p) or _hop(bot, w, p) or _on_stroke(bot, w, p) or _on_deck(bot, w, p) or _back_to_road(bot, w, p) or _along(bot, w, p)
 
 
 ## Round to where the painted way touches the ground, and then along its middle.

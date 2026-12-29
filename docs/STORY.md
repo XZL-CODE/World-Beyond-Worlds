@@ -221,6 +221,11 @@ the horn below burns: `whale` (`whale_foot` → `whale_star`), `crane`, `dragon`
 open into wings: `Peng` 鹏, 60 m across. Round the flame, close enough to feel it, and up out of the lantern's mouth, onto the first jetty on
 the first morning. `Main.it.ascend("isles", …)` begins the ending, which World 1 has.
 
+**The ending** (`homecoming()` in `worlds/isles/world.gd`) Somebody sleeps on the first jetty, in your clothes of the first day. The lamp in your hand still
+holds the Candlestar Sea. You set it on the bench where you once found it; the sleeper wakes, takes it, and does what you did in your own first minute
+(`core/trace.gd` has kept it). Then they go on inland while the picture rises behind them until the isles lie below, with the last words and the name of the
+game. Blank paper, thanks, and the next round begins with the hour changed.
+
 **Models** (`candlestar_props.py`): `scroll_stand` (marks `land`), `salt_house_a`, `salt_house_b` (small, white, one lit window; marks `door`, `step`),
 `star_node` (a star one can touch, 1.2 m, glass and light), `keeper_lamp` (the first lamp, tall, unlit until the end; marks `flame`, `seat`),
 `wick_rail` (railing for the wick's top), `horn_brazier` is not needed (`beacon` stands on the horns), `salt_bridge`, `float_lantern`

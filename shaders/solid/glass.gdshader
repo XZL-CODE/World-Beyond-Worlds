@@ -32,7 +32,7 @@ void fragment() {
 	vec3 sky = mix(g_amb_down * 0.35, sky_seen(r, 0.25), smoothstep(-0.25, 0.2, r.y));
 	vec3 h = normalize(g_sun_dir - rd);
 	// right before the lens the glint of the moon would be a white cloud
-	float shine = pow(sat(dot(n, h)), 420.0) * mix(5.0, 0.5, vast) * smoothstep(0.4, 2.4, d) + pow(sat(dot(n, h)), 40.0) * 0.10 * smoothstep(0.0, 1.0, d);
+	float shine = pow(sat(dot(n, h)), 600.0) * mix(2.0, 0.5, vast) * smoothstep(0.4, 2.4, d) + pow(sat(dot(n, h)), 40.0) * 0.10 * smoothstep(0.0, 1.0, d);
 	// light that has wandered inside the wall of the glass comes out green
 	vec3 body = tint * (sky_light(n) * 3.0 + g_sun_col * 0.10);
 	float thick = 0.045 + 0.30 * rim + 0.35 * v_milk;

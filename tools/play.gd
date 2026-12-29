@@ -116,9 +116,9 @@ func order(k: String, v: String) -> void:
 			var n := v.split(",")
 			if k == "run":
 				Input.action_press("sprint")
-			Keys.bot_move = Vector2(float(n[0]), float(n[1]))
+			feet(Vector2(float(n[0]), float(n[1])))
 			await step(float(n[2]))
-			Keys.bot_move = Vector2.ZERO
+			feet(Vector2.ZERO)
 			Input.action_release("sprint")
 		"tap":
 			Input.action_press(v)
@@ -200,10 +200,10 @@ func go(to: Vector3, secs: float) -> void:
 			break
 		var want := atan2(-d.x, -d.z)
 		p.cam.yaw = lerp_angle(p.cam.yaw, want, 0.2)
-		Keys.bot_move = Vector2(0, 1)
+		feet(Vector2(0, 1))
 		await get_tree().physics_frame
 		t += 1.0 / Engine.physics_ticks_per_second
-	Keys.bot_move = Vector2.ZERO
+	feet(Vector2.ZERO)
 	var left := Vector2(to.x - p.global_position.x, to.z - p.global_position.z).length()
 	print("go: %.1f s, %.1f m left, at %.1v" % [t, left, p.global_position])
 
@@ -278,3 +278,15 @@ func survey() -> void:
 			print(_told(found[-1][0], found[-1][1]))
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[1].x + a[1].z > b[1].x + b[1].z)
 	print("the dearest: ", ", ".join(found.slice(0, 5).map(func(f: Array) -> String: return "%s %.2f M" % [f[0], (f[1].x + f[1].z) / 1e6])))
+
+
+## Where the feet go, for the test hands and for a person's keys alike.
+func feet(to: Vector2) -> void:
+	Keys.bot_move = to
+	if Keys.bot:
+		return
+	for k: Array in [["right", to.x], ["left", -to.x], ["forward", to.y], ["back", -to.y]]:
+		if k[1] > 0.0:
+			Input.action_press(k[0], k[1])
+		else:
+			Input.action_release(k[0])
