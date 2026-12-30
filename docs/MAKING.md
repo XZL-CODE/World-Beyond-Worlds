@@ -152,7 +152,11 @@ a half minutes on a Mac for that reason. So:
 - `core/kiln.gd` has everything made before a world is shown, while the page says how far it is, and the small worlds and the next large
   one ahead of time, whenever the player rests. It knows what a world needs from `core/needs.gd`. After new things have been put into
   a world, `tools/needs.sh isles` plays it through and writes that list anew; what is missing there only means a jerk when it is
-  first seen. A view with `msaa_3d` of its own would need all programs once more: draw it larger instead.
+  first seen. `WBW_KILN=1 tools/dev.sh play out isles late` looks about from every lamp, beacon and vista and tells whether anything was.
+  A view with `msaa_3d` of its own would need all programs once more: draw it larger instead.
+- What Kiln draws is one corner with nothing but zeros in it, away from where the thing will be. A shader that looks something up in a list
+  by what its vertices say (`u_trail[int(VERTEX.z)]`) has to keep that number inside the list with `clamp`: outside it reads whatever lies
+  there, and the game may crash.
 - Never call `RenderingServer.directional_soft_shadow_filter_set_quality()` while the game runs, nor its sisters for lamps and decals: even
   with the value that is set already the engine throws away every program there is and stands still until those in view are made again.
 - On a Mac the app and `play.command` start the engine with `GODOT_MTL_SHADER_LOAD_STRATEGY=lazy`: otherwise it has 28 variants of every

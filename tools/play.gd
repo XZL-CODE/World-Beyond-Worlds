@@ -401,6 +401,8 @@ func tour(secs: float) -> void:
 
 
 func late(name_: String) -> void:
+	main._here = -INF                             # what is got ready ahead, for the next world, is not meant
+	main.kiln._turn += 1
 	var before := _had
 	if name_:
 		await _look(name_)

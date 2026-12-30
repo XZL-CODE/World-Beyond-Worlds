@@ -235,7 +235,7 @@ func _on_asked(what: String, about: String) -> void:
 				await Main.it.cover(0.6)
 				Main.it.title()
 		"quit":
-			if _stack[0] != "title":
+			if _stack and _stack[0] != "title":      # none is open any more when somebody presses it twice
 				Game.store()
 			depart()
 
