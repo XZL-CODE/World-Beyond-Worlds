@@ -91,6 +91,8 @@ func fire(id: String) -> void:
 	_whole = 1.0
 	_behind = 0.0
 	share = 0.0
+	for m in _marks:
+		m[1] = 0.0                        # what is left of a world that was given up is no work for this one
 	for p: Array in _want:
 		_whole += _heavy(p[0]) * 5.0
 		if not _shaders.has(p[0]) and not names.has(p[0]):
@@ -100,9 +102,10 @@ func fire(id: String) -> void:
 	if _eye == null:
 		await _light()
 	# While programs are being made the engine can translate nothing, and stands still for whatever wants to be until all of them are done.
-	# So all that this world needs is translated before the first one is asked for. How particles move, and letters, one by one:
+	# So one that was begun ahead is let be finished, and then all that this world needs is translated before the next one is asked for. How
+	# particles move, and letters, one by one:
 	var airs := _want.filter(func(p: Array) -> bool: return p[0] == "dust" and not _airs.has(p[1]))
-	if airs.size() + letters.size():
+	if airs.size() + letters.size() + names.size():
 		await _through()
 	for p: Array in airs:
 		_air(p[1])
@@ -142,8 +145,8 @@ func burnt() -> void:
 	if not _busy:
 		return
 	await asked()
+	await _through()                      # also when nobody wants that world any more: it is taken away next, and must not be in use then
 	if not dropped:
-		await _through()
 		# So far there are only programs that can do everything. Drawing brings out faster ones, made for just this light and these shadows.
 		doing = "faster programs"
 		await _in_batches(_grains.size(), 2.0, func(i: int) -> float:
@@ -183,6 +186,8 @@ func ahead(ids: Array[String]) -> void:
 					continue
 				while not _may():
 					await get_tree().create_timer(0.4).timeout
+				if step == 0:
+					await _through()      # the engine may have asked for something itself meanwhile
 				if mine != _turn or Main.going > 0:
 					return
 				match step:
@@ -257,19 +262,23 @@ func _process(_delta: float) -> void:
 
 
 ## Until the other threads have done all they were given: as many jobs as there are threads for work in the background wait for each other,
-## and they can only all be there when nothing else is under way.
+## and they can only all be there when nothing else is under way. One large program may take longer than they wait: then they part, so that
+## whatever else has come in gets its turn, and meet again. (Not for ever: it has to end on a machine that counts its threads otherwise, too.)
 func _through() -> void:
 	var threads := OS.get_processor_count()
 	var many := clampi(int(threads * float(ProjectSettings.get_setting("threading/worker_pool/low_priority_thread_ratio"))), 1, threads - 1)
-	var here: Array[int] = [0]
 	var lock := Mutex.new()
-	var jobs: Array[int] = []
-	for i in many:
-		jobs.append(WorkerThreadPool.add_task(_meet.bind(here, lock, many)))
-	for j in jobs:
-		while not WorkerThreadPool.is_task_completed(j):
-			await get_tree().process_frame
-		WorkerThreadPool.wait_for_task_completion(j)
+	for meeting in 12:
+		var here: Array[int] = [0]
+		var jobs: Array[int] = []
+		for i in many:
+			jobs.append(WorkerThreadPool.add_task(_meet.bind(here, lock, many)))
+		for j in jobs:
+			while not WorkerThreadPool.is_task_completed(j):
+				await get_tree().process_frame
+			WorkerThreadPool.wait_for_task_completion(j)
+		if here[0] >= many or Main.going > 0:
+			return
 
 
 static func _meet(here: Array[int], lock: Mutex, many: int) -> void:
@@ -277,11 +286,13 @@ static func _meet(here: Array[int], lock: Mutex, many: int) -> void:
 	here[0] += 1
 	lock.unlock()
 	var began := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - began < 8000:
+	while true:
 		lock.lock()
-		var all := here[0] >= many
+		if here[0] < many and (Time.get_ticks_msec() - began > 8000 or Main.going > 0):
+			here[0] = -1000             # one is still missing: this meeting is over for all of them
+		var over := here[0] < 0 or here[0] >= many
 		lock.unlock()
-		if all:
+		if over:
 			return
 		OS.delay_msec(2)
 

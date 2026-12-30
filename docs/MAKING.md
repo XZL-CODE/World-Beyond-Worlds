@@ -70,7 +70,8 @@ Tests, all without a screen (`godot --headless --path . --fixed-fps 60 <scene> -
 | `res://tests/hands.tscn -- controls keys` | real key presses, mouse, trackpad and gamepad events, put in where the engine puts them; every other test sets the actions directly and would not notice a key that no longer reaches the game. `controls keys\|pad` tries the table of README.md line by line, another window in between included; `pages keys\|pad\|mouse` goes from the title through every page, every setting and back with one device alone |
 | `res://tests/mote.tscn -- play 8` | eight mote worlds in a row, one inside the other; `keeps 3 as=isles` goes into every keepsake of that world, three deep: the very motes a player finds there; `lands 200` only makes that many lands and looks them over, `way isles` goes into a keepsake and out again; `clumsy=1` as above |
 | `res://tests/size.tscn` | how large the world is drawn over an hour of play, on machines that are only numbers: slow, fast, warm, busy, saving power, disturbed by other programs. A Mac never says how long its graphics chip works, so those hours count most. `core/quality.gd` has to do well on computers nobody can try it on, so do not change it without this; a minute and a half |
-| `XDG_DATA_HOME=$(mktemp -d) tools/dev.sh run res://tests/start.tscn -- isles` | the only one with a screen: a first start, when the graphics chip has none of its programs yet. The page has to say how far it is, and nothing may be missing any more when the picture appears. Three minutes. **Run it for a world that got new things to see**, after `tools/needs.sh <world>` |
+| `XDG_DATA_HOME=$(mktemp -d) tools/dev.sh run res://tests/start.tscn -- isles` | the only one with a screen: a first start, when the graphics chip has none of its programs yet. The page has to say how far it is, and nothing may be missing any more when the picture appears. Three minutes. **Run it for a world that got new things to see**, after `tools/needs.sh <world>`. `-- celadon new`: a new journey is chosen while Celadon is still being prepared; that world must not cost its programs after all |
+| `timeout 400 godot --headless --path . res://tests/kiln.tscn -- new programs celadon` | the same without a screen, for every odd moment: jobs that only take their time stand in for the programs. New is chosen while another world is being got ready (`translating`, `programs`, `building`, `faster`), `ahead`: a small world is entered while others are being made ahead of time, `long`: one program takes twenty seconds. The window may never wait for one. Without `--fixed-fps`; a minute each. **Run all of them after a change to `core/kiln.gd` or `Main.open()`** |
 | `timeout 60 godot … res://tests/leave.tscn -- menu` | closes the game while a lot is still being made in the background: it must be gone within seconds. Leave the game only with `Main.leave()`: a bare `quit()` can hang for ever in Godot 4.8 |
 
 Once in a few hundred runs a test dies with `signal 11` in the sound thread, `/root: The caller thread can't call …` just before it, or
@@ -135,8 +136,9 @@ All include `shaders/lib/solid.gdshaderinc`: haze, hill shade, wet, snow, tide l
 Vertex colour rgb is the **square root** of the linear albedo, alpha is ambient occlusion; `CUSTOM0` = wear, glow, sway, phase. The
 kit fills all of that in. Values per object (`instance uniform`) of all materials on one model lie in one row: `i_tint` 0, `i_lit` 1, `i_still` 2,
 `i_low` 3; give your own a place of its own with `instance_index(n)`. For something new write your own shader and include `lib/air.gdshaderinc` + `lib/light.gdshaderinc` the
-way `solid.gdshaderinc` does (IRRADIANCE, RADIANCE, FOG, `v_sun`, `v_trans`, `WBW_LIGHT`). Effects that glow by themselves can be
-`unshaded` but should still fade with `haze_at`.
+way `solid.gdshaderinc` does (`v_irr`, `v_rad`, `BASK`, FOG, `v_sun`, `v_trans`, `WBW_LIGHT`). Effects that glow by themselves can be
+`unshaded` but should still fade with `haze_at`. White begins at about 4; nothing may shine brighter than 500 (`DAZZLE`): what enlarges the
+picture on the chip cannot tell 4000 from endless, and such points came out black.
 
 Every shader costs time on a first start. The graphics chip's own compiler has to make its programs, half a second to a second for each
 one that is lit, and the engine stands still for those it needs. The first version of the game did not open its first window for three and
@@ -151,6 +153,8 @@ a half minutes on a Mac for that reason. So:
   one ahead of time, whenever the player rests. It knows what a world needs from `core/needs.gd`. After new things have been put into
   a world, `tools/needs.sh isles` plays it through and writes that list anew; what is missing there only means a jerk when it is
   first seen. A view with `msaa_3d` of its own would need all programs once more: draw it larger instead.
+- Never call `RenderingServer.directional_soft_shadow_filter_set_quality()` while the game runs, nor its sisters for lamps and decals: even
+  with the value that is set already the engine throws away every program there is and stands still until those in view are made again.
 - On a Mac the app and `play.command` start the engine with `GODOT_MTL_SHADER_LOAD_STRATEGY=lazy`: otherwise it has 28 variants of every
   shader made, of which about five are ever used.
 - `core/diary.gd` writes down every start in `user://start.txt`: each step, how long it took, the longest pause between two pictures, the

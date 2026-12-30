@@ -49,8 +49,7 @@ var _patience := 60.0                 ## seconds before a step up; longer when t
 var _risen := INF                     ## seconds since the last step up
 var _heard := 0.0                     ## seconds of _chip
 var _chip := PackedFloat32Array()     ## milliseconds the graphics chip took for each picture lately
-var _shaded := false                  ## how good shadows are has been said to the engine:
-var _rich := true                     ## good, or with half as much of everything
+var _shaded := 0                      ## how many points wide the map of the sun's shadows is
 
 
 ## The way this machine enlarges a picture best: over several pictures, which also smooths thin lines.
@@ -77,9 +76,9 @@ func _exit_tree() -> void:
 		_race(false)
 
 
-## Draws the world with this many pixels, and with as much grass and shadow as goes with that. Other shadows make the graphics chip
-## build its programs anew, which takes a moment: so this is for when nobody is looking, and there are only two kinds, one of them for
-## slow machines.
+## Draws the world with this many pixels, and with as much grass and shadow as goes with that. This is for when nobody is looking: other
+## shadows show. How soft their edges are stands in project.godot and never changes: whoever says that to the engine, even if it is the
+## same as before, has it throw all programs of the graphics chip away and stand still until those for what is seen are made again.
 func use(many: float) -> void:
 	_found = clampf(many, LEAST, MOST)
 	_best = _found
@@ -94,13 +93,10 @@ func use(many: float) -> void:
 	_risen = INF
 	_draw(_found)
 	_look_again(4.0)
-	var rich := pixels >= 1.3e6
-	if rich == _rich and _shaded:
-		return
-	_rich = rich
-	_shaded = true
-	RenderingServer.directional_shadow_atlas_set_size(4096 if rich else 2048, true)
-	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if rich else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+	var wide := 4096 if pixels >= 1.3e6 else 2048
+	if wide != _shaded:
+		_shaded = wide
+		RenderingServer.directional_shadow_atlas_set_size(wide, true)
 
 
 ## The same while somebody plays: all of it but the shadows.

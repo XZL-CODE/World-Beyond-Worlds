@@ -1,19 +1,26 @@
 extends Node
 ## A first start, with everything the graphics chip needs still to be made: does the window live on, does it say how far it is, and is
-## everything ready when the picture appears? The only test that needs a screen; without a graphics chip it takes three minutes or more.
+## everything ready when the picture appears, also when it is then drawn as on a slow machine? The only test that needs a screen; without a
+## graphics chip it takes three minutes or more.
 ##   XDG_DATA_HOME=$(mktemp -d) tools/dev.sh run res://tests/start.tscn -- [isles]       0 when all is well
+##   ... -- celadon new       a journey has got as far as Celadon, but New is chosen while that world is still being prepared: it must not
+##                            cost its programs after all
 
-const AFTER := 6000                   ## milliseconds that are watched after the paper has gone
+const AFTER := 5000                   ## milliseconds that are watched after the paper has gone, and as many again with a small picture
 const LEAP := 0.2                     ## this much of all the work must not be done from one picture to the next: so long the window stood still
 
 var _main: Main
 var _shown := -1
+var _ready_at := 0
 var _asked := 0                       ## programs asked for until then
 var _was := 0.0
 var _done := 0.0                      ## how much of the work was done at the last picture, and when that was
 var _last := 0
 var _longest := 0
 var _said: Array[float] = []          ## what the page has told, every step of it
+var _small := false                   ## the picture is small now
+var _new := false                     ## New is still to be chosen
+var _given_up := -1                   ## programs asked for when it was
 var _wrong := 0
 
 
@@ -25,6 +32,7 @@ func _ready() -> void:
 		return
 	var a := OS.get_cmdline_user_args()
 	Game.as_if(a[0] if a.size() else "isles")
+	_new = "new" in a
 	_main = load("res://core/main.tscn").instantiate()
 	_main.shown.connect(_on_shown)
 	get_tree().root.add_child.call_deferred(_main)
@@ -49,6 +57,15 @@ func _process(_delta: float) -> void:
 		var pause := now - _last if _last else 0
 		_last = now
 		_longest = maxi(_longest, pause)
+		if _new and _main.kiln.doing == "translating" and _main.kiln.share > 0.02:
+			_new = false
+			_given_up = _programs()
+			Ui.title_chosen.emit("new")
+		if _given_up >= 0 and _main.kiln.doing == "translating" and not _main.kiln.dropped:
+			if _programs() - _given_up > 40:
+				_fail("%d programs were asked for although nobody wants that world any more" % (_programs() - _given_up))
+			_given_up = -1
+			_done = 0.0
 		if _main.kiln.share - _done > LEAP and _main.kiln.share < 1.0:
 			_fail("the window stood still for %.1f s while the other threads did %d %% of all the work: what was the engine waiting for?" % [
 				pause / 1000.0, roundi((_main.kiln.share - _done) * 100.0)])
@@ -63,9 +80,15 @@ func _process(_delta: float) -> void:
 		return
 	if Time.get_ticks_msec() - _shown < AFTER:
 		return
+	if not _small:
+		_small = true
+		_shown = Time.get_ticks_msec()
+		_ready_at = _shown - AFTER
+		_main.quality.use(Quality.LEAST)
+		return
 	var late := _programs() - _asked
 	print("%d programs, %d of them late, %d steps of progress, longest pause %.1f s, ready after %.0f s" % [
-		_programs(), late, _said.size(), _longest / 1000.0, _shown / 1000.0])
+		_programs(), late, _said.size(), _longest / 1000.0, _ready_at / 1000.0])
 	if late > 0:
 		_fail("%d programs were asked for only when the picture was there: is something missing in core/needs.gd? See tools/needs.sh" % late)
 	if _said.size() < 12:

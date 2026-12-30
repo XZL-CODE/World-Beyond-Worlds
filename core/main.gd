@@ -97,11 +97,13 @@ func title() -> void:
 
 func _on_title(what: String) -> void:
 	_take_down(0.8)
-	if what == "new" and travelling and Game.world != Game.WORLDS[0]:
-		_from = progress                 # nobody will see the world that is being made now
-		kiln.drop()
+	var given_up := what == "new" and travelling and Game.world != Game.WORLDS[0]
+	if given_up:
+		kiln.drop()                      # nobody will see the world that is being made now
 	while travelling:
 		await get_tree().process_frame
+	if given_up:
+		_from = progress
 	if what == "new":
 		await cover(0.6)
 		Game.fresh()
@@ -144,6 +146,11 @@ func open(id: String, play := true) -> void:
 	_job = -1
 	_here = 0.0
 	await kiln.asked()
+	if kiln.dropped:                    # nobody wants to see this one any more: it never comes to be, or its programs would be asked for after all
+		w.free()
+		await kiln.burnt()
+		travelling = false
+		return
 	world = w
 	add_child(w)
 	await w.raise()
@@ -160,6 +167,7 @@ func _process(delta: float) -> void:
 		var far := 0.95 * kiln.share if world == null else 0.05 + 0.90 * kiln.share + (0.05 if world.is_raised else 0.0)
 		progress = maxf(progress, lerpf(_from, 1.0, minf(far, 0.97)))         # what is left is to see how fast it is drawn, see uncover()
 		_calm = 0.0
+		kiln.rest = false
 		return
 	if world == null or kiln.cold():
 		return
