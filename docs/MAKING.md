@@ -38,6 +38,7 @@ python3 -m venv .venv && source .venv/bin/activate && pip install numpy scipy nu
 ```bash
 tools/dev.sh import                                 # after adding a class_name script, texture or sound
 tools/dev.sh check                                  # every script and shader loads, and no shader does what a Mac cannot
+tools/tests.sh                                      # all tests that need no screen, 82 runs; tools/tests.sh sandfall: those of one world
 python3 tools/bake/rocks.py                         # models  -> build/mesh/<name>.mesh
 tools/dev.sh view out.png lighthouse --marks        # a look at build/mesh in two seconds, without the engine and without a queue
 tools/dev.sh pack lighthouse mirror                 #         -> props/<name>.res
@@ -54,7 +55,10 @@ tools/needs.sh                                      # what the worlds are drawn 
 RES=2560x1280 tools/dev.sh run --fixed-fps 60 res://tools/bake/title.tscn -- isles      # the picture that hangs on the title page at first
 ```
 
-Tests, all without a screen (`godot --headless --path . --fixed-fps 60 <scene> -- <arguments>`), exit code 0 when all is well:
+`tools/tests.sh` runs everything below that needs no screen, three at a time; on four cores all 82 runs take an hour and a half to two hours.
+`tools/tests.sh list` tells what they are. The two that need a screen, `start` and `gaps`, are run by hand.
+
+One by one, without a screen unless it says otherwise: `godot --headless --path . --fixed-fps 60 <scene> -- <arguments>`, exit code 0 when all is well:
 
 | scene | what it does |
 |---|---|
@@ -70,7 +74,8 @@ Tests, all without a screen (`godot --headless --path . --fixed-fps 60 <scene> -
 | `res://tests/hands.tscn -- controls keys` | real key presses, mouse, trackpad and gamepad events, put in where the engine puts them; every other test sets the actions directly and would not notice a key that no longer reaches the game. `controls keys\|pad` tries the table of README.md line by line, another window in between included; `pages keys\|pad\|mouse` goes from the title through every page, every setting and back with one device alone |
 | `res://tests/mote.tscn -- play 8` | eight mote worlds in a row, one inside the other; `keeps 3 as=isles` goes into every keepsake of that world, three deep: the very motes a player finds there; `lands 200` only makes that many lands and looks them over, `way isles` goes into a keepsake and out again; `clumsy=1` as above |
 | `res://tests/size.tscn` | how large the world is drawn over an hour of play, on machines that are only numbers: slow, fast, warm, busy, saving power, disturbed by other programs. A Mac never says how long its graphics chip works, so those hours count most. `core/quality.gd` has to do well on computers nobody can try it on, so do not change it without this; a minute and a half |
-| `XDG_DATA_HOME=$(mktemp -d) tools/dev.sh run res://tests/start.tscn -- isles` | the only one with a screen: a first start, when the graphics chip has none of its programs yet. The page has to say how far it is, and nothing may be missing any more when the picture appears. Three minutes. **Run it for a world that got new things to see**, after `tools/needs.sh <world>`. `-- celadon new`: a new journey is chosen while Celadon is still being prepared; that world must not cost its programs after all. `-- isles settings`: somebody looks at the settings meanwhile, and longer than it takes; the paper has to wait |
+| `XDG_DATA_HOME=$(mktemp -d) tools/dev.sh run res://tests/start.tscn -- isles` | with a screen: a first start, when the graphics chip has none of its programs yet. The page has to say how far it is, and nothing may be missing any more when the picture appears. Three minutes. **Run it for a world that got new things to see**, after `tools/needs.sh <world>`. `-- celadon new`: a new journey is chosen while Celadon is still being prepared; that world must not cost its programs after all. `-- isles settings`: somebody looks at the settings meanwhile, and longer than it takes; the paper has to wait |
+| `RES=640x360 tools/dev.sh run --fixed-fps 60 res://tests/gaps.tscn -- inkcloud` | with a screen: does the sky show through a cliff? The land is drawn in squares, each as finely as it is near, and on steep ground their rims do not fit to a hair. Stands before forty walls on the borders between them, draws nothing but the ground in front of magenta and looks for magenta inside it. Two minutes a world. **Run it after a change to `core/terrain.gd` or to `vertex()` of a ground shader** |
 | `timeout 400 godot --headless --path . res://tests/kiln.tscn -- new programs celadon` | the same without a screen, for every odd moment: jobs that only take their time stand in for the programs. New is chosen while another world is being got ready (`translating`, `programs`, `building`, `faster`) or while the size of its picture is being found (`size`), `travel`: from one world into the next, `ahead`: a small world is entered while others are being made ahead of time, `long`: one program takes twenty seconds. The window may never wait for one, and the line that fills may neither go back nor jump. Without `--fixed-fps`; a minute each, and only while the machine has little else to do: it counts real seconds. **Run all of them after a change to `core/kiln.gd` or `Main.open()`** |
 | `timeout 60 godot … res://tests/leave.tscn -- menu` | closes the game while a lot is still being made in the background: it must be gone within seconds. Leave the game only with `Main.leave()`: a bare `quit()` can hang for ever in Godot 4.8 |
 

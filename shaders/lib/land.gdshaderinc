@@ -23,6 +23,15 @@ vec3 land_normal(vec2 p, float d) {
 	return normalize(vec3((x0 - x1) * g_land.w, 2.0 * e, (z0 - z1) * g_land.w));
 }
 vec4 land_mask(vec2 p) { return texture(g_mask, p / g_land.x + 0.5); }
+// Every square of the land hangs a skirt from its rim, or the sky would show where its neighbour is drawn coarser. drop: its depth, below 0;
+// at: 0..1 across the square. On a wall, straight down is along the wall: there it hangs as much deeper as the wall is steep, and it leans
+// under the neighbour, so that nobody looks in between the two. What still shows of it there is coloured as the rock it stands in for: v_pos
+// goes down with it. On level ground it keeps the colour of the rim.
+vec3 land_skirt(vec3 q, vec3 n, float drop, vec2 at) {
+	if (drop > -0.1) return q;
+	vec2 out_ = step(0.999, at) - step(at, vec2(0.001));
+	return q + vec3(0.0, drop / max(n.y, 0.1), 0.0) - vec3(out_.x, 0.0, out_.y) * drop * 0.3 * smoothstep(0.85, 0.6, n.y);
+}
 
 // turf colour, the same function for the soil under the blades and the blades themselves
 vec3 turf_col(vec2 p, float lush) {

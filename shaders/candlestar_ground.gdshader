@@ -17,7 +17,8 @@ void vertex() {
 	float side = MODEL_MATRIX[0].x;
 	vec2 origin = MODEL_MATRIX[3].xz;
 	float skirt = VERTEX.y;
-	vec2 g = round((VERTEX.xz - origin) / side * UV.x);
+	vec2 at = (VERTEX.xz - origin) / side;
+	vec2 g = round(at * UV.x);
 	float reach = u_reach * exp2(UV.y);
 	float far = distance(g_eye.xz, origin + side * 0.5);
 	g -= fract(g * 0.5) * 2.0 * smoothstep(reach * 0.70, reach * 0.97, far);
@@ -31,8 +32,8 @@ void vertex() {
 		vec2 along = vec2(dot(p, normalize(vec2(-n.z, n.x) + 1e-4)), y);
 		q += n * (textureLod(g_rock, along * vec2(0.16, 0.035), 2.0).g - 0.55) * 1.3 * wall;
 	}
-	v_pos = q;
-	VERTEX = q + vec3(0.0, skirt, 0.0);
+	VERTEX = land_skirt(q, n, skirt, at);
+	v_pos = mix(q, VERTEX, smoothstep(0.85, 0.6, n.y));
 	NORMAL = n;
 }
 
