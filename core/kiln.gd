@@ -300,6 +300,9 @@ func _light() -> void:
 	var sun := Sky3D.lamp()
 	sun.shadow_caster_mask = SEEN         # who is hidden throws no shadow either, or the window would wait for the programs of that
 	add_child(sun)
+	var lamp := OmniLight3D.new()         # from the first lamp on the engine wants one more program for whatever throws a shadow
+	lamp.visible = false
+	add_child(lamp)
 	await _picture()
 	var air := WorldEnvironment.new()
 	air.environment = Sky3D.air()

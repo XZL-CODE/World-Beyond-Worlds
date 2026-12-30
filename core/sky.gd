@@ -108,7 +108,7 @@ static func lamp() -> DirectionalLight3D:
 	l.directional_shadow_fade_start = 0.86
 	l.shadow_normal_bias = 1.4
 	l.shadow_bias = 0.04
-	l.shadow_blur = 1.2
+	l.shadow_blur = 1.8                   # with this the simpler filter looks like the finest one, see Quality.use()
 	l.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	return l
 
