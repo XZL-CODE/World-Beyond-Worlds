@@ -25,8 +25,10 @@ func _process(delta: float) -> void:
 			where = "title" if Main.it.progress < 1.0 else ""
 		elif Ui.page == null and Ui.on_paper() > 0.99 and not Ui.verses.busy:
 			where = "paper"
+		elif _where == "title" and Main.it.travelling:
+			visible = false             # whoever sets out while the title is still waiting has waited already: that goes on on the paper
+			return
 	if where != _where:
-		# whoever sets out while the title is still waiting has waited already
 		_for = _for if where == "paper" and _where == "title" and _for > LONG else 0.0
 		_where = where
 	visible = where != ""

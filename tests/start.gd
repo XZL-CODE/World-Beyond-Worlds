@@ -1,14 +1,18 @@
 extends Node
 ## A first start, with everything the graphics chip needs still to be made: does the window live on, does it say how far it is, and is
-## everything ready when the picture appears? The only test that needs a screen; without a graphics chip it takes about three minutes.
+## everything ready when the picture appears? The only test that needs a screen; without a graphics chip it takes three minutes or more.
 ##   XDG_DATA_HOME=$(mktemp -d) tools/dev.sh run res://tests/start.tscn -- [isles]       0 when all is well
 
 const AFTER := 6000                   ## milliseconds that are watched after the paper has gone
+const LEAP := 0.2                     ## this much of all the work must not be done from one picture to the next: so long the window stood still
 
 var _main: Main
 var _shown := -1
 var _asked := 0                       ## programs asked for until then
 var _was := 0.0
+var _done := 0.0                      ## how much of the work was done at the last picture, and when that was
+var _last := 0
+var _longest := 0
 var _said: Array[float] = []          ## what the page has told, every step of it
 var _wrong := 0
 
@@ -41,6 +45,14 @@ func _process(_delta: float) -> void:
 	if _main == null:
 		return
 	if _shown < 0:
+		var now := Time.get_ticks_msec()
+		var pause := now - _last if _last else 0
+		_last = now
+		_longest = maxi(_longest, pause)
+		if _main.kiln.share - _done > LEAP and _main.kiln.share < 1.0:
+			_fail("the window stood still for %.1f s while the other threads did %d %% of all the work: what was the engine waiting for?" % [
+				pause / 1000.0, roundi((_main.kiln.share - _done) * 100.0)])
+		_done = _main.kiln.share
 		if _main.progress < _was - 0.001 and _said.size() > 1:
 			_fail("the progress went back from %.2f to %.2f" % [_was, _main.progress])
 		if _main.progress > _was + 0.004 and _main.progress < 1.0:
@@ -52,7 +64,8 @@ func _process(_delta: float) -> void:
 	if Time.get_ticks_msec() - _shown < AFTER:
 		return
 	var late := _programs() - _asked
-	print("%d programs, %d of them late, %d steps of progress, ready after %.0f s" % [_programs(), late, _said.size(), _shown / 1000.0])
+	print("%d programs, %d of them late, %d steps of progress, longest pause %.1f s, ready after %.0f s" % [
+		_programs(), late, _said.size(), _longest / 1000.0, _shown / 1000.0])
 	if late > 0:
 		_fail("%d programs were asked for only when the picture was there: is something missing in core/needs.gd? See tools/needs.sh" % late)
 	if _said.size() < 12:

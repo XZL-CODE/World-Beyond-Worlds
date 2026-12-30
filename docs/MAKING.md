@@ -153,6 +153,8 @@ a half minutes on a Mac for that reason. So:
   first seen. A view with `msaa_3d` of its own would need all programs once more: draw it larger instead.
 - On a Mac the app and `play.command` start the engine with `GODOT_MTL_SHADER_LOAD_STRATEGY=lazy`: otherwise it has 28 variants of every
   shader made, of which about five are ever used.
+- `core/diary.gd` writes down every start in `user://start.txt`: each step, how long it took, the longest pause between two pictures, the
+  programs asked for. If a start is slow on somebody's machine, that file is the first thing to look at.
 
 What stands outside a world, `beyond.stand(prop, at, yaw, size)` puts there: large, hazy (`i_air`, how much of the haze lies before it),
 without shadows. The water a world floats in, or the sand it stands on, is painted by the sky (`sky.outer`, `sky.sands`: how many metres

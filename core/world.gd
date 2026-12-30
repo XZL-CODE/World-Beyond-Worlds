@@ -43,6 +43,7 @@ var roof := 460.0                     ## and metres up, for those who fly
 var thick := 40.0                     ## metres further on nobody gets
 
 const ASTRAY := 100.0
+const GUIDE := 1 << 19                ## the layer of what only shows a player the way: the title looks past it
 
 var _survey := -1                     ## the thread that reads the ways of this land
 var _slice := 0

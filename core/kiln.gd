@@ -8,7 +8,7 @@ extends SubViewport
 ## threads then make the programs, while the window lives on and says how far they are. Afterwards the machine remembers them.
 ##   kiln.fire("isles")          begins
 ##   await kiln.asked()          all has been asked for: from now on things of that world may come to be, ...
-##   await kiln.burnt(world)     ... and may be drawn when all is made
+##   await kiln.burnt()          ... and may be drawn when all is made
 ##   kiln.share                  how far it is, 0..1
 ##   kiln.ahead(["celadon"])     the same without haste, while somebody plays: whenever nothing much moves (rest), a little of it
 
@@ -18,19 +18,25 @@ const COLOR := 4                        ## each with a colour of its own,
 const CUSTOM := 8                       ## or with four numbers of its own
 
 const SLICE := 5                        ## milliseconds of a picture that may be spent on asking
-const BATCH := 4                        ## grains at a time: so often it can be said how far it is
+const FEW := 2                          ## grains at a time while their programs have to be made: so often it can be said how far it is,
+const LOTS := 16                        ## and when the machine knows them already, as at every start but the first
 const SEEN := 1                         ## the layer of what is drawn in here,
 const HIDDEN := 2                       ## and of grains that are not drawn yet
-const FLAT: Array[String] = ["post", "clouds", "shade", "ui_paper", "ui_print", "ui_map", "ui_picture"]     ## what pages and finished pictures are printed with
+const APART: Array[String] = ["label", "dust"]     ## stand in the list, too, but are no shaders of ours: letters, and how particles move
+const FLAT: Array[String] = ["post", "clouds", "shade", "candlestar_bearer_soft", "ui_paper", "ui_print", "ui_map", "ui_picture"]    ## what pages and finished pictures are printed with
 
 var share := 1.0
+var doing := ""                         ## what it is at just now, for the diary
 var rest := false                       ## nobody would notice now if a picture came late
+var dropped := false                    ## nobody wants the world any more that was being got ready last
 
 var _eye: Camera3D
 var _busy := false                      ## a world is being got ready
 var _asking := false                    ## and not everything has been asked for yet
 var _next: Array[String] = []           ## the worlds that are being got ready ahead
-var _shaders: Dictionary = {}           ## by name, and kept for good: their programs last only as long as they do
+var _turn := 0                          ## counts the times that began: a newer one ends the one before
+var _shaders: Dictionary = {}           ## by name, and kept for good: their programs last only as long as they do,
+var _airs: Dictionary = {}              ## and those of moving particles as long as one of their kind is there
 var _made: Dictionary = {}              ## the pairs that have been drawn here
 var _want: Array = []                   ## those that are in work
 
@@ -48,7 +54,8 @@ var _slice := 0
 func _init() -> void:
 	name = "Kiln"
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	size = Vector2i(320, 200)
+	# the size of a small window, so that whatever enlarges the picture is asked for nothing unusual; without a graphics chip as small as can be
+	size = Vector2i(320, 200) if RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_CPU else Vector2i(1280, 800)
 	own_world_3d = true
 	use_hdr_2d = true
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -72,9 +79,14 @@ func fire(id: String) -> void:
 		return
 	_busy = true
 	_asking = true
+	doing = "translating"
+	dropped = false
 	_next = []
+	_turn += 1
 	_clear()
 	_want = Needs.PAIRS.filter(func(p: Array) -> bool: return id in p[4].split(" ") and not _made.has(p))
+	var letters := _want.filter(func(p: Array) -> bool: return p[0] == "label")
+	_want = letters + _want.filter(func(p: Array) -> bool: return p[0] != "label")
 	var names: Array[String] = []
 	_whole = 1.0
 	_behind = 0.0
@@ -87,8 +99,23 @@ func fire(id: String) -> void:
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	if _eye == null:
 		await _light()
-	# The shaders first: the engine translates them on its other threads, but would stand still for one that it needs before it is ready.
+	# While programs are being made the engine can translate nothing, and stands still for whatever wants to be until all of them are done.
+	# So all that this world needs is translated before the first one is asked for. How particles move, and letters, one by one:
+	var airs := _want.filter(func(p: Array) -> bool: return p[0] == "dust" and not _airs.has(p[1]))
+	if airs.size() + letters.size():
+		await _through()
+	for p: Array in airs:
+		_air(p[1])
+		await _picture()
+	for p: Array in letters:
+		_grain(p)
+	if letters.size():
+		await _picture()
+		await _through()
+	# the shaders by the engine's other threads:
 	for n in names:
+		if _over():
+			break
 		_fetch(n)
 		mark(_heavy(n))
 		if Time.get_ticks_msec() - _slice > SLICE:
@@ -96,9 +123,11 @@ func fire(id: String) -> void:
 			_slice = Time.get_ticks_msec()
 	await _through()
 	# Then a grain of every pair. The next picture asks for all the programs it needs.
-	await _in_batches(_want.size(), 3.0, func(i: int) -> float:
-		_grain(_want[i])
-		return _loads[i])
+	doing = "programs"
+	var first := letters.size()
+	await _in_batches(_want.size() - first, 3.0, func(i: int) -> float:
+		_grain(_want[first + i])
+		return _loads[first + i])
 	_asking = false
 
 
@@ -108,29 +137,33 @@ func asked() -> void:
 		await get_tree().process_frame
 
 
-## Until everything is made. of: the world itself, for the sake of what flies about in it.
-func burnt(of: Node) -> void:
+## Until everything is made.
+func burnt() -> void:
 	if not _busy:
 		return
 	await asked()
-	await _through()
-	var seen := {}
-	for p: GPUParticles3D in of.find_children("*", "GPUParticles3D", true, false):
-		if p.process_material and not seen.has(p.process_material):
-			seen[p.process_material] = true
-			_swarm(p)
-	# So far there are only programs that can do everything. Drawing brings out faster ones, made for just this light and just these shadows.
-	await _in_batches(_grains.size(), 2.0, func(i: int) -> float:
-		RenderingServer.instance_set_layer_mask(_grains[i], SEEN)
-		return _loads[i])
-	await _picture()
-	await _through()
+	if not dropped:
+		await _through()
+		# So far there are only programs that can do everything. Drawing brings out faster ones, made for just this light and these shadows.
+		doing = "faster programs"
+		await _in_batches(_grains.size(), 2.0, func(i: int) -> float:
+			RenderingServer.instance_set_layer_mask(_grains[i], SEEN)
+			return _loads[i])
+		await _picture()
+		await _through()
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
-	for p: Array in _want:
-		_made[p] = true
+	if not dropped:
+		for p: Array in _want:
+			_made[p] = true
 	_clear()
 	share = 1.0
+	doing = ""
 	_busy = false
+
+
+## The world that is being got ready is not wanted any more. What the other threads have been given they will finish, but no more is asked for.
+func drop() -> void:
+	dropped = _busy
 
 
 ## Gets other worlds ready while somebody plays in this one, so that nobody has to wait at their borders.
@@ -138,6 +171,9 @@ func ahead(ids: Array[String]) -> void:
 	if cold() or _busy or _next == ids:
 		return
 	_next = ids
+	_turn += 1
+	var mine := _turn
+	_clear()
 	for id in ids:
 		for p in Needs.PAIRS:
 			if not id in p[4].split(" ") or _made.has(p):
@@ -145,9 +181,9 @@ func ahead(ids: Array[String]) -> void:
 			for step in 3:                # its shader, a grain of it, and the drawing of that
 				if step == 0 and _shaders.has(p[0]):
 					continue
-				while not rest:
+				while not _may():
 					await get_tree().create_timer(0.4).timeout
-				if _next != ids:
+				if mine != _turn or Main.going > 0:
 					return
 				match step:
 					0: _fetch(p[0])
@@ -157,23 +193,39 @@ func ahead(ids: Array[String]) -> void:
 						render_target_update_mode = SubViewport.UPDATE_ONCE
 				await _picture()
 				await _through()
-				if _next != ids:
+				if mine != _turn:
 					return
 			_made[p] = true
 			_clear()
 
 
-## Does something for so many grains, a few to a picture, and leaves a mark behind what each picture has asked for.
+## Nobody would notice now if a picture came late: nothing much moves, or a page lies over everything. But while the picture is being timed,
+## nothing else may be under way.
+func _may() -> bool:
+	return (rest or get_tree().paused) and not (Main.it._sheet.visible or Main.it._settling or Main.it.quality._fitting)
+
+
+## Does something for so many grains, a few to a picture, and leaves a mark behind what each picture has asked for. While two marks still
+## wait nothing more is asked for: should the engine wait for the others after all, for whatever reason, it is not for long.
 func _in_batches(many: int, times: float, what: Callable) -> void:
-	var heavy := 0.0
-	for i in many:
-		if Main.going > 0:                # the game is being closed: that waits until nothing is under way
-			return
-		heavy += what.call(i)
-		if i % BATCH == BATCH - 1 or i == many - 1:
-			await _picture()
-			mark(heavy * times)
-			heavy = 0.0
+	var some := FEW
+	var i := 0
+	while i < many and not _over():
+		var heavy := 0.0
+		for n in mini(some, many - i):
+			heavy += what.call(i)
+			i += 1
+		await _picture()
+		mark(heavy * times)
+		await get_tree().process_frame
+		some = maxi(some / 2, FEW) if marked() else mini(some * 2, LOTS)
+		while _marks.size() > 1 and not _over():
+			await get_tree().process_frame
+
+
+## No more is to be asked for: nobody wants this world any more, or the game is being closed, and that waits until nothing is under way.
+func _over() -> bool:
+	return dropped or Main.going > 0
 
 
 ## Until the next picture is drawn. While another window lies over this one the engine draws none; then this has one drawn that nobody sees,
@@ -234,8 +286,9 @@ static func _meet(here: Array[int], lock: Mutex, many: int) -> void:
 		OS.delay_msec(2)
 
 
-## The light of the worlds, a grain that throws a shadow, and the way this machine enlarges a picture: the engine's own programs, too, are
-## made when they are first needed, but those it stands still for. So one thing after the other, a picture in between.
+## The light of the worlds, the way this machine enlarges a picture, and what pages are printed with: the engine's own programs, too, are
+## made when they are first needed, but those it stands still for. So one thing after the other, a picture in between. Nothing with a
+## shape is among them: it would be waited for, and the programs that light a thing take the longest of all.
 func _light() -> void:
 	_eye = Camera3D.new()
 	_eye.cull_mask = SEEN
@@ -247,10 +300,6 @@ func _light() -> void:
 	var sun := Sky3D.lamp()
 	sun.shadow_caster_mask = SEEN         # who is hidden throws no shadow either, or the window would wait for the programs of that
 	add_child(sun)
-	var ball := MeshInstance3D.new()
-	ball.mesh = BoxMesh.new()
-	ball.position.z = -4.0
-	add_child(ball)
 	await _picture()
 	var air := WorldEnvironment.new()
 	air.environment = Sky3D.air()
@@ -271,9 +320,27 @@ func _heavy(n: String) -> float:
 	return 6.0 if n in Needs.LIT else 1.0
 
 
-## Has a shader translated. "label" is not one of ours: letters that stand in the world.
+## How particles move is worked out by the graphics chip, by a program for every kind: where they begin, whether they swell, whether they whirl.
+static func stir(m: ParticleProcessMaterial) -> int:
+	return m.emission_shape | (16 if m.scale_curve else 0) | (32 if m.turbulence_enabled else 0)
+
+
+## Particles that move in just this way.
+func _air(form: int) -> ParticleProcessMaterial:
+	if not _airs.has(form):
+		var m := ParticleProcessMaterial.new()
+		m.emission_shape = (form & 15) as ParticleProcessMaterial.EmissionShape
+		m.scale_curve = Fx._swell() if form & 16 else null
+		m.turbulence_enabled = form & 32 != 0
+		m.color_ramp = Fx._ramp(0)
+		m.get_rid()
+		_airs[form] = m
+	return _airs[form]
+
+
+## Has a shader translated.
 func _fetch(n: String) -> void:
-	_shaders[n] = load("res://shaders/%s.gdshader" % n) if n != "label" else null
+	_shaders[n] = load("res://shaders/%s.gdshader" % n) if not n in APART else null
 	if _shaders[n]:
 		_shaders[n].get_rid()
 
@@ -286,11 +353,20 @@ func _grain(p: Array) -> void:
 	_loads.append(_heavy(p[0]))
 	if p[0] == "label":
 		var l := Label3D.new()
+		l.billboard = form as BaseMaterial3D.BillboardMode
 		l.text = "·"
 		l.shaded = false
 		l.double_sided = false
 		l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		_put(l)
+		return
+	if p[0] == "dust":
+		var q := Fx._emitter(Fx.KINDS.light)
+		q.process_material = _air(form)
+		q.amount = 1
+		q.one_shot = false
+		q.emitting = true
+		_put(q)
 		return
 	var d := {primitive = p[2], format = form, vertex_count = 3, aabb = AABB(-Vector3.ONE, Vector3.ONE * 2.0), uv_scale = Vector4()}
 	d.vertex_data = _blank(rs.mesh_surface_get_format_vertex_stride(form, 3) + rs.mesh_surface_get_format_normal_tangent_stride(form, 3))
@@ -325,19 +401,6 @@ func _grain(p: Array) -> void:
 	rs.instance_set_layer_mask(r, HIDDEN)
 	_clay.append(r)
 	_grains.append(r)
-
-
-## One of what flies about: how it moves is worked out by the graphics chip, too.
-func _swarm(p: GPUParticles3D) -> void:
-	var q := GPUParticles3D.new()
-	q.process_material = p.process_material
-	q.draw_pass_1 = p.draw_pass_1
-	q.material_override = p.material_override
-	q.transform_align = p.transform_align
-	q.amount = 1
-	_loads.append(1.0)
-	_whole += 2.0
-	_put(q)
 
 
 func _put(g: GeometryInstance3D) -> void:

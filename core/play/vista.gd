@@ -35,10 +35,12 @@ func _ready() -> void:
 	if not _seen:
 		_mark = Fx.gleam(MARK, 1.5, 0.22, true)
 		_mark.position.y = TOP + 0.015
+		_mark.layers = World.GUIDE
 		add_child(_mark)
 		_breath = Fx.column(MARK, 0.55, 3.4)
 		_breath.position.y = TOP
 		_breath.set_instance_shader_parameter("i_on", 0.16)
+		_breath.layers = World.GUIDE
 		add_child(_breath)
 	set_physics_process(not _seen)
 

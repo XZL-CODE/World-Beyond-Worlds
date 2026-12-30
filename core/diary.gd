@@ -61,11 +61,11 @@ func _where() -> String:
 	var m := Main.it
 	if m.travelling:
 		var id := Game.world if Game.mote.is_empty() else "mote"
-		if m.kiln._asking:
-			return id + ": translating"
-		if m.world == null or not m.world.is_raised:
+		if m.world and not m.world.is_raised:
 			return id + ": building"
-		return id + (": programs" if m.kiln._busy else ": opening")
+		if m.kiln.doing:
+			return "%s: %s" % [id, m.kiln.doing]
+		return id + (": opening" if m.world else ": building")
 	if m._sheet.visible:
 		return "finding the size"
 	return "seen: " + ("" if m.world == null else m.world.id)

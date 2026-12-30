@@ -23,6 +23,7 @@ func _ready() -> void:
 	var cam := Camera3D.new()
 	cam.far = 4000.0
 	cam.fov = Title.FOV
+	cam.cull_mask &= ~World.GUIDE
 	main.world.add_child(cam)
 	cam.global_transform = Title.view(main.world, 0.0)
 	cam.make_current()

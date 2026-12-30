@@ -182,6 +182,7 @@ func _drawn() -> MultiMesh:
 	m.multimesh = mm
 	m.custom_aabb = AABB(Vector3.ONE * -1000.0, Vector3.ONE * 2000.0)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.layers = World.GUIDE
 	add_child(m)
 	return mm
 

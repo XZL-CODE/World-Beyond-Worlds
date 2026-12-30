@@ -58,7 +58,7 @@ func _needs() -> int:
 	for p in Needs.PAIRS:
 		for w: String in p[4].split(" "):
 			worlds[w] = true
-		if p[0] != "label" and not ResourceLoader.exists("res://shaders/%s.gdshader" % p[0]):
+		if not p[0] in Kiln.APART and not ResourceLoader.exists("res://shaders/%s.gdshader" % p[0]):
 			print("core/needs.gd: no shader ", p[0])
 			bad += 1
 	for w: String in Game.WORLDS + ["mote"]:

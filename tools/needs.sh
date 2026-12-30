@@ -18,7 +18,7 @@ runs() {
 		echo "keeps_$w mote keeps 2 as=$w"
 	done
 	echo "homecoming homecoming"
-	echo "motes mote play 8"
+	echo "motes mote play 17"                   # as many as there are moods
 }
 export -f see; export OUT GODOT
 runs | grep -E "${1:-.}" | xargs -P "${JOBS:-2}" -L 1 bash -c 'see "$@"' _

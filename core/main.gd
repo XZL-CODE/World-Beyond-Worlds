@@ -12,7 +12,8 @@ var player: Player
 var travelling := false               ## from the first step of a journey until the traveller stands in the other world
 var quality: Quality
 var kiln: Kiln
-var progress := 1.0                   ## how much of the world that is being made is there
+var progress := 1.0                   ## how much of the world that is being made is there,
+var _from := 0.0                      ## and where the counting began: further on if another one was given up for it
 var still := 0.0                      ## how much of a painted picture of the world lies over the blank paper: the title need not wait for the living one
 
 var _sheet: CanvasLayer               ## blank paper, for while there is no world to look at
@@ -95,12 +96,12 @@ func title() -> void:
 
 
 func _on_title(what: String) -> void:
-	if _sheet.visible:
-		_take_down(0.8)
-	if travelling:
-		await get_tree().create_timer(0.1).timeout
-		_on_title(what)
-		return
+	_take_down(0.8)
+	if what == "new" and travelling and Game.world != Game.WORLDS[0]:
+		_from = progress                 # nobody will see the world that is being made now
+		kiln.drop()
+	while travelling:
+		await get_tree().process_frame
 	if what == "new":
 		await cover(0.6)
 		Game.fresh()
@@ -120,10 +121,10 @@ func _on_title(what: String) -> void:
 ## Nothing of the world is drawn before the graphics chip has all its programs, see Kiln: the window would stand still.
 func open(id: String, play := true) -> void:
 	travelling = true
-	progress = 0.0
+	progress = _from
 	_look += 1
 	_sheet.visible = not OS.has_environment("WBW_STAY")
-	var bare := get_tree().root.disable_3d
+	var bare := get_tree().root.disable_3d and not kiln.dropped
 	get_tree().root.disable_3d = true
 	if world:
 		Sound.still()
@@ -146,18 +147,18 @@ func open(id: String, play := true) -> void:
 	world = w
 	add_child(w)
 	await w.raise()
+	await kiln.burnt()
 	if play:
-		enter()
-	await kiln.burnt(w)
-	if going == 0:
+		enter()                         # only now, or somebody would walk about unseen
+	if going == 0 and not kiln.dropped:
 		get_tree().root.disable_3d = bare
-	progress = 0.97                      # what is left is to see how fast it is drawn, see uncover()
 	travelling = false
 
 
 func _process(delta: float) -> void:
 	if travelling:
-		progress = maxf(progress, 0.95 * kiln.share if world == null else 0.05 + 0.90 * kiln.share + (0.05 if world.is_raised else 0.0))
+		var far := 0.95 * kiln.share if world == null else 0.05 + 0.90 * kiln.share + (0.05 if world.is_raised else 0.0)
+		progress = maxf(progress, lerpf(_from, 1.0, minf(far, 0.97)))         # what is left is to see how fast it is drawn, see uncover()
 		_calm = 0.0
 		return
 	if world == null or kiln.cold():
@@ -346,8 +347,9 @@ func uncover(seconds := 1.8) -> void:
 		return
 	_sheet.hide()
 	progress = 1.0
+	_from = 0.0
 	shown.emit()
-	if still > 0.0:
+	if still > 0.0 and player == null:
 		world.post.paper = 0.0             # the living picture takes the place of the painted one
 		await _take_down(seconds)
 		return

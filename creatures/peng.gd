@@ -683,7 +683,6 @@ func _make_air() -> void:
 	_stars.randomness = 1.0
 	_stars.visibility_aabb = AABB(Vector3(-60, -60, -60), Vector3(120, 100, 160))
 	var m: ParticleProcessMaterial = _stars.process_material
-	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	m.direction = Vector3.DOWN
 	m.spread = 60.0
 	m.initial_velocity_min = 0.3
@@ -698,7 +697,6 @@ func _make_air() -> void:
 	for p: GPUParticles3D in [_splash, _splash_drops]:
 		p.top_level = true
 		var s: ParticleProcessMaterial = p.process_material
-		s.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
 		s.emission_ring_axis = Vector3.UP
 		s.emission_ring_height = 0.6
 		s.emission_ring_radius = 5.0
@@ -738,6 +736,7 @@ func _drops(amount: int, life: float, size: Vector2, look: String) -> GPUParticl
 	mat.render_priority = 2
 	p.material_override = mat
 	var m := ParticleProcessMaterial.new()
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX if look == "peng_star" else ParticleProcessMaterial.EMISSION_SHAPE_RING
 	m.scale_min = size.x
 	m.scale_max = size.y
 	m.lifetime_randomness = 0.4

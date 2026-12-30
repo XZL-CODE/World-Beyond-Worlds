@@ -615,7 +615,6 @@ func _snow_from() -> void:
 func _make_dust() -> void:
 	_dust = _motes(900, 9.0, Vector2(0.018, 0.05), 0.0)
 	var m: ParticleProcessMaterial = _dust.process_material
-	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	m.emission_box_extents = Vector3(7.5, 0.7, 2.2)
 	m.gravity = Vector3(0, -0.10, 0)
 	m.initial_velocity_max = 0.7
@@ -625,7 +624,6 @@ func _make_dust() -> void:
 	add_child(_dust)
 	_snow = _motes(320, 4.2, Vector2(0.03, 0.075), 1.0)
 	m = _snow.process_material
-	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
 	m.emission_ring_axis = Vector3.UP
 	m.emission_ring_radius = 8.0
 	m.emission_ring_inner_radius = 1.0
@@ -659,6 +657,7 @@ func _motes(amount: int, life: float, size: Vector2, snow: float) -> GPUParticle
 	look.set_shader_parameter("u_snow", snow)
 	p.material_override = look
 	var m := ParticleProcessMaterial.new()
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING if snow > 0.5 else ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	m.spread = 180.0
 	m.scale_min = size.x
 	m.scale_max = size.y

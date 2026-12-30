@@ -66,8 +66,10 @@ func _look(n: Node) -> void:
 		elif g is GPUParticles3D:
 			mesh = g.draw_pass_1
 			how = Kiln.MANY | Kiln.COLOR | Kiln.CUSTOM
+			if g.process_material is ParticleProcessMaterial:
+				_note(w, "dust", Kiln.stir(g.process_material), 0, 0)
 		elif g is Label3D:
-			_note(w, "label", 0, 0, 0)
+			_note(w, "label", g.billboard, 0, 0)
 		if mesh:
 			for s in mesh.get_surface_count():
 				var m: Material = g.material_override
@@ -89,14 +91,22 @@ func _look(n: Node) -> void:
 	elif n is Scatter:
 		for d: Resource in n._keep:
 			if d is PropData:
-				for level in d.levels.size():
-					var m := Mats.dress(d, level)
-					for s in m.get_surface_count():
-						_pair(w, m.surface_get_material(s), m, s, 0)
+				_dressed(w, d)
+	elif w == "mote" and n is World:            # what stands on its hill is drawn by lot: whatever might
+		for p: String in n.props():
+			if PropData.exists(p):
+				_dressed(w, PropData.of(p))
 	elif "_dressed" in n:                       # a crowd
 		for m: Mesh in n._dressed.values():
 			for s in m.get_surface_count():
 				_pair(w, m.surface_get_material(s), m, s, Kiln.MANY)
+
+
+func _dressed(w: String, d: PropData) -> void:
+	for level in d.levels.size():
+		var m := Mats.dress(d, level)
+		for s in m.get_surface_count():
+			_pair(w, m.surface_get_material(s), m, s, 0)
 
 
 func _pair(w: String, m: Material, mesh: Mesh, s: int, how: int) -> void:
@@ -128,7 +138,7 @@ func _write(files: PackedStringArray) -> void:
 			if p[1].begins_with("?"):
 				print("not one of our shaders, left out: ", l)       # the kiln cannot make these; there should be none
 				continue
-			if p[1] != "label" and not lit.has(p[1]):
+			if not p[1] in Kiln.APART and not lit.has(p[1]):
 				lit[p[1]] = not RegEx.create_from_string("render_mode[^;]*unshaded").search(FileAccess.get_file_as_string("res://shaders/%s.gdshader" % p[1]))
 			var pair := '["%s", %s, %s, %s]' % [p[1], p[2], p[3], p[4]]
 			if not of.has(pair):
@@ -140,7 +150,8 @@ func _write(files: PackedStringArray) -> void:
 	s += "## What the worlds are drawn with: every shader together with every kind of mesh it is ever used on. For each pair the graphics chip\n"
 	s += "## needs programs of its own; Kiln has them made before a world is shown. tools/needs.sh plays all worlds through and writes this file;\n"
 	s += "## run it again after new things have been put into a world. One that is missing here only means a jerk when it first appears.\n\n"
-	s += "## [shader, format of the mesh, primitive, how it is drawn (see Kiln)], and the worlds it is seen in\nconst PAIRS: Array[Array] = [\n"
+	s += "## [shader, format of the mesh, primitive, how it is drawn (see Kiln)], and the worlds it is seen in. Two are no shaders: \"label\" is letters\n"
+	s += "## that stand in the world, with how they turn to who looks at them; \"dust\" is the way particles move, see Kiln.stir.\nconst PAIRS: Array[Array] = [\n"
 	for p: String in pairs:
 		var ws: Array = of[p].keys()
 		ws.sort()

@@ -47,11 +47,11 @@ the code in this repository; nothing was downloaded, except the typefaces.
    In a copy downloaded as a zip, macOS stops `play.command` the first time: click Done, go to System Settings → Privacy & Security,
    scroll down, choose Open Anyway and enter your password. It does not ask again.
 
-第一次打开要准备贴图和声音，最多约一分钟；接着显卡要为这台机器备好画法，画面可能停在白纸上几分钟，等它就好。两样都只有第一次。
+第一次打开要准备贴图和声音，最多约一分钟；接着显卡要为这台机器备好画法，标题页上有一条线慢慢填满，就是进度，等它就好。两样都只有第一次。
 语言跟着系统走，标题页上随时能换。进度自动保存。
 
 The first start takes up to about a minute to get pictures and sounds ready. After that the graphics chip prepares itself for the game, and
-the page may stay blank for a few minutes: just let it work. Both happen only once. The language follows the system and can be changed on
+a line on the title page shows how far that is: just let it work. Both happen only once. The language follows the system and can be changed on
 the title page. The journey saves itself.
 
 | | 键盘与鼠标 Keyboard and mouse | 手柄 Gamepad |
@@ -110,11 +110,11 @@ mkdir -p export && godot --headless --path . --export-release macOS
 If Godot did not come from Homebrew, write `/Applications/Godot.app/Contents/MacOS/Godot` in place of `godot`.
 
 得到 `export/World Beyond Worlds.zip`，解开就是应用（Apple 芯片）。自己打包的可以直接打开。它没有经过 Apple 公证，所以从网上
-下载来的第一次会被拦下：先双击一次，再到“系统设置 → 隐私与安全性”最下面点“仍要打开”。应用头一次打开，也会在白纸上停几分钟。
+下载来的第一次会被拦下：先双击一次，再到“系统设置 → 隐私与安全性”最下面点“仍要打开”。应用头一次打开，也会在标题页上准备一会儿。
 
 This makes `export/World Beyond Worlds.zip` with the app for Apple silicon. One you made yourself simply opens. It is not notarised
 by Apple, so a copy that was downloaded is stopped the first time: double-click it once, then go to System Settings → Privacy &
-Security and choose Open Anyway at the bottom. The app, too, may show a blank page for a few minutes the first time.
+Security and choose Open Anyway at the bottom. The app, too, prepares itself on the title page the first time.
 
 ## 画面太慢或太糊 · Too slow or too soft
 

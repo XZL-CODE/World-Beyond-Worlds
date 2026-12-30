@@ -4,13 +4,14 @@ extends RefCounted
 ## needs programs of its own; Kiln has them made before a world is shown. tools/needs.sh plays all worlds through and writes this file;
 ## run it again after new things have been put into a world. One that is missing here only means a jerk when it first appears.
 
-## [shader, format of the mesh, primitive, how it is drawn (see Kiln)], and the worlds it is seen in
+## [shader, format of the mesh, primitive, how it is drawn (see Kiln)], and the worlds it is seen in. Two are no shaders: "label" is letters
+## that stand in the world, with how they turn to who looks at them; "dust" is the way particles move, see Kiln.stir.
 const PAIRS: Array[Array] = [
 	["beam", 34359738385, 3, 0, "candlestar isles"],
 	["candlestar_bearer", 34359802975, 3, 1, "candlestar"],
-	["candlestar_ground", 34359742481, 3, 0, "candlestar"],
-	["candlestar_heaven", 34359742487, 3, 0, "candlestar"],
-	["candlestar_sea", 34359742481, 3, 0, "candlestar"],
+	["candlestar_ground", 34359742481, 3, 0, "candlestar mote"],
+	["candlestar_heaven", 34359742487, 3, 0, "candlestar mote"],
+	["candlestar_sea", 34359742481, 3, 0, "candlestar mote"],
 	["candlestar_story_flame", 34359742487, 3, 0, "candlestar"],
 	["candlestar_story_morning", 34359742487, 3, 0, "candlestar"],
 	["candlestar_story_veil", 34896613471, 3, 0, "candlestar"],
@@ -36,6 +37,15 @@ const PAIRS: Array[Array] = [
 	["dragon", 34896613471, 3, 0, "inkcloud"],
 	["dragon_hair", 34896613471, 3, 0, "inkcloud"],
 	["dragon_ink", 34359742513, 3, 0, "inkcloud"],
+	["dust", 1, 0, 0, "candlestar celadon clockmoon inkcloud isles mote sandfall"],
+	["dust", 17, 0, 0, "candlestar celadon clockmoon inkcloud isles mote sandfall"],
+	["dust", 19, 0, 0, "sandfall"],
+	["dust", 22, 0, 0, "candlestar celadon isles sandfall"],
+	["dust", 3, 0, 0, "candlestar isles sandfall"],
+	["dust", 33, 0, 0, "candlestar celadon clockmoon inkcloud isles mote sandfall"],
+	["dust", 35, 0, 0, "clockmoon"],
+	["dust", 38, 0, 0, "clockmoon"],
+	["dust", 6, 0, 0, "candlestar isles sandfall"],
 	["figure", 34359802975, 3, 1, "candlestar celadon clockmoon inkcloud isles mote sandfall"],
 	["figure_scarf", 34359742481, 3, 0, "candlestar celadon clockmoon inkcloud isles mote sandfall"],
 	["figure_umbrella", 34359799903, 3, 0, "candlestar celadon clockmoon inkcloud isles mote sandfall"],
@@ -77,6 +87,7 @@ const PAIRS: Array[Array] = [
 	["inkcloud_water", 34359742513, 3, 0, "inkcloud"],
 	["isles_ground", 34359742481, 3, 0, "isles"],
 	["label", 0, 0, 0, "inkcloud"],
+	["label", 2, 0, 0, "inkcloud"],
 	["life_air", 34359742489, 3, 0, "celadon clockmoon inkcloud isles mote sandfall"],
 	["life_dart", 34896613471, 3, 10, "celadon mote sandfall"],
 	["life_firefly", 34359742489, 3, 0, "celadon isles mote"],
@@ -130,7 +141,7 @@ const PAIRS: Array[Array] = [
 	["solid/clockmoon_hot", 34896613471, 3, 0, "clockmoon"],
 	["solid/clockmoon_ice", 34896613471, 3, 0, "clockmoon mote"],
 	["solid/clockmoon_sand", 34896613471, 3, 0, "clockmoon"],
-	["solid/crystal", 34896613471, 3, 0, "candlestar"],
+	["solid/crystal", 34896613471, 3, 0, "candlestar mote"],
 	["solid/ember", 34896613471, 3, 0, "sandfall"],
 	["solid/glass", 34359738399, 3, 2, "clockmoon isles sandfall"],
 	["solid/glass", 34896613471, 3, 0, "candlestar celadon clockmoon inkcloud isles mote sandfall"],
@@ -141,7 +152,7 @@ const PAIRS: Array[Array] = [
 	["solid/inkleaf", 34896613471, 3, 0, "inkcloud mote"],
 	["solid/inkleaf", 34896613471, 3, 2, "candlestar inkcloud"],
 	["solid/inkleaf_near", 34896613471, 3, 0, "inkcloud mote"],
-	["solid/inkpaper", 34896613471, 3, 0, "candlestar inkcloud"],
+	["solid/inkpaper", 34896613471, 3, 0, "candlestar inkcloud mote"],
 	["solid/inkpaper", 34896613471, 3, 2, "candlestar"],
 	["solid/inkrock", 34896613471, 3, 0, "inkcloud mote"],
 	["solid/inkrock", 34896613471, 3, 2, "candlestar inkcloud"],

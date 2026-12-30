@@ -120,6 +120,7 @@ func _eye() -> void:
 	_cam = Camera3D.new()
 	_cam.far = 4000.0
 	_cam.fov = FOV
+	_cam.cull_mask &= ~World.GUIDE
 	_cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	World.current.add_child(_cam)
 	_cam.make_current()
@@ -140,7 +141,8 @@ static func view(w: World, time: float) -> Transform3D:
 	var side := Vector2(from.x, from.z).normalized() if Vector2(from.x, from.z).length() > 20.0 else Vector2(0, 1)
 	var p := side.rotated(a) * away
 	var eye := Vector3(p.x, maxf(w.land.y_at(p.x, p.y), 0.0) + 15.0, p.y)
-	return Transform3D(Basis(), eye).looking_at(Vector3(side.rotated(a + 0.9).x * 40.0, 30.0, side.rotated(a + 0.9).y * 40.0))
+	var to := side.rotated(a + 0.9) * 40.0
+	return Transform3D(Basis(), eye).looking_at(Vector3(to.x, eye.y + 15.0, to.y))
 
 
 func _process(delta: float) -> void:
