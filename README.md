@@ -1,146 +1,261 @@
-# 界外有界 · World Beyond Worlds
+<h1 align="center">World Beyond Worlds</h1>
 
-![天的外头有人划船经过 Someone is rowing past, outside the sky](docs/pictures/passer.jpg)
+<p align="center"><b>English</b> &nbsp;·&nbsp; <a href="README.zh-CN.md">简体中文</a></p>
 
-一个小小的旅人，提着一盏灯，在一座码头的尽头醒来。把这个世界重新点亮，就会有什么醒过来，带你穿过天空。穿过去回头一看：
-整个世界，原来只是更大的世界里的一件小东西。六个世界，一个套着一个；往外走，界外有界，往里看，界中有界。
+<p align="center"><img src="docs/pictures/isles_two_boats.jpg" alt="Sunset at sea. The traveller rows a small boat with a lantern at its bow. Behind, outside the glass sky, a woman in a straw hat rows a boat as large as a mountain." width="100%"><br>
+<sub><i>Two boats out at sunset. One of them belongs to the next world.</i></sub></p>
 
-A small traveller with a lantern wakes at the end of a jetty. Light a world again and something wakes in it, and carries you out
-through the sky. Then you look back, and the whole of it was one small thing in a larger world. Six worlds, one inside another.
-Outward there is always another world, and inward there is too.
+<p align="center">
+<b>An open-world game of six worlds, each one a small thing in the next.</b><br>
+Made entirely by AI. All its landscapes, models, sounds and music come out of about 89,000 lines of code.<br>
+For Macs with Apple silicon, in English and Chinese.
+</p>
 
-![浮屿海 The Drifting Isles](docs/pictures/isles.jpg)
+You wake at the end of a jetty and pick up the lantern from the bench. There are ropes in the sky here, as thick as towers, and the island's
+astronomer would like somebody to go up and look: are they hanging down, or are they holding everyone up? You light the lamps, lend people a hand,
+learn to glide under a paper umbrella. Then something in the bay wakes up, takes you on its back and climbs. The sky turns out to be glass, and it
+breaks. When you look back, the islands, the mountain and the whole sea are inside a fishing float that hangs from somebody's jetty, in a valley far
+larger than anything you knew.
 
-用 Godot 4.8 做的开放世界游戏，中文和英文都是原文。画面、模型、音乐、声响全部由这个仓库里的代码生成，没有下载来的素材（字体除外）。
+That valley has a sky, too.
 
-An open-world game made with Godot 4.8, written in Chinese and in English. Every hill, model, sound and piece of music is made by
-the code in this repository; nothing was downloaded, except the typefaces.
+<p align="center"><img src="docs/pictures/way_out.webp" alt="A moving picture. A whale breaks the glass sky, and the sea it came from is inside a fishing float. The float hangs in a valley that is a tray of hills, the tray stands in an hourglass, the hourglass in a snow globe, the snow globe in a painted scroll, the scroll in a lantern. At the end the traveller sits beside that lantern, and what is inside it is the first sea." width="100%"><br>
+<sub><i>Twenty seconds: out of one world into the next, six times over, until you are back in the first.</i></sub></p>
 
-## 开始玩 · Play
+<p align="center">
+<a href="#the-six-worlds">The six worlds</a> &nbsp;·&nbsp;
+<a href="#somebody-is-out-there">Somebody is out there</a> &nbsp;·&nbsp;
+<a href="#play">Play</a> &nbsp;·&nbsp;
+<a href="#how-it-was-made">How it was made</a> &nbsp;·&nbsp;
+<a href="#more-pictures">More pictures</a>
+</p>
 
-1. 把这个仓库拿到电脑上：在 GitHub 页面点“Code → Download ZIP”再解开，或者用 `git clone --depth 1`（不带历史），都是约 200 MB。
-   里头要有 `play.command`；没有，就是拿错了分支：先在页面左上角换到放着游戏的分支再下载，或者给 `git clone` 加上 `-b 分支名`。
+## The six worlds
 
-   Get this repository onto your computer: Code → Download ZIP on the GitHub page, then unzip it, or `git clone --depth 1`, which
-   leaves out the history. Either is about 200 MB. It must contain `play.command`. If it does not, you have the wrong branch: switch to
-   the one that holds the game at the top left of the page before you download, or add `-b` and its name to `git clone`.
+Every picture on this page was taken inside the game. None of them has been retouched.
 
-2. 装 Godot 4.8 或更新的版本：到 [godotengine.org/download/macos](https://godotengine.org/download/macos) 下载（普通版，不用 .NET 版），
-   解开后把 Godot 拖进“应用程序”。装了 Homebrew 的话，一行也行。
+### 1. The Drifting Isles
 
-   Install Godot 4.8 or newer: download it from [godotengine.org/download/macos](https://godotengine.org/download/macos) (the plain
-   version, not the .NET one), unzip it and drag Godot into Applications. If you have Homebrew, one line does it:
+*“The sky is cold, and smooth, and it rings when you knock.”*
+
+<p align="center"><img src="docs/pictures/isles_arch.jpg" alt="A great stone arch rises from the sea in golden light, the low sun stands in its opening, and a small boat rows past its foot." width="100%"><br>
+<sub><i>The great arch, late in the day. There is just room for a small boat.</i></sub></p>
+
+A small round sea under a net of rope. There is a lighthouse to climb, an observatory whose mirrors have to be turned, a red bridge, the
+bones of a whale on an island of their own, and far out in the water a stone arch to row to.
+
+<p align="center"><img src="docs/pictures/isles_lighthouse.jpg" alt="Dawn. A white lighthouse with a winding stair stands on a dark cliff, the sun rises beside it, the island’s peak is grey in the mist behind, and a small boat with a lantern lies in front." width="100%"><br>
+<sub><i>Dawn behind the lighthouse. Nobody has put the lamp out yet.</i></sub></p>
+
+<p align="center"><img src="docs/pictures/isles_umbrella.jpg" alt="The traveller hangs under a red paper umbrella high above a blue bay. Ahead lies the whole island with its peak, the lighthouse, a red bridge and a white house." width="100%"><br>
+<sub><i>A paper umbrella, a good wind, and most of the island still to walk.</i></sub></p>
+
+### 2. Celadon Valley
+
+*“The rim that nobody ever crossed turns out to be glaze.”*
+
+<p align="center"><img src="docs/pictures/celadon_terraces.jpg" alt="Morning mist. A pale sun stands over limestone peaks with trees on their heads, and once more in the flooded rice terraces in front. The traveller stands small on a bank between two fields." width="100%"><br>
+<sub><i>Early morning on the rice terraces, with one sun in the sky and one in the field.</i></sub></p>
+
+Limestone peaks in the mist, a long lake, waterfalls, rice terraces with the whole sky lying in them. You arrive on a jetty, and your first
+world hangs beside it in its net, still glowing. The mountains at the edge are a little too smooth, and finely crackled: this valley is a
+tray of miniature hills.
+
+<p align="center"><img src="docs/pictures/celadon_ferry.jpg" alt="Dusk on a still lake. A covered boat with a lantern is rowed past dark pillars of rock; behind them, in the pink haze, stands a ruined arch as large as a mountain." width="100%"><br>
+<sub><i>The evening ferry. The ruin in the haze stands in the next world.</i></sub></p>
+
+<p align="center"><img src="docs/pictures/celadon_temple.jpg" alt="Night in a bamboo grove. A temple with three curved roofs, lit from inside, stands under a sky full of stars. A fire burns in an iron basket beside it, a monk sits below the bells, and the traveller is coming up the path." width="100%"><br>
+<sub><i>The temple in the bamboo. Its bells went quiet the day the crane left.</i></sub></p>
+
+### 3. The Sandfall
+
+*“Everything that falls has to come through here.”*
+
+<p align="center"><img src="docs/pictures/sandfall_dune.jpg" alt="Sunset over one enormous dune, rose on one side and violet on the other. A thread of sand falls onto its crest from high above, and the traveller glides past, very small, under a red umbrella." width="100%"><br>
+<sub><i>The sand never stops falling. The dune never gets any higher.</i></sub></p>
+
+A thread of sand falls from the middle of the sky onto one great dune and never stops, for all of this is inside an hourglass. Around the dune
+are red canyons, a green oasis and half-buried colonnades, and a manta swims through the sand. In the east, beyond the glass, stands a clock as
+large as a range of mountains. Out there it is snowing.
+
+<p align="center"><img src="docs/pictures/sandfall_canyon.jpg" alt="The traveller floats under a red umbrella between high canyon walls striped in red, ochre and cream." width="100%"><br>
+<sub><i>The canyon took ages to carve. Floating through takes a minute.</i></sub></p>
+
+<p align="center"><img src="docs/pictures/sandfall_oasis.jpg" alt="Sunrise at a desert pool, seen through reeds. Palms and a tower of red rock are mirrored in the water, and a clock tower as large as a mountain fades into the haze behind." width="100%"><br>
+<sub><i>Dawn at the oasis. By the clock in the haze it is five to twelve.</i></sub></p>
+
+### 4. Clockmoon Ridge
+
+*“Now and then the snow falls upward. That's somebody picking us up. You just hold on to your cup.”*
+
+<p align="center"><img src="docs/pictures/clockmoon_plum.jpg" alt="Night. A red plum tree in flower stands on a snow crest beside a lit stone lantern. Above the black mountain hangs a moon that is a clock face at five to twelve." width="100%"><br>
+<sub><i>A plum tree in flower, a clock for a moon, and something asleep in the branches.</i></sub></p>
+
+Night and deep snow. The windows of the village are lit, the hot springs steam, and brass cogwheels stick out of the slopes. The moon is a
+clock that stopped at five to twelve, and it is you who gets it going again.
+
+<p align="center"><img src="docs/pictures/clockmoon_ice.jpg" alt="The traveller stands beside a burning brazier on a frozen lake. Northern lights hang over the dark mountains, and the clock moon sits on the highest peak." width="100%"><br>
+<sub><i>Five to twelve. It has been five to twelve for quite a while.</i></sub></p>
+
+<p align="center"><img src="docs/pictures/clockmoon_sunrise.jpg" alt="Sunrise over snowy mountains. The traveller glides under an open red umbrella, high in the air, towards a black horn of rock and the pale clock moon. Both its hands point to twelve." width="100%"><br>
+<sub><i>Twelve at last, and with it the morning.</i></sub></p>
+
+### 5. Inkcloud Heights
+
+*“From close to, the sun is a seal.”*
+
+<p align="center"><img src="docs/pictures/inkcloud_dragon.jpg" alt="A landscape in black ink on pale paper. A black dragon flies out from a cliff with a pine, towards a red seal in the empty sky. Grey peaks and hanging stones stand in the mist below." width="100%"><br>
+<sub><i>The dragon has left its cliff and would like a word with the sun.</i></sub></p>
+
+This world is a painted scroll: brush, ink and blank paper, with the painter's red stamp for a sun. Peaks stand in a white sea of cloud, and
+there is colour only where you have brought it. The dragon on the cliff was painted without eyes, and somebody will have to dot them.
+
+<p align="center"><img src="docs/pictures/inkcloud_green.jpg" alt="A world of white paper and black strokes. Only one island, with a house, bamboo and pines, has its green back." width="100%"><br>
+<sub><i>Colour comes back one island at a time.</i></sub></p>
+
+<p align="center"><img src="docs/pictures/inkcloud_cliff.jpg" alt="The same world in full colour: blue and green hills, a rock hanging in the air, stepping stones of ink. A huge pale dragon is painted round a blue cliff, its eyes still blank. The traveller stands on the path below." width="100%"><br>
+<sub><i>The same world with its colours back. The dragon is still waiting for its eyes.</i></sub></p>
+
+### 6. The Candlestar Sea
+
+*“There is a light inside it that looks a long way off.”*
+
+<p align="center"><img src="docs/pictures/candlestar_bridge.jpg" alt="A river of stars pours down to the horizon and lies once more in the still water. The traveller stands with a lantern beside a small bridge of salt, crystal trees glow on the left." width="100%"><br>
+<sub><i>The river of stars ends at a small bridge, and starts again in the water.</i></sub></p>
+
+A shallow sea at the end of everything, so still that there are two of every star. The worlds you came out of hang overhead as constellations:
+the float, the tray, the hourglass, the snow globe, the scroll. The sky is warm paper on enormous ribs, and the sun is a candle flame. You are
+inside a lantern, and you know that lantern. You have been carrying it since the first minute.
+
+<p align="center"><img src="docs/pictures/candlestar_whale.jpg" alt="A whale leaps out of a shallow golden sea in front of a candle flame taller than the mountains. Behind it the sky is paper on huge ribs. The traveller stands small at the left." width="100%"><br>
+<sub><i>The whale from the first world again. It has come a long way.</i></sub></p>
+
+<p align="center"><img src="docs/pictures/candlestar_bearer.jpg" alt="Dusk among the stars. On the paper sky stands a colossal shadow with a straw hat, a scarf and a lantern. In front of it, in the shallow water, stands the traveller: the same hat, the same scarf, the same lantern." width="100%"><br>
+<sub><i>Somebody carries this world in a lantern. The hat looks familiar.</i></sub></p>
+
+## Somebody is out there
+
+<p align="center"><img src="docs/pictures/giant_tortoise.jpg" alt="A tortoise as large as a mountain range, carved like an inkstone, carries a paper lantern on a pole and looks in through the starry sky. On a snowy ridge below stands the traveller with a small lantern." width="100%"><br>
+<sub><i>The neighbour has stopped by to see what is inside the snow globe.</i></sub></p>
+
+Every few minutes somebody goes by outside the sky, as large as a mountain: a woman rowing a boat, a caravan, children on their way home with
+paper rabbits, a tortoise out for a walk. They are people of the next world with errands of their own. When you get there yourself, they are
+the usual size, and you can talk to them.
+
+<p align="center"><img src="docs/pictures/giant_children.jpg" alt="A desert at dusk. Behind the dunes, as large as mountains, three children walk by in falling snow, each with a paper rabbit lantern on a stick. The traveller stands small in the sand in front." width="100%"><br>
+<sub><i>Children on their way home, outside the hourglass. It is snowing where they are.</i></sub></p>
+
+Once you are out, you can walk up to the world you came from and bend over it. The lamps you lit in there are still burning.
+
+<p align="center"><img src="docs/pictures/held_scroll.jpg" alt="By a candle-lit sea lies a long scroll, unrolled. Blue and green peaks no taller than a hand stand on the white paper, a red seal is stamped in the corner, and the traveller stands on the far side with a lantern." width="100%"><br>
+<sub><i>The fifth world, looked at from the sixth. The red seal was its sun.</i></sub></p>
+
+Every world has one great creature, and it is the way out: a whale, a crane, a manta, a moth, a dragon, and at last the whale again, which leaps
+out of the sea and turns into a bird.
+
+<p align="center"><img src="docs/pictures/creature_whale.jpg" alt="A whale with a small garden on its back leaps out of the sea at sunset, between a stone arch and the giant boat outside the glass. High above it the traveller hangs under a red umbrella." width="100%"><br>
+<sub><i>That small island in the bay was only asleep.</i></sub></p>
+
+It goes inwards as well. Bottles, shells and teacups hold small round worlds that are made up on the spot, and in each of them stands the next
+bottle. There is no last one.
+
+<p align="center"><img src="docs/pictures/mote_teacup.jpg" alt="The inside of a huge porcelain cup, painted with a blue plum branch and a swallow. In the tea lies an island with pines, a beach and a pavilion on a rock, and above the rim is the sky. The traveller stands on the beach, very small." width="100%"><br>
+<sub><i>An island in a teacup. The rim is the horizon.</i></sub></p>
+
+## Play
+
+You need a Mac with Apple silicon (M1 or later). The whole game is in English and in Chinese. It starts in the language of your system, and you can
+change that on the title page.
+
+1. Get the game: press the green **Code** button at the top of this page, then **Download ZIP**, and unzip it. If you are at home in Terminal, this
+   does the same:
+
+   ```bash
+   git clone --depth 1 https://github.com/XZL-CODE/World-Beyond-Worlds.git
+   ```
+
+   Either is about 215 MB.
+
+2. Install Godot 4.8 or newer, the free engine it runs on: from [godotengine.org](https://godotengine.org/download/macos) (the plain version, not
+   the .NET one; unzip it and drag Godot into Applications), or with Homebrew:
 
    ```bash
    brew install --cask godot
    ```
 
-3. 双击 `play.command`；或者在终端里： Double-click `play.command`, or in a terminal:
+3. Open the folder and double-click `play.command`. In a copy downloaded as a zip, macOS stops it the first time: click Done, go to System
+   Settings → Privacy & Security, scroll down, choose Open Anyway and enter your password. It does not ask again. A Terminal window opens along with
+   the game; leave it open while you play.
 
-   ```bash
-   ./play.command
-   ```
-
-   从网上下载的压缩包，macOS 头一次会拦下 `play.command`：点“完成”，到“系统设置 → 隐私与安全性”，往下拉，点“仍要打开”，再输一次密码。
-   以后就不再问了。
-
-   In a copy downloaded as a zip, macOS stops `play.command` the first time: click Done, go to System Settings → Privacy & Security,
-   scroll down, choose Open Anyway and enter your password. It does not ask again.
-
-第一次打开要准备贴图和声音，最多约一分钟；接着显卡要为这台机器备好画法，标题页上有一条线慢慢填满，就是进度，等它就好。两样都只有第一次。
-语言跟着系统走，标题页上随时能换。进度自动保存。
-
-The first start takes up to about a minute to get pictures and sounds ready. After that the graphics chip prepares itself for the game, and
-a line on the title page shows how far that is: just let it work. Both happen only once. The language follows the system and can be changed on
-the title page. The journey saves itself.
-
-| | 键盘与鼠标 Keyboard and mouse | 手柄 Gamepad |
-|---|---|---|
-| 走动 Walk | W A S D | 左摇杆 Left stick |
-| 四下看 Look | 鼠标、触控板、方向键 Mouse, trackpad, arrow keys | 右摇杆 Right stick |
-| 跳；空中按住滑翔 Jump; hold in the air to glide | 空格 Space | A |
-| 按住跑 Hold to run | Shift | LB，或按一下左摇杆 LB, or click the left stick once |
-| 说话、点灯、拾起 Talk, kindle, take | E | X |
-| 放光，按久些更远 Pulse of light, hold for more | F 或左键 F or click | RB |
-| 疾行（第三界学会）Dash (learned in the third world) | 点一下 Tap Shift | 点一下 Tap LB |
-| 唤风（第五界学会）Call the wind (learned in the fifth) | R | Y |
-| 请一点光带路 Ask a wisp for the way | Q | ↑ |
-| 升级以后挑一样本领 Choose a boon after a level | B | B |
-| 地图，还有各界的界图 Map, and the nest of worlds | M | ⧉ |
-| 留影：镜头随你飞，照片存进“图片”文件夹 Take a picture: fly the camera, it is saved in your Pictures folder | P | ← |
-| 所有操作 All controls | H | ↓ |
-| 歇一歇、设置、离开 Pause, settings, quit | Esc | ≡ |
-
-不知道该做什么的时候：屏幕右上角永远写着下一件事，**Q** 会放出一点光，沿着路飞给你看。
+The first start takes some patience. Godot needs about a minute to get pictures and sounds ready, and then the title page tells you how far your
+graphics chip is with its own preparations. Both happen only once. The journey saves itself.
 
 When you don't know what to do: the next thing is always written at the top right, and **Q** sends a wisp along the way there.
 
-## 六个世界 · The six worlds
+<details>
+<summary><b>Controls</b></summary>
+<br>
 
-| | | |
+| | Keyboard and mouse | Gamepad |
 |---|---|---|
-| ![](docs/pictures/isles_small.jpg)<br>浮屿海 The Drifting Isles | ![](docs/pictures/celadon_small.jpg)<br>青釉谷 Celadon Valley | ![](docs/pictures/sandfall_small.jpg)<br>坠沙原 The Sandfall |
-| ![](docs/pictures/clockmoon_small.jpg)<br>钟月岭 Clockmoon Ridge | ![](docs/pictures/inkcloud_small.jpg)<br>墨云天 Inkcloud Heights | ![](docs/pictures/candlestar_small.jpg)<br>烛星海 Candlestar Sea |
+| Walk | W A S D | Left stick |
+| Look | Mouse, trackpad, arrow keys | Right stick |
+| Jump; hold in the air to glide | Space | A |
+| Hold to run | Shift | LB, or click the left stick once |
+| Talk, kindle, take | E | X |
+| Pulse of light, hold for more | F or click | RB |
+| Dash (learned in the third world) | Tap Shift | Tap LB |
+| Call the wind (learned in the fifth) | R | Y |
+| Ask a wisp for the way | Q | ↑ |
+| Choose a boon after a level | B | B |
+| Map, and the nest of worlds | M | ⧉ |
+| Take a picture: fly the camera, it is saved in your Pictures folder | P | ← |
+| All controls | H | ↓ |
+| Pause, settings, quit | Esc | ≡ |
 
-| | |
-|---|---|
-| ![](docs/pictures/clock_inside.jpg)<br>坠沙原的天上有一座钟，夜里有人提着灯从外头走过。<br>There is a clock in the sky over the Sandfall, and at night somebody walks past out there with a light. | ![](docs/pictures/clock_outside.jpg)<br>后来走到外头：钟的前面摆着一只沙漏，那片沙漠就在里面。<br>Later one stands outside. In front of the clock there is an hourglass, and that desert is in it. |
+</details>
 
-每个世界有三座烽火、一种新的本事、几位各有心事的人，和一头沉睡的大生灵。天的外头不时有人路过，和山一样大：那是下一个世界的人，
-在赶自己的路。瓶子、贝壳、茶碗里还有数不完的小世界“芥子界”，每一个都是当场生成的，里头又摆着下一个。走完六界，路会接回起点：升的级、学会的本事都留着，时辰和旧相识会有些不同。
+<details>
+<summary><b>Turn it into a Mac app</b></summary>
+<br>
 
-Each world has three beacons, one new thing to learn, a few people with small troubles of their own, and one great creature asleep.
-Every so often somebody goes by outside the sky, as large as a mountain: one of the people of the next world, on an errand of their own.
-Bottles, shells and teacups hold mote worlds without end, made up on the spot, each with the next one standing in it. After the
-sixth world the road leads back to the first: what you have become stays, but the hour is different, and so are old friends.
-
-## 打包成 Mac 应用 · Make a Mac app
-
-先装导出模板：打开 Godot，导入这个文件夹里的 `project.godot`，在菜单“编辑器 → 管理导出模板”里点“下载并安装”。然后打开终端，
-输入 `cd `（后面有个空格），把这个文件夹拖进去，按回车，再运行：
-
-First install the export templates: open Godot, import the `project.godot` of this folder, and choose Editor → Manage Export
-Templates → Download and Install. Then open Terminal, type `cd ` with a space after it, drag this folder in, press Return, and run:
+First install the export templates: open Godot, import the `project.godot` of this folder, and choose Editor → Manage Export Templates →
+Download and Install. Then open Terminal (press ⌘ and the space bar, type Terminal, press Return), type `cd ` with a space after it, drag this
+folder into the window, press Return, and run:
 
 ```bash
 mkdir -p export && godot --headless --path . --export-release macOS
 ```
 
-不是用 Homebrew 装的，就把 `godot` 换成 `/Applications/Godot.app/Contents/MacOS/Godot`。
 If Godot did not come from Homebrew, write `/Applications/Godot.app/Contents/MacOS/Godot` in place of `godot`.
 
-得到 `export/World Beyond Worlds.zip`，解开就是应用（Apple 芯片）。自己打包的可以直接打开。它没有经过 Apple 公证，所以从网上
-下载来的第一次会被拦下：先双击一次，再到“系统设置 → 隐私与安全性”最下面点“仍要打开”。应用头一次打开，也会在标题页上准备一会儿。
+This makes `export/World Beyond Worlds.zip` with the app for Apple silicon. One you made yourself simply opens. It is not notarised by Apple, so
+a copy that was downloaded is stopped the first time: double-click it once, then go to System Settings → Privacy & Security and choose Open Anyway
+at the bottom. The app, too, prepares itself on the title page the first time.
 
-This makes `export/World Beyond Worlds.zip` with the app for Apple silicon. One you made yourself simply opens. It is not notarised
-by Apple, so a copy that was downloaded is stopped the first time: double-click it once, then go to System Settings → Privacy &
-Security and choose Open Anyway at the bottom. The app, too, prepares itself on the title page the first time.
+</details>
 
-## 画面太慢或太糊 · Too slow or too soft
+<details>
+<summary><b>Too slow or too soft</b></summary>
+<br>
 
-“自动”会在每个世界打开时量一下这台机器，再决定画多细；一直慢，就自己降下来，有余力再升上去。也可以在设置里指定省力、适中或精细。
-打开“显示性能”能看到帧数和每帧耗时。
+"Picture quality" in the settings starts on "Automatic": whenever a world opens, the game tries out the machine and decides how finely to draw. It
+steps down by itself if the picture stays slow, and up again when there is time to spare. You can also choose Low, Medium or High yourself.
+"Performance readout" shows the frames per second and the time each one takes.
 
-"Automatic" tries out the machine whenever a world opens and decides how finely to draw it. It steps down by itself if the
-picture stays slow, and up again when there is time to spare. You can also choose Low, Medium or High in the settings. "Performance
-readout" shows frames a second and the time each takes.
+Godot 4.8 takes longer over lights on Apple chips than it should (a [known bug in the engine](https://github.com/godotengine/godot/issues/126382);
+the fix is written but not released yet). The game already goes easy on lights, but a later 4.8.x is worth installing when it comes: download it
+again as in step 2 and replace the old one, or with Homebrew: `brew upgrade --cask godot`. An app you exported yourself has to be exported again.
 
-Godot 4.8 在 Apple 芯片上画灯光，比应有的慢（[引擎的已知问题](https://github.com/godotengine/godot/issues/126382)，修复已经写好，还没有发布）。
-游戏已经省着用灯了；以后出了 4.8.1 这样的小版本，还是值得更新：照第 2 步重新下载，换掉旧的；用 Homebrew 装的，输入
-`brew upgrade --cask godot`。自己导出的 App 要再导出一次。
+</details>
 
-Godot 4.8 takes longer over lights on Apple chips than it should (a [known fault of the engine](https://github.com/godotengine/godot/issues/126382);
-the mend is written but not released yet). The game already goes easy on lights, but a later 4.8.x is worth installing when it comes:
-download it again as in step 2 and replace the old one, or with Homebrew: `brew upgrade --cask godot`. An app you exported yourself has
-to be exported again.
+<details>
+<summary><b>Something looks wrong, or it does not open</b></summary>
+<br>
 
-## 画面不对，或者打不开 · If something looks wrong, or it does not open
-
-换另一条画图的路试试（用 Vulkan 代替 Metal，慢一些）：打开终端，输入 `cd `（后面有个空格），把这个文件夹拖进去，按回车，再运行
-第一行。玩的是应用，就先把它放进“应用程序”，再运行第二行。
-
-Try the other way of drawing (Vulkan instead of Metal, a little slower): open Terminal, type `cd ` with a space after it, drag this
-folder in, press Return, and run the first line. If you play the app, put it into Applications and run the second line.
+Try the other way of drawing (Vulkan instead of Metal, a little slower): open Terminal (press ⌘ and the space bar, type Terminal, press Return),
+type `cd ` with a space after it, drag this folder into the window, press Return, and run the first command below. If you play the app, put it into
+Applications and run only the second one.
 
 ```bash
 ./play.command --rendering-driver vulkan
@@ -150,27 +265,63 @@ folder in, press Return, and run the first line. If you play the app, put it int
 open -a "World Beyond Worlds" --args --rendering-driver vulkan
 ```
 
-出了什么事，记在这个文件里：What happened is written down in this file:
-`~/Library/Application Support/Godot/app_userdata/World Beyond Worlds/logs/godot.log`
+What happened is written down in the folder `~/Library/Application Support/Godot/app_userdata/World Beyond Worlds` (in Finder: Go → Go to Folder, and
+paste this in): errors in `logs/godot.log`, and in `start.txt` how long each step of the last start took.
 
-## 想改点什么 · To change something
+</details>
 
-- [docs/DESIGN.md](docs/DESIGN.md)：想法、规则、六个世界 the idea, the rules, the six worlds
-- [docs/MAKING.md](docs/MAKING.md)：东西在哪、怎么做的、常用命令、测试 where things are, how they are made, everyday commands, tests
-- [docs/STORY.md](docs/STORY.md)：每个世界里的人和事 the people and what happens
+## How it was made
 
-## 参考场景 · The reference scene
+One person made a wish: a universe of worlds within worlds, where you can go on climbing outwards. Everything after that was done by AI.
+It thought up the six worlds and the people in them, and it wrote about **89,000 lines of code**, **153 shaders** among them. The code
+makes all the rest: the land, the skies, **425 models** and **182 sounds and pieces of music**. Nothing was downloaded except the typefaces; even the
+wind is computed. It took less than two days from the first commit to a game that can be played from beginning to end.
 
-`reference/one-small-discrepancy/` 是先前用 Three.js 做的场景，完整，可以单独运行（`npm install`，`npm run dev`）。它只供找灵感：
-这个游戏延续它的风景和建模风格，不沿用它的内容。
+The engine is [Godot](https://godotengine.org) 4.8. Python scripts in `tools/bake/` shape the land, model every rock, tree, house and creature, and
+compute the sounds and the music; the game packs what they make. Clouds, water, ink and snow are shaders.
 
-`reference/one-small-discrepancy/` is an earlier scene made with Three.js, complete and runnable on its own (`npm install`,
-`npm run dev`). It is only there for inspiration: the game keeps the spirit of its landscapes and models, not its content.
+The machine it was made on has no graphics card. Every picture on this page was drawn by the processor, with the game's own renderer on its highest
+setting, and that is also how the AI looked at its own work. Robot players see only what a newcomer sees, and get help only with the riddles. They play
+every world from the first lamp to the last beacon, some of them clumsy on purpose. A complete round of tests, `tools/tests.sh`, is 82 runs.
 
-## 字体与引擎 · Typefaces and engine
+- [docs/DESIGN.md](docs/DESIGN.md): the idea, the rules, the six worlds
+- [docs/STORY.md](docs/STORY.md): the people and what happens
+- [docs/MAKING.md](docs/MAKING.md): where things are, how they are made, everyday commands, tests
 
-思源宋体（Noto Serif SC）、马善政楷书（Ma Shan Zheng）和 Newsreader 都用 SIL 开放字体许可证（OFL 1.1），全文在 `art/fonts/`。引擎是
-[Godot](https://godotengine.org)，MIT 许可证，全文在 `art/LICENSE_godot.txt`。打包的应用里也带着它们。
+<details>
+<summary><b>Typefaces, engine, reference scene</b></summary>
+<br>
 
-Noto Serif SC, Ma Shan Zheng and Newsreader are under the SIL Open Font License 1.1; the texts are in `art/fonts/`. The engine is
-[Godot](https://godotengine.org), under the MIT licence in `art/LICENSE_godot.txt`. The packed app carries them too.
+Noto Serif SC, Ma Shan Zheng and Newsreader are under the SIL Open Font License 1.1; the texts are in `art/fonts/`. Godot is under the MIT licence in
+`art/LICENSE_godot.txt`. The packed app carries them too.
+
+`reference/one-small-discrepancy/` is an earlier scene made with Three.js, complete and runnable on its own (`npm install`, `npm run dev`). It is only
+there for inspiration: the game keeps the spirit of its landscapes and models, not its content.
+
+</details>
+
+## More pictures
+
+<p align="center">
+<a href="docs/pictures/more_isles_bridge.jpg"><img src="docs/pictures/more_isles_bridge.jpg" alt="A red bridge over a strait, a lighthouse on the right, and the traveller rowing a boat below white clouds." width="32%"></a>
+<a href="docs/pictures/more_isles_village.jpg"><img src="docs/pictures/more_isles_village.jpg" alt="A thatched house on a meadow with blue hydrangeas, the island’s peak behind it, and ropes across a blue sky." width="32%"></a>
+<a href="docs/pictures/more_isles_summit.jpg"><img src="docs/pictures/more_isles_summit.jpg" alt="Sunset on the summit. The traveller stands on a rock while a giant boat goes by outside the glass." width="32%"></a>
+<a href="docs/pictures/more_isles_wreck.jpg"><img src="docs/pictures/more_isles_wreck.jpg" alt="The ribs of a wrecked boat on a sandy islet, a stone lantern beside it, and two enormous ropes crossing on the horizon." width="32%"></a>
+<a href="docs/pictures/more_celadon_lake.jpg"><img src="docs/pictures/more_celadon_lake.jpg" alt="Noon on the lake. A covered boat passes between tall rocks, and broken columns larger than the peaks stand behind them." width="32%"></a>
+<a href="docs/pictures/more_celadon_columns.jpg"><img src="docs/pictures/more_celadon_columns.jpg" alt="The traveller glides past a limestone peak. Ruined columns far taller than any mountain stand behind it." width="32%"></a>
+<a href="docs/pictures/more_celadon_head.jpg"><img src="docs/pictures/more_celadon_head.jpg" alt="Evening over curved rice terraces. A stone head as large as a mountain looks out of the haze." width="32%"></a>
+<a href="docs/pictures/more_sandfall_arch.jpg"><img src="docs/pictures/more_sandfall_arch.jpg" alt="A red and ochre rock arch in the desert. Behind it, pale and colossal, stands a clock house with snow on its roof." width="32%"></a>
+<a href="docs/pictures/more_sandfall_crest.jpg"><img src="docs/pictures/more_sandfall_crest.jpg" alt="The traveller walks along the crest of a dune in violet light. A snow-covered clock house towers behind it, at five to twelve." width="32%"></a>
+<a href="docs/pictures/more_sandfall_mesas.jpg"><img src="docs/pictures/more_sandfall_mesas.jpg" alt="Red table mountains at dusk. The traveller glides between them, and the foot of a gigantic column hangs in the sky." width="32%"></a>
+<a href="docs/pictures/more_sandfall_heads.jpg"><img src="docs/pictures/more_sandfall_heads.jpg" alt="Three stone heads with plaited hair lie in the sand, each of them many times as tall as the traveller." width="32%"></a>
+<a href="docs/pictures/more_sandfall_stars.jpg"><img src="docs/pictures/more_sandfall_stars.jpg" alt="The oasis at night, palms and a lit hut mirrored in the water. Two giant turned columns reach up among the stars." width="32%"></a>
+<a href="docs/pictures/more_clockmoon_windows.jpg"><img src="docs/pictures/more_clockmoon_windows.jpg" alt="A steep-roofed house in deep snow at night, all its windows lit, and the traveller on the slope beyond." width="32%"></a>
+<a href="docs/pictures/more_clockmoon_house.jpg"><img src="docs/pictures/more_clockmoon_house.jpg" alt="A wooden clock house on a snowy hill at night. Behind the firs, as large as a mountain, a tortoise looks on with its lantern." width="32%"></a>
+<a href="docs/pictures/more_clockmoon_aurora.jpg"><img src="docs/pictures/more_clockmoon_aurora.jpg" alt="Green northern lights over a black mountain, and beside its peak a full moon that is a clock." width="32%"></a>
+<a href="docs/pictures/more_inkcloud_fisher.jpg"><img src="docs/pictures/more_inkcloud_fisher.jpg" alt="Ink on white paper: somebody in a straw hat sits at the edge of a cliff and fishes in the mist." width="32%"></a>
+<a href="docs/pictures/more_inkcloud_rain.jpg"><img src="docs/pictures/more_inkcloud_rain.jpg" alt="Rain in black and white. A painted dragon winds round a cliff, and the red scarf of the traveller is the only colour." width="32%"></a>
+<a href="docs/pictures/more_inkcloud_lantern.jpg"><img src="docs/pictures/more_inkcloud_lantern.jpg" alt="A golden paper sky. Behind it moves the shadow of somebody huge with a lantern; in front stand painted peaks and a black pine." width="32%"></a>
+<a href="docs/pictures/more_inkcloud_court.jpg"><img src="docs/pictures/more_inkcloud_court.jpg" alt="A courtyard of dark roofs with small fires, high above a sea of moonlit cloud." width="32%"></a>
+<a href="docs/pictures/more_candlestar_lanterns.jpg"><img src="docs/pictures/more_candlestar_lanterns.jpg" alt="A long line of floating lanterns on still water, under a river of purple stars and a candle for a sun." width="32%"></a>
+<a href="docs/pictures/more_candlestar_morning.jpg"><img src="docs/pictures/more_candlestar_morning.jpg" alt="Morning inside the lantern: a pale table mountain on a small island, its image in the water, and the lantern’s ribs across the sky." width="32%"></a>
+</p>
