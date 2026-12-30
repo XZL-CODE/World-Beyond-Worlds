@@ -55,13 +55,16 @@ one() {
 	echo "$(date +%H:%M)  exit $c  $name  $(grep -E "of play|inished|FINISHED|STUCK|HEARD|HANGS|WRONG|in order|has begun|reached" "$OUT/$name.txt" | tail -1 | cut -c1-150)" | tee -a "$OUT/summary.txt"
 }
 
-if [ "${1:-}" = list ]; then all | grep -E "${2:-.}"; exit; fi
-if [ "${1:-}" = --one ]; then shift; one "$@"; exit 0; fi
+case "${1:-}" in
+	list) all | grep -E -e "${2:-.}"; exit;;
+	--one) shift; one "$@"; exit 0;;
+	-*) sed -n '2,8s/^# \{0,1\}//p' tools/tests.sh; exit;;
+esac
 export GODOT=${GODOT:-godot} OUT=${OUT:-$(mktemp -d)}
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
-all | grep -E "${1:-.}" > "$OUT/list"
+all | grep -E -e "${1:-.}" > "$OUT/list" || { echo "no test has that in its name; tools/tests.sh list shows them all"; exit 2; }
 echo "$(wc -l < "$OUT/list" | tr -d ' ') runs, reports in $OUT"
-xargs -P "${N:-3}" -L 1 "$0" --one < "$OUT/list"
+xargs -P "${N:-3}" -L 1 tools/tests.sh --one < "$OUT/list"
 bad=0
 while read -r name _; do grep -q "^exit 0" "$OUT/$name.txt" 2>/dev/null || { echo "NOT WELL: $name"; bad=1; }; done < "$OUT/list"
 [ $bad = 0 ] && echo "all is well"
