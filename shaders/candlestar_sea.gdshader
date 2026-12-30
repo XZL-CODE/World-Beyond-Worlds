@@ -1,6 +1,6 @@
 // The mirror sea: ankle deep over salt, so still that the whole sky lies in it. Drawn on the grid of core/sea.gd.
 shader_type spatial;
-render_mode cull_disabled, world_vertex_coords, depth_draw_always;
+render_mode cull_disabled, world_vertex_coords, depth_draw_always, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
 #include "lib/land.gdshaderinc"
@@ -98,10 +98,11 @@ void fragment() {
 	ROUGHNESS = 0.16;
 	SPECULAR = 0.5;
 	METALLIC = 0.0;
-	IRRADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
-	RADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
+	v_irr = vec3(0.0);
+	v_rad = vec3(0.0);
 	FOG = haze_at(eye, v_pos, 0.0);
 	v_sun = 0.0;                          // the flame is in the mirror already
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

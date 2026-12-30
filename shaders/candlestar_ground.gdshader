@@ -1,7 +1,7 @@
 // Salt. Level ground is crusted into plates with raised seams, steps hold pools that mirror the sky, walls hang in folded
 // curtains; the wick-stone in the middle is char. The vertex half is that of shaders/ground.gdshader.
 shader_type spatial;
-render_mode cull_back, world_vertex_coords;
+render_mode cull_back, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
 #include "lib/rock.gdshaderinc"
@@ -147,12 +147,13 @@ void fragment() {
 	SPECULAR = 0.35;
 	NORMAL = normalize((VIEW_MATRIX * vec4(s, 0.0)).xyz);
 	AO = mix(0.45, 1.0, m.a) * ao;            // walls throw light at each other
-	IRRADIANCE = vec4(sky_light(s) * (1.0 + 0.7 * wall), 1.0);
-	RADIANCE = vec4(sky_light(s) * PI * 0.6, 1.0);
+	v_irr = sky_light(s) * (1.0 + 0.7 * wall);
+	v_rad = sky_light(s) * PI * 0.6;
 	EMISSION = wave_glow(p) * (0.12 + c) + em * (1.0 - hush_at(p.xz));
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = far_sun(p);
 	// light soaks into salt and comes out softly on the shaded side
 	v_trans = 0.6 * (1.0 - char_);
+	BASK
 }
 WBW_LIGHT

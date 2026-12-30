@@ -105,8 +105,11 @@ func turf() -> Dictionary:
 	return {height = 0.40, width = 0.009, density = 0.22, lean = 0.45, tip = Vector3(1.6, 1.5, 1.3), flowers = 0.0}
 
 
+func skins() -> Dictionary:
+	return {ground = "clockmoon_ground"}
+
+
 func lay() -> void:
-	ground_mat.shader = load("res://shaders/clockmoon_ground.gdshader")
 	_hang_sky()
 	_freeze_lake()
 	_fill_springs()

@@ -1,7 +1,7 @@
 // Old celadon: a deep sea-green glaze, pooled dark in the hollows and thin on the edges, crazed all over in two sizes of crack.
 // Vertex colour as in lib/solid.gdshaderinc. CUSTOM0.x (wear): how far the crackle is stained.
 shader_type spatial;
-render_mode cull_back, world_vertex_coords;
+render_mode cull_back, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "../lib/air.gdshaderinc"
 #include "../lib/light.gdshaderinc"
 #include "../lib/rock.gdshaderinc"
@@ -59,12 +59,13 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	AO = ao;
 	AO_LIGHT_AFFECT = 0.0;
-	IRRADIANCE = vec4(sky_light(n), 1.0);
+	v_irr = sky_light(n);
 	vec3 r = reflect(rd, n);
-	RADIANCE = vec4(mix(g_amb_down * 0.3, sky_seen(r, rough), smoothstep(-0.3, 0.15, r.y)), 1.0);
+	v_rad = mix(g_amb_down * 0.3, sky_seen(r, rough), smoothstep(-0.3, 0.15, r.y));
 	EMISSION = c * wave_glow(p) + wave_glow(p) * 0.12;
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = far_sun(p);
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

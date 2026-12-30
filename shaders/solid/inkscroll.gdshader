@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, world_vertex_coords;
+render_mode cull_disabled, world_vertex_coords, ambient_light_disabled, specular_disabled;
 // The paper of the painted world, open on its table in the last one. The land rises from its middle; to both sides the painting goes on flat:
 // ranges of pinnacles, one behind another in mist, and the seal that is its sun. UV: metres along and across, from the corner far left.
 #include "../lib/scroll.gdshaderinc"
@@ -55,11 +55,12 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	IRRADIANCE = vec4(sky_light(n), 1.0);
-	RADIANCE = vec4(0.0);
+	v_irr = sky_light(n);
+	v_rad = vec3(0.0);
 	EMISSION = c * day(s);
 	FOG = haze_at(CAMERA_POSITION_WORLD, v_pos, 0.0);
 	v_sun = far_sun(v_pos);
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

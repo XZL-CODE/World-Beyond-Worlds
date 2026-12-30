@@ -18,7 +18,7 @@ GODOT=${GODOT:-godot}
 if ! command -v "$GODOT" > /dev/null; then       # not from Homebrew
 	for g in {,"$HOME"}/Applications/Godot*.app/Contents/MacOS/Godot; do [ -x "$g" ] && GODOT=$g && break; done
 fi
-quiet() { grep -vE '^$|^Godot Engine|^Vulkan|^Metal|ALSA|godot-cpu-note|audio driver|^[[:space:]]+at: init_' ; }
+quiet() { grep --line-buffered -vE '^$|^Godot Engine|^Vulkan|^Metal|ALSA|godot-cpu-note|audio driver|^[[:space:]]+at: init_' ; }
 soft=/usr/share/vulkan/icd.d/lvp_icd.json
 if [ -e $soft ]; then export VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-$soft}; fi
 export LP_NUM_THREADS=${LP_NUM_THREADS:-3}

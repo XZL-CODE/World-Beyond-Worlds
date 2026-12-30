@@ -143,6 +143,12 @@ func turf() -> Dictionary:
 	return {}
 
 
+## The shaders of ground, sea and grass, where this world has its own: {ground, sea, grass}. They are chosen here and not in lay(), because
+## a program that is asked for and then not used costs as much time as any other.
+func skins() -> Dictionary:
+	return {}
+
+
 func tick(_delta: float) -> void:
 	pass
 
@@ -179,21 +185,22 @@ func raise() -> void:
 	sky.set_hour(hour(stage()))
 	post.apply(sky.now)
 	await breathe(true)
+	var skin := skins()
 	ground_mat = ShaderMaterial.new()
-	ground_mat.shader = load("res://shaders/ground.gdshader")
+	ground_mat.shader = load("res://shaders/%s.gdshader" % skin.get("ground", "ground"))
 	terrain = Terrain.new()
 	terrain.sunk = -0.5 if has_sea() else -INF
 	add_child(terrain)
 	terrain.setup(land, ground_mat)
 	await breathe(true)
 	if has_sea():
-		sea = Sea.new(land)
+		sea = Sea.new(land, skin.get("sea", "sea"))
 		add_child(sea)
 	scatter = Scatter.new()
 	add_child(scatter)
 	grass = Grass.new()
 	add_child(grass)
-	grass.setup(land, turf())
+	grass.setup(land, turf(), skin.get("grass", "grass"))
 	hush = Hush.new()
 	hush.world = self
 	add_child(hush)

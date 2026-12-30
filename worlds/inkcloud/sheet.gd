@@ -53,7 +53,6 @@ func follow(look: Dictionary) -> void:
 static func brush(ground: ShaderMaterial, grass: Grass) -> void:
 	var mats: Array[ShaderMaterial] = [ground, Mats.of("inkrock"), Mats.of("inkleaf")]
 	if grass._mat:
-		grass._mat.shader = load("res://shaders/inkcloud_grass.gdshader")
 		mats.append(grass._mat)
 	for m in mats:
 		m.set_shader_parameter("u_strokes", load("res://worlds/inkcloud/strokes.png"))

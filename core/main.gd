@@ -11,11 +11,19 @@ var world: World
 var player: Player
 var travelling := false               ## from the first step of a journey until the traveller stands in the other world
 var quality: Quality
+var kiln: Kiln
+var progress := 1.0                   ## how much of the world that is being made is there
+var still := 0.0                      ## how much of a painted picture of the world lies over the blank paper: the title need not wait for the living one
 
 var _sheet: CanvasLayer               ## blank paper, for while there is no world to look at
+var _frame: CanvasLayer               ## where the painted picture hangs
+var _hanging: Tween
+var _untouched := false               ## the world behind the title is as one finds it on a new journey
 var _veil: Tween                      ## the picture developing on the paper
 var _look := 0                        ## counts pictures, so that only the newest one takes the paper away
 var _settling := false
+var _calm := 0.0                      ## seconds nothing much has moved
+var _here := 0.0                      ## seconds this world has been there
 var _job := -1                        ## a world being read on a thread
 
 
@@ -24,12 +32,16 @@ func _ready() -> void:
 	quality = Quality.new()
 	add_child(quality)
 	_sheet = _blank()
+	kiln = Kiln.new()
+	add_child(kiln)
 	Ui.title_chosen.connect(_on_title)
 	Ui.journey_chosen.connect(func(w: String) -> void: travel(w))
 	Ui.lamp_chosen.connect(_on_lamp)
 	get_tree().auto_accept_quit = false
 	if OS.has_environment("WBW_STAY"):
 		return
+	if DisplayServer.get_name() != "headless":
+		add_child(Diary.new())
 	title()
 
 
@@ -71,14 +83,20 @@ func title() -> void:
 		await get_tree().process_frame
 	if Save.has_journey():
 		Game.recall()
+	_untouched = not Save.has_journey()
 	_sheet.show()
+	_hang(Game.world)
 	Ui.open("title")
+	if world == null:
+		Sound.music("title")
 	await open(Game.world, false)
 	Sound.music("title")
 	await uncover(2.6)
 
 
 func _on_title(what: String) -> void:
+	if _sheet.visible:
+		_take_down(0.8)
 	if travelling:
 		await get_tree().create_timer(0.1).timeout
 		_on_title(what)
@@ -86,7 +104,10 @@ func _on_title(what: String) -> void:
 	if what == "new":
 		await cover(0.6)
 		Game.fresh()
-		await open("isles")
+		if _untouched and world and world.id == Game.world:
+			enter()
+		else:
+			await open(Game.world)
 	else:
 		await cover(0.5)
 		enter()
@@ -96,10 +117,14 @@ func _on_title(what: String) -> void:
 
 
 ## Makes a world and, when play is true, puts the traveller in it. The sheet of paper lies over it meanwhile; take it away with uncover().
+## Nothing of the world is drawn before the graphics chip has all its programs, see Kiln: the window would stand still.
 func open(id: String, play := true) -> void:
 	travelling = true
+	progress = 0.0
 	_look += 1
 	_sheet.visible = not OS.has_environment("WBW_STAY")
+	var bare := get_tree().root.disable_3d
+	get_tree().root.disable_3d = true
 	if world:
 		Sound.still()
 		world.queue_free()
@@ -109,18 +134,41 @@ func open(id: String, play := true) -> void:
 		Ui.hud.forget()
 	Game.world = id
 	Sky3D.clock = 0.0          # nothing is seen now, so nothing is seen to jump
+	kiln.fire(id)
 	var w := World.of(id)
 	_job = WorkerThreadPool.add_task(w.prepare)
 	while not WorkerThreadPool.is_task_completed(_job):
 		await get_tree().process_frame
 	WorkerThreadPool.wait_for_task_completion(_job)
 	_job = -1
+	_here = 0.0
+	await kiln.asked()
 	world = w
 	add_child(w)
 	await w.raise()
 	if play:
 		enter()
+	await kiln.burnt(w)
+	if going == 0:
+		get_tree().root.disable_3d = bare
+	progress = 0.97                      # what is left is to see how fast it is drawn, see uncover()
 	travelling = false
+
+
+func _process(delta: float) -> void:
+	if travelling:
+		progress = maxf(progress, 0.95 * kiln.share if world == null else 0.05 + 0.90 * kiln.share + (0.05 if world.is_raised else 0.0))
+		_calm = 0.0
+		return
+	if world == null or kiln.cold():
+		return
+	# the small worlds and the one that comes after this one are got ready while somebody reads, talks, stands about or looks at the title
+	var still_here := player == null or player.velocity.length() < 0.2
+	_calm = _calm + delta if still_here or Ui.page or Ui.speech.busy() else 0.0
+	kiln.rest = _calm > 2.0
+	_here += delta
+	if _here > 20.0 and Game.WORLDS.has(world.id):
+		kiln.ahead(["mote", Game.WORLDS[(Game.WORLDS.find(world.id) + 1) % Game.WORLDS.size()]])
 
 
 ## The traveller wakes at the last lamp, or arrives.
@@ -297,7 +345,12 @@ func uncover(seconds := 1.8) -> void:
 	if mine != _look:
 		return
 	_sheet.hide()
+	progress = 1.0
 	shown.emit()
+	if still > 0.0:
+		world.post.paper = 0.0             # the living picture takes the place of the painted one
+		await _take_down(seconds)
+		return
 	_veil = create_tween()
 	_veil.tween_property(world.post, "paper", 0.0, seconds).set_trans(Tween.TRANS_SINE)
 	await _veil.finished
@@ -350,6 +403,44 @@ func _blank() -> CanvasLayer:
 	l.add_child(r)
 	add_child(l)
 	return l
+
+
+## A painted picture of the world on the paper, as the title will see it (tools/bake/title.gd paints them).
+func _hang(id: String) -> void:
+	var path := "res://art/title/%s.webp" % id
+	if OS.has_environment("WBW_STAY") or not ResourceLoader.exists(path):
+		return
+	if _frame == null:
+		_frame = CanvasLayer.new()
+		_frame.layer = 0
+		var r := TextureRect.new()
+		r.set_anchors_preset(Control.PRESET_FULL_RECT)
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		_frame.add_child(r)
+		add_child(_frame)
+	(_frame.get_child(0) as TextureRect).texture = load(path)
+	_frame.show()
+	_fade_still(1.0, 0.9)
+
+
+func _take_down(seconds: float) -> void:
+	if still <= 0.0:
+		return
+	await _fade_still(0.0, seconds).finished
+	if still <= 0.0:
+		_frame.hide()
+
+
+func _fade_still(to: float, seconds: float) -> Tween:
+	if _hanging:
+		_hanging.kill()
+	_hanging = create_tween()
+	_hanging.tween_method(func(k: float) -> void:
+		still = k
+		(_frame.get_child(0) as TextureRect).modulate.a = k, still, to, seconds).set_trans(Tween.TRANS_SINE)
+	return _hanging
 
 
 func _on_lamp(lamp: String) -> void:

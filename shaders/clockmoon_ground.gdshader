@@ -1,7 +1,7 @@
 // The land of Clockmoon Ridge: the shared heightfield, buried in snow. Rock stands out where it is too steep for snow to lie.
 // Cover map: r trodden snow, g dry grass, b warm bare ground around the hot springs, a sky seen.
 shader_type spatial;
-render_mode cull_back, world_vertex_coords;
+render_mode cull_back, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
 #include "lib/rock.gdshaderinc"
@@ -91,8 +91,8 @@ void fragment() {
 	SPECULAR = mix(0.5, 0.3, k);
 	NORMAL = normalize((VIEW_MATRIX * vec4(s, 0.0)).xyz);
 	AO = m.a * mix(0.45 + 0.6 * cav, 1.0, k);
-	IRRADIANCE = vec4(sky_light(s), 1.0);
-	RADIANCE = vec4(mix(sky_light(s) * PI * 0.6, sky_seen(reflect(rd, s), 0.4), warm * (1.0 - k)), 1.0);
+	v_irr = sky_light(s);
+	v_rad = mix(sky_light(s) * PI * 0.6, sky_seen(reflect(rd, s), 0.4), warm * (1.0 - k));
 	float lit = far_sun(p);
 	vec3 em = wave_glow(p) * (0.12 + c);
 	// light that went into the snow and comes out blue, and crystals that catch it
@@ -111,5 +111,6 @@ void fragment() {
 	FOG.a = mix(FOG.a, 1.0, smoothstep(590.0, 745.0, length(p.xz) + (big - 0.5) * 60.0));
 	v_sun = lit;
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

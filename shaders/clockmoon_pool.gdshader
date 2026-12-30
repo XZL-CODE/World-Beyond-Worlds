@@ -1,6 +1,6 @@
 // A hot spring: milky blue-green water, dark at the rim, trembling where it wells up.
 shader_type spatial;
-render_mode cull_back, world_vertex_coords, depth_draw_always;
+render_mode cull_back, world_vertex_coords, depth_draw_always, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
 #include "lib/land.gdshaderinc"
@@ -45,10 +45,11 @@ void fragment() {
 	EMISSION = col;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ROUGHNESS = 0.5;
-	IRRADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
-	RADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
+	v_irr = vec3(0.0);
+	v_rad = vec3(0.0);
 	FOG = haze_at(eye, v_pos, 0.0);
 	v_sun = 0.0;
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

@@ -1,6 +1,6 @@
 // Water that hurries along a wooden channel. UV.y runs with it; i_run is how far its front has come, i_long the length in metres.
 shader_type spatial;
-render_mode cull_disabled, world_vertex_coords, depth_draw_never, blend_mix;
+render_mode cull_disabled, world_vertex_coords, depth_draw_never, blend_mix, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
 instance uniform float i_run = 1.0;
@@ -27,7 +27,7 @@ void fragment() {
 	ALPHA = mix(0.62, 0.95, clamp(foam, 0.0, 1.0)) * smoothstep(0.5, 0.42, abs(UV.x - 0.5));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
-	IRRADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
-	RADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
+	v_irr = vec3(0.0);
+	v_rad = vec3(0.0);
 	FOG = haze_at(CAMERA_POSITION_WORLD, v_pos, 0.0);
 }

@@ -1,6 +1,6 @@
 // The rim of the tray: hills thrown on a wheel. Celadon glaze, thick and green where it pooled, thin and brown on the lip, crackled.
 shader_type spatial;
-render_mode cull_disabled, world_vertex_coords;
+render_mode cull_disabled, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
 varying vec3 v_pos;
@@ -54,12 +54,13 @@ void fragment() {
 	ROUGHNESS = 0.34;
 	SPECULAR = 0.5;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	IRRADIANCE = vec4(sky_light(n), 1.0);
+	v_irr = sky_light(n);
 	vec3 r = reflect(rd, n);
-	RADIANCE = vec4(mix(g_amb_down * 0.4, sky_seen(r, 0.35), smoothstep(-0.2, 0.2, r.y)), 1.0);
+	v_rad = mix(g_amb_down * 0.4, sky_seen(r, 0.35), smoothstep(-0.2, 0.2, r.y));
 	EMISSION = wave_glow(p) * (0.12 + c);
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = far_sun(p);
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

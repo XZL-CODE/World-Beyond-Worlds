@@ -106,7 +106,8 @@ Rock ink_rock(vec3 p, vec3 n, float d, float open) {
 	return r;
 }
 
-// sun and shadow only: what the sun reaches is bare paper, the rest lies under one wash. Lamps shine as everywhere
+// sun and shadow only: what the sun reaches is bare paper, the rest lies under one wash. Lamps shine as everywhere. The light of the sky
+// is the last line of each fragment(), see lib/light.gdshaderinc: render_mode ambient_light_disabled, specular_disabled
 #define INK_LIGHT void light() { \
 	float nl = dot(NORMAL, LIGHT); \
 	if (LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT += g_horizon * SHADOW * smoothstep(0.25, 0.75, ATTENUATION * v_sun * smoothstep(-0.02, 0.22, nl)); \

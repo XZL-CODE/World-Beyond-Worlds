@@ -49,7 +49,8 @@ var _patience := 60.0                 ## seconds before a step up; longer when t
 var _risen := INF                     ## seconds since the last step up
 var _heard := 0.0                     ## seconds of _chip
 var _chip := PackedFloat32Array()     ## milliseconds the graphics chip took for each picture lately
-var _rich := -1                       ## how good shadows are, see use()
+var _shaded := false                  ## how good shadows are has been said to the engine:
+var _rich := true                     ## good, or with half as much of everything
 
 
 ## The way this machine enlarges a picture best: over several pictures, which also smooths thin lines.
@@ -77,7 +78,8 @@ func _exit_tree() -> void:
 
 
 ## Draws the world with this many pixels, and with as much grass and shadow as goes with that. Other shadows make the graphics chip
-## build its programs anew, which takes a moment: so this is for when nobody is looking.
+## build its programs anew, which takes a moment: so this is for when nobody is looking, and there are only two kinds, one of them for
+## slow machines.
 func use(many: float) -> void:
 	_found = clampf(many, LEAST, MOST)
 	_best = _found
@@ -92,12 +94,13 @@ func use(many: float) -> void:
 	_risen = INF
 	_draw(_found)
 	_look_again(4.0)
-	var rich := _richness()
-	if rich == _rich:
+	var rich := pixels >= 1.3e6
+	if rich == _rich and _shaded:
 		return
 	_rich = rich
-	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096][rich], true)
-	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][rich])
+	_shaded = true
+	RenderingServer.directional_shadow_atlas_set_size(4096 if rich else 2048, true)
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if rich else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 
 
 ## The same while somebody plays: all of it but the shadows.
@@ -106,13 +109,9 @@ func _draw(many: float) -> void:
 	_goal = goal()
 	get_window().scaling_3d_mode = scaler()
 	_scale(pixels)
-	get_window().mesh_lod_threshold = [2.0, 1.0, 0.8][_richness()]
+	get_window().mesh_lod_threshold = 2.0 if pixels < 1.3e6 else (1.0 if pixels < 3.2e6 else 0.8)
 	if is_instance_valid(World.current) and World.current.grass:
 		World.current.grass.amount = clampf(remap(pixels, PIXELS.low, PIXELS.medium, 0.6, 1.0), 0.6, 1.25)
-
-
-func _richness() -> int:
-	return 0 if pixels < 1.3e6 else (1 if pixels < 3.2e6 else 2)
 
 
 func _scale(many: float) -> void:
@@ -207,7 +206,12 @@ func _built(longest := 4000) -> bool:
 			n += int(Performance.get_monitor(m))
 		still = still + 1 if n == seen else 0
 		seen = n
-	return still >= 12
+	# that is, until all have been asked for. They are made on other threads; a mark behind them tells when that is done, too
+	if Main.it:
+		Main.it.kiln.mark()
+		while Main.it.kiln.marked() and Time.get_ticks_msec() - began < longest:
+			await get_tree().process_frame
+	return Time.get_ticks_msec() - began < longest
 
 
 ## Lets the pictures come as fast as they can, to time them, or brings them back in step with the screen. On a Mac they may come many

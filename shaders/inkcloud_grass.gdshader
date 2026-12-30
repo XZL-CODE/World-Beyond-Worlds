@@ -1,7 +1,7 @@
 // Grass as a brush draws it: tufts of a few long bent lines with bare paper between them, dark at the root, gone to grey a few
 // steps on. Grows from the same meshes as grass.gdshader (see there for what the vertices hold).
 shader_type spatial;
-render_mode cull_disabled, world_vertex_coords;
+render_mode cull_disabled, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/rock.gdshaderinc"
 #include "lib/land.gdshaderinc"
@@ -76,10 +76,9 @@ void fragment() {
 	ALBEDO = painted(turf_col(p.xz, 0.6) * 1.6, colour, v_dark * 0.35 * colour, v_dark * mix(1.0, 0.55, colour));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
-	IRRADIANCE = vec4(g_horizon * (1.0 - SHADOW), 1.0);
-	RADIANCE = vec4(0.0);
 	EMISSION = wave_glow(p) * (0.12 + ALBEDO);
 	FOG = ink_haze(CAMERA_POSITION_WORLD, p);
 	v_sun = far_sun(p);
+	EMISSION += g_horizon * (1.0 - SHADOW) * ALBEDO;
 }
 INK_LIGHT

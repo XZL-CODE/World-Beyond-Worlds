@@ -119,8 +119,11 @@ func living() -> Dictionary:
 	}
 
 
+func skins() -> Dictionary:
+	return {ground = "sandfall_ground"}
+
+
 func lay() -> void:
-	ground_mat.shader = load("res://shaders/sandfall_ground.gdshader")
 	ground_mat.set_shader_parameter("u_ripples", 1.0)
 	air = Air.new()
 	air.name = "Air"

@@ -11,13 +11,13 @@ var level := 0.0
 var _land: LandData
 
 
-func _init(land: LandData, water_level := 0.0, rings := 150, spokes := 200) -> void:
+func _init(land: LandData, skin := "sea", water_level := 0.0, rings := 150, spokes := 200) -> void:
 	name = "Sea"
 	_land = land
 	level = water_level
 	mesh = _grid(rings, spokes)
 	mat = ShaderMaterial.new()
-	mat.shader = load("res://shaders/sea.gdshader")
+	mat.shader = load("res://shaders/%s.gdshader" % skin)
 	mat.set_shader_parameter("u_wave_a", load("res://art/wave_a.png"))
 	mat.set_shader_parameter("u_wave_b", load("res://art/wave_b.png"))
 	material_override = mat

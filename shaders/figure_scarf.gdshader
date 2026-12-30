@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, skip_vertex_transform;
+render_mode cull_disabled, skip_vertex_transform, ambient_light_disabled, specular_disabled;
 // A ribbon hung on a row of moving points (see core/player/scarf.gd). UV: across -0.5..0.5, along 0..1.
 #include "figure.gdshaderinc"
 const int N = 12;
@@ -75,11 +75,12 @@ void fragment() {
 	ROUGHNESS = mix(0.9, 0.42, gold);
 	SPECULAR = mix(0.4, 0.8, gold);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	IRRADIANCE = vec4(sky_light(n), 1.0);
-	RADIANCE = vec4(sky_light(reflect(rd, n)) * PI * 0.4, 1.0);
+	v_irr = sky_light(n);
+	v_rad = sky_light(reflect(rd, n)) * PI * 0.4;
 	EMISSION = fuzz(c, n, rd) + c * wave_glow(p) + vec3(0.90, 0.60, 0.22) * gold * 0.10;
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = far_sun(p);
 	v_trans = 0.7;
+	BASK
 }
 WBW_LIGHT

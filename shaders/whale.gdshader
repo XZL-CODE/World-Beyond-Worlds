@@ -1,6 +1,6 @@
 // The skin of Kun: slate back, pale belly, pleats, scars, limestone craters, and freckles that remember the stars.
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "whale.gdshaderinc"
 
 void vertex() {
@@ -145,5 +145,6 @@ void fragment() {
 	}
 	s.ao = s.ao / (1.0 - 0.45 * luma(s.c) * (1.0 - s.ao));
 	WHALE_LIGHT_UP(s, n, n)
+	BASK
 }
 WBW_LIGHT

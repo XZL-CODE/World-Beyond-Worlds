@@ -213,6 +213,10 @@ g_rock={
 "type": "sampler2D",
 "value": "res://art/rock.png"
 }
+g_sheen={
+"type": "sampler2D",
+"value": "res://art/sheen.res"
+}
 g_wood={
 "type": "sampler2D",
 "value": "res://art/wood.png"
@@ -241,3 +245,7 @@ g_mask={
 "type": "sampler2D",
 "value": ""
 }
+
+[threading]
+
+worker_pool/low_priority_thread_ratio=0.7

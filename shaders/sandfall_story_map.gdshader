@@ -1,6 +1,6 @@
 // A map of the Sandfall, drawn with a stick in the sand: the real land, in lines. The wind takes it from one side.
 shader_type spatial;
-render_mode blend_mix, depth_draw_never, world_vertex_coords;
+render_mode blend_mix, depth_draw_never, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
 #include "lib/land.gdshaderinc"
@@ -45,10 +45,11 @@ void fragment() {
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.2;
 	NORMAL = normalize((VIEW_MATRIX * vec4(s, 0.0)).xyz);
-	IRRADIANCE = vec4(sky_light(s), 1.0);
-	RADIANCE = vec4(sky_light(s) * PI * 0.4, 1.0);
+	v_irr = sky_light(s);
+	v_rad = sky_light(s) * PI * 0.4;
 	FOG = haze_at(CAMERA_POSITION_WORLD, v_pos, 0.0);
 	v_sun = far_sun(v_pos);
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

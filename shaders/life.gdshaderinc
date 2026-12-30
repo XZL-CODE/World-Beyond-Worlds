@@ -62,8 +62,8 @@ void beat(inout vec3 v, inout vec3 n, float side, float far, float a, float late
 	c = mix(c, vec3(luma(c)) * vec3(0.50, 0.53, 0.60), hush * 0.9); \
 	ALBEDO = c; ROUGHNESS = rough; METALLIC = 0.0; SPECULAR = 0.4; AO = 1.0; AO_LIGHT_AFFECT = 0.0; \
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz); \
-	IRRADIANCE = vec4(sky_light(n), 1.0); \
-	RADIANCE = vec4(sky_light(reflect(rd, n)) * PI * 0.5, 1.0); \
+	v_irr = sky_light(n); \
+	v_rad = sky_light(reflect(rd, n)) * PI * 0.5; \
 	EMISSION = c * u_glow + c * wave_glow(v_pos); \
 	FOG = haze_at(eye, v_pos, 0.0); \
 	v_sun = far_sun(v_pos); v_trans = thin;

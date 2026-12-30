@@ -115,6 +115,15 @@ func palette() -> Dictionary:
 	return p
 
 
+func skins() -> Dictionary:
+	var s := {ground = mood.ground}
+	if mood.look == "inkcloud":
+		s.grass = "inkcloud_grass"
+	if mood.has("heavens"):
+		s.sea = "candlestar_sea"
+	return s
+
+
 func turf() -> Dictionary:
 	var t: Dictionary = _from.turf().duplicate()
 	if mood.look == "isles":
@@ -257,7 +266,6 @@ func lay() -> void:
 
 
 func _ground() -> void:
-	ground_mat.shader = load("res://shaders/%s.gdshader" % mood.ground)
 	ground_mat.set_shader_parameter("u_flow", 0.0)
 	ground_mat.set_shader_parameter("u_wick", Vector3(9000, 9000, 1))
 	if mood.look == "inkcloud":
@@ -267,7 +275,6 @@ func _ground() -> void:
 		heavens = Heavens.new(land)
 		add_child(heavens)
 		heavens.tell(ground_mat)
-		sea.mat.shader = load("res://shaders/candlestar_sea.gdshader")
 		heavens.tell(sea.mat)
 	if mood.around == "cloud":
 		var c := MeshInstance3D.new()

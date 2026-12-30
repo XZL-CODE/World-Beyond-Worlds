@@ -11,7 +11,6 @@ var _bodies: Array[RID] = []
 var _keep: Array[Resource] = []
 var _blocks: Array[Dictionary] = []     # {at, far (metres), whole: Array[RID], parts: Array[RID], is_far}
 var _dressed: Dictionary = {}           # mesh of a prop -> the same with a crowd's materials
-var _mats: Dictionary = {}
 var _eye := Vector3.INF
 
 
@@ -139,11 +138,7 @@ func _dress(d: PropData, level: int) -> ArrayMesh:
 	if not _dressed.has(from):
 		var m: ArrayMesh = from.duplicate()
 		for i in m.get_surface_count():
-			var kind := Mats.near(d.kinds[level][i], level)
-			if not _mats.has(kind):
-				_mats[kind] = ShaderMaterial.new()
-				_mats[kind].shader = load("res://shaders/celadon_crowd_%s.gdshader" % kind)
-			m.surface_set_material(i, _mats[kind])
+			m.surface_set_material(i, Mats.of("crowd_" + Mats.near(d.kinds[level][i], level)))
 		_dressed[from] = m
 	return _dressed[from]
 

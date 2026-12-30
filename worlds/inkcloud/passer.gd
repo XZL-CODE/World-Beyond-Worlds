@@ -35,10 +35,9 @@ func _init(w: World) -> void:
 
 
 func build() -> void:
-	_view.size = Vector2i(640, 480)
+	_view.size = Vector2i(1280, 960)            # large instead of smoothed: for a view that is smoothed (msaa) the engine has all programs of the world made once more
 	_view.own_world_3d = true
 	_view.transparent_bg = true
-	_view.msaa_3d = Viewport.MSAA_4X
 	_view.positional_shadow_atlas_size = 0
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(_view)

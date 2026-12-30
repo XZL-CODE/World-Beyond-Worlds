@@ -1,6 +1,6 @@
 // The frozen lake: dark clear ice with white cracks and frozen bubbles under it, wind-swept snow on top, the clock-moon in its face.
 shader_type spatial;
-render_mode cull_back, world_vertex_coords, depth_draw_always;
+render_mode cull_back, world_vertex_coords, depth_draw_always, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
 #include "lib/land.gdshaderinc"
@@ -117,10 +117,11 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz - vec3(bank, 0.0) * 1.5 * drift);
 	ROUGHNESS = mix(mix(0.9, 0.22, u_day), 0.85, drift);
 	SPECULAR = 0.5;
-	IRRADIANCE = vec4(sky_light(vec3(0.0, 1.0, 0.0)), 1.0);
-	RADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
+	v_irr = sky_light(vec3(0.0, 1.0, 0.0));
+	v_rad = vec3(0.0);
 	FOG = haze_at(eye, v_pos, 0.0);
 	v_sun = lit;
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

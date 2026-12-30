@@ -1,7 +1,7 @@
 // Grass and flowers. One mesh holds the blades of a 12 m square as bare roots; everything else happens here.
 // VERTEX.xz root inside the square, UV side -1..1 and height 0..1, UV2 rank 0..1 (high ranks thin out first) and chance, COLOR chances
 shader_type spatial;
-render_mode cull_disabled, world_vertex_coords;
+render_mode cull_disabled, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
 #include "lib/land.gdshaderinc"
@@ -114,11 +114,12 @@ void fragment() {
 	SPECULAR = 0.35;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	AO = v_ao;
-	IRRADIANCE = vec4(sky_light(n), 1.0);
-	RADIANCE = vec4(sky_light(n), 1.0);
+	v_irr = sky_light(n);
+	v_rad = sky_light(n);
 	EMISSION = wave_glow(p) * (0.12 + v_col);
 	FOG = haze_at(CAMERA_POSITION_WORLD, p, 0.0);
 	v_sun = far_sun(p) * mix(0.55, 1.0, v_ao);
 	v_trans = 0.65;
+	BASK
 }
 WBW_LIGHT

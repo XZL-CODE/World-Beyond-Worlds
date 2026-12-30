@@ -62,10 +62,9 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	IRRADIANCE = vec4(g_horizon * (1.0 - SHADOW), 1.0);
-	RADIANCE = vec4(0.0);
 	EMISSION = wave_glow(p) * (0.12 + ALBEDO);
 	FOG = ink_haze(eye, p);
 	v_sun = far_sun(p);
+	EMISSION += g_horizon * (1.0 - SHADOW) * ALBEDO;
 }
 INK_LIGHT

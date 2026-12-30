@@ -1,6 +1,6 @@
 // Streams, falls and the pool of Inkcloud Heights: blank paper with thin lines that run with the water. UV: across, metres along; UV2.x: 1 where it falls.
 shader_type spatial;
-render_mode cull_disabled, depth_draw_opaque, blend_mix, world_vertex_coords;
+render_mode cull_disabled, depth_draw_opaque, blend_mix, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/rock.gdshaderinc"
 #include "lib/inkcloud_brush.gdshaderinc"
@@ -36,10 +36,9 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-	IRRADIANCE = vec4(g_horizon * (1.0 - SHADOW * 0.5), 1.0);
-	RADIANCE = vec4(0.0);
 	FOG = ink_haze(eye, v_pos);
 	ALPHA = mix(1.0, hem * smoothstep(-4.0, 26.0, v_pos.y - g_sky.w), v_fall);
 	v_sun = far_sun(v_pos);
+	EMISSION += g_horizon * (1.0 - SHADOW * 0.5) * ALBEDO;
 }
 INK_LIGHT

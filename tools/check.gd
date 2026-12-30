@@ -30,8 +30,42 @@ func _ready() -> void:
 	OS.remove_logger(ear)
 	for path in shaders + walk("res://shaders", ".gdshaderinc"):
 		bad += _powers(path)
+	bad += _numbers() + _needs()
 	print("%d scripts, %d shaders, %d broken" % [n, shaders.size(), bad])
 	get_tree().quit(1 if bad else 0)
+
+
+## The numbers by which one shader is told what to be have to be the same in the shader and in the script that says them.
+func _numbers() -> int:
+	var bad := 0
+	var mats: Dictionary = (load("res://core/mats.gd") as GDScript).get_script_constant_map()
+	var small := {}
+	for i in Life.SMALL.size():
+		small[Life.SMALL[i].to_upper()] = i
+	var constant := RegEx.create_from_string("(?m)^const int ([A-Z]+) = (\\d+);")
+	for pair: Array in [["res://shaders/lib/solid.gdshaderinc", mats], ["res://shaders/life_small.gdshader", small]]:
+		for m in constant.search_all(FileAccess.get_file_as_string(pair[0])):
+			if pair[1].get(m.get_string(1), -1) != m.get_string(2).to_int():
+				print("%s: %s is another number in the script" % [pair[0], m.get_string(1)])
+				bad += 1
+	return bad
+
+
+## Whatever Kiln is to have made has to be there.
+func _needs() -> int:
+	var bad := 0
+	var worlds := {}
+	for p in Needs.PAIRS:
+		for w: String in p[4].split(" "):
+			worlds[w] = true
+		if p[0] != "label" and not ResourceLoader.exists("res://shaders/%s.gdshader" % p[0]):
+			print("core/needs.gd: no shader ", p[0])
+			bad += 1
+	for w: String in Game.WORLDS + ["mote"]:
+		if not worlds.has(w):
+			print("core/needs.gd: nothing for ", w)
+			bad += 1
+	return bad
 
 
 ## How many pow() in this file have a base that might be negative.

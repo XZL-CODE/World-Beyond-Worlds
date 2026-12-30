@@ -1,6 +1,6 @@
 // Boulders, arches and pinnacles of the Sandfall, in the same layers as its cliffs. Vertex colour as in solid.gdshaderinc.
 shader_type spatial;
-render_mode cull_back, world_vertex_coords;
+render_mode cull_back, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "../lib/air.gdshaderinc"
 #include "../lib/light.gdshaderinc"
 #include "../lib/rock.gdshaderinc"
@@ -37,11 +37,12 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(s, 0.0)).xyz);
 	AO = COLOR.a * mix(0.45 + 0.6 * cav, 1.0, lies);
 	AO_LIGHT_AFFECT = 0.0;
-	IRRADIANCE = vec4(sky_light(s), 1.0);
-	RADIANCE = vec4(sky_light(s) * PI * 0.4, 1.0);
+	v_irr = sky_light(s);
+	v_rad = sky_light(s) * PI * 0.4;
 	EMISSION = c * wave_glow(p) + wave_glow(p) * 0.12 + wall_light_on(c, p, land) * COLOR.a;
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = far_sun(p);
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

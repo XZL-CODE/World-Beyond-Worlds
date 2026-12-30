@@ -1,6 +1,6 @@
 // Flooded rice fields: a still mirror of the sky over mud, with rows of young rice where the bake planted them (b of the cover map).
 shader_type spatial;
-render_mode cull_disabled, world_vertex_coords, depth_draw_always;
+render_mode cull_disabled, world_vertex_coords, depth_draw_always, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
 #include "lib/land.gdshaderinc"
@@ -56,10 +56,11 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ROUGHNESS = 0.14;
 	SPECULAR = 0.5;
-	IRRADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
-	RADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
+	v_irr = vec3(0.0);
+	v_rad = vec3(0.0);
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = lit * smoothstep(0.0, 0.1, dep);
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

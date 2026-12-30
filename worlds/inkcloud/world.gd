@@ -116,6 +116,10 @@ func living() -> Dictionary:
 	return {ink_birds = 18, paper_cranes = 6, petals = 0.25, petal_color = Color(0.13, 0.14, 0.16), mist = 0.6}
 
 
+func skins() -> Dictionary:
+	return {ground = "inkcloud_ground", grass = "inkcloud_grass"}
+
+
 func lay() -> void:
 	sky.water_level = 0.0        # the low mist hangs over the cloud, though there is no water
 	sky.apply()
@@ -124,7 +128,6 @@ func lay() -> void:
 	add_child(sheet)
 	colours = InkColours.new()
 	add_child(colours)
-	ground_mat.shader = load("res://shaders/inkcloud_ground.gdshader")
 	InkSheet.brush(ground_mat, grass)
 	passer = Shadow.new(self)
 	beyond.add_child(passer)

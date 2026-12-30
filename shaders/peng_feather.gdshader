@@ -1,6 +1,6 @@
 // The feathers of Peng: slate that pales towards the edge like a printer's gradation, with stars from the sea caught in them.
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "peng.gdshaderinc"
 
 void vertex() {
@@ -107,5 +107,6 @@ void fragment() {
 	s.trans = 0.42;
 	s.ao = s.ao / (1.0 - 0.45 * luma(s.c) * (1.0 - s.ao));
 	WHALE_LIGHT_UP(s, n, n)
+	BASK
 }
 WBW_LIGHT

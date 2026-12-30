@@ -1,6 +1,6 @@
 // The ground of the Sandfall: rippled sand, layered sandstone, cracked river clay. Lifted from flat chunks the way ground.gdshader does.
 shader_type spatial;
-render_mode cull_back, world_vertex_coords;
+render_mode cull_back, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
 #include "lib/rock.gdshaderinc"
@@ -130,12 +130,13 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(s, 0.0)).xyz);
 	AO = m.a * mix(0.45 + 0.6 * cav, 1.0, sandy);
 	AO_LIGHT_AFFECT = 0.0;
-	IRRADIANCE = vec4(sky_light(s), 1.0);
-	RADIANCE = vec4(sky_light(s) * PI * 0.4, 1.0);
+	v_irr = sky_light(s);
+	v_rad = sky_light(s) * PI * 0.4;
 	float lit = far_sun(p);
 	EMISSION = c * wave_glow(p) + wave_glow(p) * 0.12 + wall_light(c, m.a) + g_sun_col * glint * lit * sandy * 0.5 * sat(dot(n, g_sun_dir));
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = lit;
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

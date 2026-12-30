@@ -1,6 +1,6 @@
 // The coat of the moon moth: white fur, feathered antennae, legs, and two dark eyes with a moon in them.
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "moth_moon.gdshaderinc"
 uniform vec3 u_look = vec3(0.0, 0.0, -1.0);         // where the eyes turn, seen from the head
 const vec3 NECK = vec3(0.0, -0.05, -2.0);
@@ -91,5 +91,6 @@ void fragment() {
 	}
 	s.ao = s.ao / (1.0 - 0.45 * luma(s.c) * (1.0 - s.ao));
 	MOTH_LIGHT_UP(s, n, 0.2)
+	BASK
 }
 WBW_LIGHT

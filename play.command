@@ -31,4 +31,6 @@ if [ ! -f $ready ] || [ -n "$(find . \( -name .godot -o -name .git -o -name expo
 		read -r -p "Return opens the game anyway, Ctrl+C stops. " _
 	fi
 fi
+# Metal translates every variant of every program when it is loaded, most of which are never drawn with; so: only when it is needed
+export GODOT_MTL_SHADER_LOAD_STRATEGY=lazy
 exec "$godot" --path . "$@"

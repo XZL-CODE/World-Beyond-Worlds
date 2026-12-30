@@ -1,7 +1,7 @@
 // Running water on a ribbon: clear and combed by the current where it is level, torn into white threads where it falls.
 // UV: metres across and along. Colour r: how steep, g: 0 in the middle, 1 at the edge, b: metres fallen / 40, a: 1 at the foot of a fall.
 shader_type spatial;
-render_mode cull_disabled, world_vertex_coords, depth_draw_never;
+render_mode cull_disabled, world_vertex_coords, depth_draw_never, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
 #include "lib/land.gdshaderinc"
@@ -95,9 +95,10 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ROUGHNESS = mix(0.16, 0.8, max(foam, fall));
 	SPECULAR = 0.5 * show * (1.0 - fall) * (1.0 - air.a);
-	IRRADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
-	RADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
+	v_irr = vec3(0.0);
+	v_rad = vec3(0.0);
 	v_sun = lit;
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

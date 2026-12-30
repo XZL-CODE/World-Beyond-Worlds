@@ -1,6 +1,6 @@
 // The skin of the sand manta: dune-coloured, combed by dark ripples, set with pale constellations; cream below. Sand always runs off it.
 shader_type spatial;
-render_mode cull_back;
+render_mode cull_back, ambient_light_disabled, specular_disabled;
 #include "manta.gdshaderinc"
 uniform float u_glow = 0.0;        // the constellations shine after it has leapt out of the ground
 
@@ -154,12 +154,13 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	AO = ao;
 	AO_LIGHT_AFFECT = 0.0;
-	IRRADIANCE = vec4(sky_light(n), 1.0);
+	v_irr = sky_light(n);
 	vec3 r = reflect(rd, n);
-	RADIANCE = vec4(rough > 0.7 ? sky_light(r) * PI * 0.5 : mix(g_amb_down * 0.3, sky_seen(r, rough), smoothstep(-0.3, 0.15, r.y)), 1.0);
+	v_rad = rough > 0.7 ? sky_light(r) * PI * 0.5 : mix(g_amb_down * 0.3, sky_seen(r, rough), smoothstep(-0.3, 0.15, r.y));
 	EMISSION = glow * (1.0 - hush) + c * wave_glow(v_pos) + wave_glow(v_pos) * 0.12;
 	FOG = haze_at(eye, v_pos, 0.0);
 	v_sun = far_sun(v_pos);
 	v_trans = trans;
+	BASK
 }
 WBW_LIGHT

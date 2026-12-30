@@ -1,6 +1,6 @@
 // The land. Flat chunks are lifted to the heightfield in the vertex shader; steep ground is broken into crags.
 shader_type spatial;
-render_mode cull_back, world_vertex_coords;
+render_mode cull_back, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
 #include "lib/rock.gdshaderinc"
@@ -97,11 +97,12 @@ void fragment() {
 	SPECULAR = 0.5;
 	NORMAL = normalize((VIEW_MATRIX * vec4(s, 0.0)).xyz);
 	AO = m.a * mix(0.45 + 0.6 * cav, 1.0, soft);
-	IRRADIANCE = vec4(sky_light(s), 1.0);
-	RADIANCE = vec4(sky_light(s) * PI * 0.6, 1.0);
+	v_irr = sky_light(s);
+	v_rad = sky_light(s) * PI * 0.6;
 	EMISSION = wave_glow(p) * (0.12 + c) + c * water_light(p, s) / PI;
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = far_sun(p) * under_light(p);
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

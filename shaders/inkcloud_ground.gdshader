@@ -1,6 +1,6 @@
 // The land of Inkcloud Heights: the same grid and height map as ground.gdshader, painted instead of weathered.
 shader_type spatial;
-render_mode cull_back, world_vertex_coords;
+render_mode cull_back, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/rock.gdshaderinc"
 #include "lib/land.gdshaderinc"
@@ -76,10 +76,9 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	IRRADIANCE = vec4(g_horizon * (1.0 - SHADOW), 1.0);
-	RADIANCE = vec4(0.0);
 	EMISSION = wave_glow(p) * (0.12 + ALBEDO * 0.3);
 	FOG = ink_haze(eye, p);
 	v_sun = far_sun(p);
+	EMISSION += g_horizon * (1.0 - SHADOW) * ALBEDO;
 }
 INK_LIGHT
