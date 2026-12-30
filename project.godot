@@ -1,0 +1,243 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+
+config/name="World Beyond Worlds"
+config/name_localized={
+"zh": "界外有界"
+}
+config/description="A nested universe: explore a world, then rise into the larger one that holds it."
+run/main_scene="res://core/main.tscn"
+config/icon="res://art/icon.png"
+config/features=PackedStringArray("4.8", "Forward Plus")
+boot_splash/bg_color=Color(0.914, 0.894, 0.847, 1)
+boot_splash/show_image=false
+
+[autoload]
+
+Save="*res://core/save.gd"
+Text="*res://core/text.gd"
+Keys="*res://core/keys.gd"
+Game="*res://core/game.gd"
+Sound="*res://core/sound.gd"
+Ui="*res://core/ui/ui.gd"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=1000
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/dpi/allow_hidpi=true
+
+[internationalization]
+
+locale/include_text_server_data=true
+locale/translations=PackedStringArray("res://text/name.zh.res")
+
+[layer_names]
+
+3d_physics/layer_1="land"
+3d_physics/layer_2="props"
+3d_physics/layer_3="traveller"
+3d_physics/layer_4="shades"
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+common/physics_interpolation=true
+
+[rendering]
+
+driver/depth_prepass/enable.macos=false
+limits/global_shader_variables/buffer_size=524288
+renderer/rendering_method="forward_plus"
+viewport/hdr_2d=true
+textures/default_filters/anisotropic_filtering_level=3
+textures/vram_compression/import_etc2_astc=true
+limits/time/time_rollover_secs=14400.0
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+lights_and_shadows/positional_shadow/atlas_size=2048
+environment/defaults/default_clear_color=Color(0.914, 0.894, 0.847, 1)
+occlusion_culling/use_occlusion_culling=false
+
+[shader_globals]
+
+g_sun_dir={
+"type": "vec3",
+"value": Vector3(0.6, 0.6, 0.5)
+}
+g_sun_col={
+"type": "vec3",
+"value": Vector3(1.2, 1.1, 0.95)
+}
+g_zenith={
+"type": "vec3",
+"value": Vector3(0.01, 0.08, 0.27)
+}
+g_mid={
+"type": "vec3",
+"value": Vector3(0.09, 0.37, 0.68)
+}
+g_horizon={
+"type": "vec3",
+"value": Vector3(0.67, 0.78, 0.74)
+}
+g_glow={
+"type": "vec3",
+"value": Vector3(0.35, 0.3, 0.2)
+}
+g_haze={
+"type": "vec4",
+"value": Vector4(0.0009, 0.0015, 5, 1)
+}
+g_amb_up={
+"type": "vec3",
+"value": Vector3(0.72, 0.98, 1.28)
+}
+g_amb_side={
+"type": "vec3",
+"value": Vector3(0.6, 0.74, 0.82)
+}
+g_amb_down={
+"type": "vec3",
+"value": Vector3(0.26, 0.3, 0.27)
+}
+g_sky={
+"type": "vec4",
+"value": Vector4(0, 600, 0, 0)
+}
+g_weather={
+"type": "vec4",
+"value": Vector4(0.4, 0, 0, 0)
+}
+g_eye={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_wave={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_land={
+"type": "vec4",
+"value": Vector4(1536, 2049, -80, 160)
+}
+g_clouds_w={
+"type": "vec3",
+"value": Vector3(1, 0, 0)
+}
+g_rock_warm={
+"type": "vec3",
+"value": Vector3(0.315, 0.272, 0.222)
+}
+g_rock_cool={
+"type": "vec3",
+"value": Vector3(0.150, 0.160, 0.172)
+}
+g_rock_seam={
+"type": "vec3",
+"value": Vector3(0.360, 0.272, 0.168)
+}
+g_rock_mix={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 1)
+}
+g_grass_a={
+"type": "vec3",
+"value": Vector3(0.044, 0.070, 0.021)
+}
+g_grass_b={
+"type": "vec3",
+"value": Vector3(0.128, 0.152, 0.046)
+}
+g_straw={
+"type": "vec3",
+"value": Vector3(0.255, 0.206, 0.088)
+}
+g_path_a={
+"type": "vec3",
+"value": Vector3(0.225, 0.190, 0.142)
+}
+g_path_b={
+"type": "vec3",
+"value": Vector3(0.330, 0.288, 0.226)
+}
+g_sand_a={
+"type": "vec3",
+"value": Vector3(0.320, 0.286, 0.228)
+}
+g_sand_b={
+"type": "vec3",
+"value": Vector3(0.500, 0.450, 0.362)
+}
+g_bed_a={
+"type": "vec3",
+"value": Vector3(0.300, 0.280, 0.215)
+}
+g_bed_b={
+"type": "vec3",
+"value": Vector3(0.100, 0.125, 0.085)
+}
+g_sea={
+"type": "vec4",
+"value": Vector4(0.62, 0.18, 0.045, 1)
+}
+g_sea_deep={
+"type": "vec3",
+"value": Vector3(0.0022, 0.0185, 0.034)
+}
+g_sea_clear={
+"type": "vec3",
+"value": Vector3(0.55, 0.17, 0.13)
+}
+g_feet={
+"type": "vec4",
+"value": Vector4(0, -1000, 0, 0.9)
+}
+g_time={
+"type": "float",
+"value": 0.0
+}
+g_lamps={
+"type": "float",
+"value": 0.0
+}
+g_noise={
+"type": "sampler2D",
+"value": "res://art/noise.png"
+}
+g_rock={
+"type": "sampler2D",
+"value": "res://art/rock.png"
+}
+g_wood={
+"type": "sampler2D",
+"value": "res://art/wood.png"
+}
+g_caustic={
+"type": "sampler2D",
+"value": "res://art/caustic.png"
+}
+g_hush={
+"type": "sampler2D",
+"value": ""
+}
+g_shade={
+"type": "sampler2D",
+"value": ""
+}
+g_clouds={
+"type": "sampler2D",
+"value": ""
+}
+g_height={
+"type": "sampler2D",
+"value": ""
+}
+g_mask={
+"type": "sampler2D",
+"value": ""
+}

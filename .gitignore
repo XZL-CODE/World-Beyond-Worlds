@@ -1,0 +1,13 @@
+# Godot
+.godot/
+*.translation
+export/
+# baking leftovers; the finished land lives in worlds/<name>/land.res
+build/
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
+# reference scene
+reference/one-small-discrepancy/node_modules/
+reference/one-small-discrepancy/dist/
