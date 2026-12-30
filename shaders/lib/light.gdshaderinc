@@ -31,6 +31,10 @@ vec3 skylit(vec3 irr, vec3 rad, vec3 alb, float metal, float rough, float spec, 
 	METALLIC = 0.0; \
 }
 
+// No highlight is brighter than this, far beyond white (which begins at about 4) and beyond what the glow takes in (12). What enlarges the
+// picture keeps x / (1 + x) in half precision, and from about 4000 on that is 1. Low sun on still water used to reach 8000.
+const float DAZZLE = 60.0;
+
 float ggx_spec(float nh, float nl, float nv, float rough) {
 	float a = rough * rough;
 	float a2 = a * a;
@@ -48,6 +52,7 @@ float ggx_spec(float nh, float nl, float nv, float rough) {
 		vec3 h = normalize(VIEW + LIGHT); \
 		float f = 0.04 + 0.96 * pow(1.0 - clamp(dot(VIEW, h), 0.0, 1.0), 5.0); \
 		vec3 f0 = mix(vec3(f), v_alb, v_metal); \
-		DIFFUSE_LIGHT += LIGHT_COLOR * vis * f0 * SPECULAR_AMOUNT * ggx_spec(clamp(dot(NORMAL, h), 0.0, 1.0), nl, abs(dot(NORMAL, VIEW)) + 1e-3, max(ROUGHNESS, 0.08)); \
+		float spec = ggx_spec(clamp(dot(NORMAL, h), 0.0, 1.0), nl, abs(dot(NORMAL, VIEW)) + 1e-3, max(ROUGHNESS, 0.08)); \
+		DIFFUSE_LIGHT += min(LIGHT_COLOR * vis * f0 * SPECULAR_AMOUNT * spec, vec3(DAZZLE)); \
 	} \
 }

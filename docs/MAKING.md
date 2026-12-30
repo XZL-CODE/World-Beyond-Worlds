@@ -137,8 +137,8 @@ Vertex colour rgb is the **square root** of the linear albedo, alpha is ambient 
 kit fills all of that in. Values per object (`instance uniform`) of all materials on one model lie in one row: `i_tint` 0, `i_lit` 1, `i_still` 2,
 `i_low` 3; give your own a place of its own with `instance_index(n)`. For something new write your own shader and include `lib/air.gdshaderinc` + `lib/light.gdshaderinc` the
 way `solid.gdshaderinc` does (`v_irr`, `v_rad`, `BASK`, FOG, `v_sun`, `v_trans`, `WBW_LIGHT`). Effects that glow by themselves can be
-`unshaded` but should still fade with `haze_at`. White begins at about 4; nothing may shine brighter than 500 (`DAZZLE`): what enlarges the
-picture on the chip cannot tell 4000 from endless, and such points came out black.
+`unshaded` but should still fade with `haze_at`. White begins at about 4; no highlight may be brighter than 60 (`DAZZLE`): what enlarges the
+picture on the chip cannot tell 4000 from endless.
 
 Every shader costs time on a first start. The graphics chip's own compiler has to make its programs, half a second to a second for each
 one that is lit, and the engine stands still for those it needs. The first version of the game did not open its first window for three and
