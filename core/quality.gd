@@ -43,8 +43,8 @@ var _first := INF                     ## and at the smaller one, when that was l
 var _again := 0                       ## times the smaller one has been given longer
 var _doubt := false                   ## slow pictures have turned out to have other reasons here than their size
 var _sleep := 0.0                     ## seconds to put up with them, because no other size would help
-var _calm := 0.0                      ## seconds they have been smooth again meanwhile
-var _leave := 20.0                    ## seconds of the next such sleep: longer every time, until they were smooth again
+var _leave := 20.0                    ## seconds of the next such sleep: longer every time, until it has been calm for a while
+var _calm := 0.0                      ## seconds they have been smooth, 20 at most; slow ones count threefold against them
 var _patience := 60.0                 ## seconds before a step up; longer when the last one was too much
 var _risen := INF                     ## seconds since the last step up
 var _heard := 0.0                     ## seconds of _chip
@@ -87,6 +87,7 @@ func use(many: float) -> void:
 	_doubt = false
 	_sleep = 0.0
 	_leave = 20.0
+	_calm = 0.0
 	_patience = 60.0
 	_risen = INF
 	_draw(_found)
@@ -268,12 +269,14 @@ func _process(delta: float) -> void:
 		return
 	# on the average as well: a picture that is only a little late may be shown a whole beat of the screen later, now and then
 	var slow := delta * 1000.0 > _goal * 1.2 or _took > _goal * LATE
+	# smooth again, or clearly not as slow as when the sleep began: then something else is to blame now
+	var same := slow and (_sleep <= 0.0 or absf(_took - _before) < _before * 0.1)
+	_calm = clampf(_calm + (-3.0 * delta if same else delta), 0.0, 20.0)
+	if _calm == 20.0:
+		_sleep = 0.0
+		_leave = 20.0
 	if _sleep > 0.0:
 		_sleep -= delta
-		_calm = maxf(0.0, _calm + (-3.0 * delta if slow else delta))
-		if _calm > 20.0:
-			_sleep = 0.0                             # smooth again: if they get slow now, that is something new
-			_leave = 20.0
 		return
 	_late = maxf(0.0, _late + (minf(delta, 0.25) if slow else -0.7 * delta))
 	_smooth += delta
@@ -386,6 +389,8 @@ func _settle(size: float, seconds := 0.0) -> void:
 		_top = MOST
 	if pixels != size:
 		_draw(size)
+	else:
+		_before = _took                              # so slow they are at the size that is put up with
 	_small = 0.0
 	_steps = 0
 	if seconds > 0.0:

@@ -73,6 +73,8 @@ func _run() -> void:
 		["another program by turns, half a minute each, then a heavy place", MEDIUM, {rest = func(t: float) -> float: return 25.0 if t < 1800.0 and fmod(t, 60.0) > 30.0 else 5.0, load = func(t: float) -> float: return 1.6 if t > 1830.0 else 1.0}, 0.5, 70, 110],
 		["slow moments at any time, light and heavy places by turns", MEDIUM, {rest = _moments(3), load = _places(3)}, 0.5, 200, 90],
 		["the same with other luck", MEDIUM, {rest = _moments(7), load = _places(7)}, 0.5, 200, 90],
+		["another program for 20 s every 5 minutes, in a heavy place", MEDIUM, {rest = func(t: float) -> float: return 30.0 if fmod(t, 300.0) > 280.0 else 5.0, load = func(t: float) -> float: return 1.6 if t > 300.0 else 1.0}, 0.5, 450, 130],
+		["another program that is just as slow as the heavy place itself", MEDIUM, {rest = func(t: float) -> float: return 22.0 if fmod(t, 300.0) > 280.0 else 5.0, load = func(t: float) -> float: return 1.6 if t > 300.0 else 1.0}, 0.5, 450, 130],
 		["places that get heavier and heavier, every ten minutes", MEDIUM, {load = func(t: float) -> float: return [1.0, 1.0, 1.0, 1.0, 1.0, 1.35, 1.75, 2.6, 2.6, 2.6, 2.6, 2.6, 1.0, 1.0, 1.0][int(fmod(t, 600.0) / 40.0)]}, 0.6, 9999, 100],
 		["fit() met a busy moment", FAST, {begins = 0.9e6}, 0.5, 5, 8],
 		["a wish for 120 pictures", FAST, {wish = 120.0}, 0.9, 30, 16],
