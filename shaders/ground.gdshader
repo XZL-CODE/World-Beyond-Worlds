@@ -50,7 +50,7 @@ void fragment() {
 	float up = p.y - g_sky.w;
 	vec3 nn;
 	float cav;
-	vec3 rock = rock_surf(p, n, d, nn, cav);
+	vec3 rock = rock_from(p, n, tri_w_on(n, land_face(VERTEX, INV_VIEW_MATRIX)), d, nn, cav);
 	float big = texture(g_noise, p.xz * 0.0113).g;
 	float mid = texture(g_noise, p.xz * 0.061).r;
 	float fine = texture(g_noise, p.xz * 0.71).g;

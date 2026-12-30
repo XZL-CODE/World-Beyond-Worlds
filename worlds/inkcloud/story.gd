@@ -196,7 +196,7 @@ func _blank() -> void:
 	var s := Spot.new("inkcloud.use.sit", 2.2, _sit)
 	s.position = b + Vector3(-4.6, 0, 3.0)
 	add_child(s)
-	put("rock_step", b + Vector3(-5.0, 0.12, 3.0), 0.7, 0.55)
+	put("rock_step", b + Vector3(-5.0, 0.04, 3.0), 0.7, 0.55)
 
 
 func _berth(x: float, y: float, z: float, yaw: float) -> Transform3D:
@@ -589,7 +589,7 @@ func _talk_liubai() -> void:
 func _sit() -> void:
 	var p := player
 	p.hold(true)
-	var here := place("blank") + Vector3(-5.0, 0.22, 3.0)
+	var here := place("blank") + Vector3(-5.0, 0.14, 3.0)
 	p.warp(here, PI * 0.5)
 	p.pose = "sit"
 	p.cam.shot(view(here + Vector3(4.6, 1.9, 2.2), here + Vector3(-6, 0.4, -1.5)), view(here + Vector3(5.6, 2.6, -0.4), here + Vector3(-9, 0.2, -1.2)), 12.0, 44.0)

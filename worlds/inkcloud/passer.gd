@@ -45,6 +45,7 @@ func build() -> void:
 	_eye.position = Vector3(FRAME.get_center().x, FRAME.get_center().y, 7.0)
 	_view.add_child(_eye)
 	var look := LOOK.duplicate()
+	look.fine = true
 	look.hold = "lantern"
 	_who = Figure.make(look)
 	_who.set_process(false)

@@ -1,4 +1,4 @@
-// A brushful of mist: a soft patch that always turns to the eye, thinner where it touches things. CUSTOM: phase, strength, kind.
+// A brushful of mist: a soft patch that always turns to the eye, thinner where it touches things. CUSTOM: phase, strength.
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, blend_mix;
 #include "lib/air.gdshaderinc"
@@ -12,6 +12,7 @@ void vertex() {
 	vec3 at = MODEL_MATRIX[3].xyz;
 	vec2 size = vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz));
 	v_kind = INSTANCE_CUSTOM;
+	v_kind.z = max(14.0, 0.30 * size.x);      // how deep it fades into what it touches
 	float t = g_time * 0.02 + v_kind.x * 6.28;
 	at.xz += vec2(sin(t), cos(t * 0.8)) * size.x * 0.10;
 	at.y += (0.5 + 0.5 * sin(t * 1.7)) * size.y * 0.12;
@@ -38,5 +39,5 @@ void fragment() {
 	vec3 c = g_horizon * (0.97 + 0.08 * b);
 	vec4 haze = haze_at(eye, v_pos, 0.0);
 	ALBEDO = mix(c, haze.rgb, haze.a);
-	ALPHA = body * v_kind.y * smoothstep(0.0, 14.0, behind) * smoothstep(6.0, 40.0, d) * (1.0 - smoothstep(u_reach * 0.7, u_reach, d));
+	ALPHA = body * v_kind.y * smoothstep(0.0, v_kind.z, behind) * smoothstep(6.0, 40.0, d) * (1.0 - smoothstep(u_reach * 0.7, u_reach, d));
 }

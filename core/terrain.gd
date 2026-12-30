@@ -7,6 +7,7 @@ extends Node3D
 const CELLS: Array[int] = [128, 64, 32, 16, 8]
 const SAMPLES := 64        ## of the heightfield along one side of a chunk
 const REACH := 56.0        ## metres at which the finest level hands over; doubles per level
+const LENS := 58.0         ## degrees the picture is high in play. A longer lens brings the land nearer, so everything hands over later
 
 var land: LandData
 var material: ShaderMaterial
@@ -18,13 +19,14 @@ var _rids: Array[RID] = []
 var _centres := PackedVector2Array()
 var _levels := PackedInt32Array()
 var _eye := Vector2(INF, INF)
+var _reach := REACH
 
 
 func setup(data: LandData, mat: ShaderMaterial, collide := true) -> void:
 	land = data
 	land.unpack()
 	material = mat
-	material.set_shader_parameter("u_reach", REACH)
+	material.set_shader_parameter("u_reach", _reach)
 	for level in CELLS.size():
 		_grids.append(_grid(CELLS[level], level))
 	if collide:
@@ -81,12 +83,17 @@ func _build() -> void:
 ## Call once a frame with the place the picture is taken from.
 func follow(eye: Vector3) -> void:
 	var e := Vector2(eye.x, eye.z)
-	if e.distance_squared_to(_eye) < 0.25:
+	var cam := get_viewport().get_camera_3d()
+	var reach := REACH * (clampf(tan(deg_to_rad(LENS * 0.5)) / tan(deg_to_rad(cam.fov * 0.5)), 1.0, 3.5) if cam else 1.0)
+	if e.distance_squared_to(_eye) < 0.25 and absf(reach - _reach) < 1.0:
 		return
 	_eye = e
+	if reach != _reach:
+		_reach = reach
+		material.set_shader_parameter("u_reach", reach)
 	var last := CELLS.size() - 1
 	for k in _rids.size():
-		var d := _centres[k].distance_to(e) / REACH
+		var d := _centres[k].distance_to(e) / _reach
 		var level := 0 if d < 1.0 else mini(int(floor(log(d) / log(2.0))) + 1, last)
 		if level != _levels[k]:
 			_levels[k] = level

@@ -57,7 +57,7 @@ def pine(name, seed, h, lean, layers, scale=1.25):
     twigs = np.where((T.r < 0.032) & (T.P[:, 1] > h * 0.28))[0]
     models = level_names(name)
     for lv, (m, (count, blades, width, fat)) in enumerate(zip(models, [(1000, 12, 0.046, 1.0), (380, 8, 0.085, 1.45), (130, 6, 0.19, 2.2)])):
-        T.wood(m, BARK, thinnest=(0, 0.016, 0.05)[lv], sides=(0.8, 0.55, 0.36)[lv], skip=(1, 2, 3)[lv], rough=0.24, height=h)
+        T.wood(m, BARK, thinnest=(0, 0.016, min(0.05, 0.8 * T.r.max()))[lv], sides=(0.8, 0.55, 0.36)[lv], skip=(1, 2, 3)[lv], rough=0.24, height=h)
         r = np.random.default_rng(seed)
         k = r.choice(twigs, count)
         p = T.P[k] + np.column_stack([r.normal(0, 0.14, count), r.uniform(-0.01, 0.07, count), r.normal(0, 0.14, count)])
@@ -68,11 +68,11 @@ def pine(name, seed, h, lean, layers, scale=1.25):
         shade = np.clip(0.55 + 0.45 * q[:, 1] + 0.2 * np.hypot(q[:, 0], q[:, 2]), 0.25, 1)[which] * (0.6 + 0.4 * along)
         m.add(part, "leaf", (INK + (SHADE - INK) * along[:, None]) * tone[:, None], wear=along, glow=0.25, sway=np.clip(0.2 + 0.7 * part.pos[:, 1] / h, 0, 1), phase=r.uniform(0, 1, count)[which], shade=shade)
         # what fills a shelf are dark needles that stick out all round, not a slab; only from afar there is a small heart in it
-        n, blades, width, fat = [(560, 9, 0.054, 1.0), (170, 6, 0.11, 1.4), (70, 5, 0.20, 1.9)][lv]
+        n, blades, width, fat = [(560, 9, 0.054, 1.0), (260, 6, 0.11, 1.4), (70, 5, 0.20, 1.9)][lv]
         p, _, d = over_pads([(c, b * [0.72, 0.55, 0.72]) for c, b in ((c, np.asarray(b)) for c, b in pads)], n, r, low=-1.0, seed=seed, top=0.45)
         part, along, which = tufts(p, r.uniform(0.24, 0.38, n) * fat, blades, width, norm(d * [1, 0.7, 1] + [0, 0.15, 0]), seed + 8, spread=(0.0, 1.0))
         m.add(part, "leaf", INK * 0.8 * (0.8 + 0.5 * along[:, None]), wear=along * 0.6, glow=0.2, sway=np.clip(0.2 + 0.7 * part.pos[:, 1] / h, 0, 1), phase=r.uniform(0.3, 1, n)[which], shade=0.42 + 0.2 * along)
-        if lv:
+        if lv == 2:
             cores(m, T, INK * 0.6, size=(0, 0.34, 0.42)[lv], level=1, seed=seed)
         grown(m, scale)
     finish(models, (0, 36, 120))

@@ -195,14 +195,14 @@ BLADE = [(0, 0), (-0.10, 0.35), (0, 1.0), (0.10, 0.35)]
 PETAL = [(0, 0), (-0.42, 0.55), (-0.2, 1.0), (0.2, 1.0), (0.42, 0.55)]
 
 
-def cores(model, tree, color, size=0.60, level=2, seed=0, sway=0.6, flat=0.7, shade=0.4):
-    """dark hearts inside the pads, so a cloud of needles is never see-through"""
+def cores(model, tree, color, size=0.60, level=2, seed=0, sway=0.6, flat=0.7, shade=0.4, glow=0.0):
+    """dark hearts inside the pads, so a cloud of needles is never see-through. glow: how much light comes through them"""
     for i, (c, r) in enumerate(tree.pads):
         p = icosphere(level)
         k = np.array([1 + 0.5 * fbm(q[0] * 2.6 + i * 7 + seed, q[1] * 2.6 + q[2] * 3.1, 3, 5) for q in p.pos])
         p.pos = p.pos * k[:, None] * r * size * [1, flat, 1] + c + [0, r[1] * 0.05, 0]
         p.nrm = norm(p.nrm / r + [0, 0.6, 0])
-        model.add(p, "leaf", color, wear=0.0, glow=0.0, sway=sway, phase=(i * 0.37) % 1, shade=shade)
+        model.add(p, "leaf", color, wear=0.0, glow=glow, sway=sway, phase=(i * 0.37) % 1, shade=shade)
 
 
 def over_pads(pads, count, rng, low=-0.35, lump=0.22, seed=0, top=0.74):
@@ -265,7 +265,7 @@ def pine(name, seed, h=6.5, tilt=0.42, scale=1.7, dark=0x24382B, light=0x7C9455,
     models = []
     for lv, (count, blades, width, fat) in enumerate(spec):
         m = Model(name if lv == 0 else f"{name}.{lv}")
-        T.wood(m, bark, thinnest=(0, 0.020, 0.05)[lv], sides=(0.8, 0.55, 0.36)[lv], skip=(1, 2, 3)[lv], height=h)
+        T.wood(m, bark, thinnest=(0, 0.0095, 0.016)[lv], sides=(0.8, 0.55, 0.36)[lv], skip=(1, 2, 4)[lv], height=h)
         r2 = np.random.default_rng(seed)
         # most clothe the cushions, the rest sit along the twigs
         n = int(count * 0.84)

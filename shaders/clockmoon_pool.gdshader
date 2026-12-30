@@ -34,8 +34,9 @@ void fragment() {
 	vec3 body = mix(below * vec3(0.55, 0.75, 0.75), milk, 1.0 - exp(-deep * 3.6));
 	vec3 r = reflect(rd, n);
 	r.y = abs(r.y) + 0.002;
-	float dither = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
-	vec4 m = mirror(VERTEX, normalize((VIEW_MATRIX * vec4(r, 0.0)).xyz), 0.35 + 0.65 * dither, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+	float look = first_look(FRAGCOORD.xy);
+	vec4 m = mirror(VERTEX, normalize((VIEW_MATRIX * vec4(r, 0.0)).xyz), look, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+	m = calm(with_land(m, v_pos, r, vec3(0.50, 0.56, 0.66), look), FRAGCOORD.xy);
 	vec3 refl = m.rgb;
 	if (m.a < 1.0) refl = mix(sky_seen(r, 0.12), m.rgb, m.a);
 	float F = 0.03 + 0.80 * pow(max(1.0 - max(-dot(n, rd), 0.02), 0.0), 4.5);

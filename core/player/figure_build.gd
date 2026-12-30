@@ -442,8 +442,9 @@ func _head() -> void:
 		rings.append(ring)
 	m.loft(rings, ao)
 	var bare: bool = l.hat == "bald"
+	var fine: bool = l.get("fine", false)      # for those who are seen as large as a mountain
 	m.of(FigureMesh.Kind.PAPER if bare else FigureMesh.Kind.HAIR, _mix(l.skin, 0x9A7A60, 0.12) if bare else int(l.hair), 0.6)
-	_shell(func(_b: float) -> float: return 1.10, 0.0 if bare else -0.002, Callable(), 24, 6)
+	_shell(func(_b: float) -> float: return 1.10, 0.0 if bare else -0.002, Callable(), 48 if fine else 24, 10 if fine else 6)
 	if bare:
 		for s: int in [-1, 1]:
 			m.ball(skull(1.62, PI * 0.5 * s + 0.12 * s, 0.004), Vector3(0.012, 0.030, 0.020), 8, 5)
@@ -519,7 +520,7 @@ func _hair() -> void:
 		if bob:
 			p.y = maxf(p.y - low * 0.028, 1.075)
 			p += Vector3(p.x, 0, maxf(p.z, 0.0)) * low * 0.10
-		return p + (p - SKULL).normalized() * 0.004 * sin(b * 11.0 + a * 2.0) * sin(a), 32, 9)
+		return p + (p - SKULL).normalized() * 0.004 * sin(b * 11.0 + a * 2.0) * sin(a), 72 if l.get("fine", false) else 32, 14 if l.get("fine", false) else 9)
 	if l.braid:
 		m.bone = func(p: Vector3) -> PackedFloat32Array:
 			var k := smoothstep(1.10, 0.92, p.y)
@@ -548,7 +549,7 @@ func _hat() -> void:
 			var y1 := 1.455 if wide else 1.515
 			top = y1
 			m.of(FigureMesh.Kind.STRAW, hc if hc else 0xC9A766, 0.9).on(HAT)
-			var tilt := Transform3D(Basis(Vector3.RIGHT, 0.07), Vector3(0, y0, 0))
+			var tilt := Transform3D(Basis(Vector3.RIGHT, 0.07) * Basis(Vector3.UP, PI), Vector3(0, y0, 0))      # the seam of the straw behind
 			m.at = tilt
 			var prof: Array[Vector3] = []
 			var ao := PackedFloat32Array()

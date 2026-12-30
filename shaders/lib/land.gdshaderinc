@@ -33,6 +33,10 @@ vec3 land_skirt(vec3 q, vec3 n, float drop, vec2 at) {
 	return q + vec3(0.0, drop / max(n.y, 0.1), 0.0) - vec3(out_.x, 0.0, out_.y) * drop * 0.3 * smoothstep(0.85, 0.6, n.y);
 }
 
+// Which way the drawn triangle itself looks: where rock is broken out of a wall, that is another way than the land as a whole.
+// v: VERTEX as fragment() has it, back: INV_VIEW_MATRIX
+vec3 land_face(vec3 v, mat4 back) { return normalize(mat3(back) * cross(dFdx(v), dFdy(v))); }
+
 // turf colour, the same function for the soil under the blades and the blades themselves
 vec3 turf_col(vec2 p, float lush) {
 	float big = textureLod(g_noise, p * 0.0113, 0.0).g;

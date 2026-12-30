@@ -137,9 +137,13 @@ void fragment() {
 	s.c *= 1.0 - 0.30 * wet * step(look, 2.5);
 	if (look < 2.5) s.rough = mix(s.rough, 0.34 + 0.26 * fine.g, wet * 0.9);
 	if (u_run > 0.01) {
-		vec2 fall = vec2(q.z * 0.55 + (v_aux.w > 0.5 ? q.x * 0.55 : 0.0), v_pos.y * 0.085 + TIME * 0.42);
+		// threads run down, whichever way the whale lies: across its length when it lies, along it when it stands out of the sea
+		float stands = smoothstep(0.35, 0.75, abs(normalize(MODEL_MATRIX[2].xyz).y));
+		float lying = q.z * 0.55 + (v_aux.w > 0.5 ? q.x * 0.55 : 0.0);
+		float standing = v_aux.w > 0.5 ? q.z * 0.55 : abs(UV.y - 1.0) * 5.0;
+		vec2 fall = vec2(stands > 0.5 ? standing : lying, v_pos.y * 0.085 + TIME * 0.42);
 		float thread = texture(g_noise, fall).r * 0.55 + texture(g_noise, fall * vec2(3.1, 1.6) + 0.4).g * 0.45;
-		float drip = smoothstep(0.60 - 0.12 * u_run, 0.80 - 0.12 * u_run, thread) * u_run * (1.0 - under) * (1.0 - 0.55 * sat(n.y));
+		float drip = smoothstep(0.60 - 0.12 * u_run, 0.80 - 0.12 * u_run, thread) * abs(stands * 2.0 - 1.0) * u_run * (1.0 - under) * (1.0 - 0.55 * sat(n.y));
 		s.c = mix(s.c, vec3(0.70, 0.74, 0.74), drip * 0.75);
 		s.rough = mix(s.rough, 0.5, drip);
 	}

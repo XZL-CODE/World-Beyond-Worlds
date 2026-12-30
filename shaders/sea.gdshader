@@ -6,6 +6,9 @@ render_mode cull_disabled, world_vertex_coords, depth_draw_always, ambient_light
 #include "lib/land.gdshaderinc"
 #include "lib/swell.gdshaderinc"
 global uniform float g_time;
+global uniform vec3 g_rock_warm;
+global uniform vec3 g_rock_cool;
+global uniform vec4 g_rock_mix;
 #include "lib/water.gdshaderinc"
 
 global uniform vec3 g_eye;
@@ -78,8 +81,9 @@ void fragment() {
 	vec3 r = reflect(rd, n);
 	r.y = abs(r.y) + 0.002;
 	vec3 rv = normalize((VIEW_MATRIX * vec4(r, 0.0)).xyz);
-	float dither = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
-	vec4 m = mirror(VERTEX, rv, 0.35 + 0.65 * dither, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+	float look = first_look(FRAGCOORD.xy);
+	vec4 m = mirror(VERTEX, rv, look, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+	m = calm(with_land(m, v_pos, r, mix(mix(g_rock_cool, g_rock_warm, 0.5) * g_rock_mix.w, g_grass_b, 0.4), look), FRAGCOORD.xy);
 	vec3 refl = m.rgb;
 	if (m.a < 1.0) refl = mix(sky_seen(r, clamp(sigma * 1.6, 0.05, 0.95)), m.rgb, m.a);
 	float F = 0.02 + 0.98 * pow(max(1.0 - nv, 0.0), 5.0 * exp(-2.69 * sigma)) / (1.0 + 22.7 * pow(max(sigma, 0.0), 1.5));

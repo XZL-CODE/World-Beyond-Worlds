@@ -28,10 +28,12 @@ float view_z(vec2 uv, mat4 inv_proj) {
 	return -(inv_proj[2].z * z + inv_proj[3].z) / (inv_proj[2].w * z + inv_proj[3].w);
 }
 vec3 on_line(vec4 c, float z) { return vec3(c.xy / c.w * 0.5 + 0.5, -z); }
+// Where a mirror ray begins to look, 0.35..1 of the first step: another place for each of four neighbours, see calm()
+float first_look(vec2 at) { return 0.35 + 0.65 * fract(52.9829189 * fract(dot(at, vec2(0.06711056, 0.00583715)))); }
 // What a mirror ray meets on screen. rgb and how much to trust it. MIRROR_ENDS: metres before the eye beyond which nothing counts
 vec4 mirror(vec3 from, vec3 dir, float jitter, mat4 proj, mat4 inv_proj) {
-	const int STEPS = 18;
-	float len = 0.35 + from.z * -0.05;
+	const int STEPS = 22;                                // from water at one's feet 700 m far, or mountains break off in the lake
+	float len = 0.35 + min(from.z * -0.05, 1.5);         // no longer than a low bank is deep
 	// a straight line stays one on the screen: its place there is a + b * t before the division
 	vec4 a = proj * vec4(from, 1.0), b = proj * vec4(dir, 0.0);
 	float t = len * jitter;
@@ -45,15 +47,17 @@ vec4 mirror(vec3 from, vec3 dir, float jitter, mat4 proj, mat4 inv_proj) {
 		float gap = q.z - view_z(q.xy, inv_proj);
 		if (gap > 0.0) {
 			float lo = before, hi = t;
+			float least = min(-(from.z + dir.z * before), q.z) - 0.3;      // what is nearer than all of this step only hides the place where the ray goes in
 			for (int k = 0; k < 5; k++) {
 				float m = 0.5 * (lo + hi);
 				q = on_line(a + b * m, from.z + dir.z * m);
-				if (q.z - view_z(q.xy, inv_proj) > 0.0) hi = m; else lo = m;
+				float z = view_z(q.xy, inv_proj);
+				if (q.z > z && z > least) hi = m; else lo = m;
 			}
 			q = on_line(a + b * hi, from.z + dir.z * hi);
 			gap = q.z - view_z(q.xy, inv_proj);
 			if (gap < 0.6 + q.z * 0.04 + (hi - lo) * 2.0) {
-				vec2 e = smoothstep(vec2(0.0), vec2(0.08), q.xy) * smoothstep(vec2(1.0), vec2(0.92), q.xy);
+				vec2 e = smoothstep(vec2(0.0), vec2(0.03, 0.08), q.xy) * smoothstep(vec2(1.0), vec2(0.97, 0.92), q.xy);
 				return vec4(textureLod(u_screen, q.xy, 0.0).rgb, e.x * e.y);
 			}
 		}
@@ -62,6 +66,43 @@ vec4 mirror(vec3 from, vec3 dir, float jitter, mat4 proj, mat4 inv_proj) {
 		len *= 1.36;
 	}
 	return vec4(0.0);
+}
+// The four pixels of a block looked in four different places. Where they do not agree they share one mirror: loose dots become half
+// tones. Where all of them met something each keeps its own, or the picture would be coarse. Not inside an if
+vec4 calm(vec4 m, vec2 at) {
+	vec2 odd = 0.5 - mod(floor(at), 2.0);
+	vec4 all = vec4(m.rgb * m.a, m.a);
+	all += dFdxFine(all) * odd.x;
+	all += dFdyFine(all) * odd.y;
+	all = max(all, vec4(0.0));
+	return mix(m, vec4(all.rgb / max(all.a, 1e-4), min(all.a, 1.0)), smoothstep(0.02, 0.15, abs(all.a - m.a)));
+}
+// What the screen cannot show the land map still knows: the heights above the upper border of the picture, beyond its sides, and behind
+// what stands in front. p: where the ray r leaves the water, tone: the colour of the heights here. a: how surely it runs into land
+vec4 land_mirror(vec3 p, vec3 r, vec3 tone, float jitter) {
+	float s = 14.0 + 6.0 * jitter, met = 0.0, sure = 0.0;
+	for (int i = 0; i < 13; i++) {
+		vec3 h = p + r * s;
+		if (h.y > g_land.z + g_land.w || sure >= 1.0) break;
+		float y = textureLod(g_height, land_uv(h.xz), max(log2(s * 0.10 * g_land.y / g_land.x), 0.0)).r * g_land.w + g_land.z;
+		float k = smoothstep(-0.012, 0.012, (y - h.y) / s);
+		if (k > sure) { sure = k; met = s; }
+		s *= 1.32;
+	}
+	if (sure <= 0.0) return vec4(0.0);
+	vec3 h = p + r * met;
+	vec3 n = normalize(vec3(-r.x, 0.8, -r.z));
+	vec3 c = tone * (sky_light(n) + g_sun_col * max(dot(n, g_sun_dir), 0.0) * far_sun(h) / PI);
+	vec4 air = haze_at(p, h, 0.0);
+	return vec4(mix(c, air.rgb, air.a), sure);
+}
+// the screen's mirror m with the land behind it
+vec4 with_land(vec4 m, vec3 p, vec3 r, vec3 tone, float jitter) {
+	if (m.a >= 1.0) return m;
+	vec4 l = land_mirror(p, r, tone, jitter);
+	l.a *= 1.0 - m.a;
+	float a = m.a + l.a;
+	return vec4((m.rgb * m.a + l.rgb * l.a) / max(a, 1e-4), a);
 }
 
 struct Pool {

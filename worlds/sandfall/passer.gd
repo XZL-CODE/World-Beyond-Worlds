@@ -71,6 +71,7 @@ func build() -> void:
 	for who: String in ["xiaohan", "dahan", "lichun"]:
 		var c := Child.new()
 		var look: Dictionary = LOOKS[who].duplicate()
+		look.fine = true
 		look.hold = ""                                    # tonight it is a rabbit
 		c.figure = person(look)
 		c.behind = GAP * _children.size()

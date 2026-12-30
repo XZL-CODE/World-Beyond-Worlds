@@ -13,6 +13,7 @@ void vertex() {
 	v_full = smoothstep(UV2.x - 0.3, UV2.x, u_fill);
 	VERTEX.y -= 0.34 * (1.0 - v_full);
 	v_pos = VERTEX;
+	VERTEX.y += 0.34 * smoothstep(90.0, 170.0, distance(CAMERA_POSITION_WORLD, VERTEX));      // far off it lies over the coarse mesh of the banks, and fragment() cuts the true edge
 }
 
 void fragment() {
@@ -21,7 +22,7 @@ void fragment() {
 	float d = distance(eye, p);
 	vec3 rd = (p - eye) / d;
 	float dep = p.y - land_y(p.xz);
-	if (dep > 1.0) discard;
+	if (dep > 1.0 || (dep < 0.0 && d > 90.0)) discard;
 	float mid = texture(g_noise, p.xz * 0.061).r;
 	float fine = texture(g_noise, p.xz * 0.71).g;
 
@@ -30,11 +31,13 @@ void fragment() {
 	vec3 r = reflect(rd, n);
 	r.y = abs(r.y) + 0.002;
 	vec4 m = vec4(0.0);
+	float look = first_look(FRAGCOORD.xy);
 	if (d < 170.0) {
 		vec3 rv = normalize((VIEW_MATRIX * vec4(r, 0.0)).xyz);
-		m = mirror(VERTEX, rv, 0.35 + 0.65 * fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))), PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+		m = mirror(VERTEX, rv, look, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
 		m.a *= smoothstep(170.0, 120.0, d);
 	}
+	m = calm(m, FRAGCOORD.xy);
 	vec3 sky = m.rgb;
 	if (m.a < 1.0) sky = mix(sky_seen(r, 0.06), m.rgb, m.a);
 	float lit = far_sun(p);

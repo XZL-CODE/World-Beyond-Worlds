@@ -42,8 +42,9 @@ void fragment() {
 	float nv = max(abs(dot(n, rd)), 0.02);
 	vec3 r = reflect(rd, n);
 	r.y = abs(r.y) + 0.002;
-	float dither = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
-	vec4 m = mirror(VERTEX, normalize((VIEW_MATRIX * vec4(r, 0.0)).xyz), 0.35 + 0.65 * dither, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+	float look = first_look(FRAGCOORD.xy);
+	vec4 m = mirror(VERTEX, normalize((VIEW_MATRIX * vec4(r, 0.0)).xyz), look, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+	m = calm(with_land(m, v_pos, r, mix(g_sand_a, g_sand_b, 0.5), look), FRAGCOORD.xy);
 	float F = 0.03 + 0.97 * pow(max(1.0 - nv, 0.0), 4.4);
 	vec3 refl = m.rgb;
 	if (m.a < 1.0) refl = mix(sky_seen(r, 0.06 + 0.2 * cat * g_weather.x), m.rgb, m.a);

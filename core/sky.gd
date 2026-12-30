@@ -16,6 +16,7 @@ var env: Environment
 var sun := Vector3.UP                   ## towards the sun or moon
 var dome_radius := 600.0
 var water_level := 0.0
+static var fine := false                ## the whole width also without a graphics chip, for photographs
 var pano := Vector2i(4096, 512)         ## the painted sky all round, one of its ROWS
 var band := 1.0                         ## how strong the river of stars is
 var outer := 0.0                        ## how far under this world's water lies the water it floats in; 0: it floats in none
@@ -47,7 +48,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	if RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_CPU:
+	if RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_CPU and not fine:
 		pano.x = mini(pano.x, 2048)     # drawn without a graphics chip, for tests: half as fine will do
 	_strips = maxi(8, pano.x / 64)
 	light = lamp()

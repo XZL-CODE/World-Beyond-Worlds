@@ -18,6 +18,7 @@ vec4 tile_from(vec3 p, vec3 px, vec3 py, float turn, float size) {
 // strokes down the slope n, of a size that suits the distance. Families of strokes give way to others one by one, never as a ghost
 vec4 brushed(vec3 p, vec3 n, float d) {
 	vec3 px = dFdx(p), py = dFdy(p);
+	vec3 face = normalize(cross(px, py) + 1e-12);      // the drawn triangle: where rock is broken out of a wall it looks another way than the slope
 	p.xz += (texture(g_noise, p.xz * 0.021 + p.y * 0.017).rg - 0.5) * 2.4;
 	float turn = atan(n.z, n.x) / PI * 4.0;
 	float t0 = floor(turn), side = smoothstep(0.3, 0.7, turn - t0);
@@ -26,6 +27,9 @@ vec4 brushed(vec3 p, vec3 n, float d) {
 	vec4 s = vec4(0.0);
 	for (int i = 0; i < 2; i++) {
 		float turned = mod(t0 + float(i), 8.0), out_i = i == 0 ? side : 1.0 - side;
+		if (out_i > 0.98) continue;
+		float a = turned * PI * 0.25;
+		out_i = max(out_i, 1.0 - smoothstep(0.22, 0.42, abs(dot(face, vec3(0.8 * cos(a), 0.6, 0.8 * sin(a))))));      // seen edgewise from where the strokes are laid on
 		if (out_i > 0.98) continue;
 		if (next < 0.99) s = max(s, tile_from(p, px, py, turned, size) - vec4(vec3(max(out_i, next) * 0.9), 0.0));
 		if (next > 0.01) s = max(s, tile_from(p + 7.7, px, py, turned, size * 2.0) - vec4(vec3(max(out_i, 1.0 - next) * 0.9), 0.0));

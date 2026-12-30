@@ -237,12 +237,20 @@ def plum(name, seed, trunk, pads, flowers, scale, tip=0.006, food=30, far=(0, 45
         shade = np.clip(0.66 + 0.34 * q[:, 1] + 0.15 * np.hypot(q[:, 0], q[:, 2]), 0.35, 1)[which]
         m.add(part, "clockmoon_leaf", c[which], wear=0.0, glow=0.9, sway=0.5, phase=r.uniform(0.0, 0.5, count)[which], shade=shade)
         # a little snow caught in the crown
-        for c0, r0 in T.pads:
-            for _ in range((3, 2, 1)[lv]):
+        seat = np.where((T.r < 0.03) & (T.P[:, 1] > 1.2))[0]
+        home = T.pad_of(T.P[seat])[0]
+        for j in range(len(T.pads)):
+            mine = seat[home == j]
+            if len(mine) == 0:
+                continue
+            for i in r.choice(mine, (6, 3, 1)[lv]):
                 b = icosphere((2, 1, 0)[lv])
-                s = r.uniform(0.10, 0.22) * (1, 1.2, 1.7)[lv]
-                b.pos = b.pos * [s * 1.7, s * 0.55, s * 1.3] + c0 + r0 * [r.uniform(-0.6, 0.6), r.uniform(-0.1, 0.4), r.uniform(-0.6, 0.6)]
-                heap(m, b)
+                s = r.uniform(0.05, 0.10) * (1, 1.3, 2.0)[lv]
+                d = norm((T.P[i] - T.P[max(T.parent[i], 0)]) * [1, 0, 1] + [1e-4, 0, 0])      # it lies along its twig
+                k = np.array([1 + 0.35 * fbm(v[0] * 1.9 + i, v[2] * 1.9, 2, 6) for v in b.pos])[:, None]
+                q = b.pos * [2.4 * s, 0.75 * s, 1.0 * s] * k
+                b.pos = np.stack([q[:, 0] * d[0] - q[:, 2] * d[2], q[:, 1], q[:, 0] * d[2] + q[:, 2] * d[0]], -1) + T.P[i] + [0, 0.35 * s, 0]
+                heap(m, smooth_normals(b))
         for ps in m.bins.values():
             for p, *_ in ps:
                 p.pos *= scale

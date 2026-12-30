@@ -132,6 +132,7 @@ func board() -> void:
 	await _carry(step, func() -> Transform3D: return _seat.global_transform)
 	p.ride(_seat)
 	p.figure.perch = BENCH
+	p.figure.shine(0.0)      # hull and roof stand between this lantern and the water
 	step.queue_free()
 	var far := p.cam.ride_distance
 	p.cam.ride_distance = 9.0
@@ -145,6 +146,7 @@ func board() -> void:
 	side = 1 - side
 	p.cam.ride_distance = far
 	p.figure.perch = 0.0
+	p.figure.shine(1.0)
 	step = Node3D.new()
 	_world.add_child(step)
 	step.global_transform = _seat.global_transform

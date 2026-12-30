@@ -16,7 +16,7 @@ from trees import BLADE, OVAL, PETAL, Tree, finish, leaves, over_pads, pine, tuf
 
 SPRIG = [(0, 0), (-0.34, 0.42), (0, 1.0), (0.34, 0.42)]
 LANCE = [(0, 0), (-0.15, 0.32), (0, 1.0), (0.15, 0.32)]
-SPIKE = [(0, 0), (-0.24, 1.0), (0.10, 0.92)]              # a spray of leaves from far away: one triangle, narrow where it hangs from the culm
+SPIKE = [(0, 0), (-0.20, 0.38), (0.04, 1.0)]              # a spray of leaves from far away: one triangle, that ends in a point
 
 
 def level(name, lv):
@@ -40,7 +40,7 @@ def bamboo(name, seed, culms=7, tall=13.0):
         t = np.linspace(0, 1, 40)
         lines.append((foot + np.column_stack([lean[0] * bow * t**2.6, h * (t - 0.10 * t**4) - 0.2, lean[2] * bow * t**2.6]), h, lean, g.uniform(0, 1)))
     models = []
-    for lv, (count, fat, sides, cuts) in enumerate([(210, 0.82, 5, 10), (56, 1.6, 3, 5), (45, 2.6, 3, 3), (12, 4.6, 3, 2)]):
+    for lv, (count, fat, sides, cuts) in enumerate([(210, 0.82, 5, 10), (56, 1.6, 3, 5), (80, 2.3, 3, 3), (24, 3.6, 3, 2)]):
         m, r = level(name, lv), np.random.default_rng(seed + 1)
         for P, h, lean, tone in lines:
             if sides:
@@ -127,7 +127,7 @@ def clothe(m, T, small, count, size, shape, dark, light, seed, lv, tilt=0.5, flo
         m.add(part, "leaf", col, wear=along, glow=0.9, sway=sway, phase=r.uniform(0, 1, len(p))[which], shade=shade[which])
 
     # the coat
-    coats = [shingles(c, w * heart * (1, 1, 1.08, 1.22)[lv], (2, 1, 0, 0)[lv] + (close < 1 and lv < 2), r, (1, 1, 1.2, 1.2)[lv] * close) for c, w in (small if lv < 3 else T.pads)]
+    coats = [shingles(c, w * heart * (1, 1, 1.08, 1.22)[lv], (2, 1, 0, 0)[lv] + (close < 1 and lv < 2), r, (1, 1, 1.2, 0.85)[lv] * close) for c, w in (small if lv < 3 else T.pads)]
     f, p, d, along = [np.concatenate(q) for q in zip(*coats)]
     near, fold = depth(p)
     keep = near > (0.62, 0.62, 0.66, 0.36)[lv] * heart**2
@@ -152,7 +152,7 @@ def clothe(m, T, small, count, size, shape, dark, light, seed, lv, tilt=0.5, flo
     put(part, at, d, lit(at, q[:, 1]), fold, along, which, r.uniform(0.84, 1.18, n), share)
 
 
-def crowned(name, seed, trunk, pads, dark, light, counts=(2400, 700, 120, 14), leaf=(0.13, 0.2), flower=None, share=0.12, bark=C.bark, thick=0.012, food=16, tilt=0.5, fine=1.0, loose=0.16, heart=0.84):
+def crowned(name, seed, trunk, pads, dark, light, counts=(2400, 700, 120, 34), leaf=(0.13, 0.2), flower=None, share=0.12, bark=C.bark, thick=0.012, food=16, tilt=0.5, fine=1.0, loose=0.16, heart=0.84):
     """a round-headed tree: clouds of leaves on a grown frame"""
     T = Tree(trunk, pads, food=food, first=3, step=0.24, kill=0.4, tip=thick, seed=seed)
     high = max(c[1] + q[1] for c, q in T.pads)
@@ -162,7 +162,7 @@ def crowned(name, seed, trunk, pads, dark, light, counts=(2400, 700, 120, 14), l
         m = level(name, lv)
         if lv < 3:
             T.wood(m, bark, thinnest=(0.013, 0.03, 0.06)[lv], sides=(0.8, 0.5, 0.36)[lv], skip=(1, 2, 4)[lv], height=high)
-        clothe(m, T, small, count, np.array(leaf) * (1.0, 1.85, 3.6, 6.6)[lv], OVAL if lv < 2 else SPRIG, dark, light, seed, lv, tilt, flower, share, loose, heart)
+        clothe(m, T, small, count, np.array(leaf) * (1.0, 1.85, 3.6, 4.2)[lv], OVAL if lv < 2 else SPRIG, dark, light, seed, lv, tilt, flower, share, loose, heart)
         models.append(m)
     finish(models, (0, 26, 75, 165)[:len(models)])
 
@@ -176,7 +176,7 @@ def camphor(name, seed, h, dark, light):
         a, d = i * 1.05 + g.uniform(-0.25, 0.25), h * g.uniform(0.30, 0.42)
         s = h * g.uniform(0.20, 0.27)
         pads.append(((np.cos(a) * d, h * g.uniform(0.50, 0.68), np.sin(a) * d), (s, s * 0.62, s)))
-    crowned(name, seed, trunk, pads, dark, light, counts=(2800, 850, 140, 14), leaf=(0.17, 0.26), food=7, thick=0.017)
+    crowned(name, seed, trunk, pads, dark, light, counts=(2800, 850, 140, 34), leaf=(0.17, 0.26), food=7, thick=0.017)
 
 
 def tiered(name, seed, h, dark, light):
@@ -201,7 +201,7 @@ def leaning(name, seed, h, dark, light):
             ((h * 0.40, h * 0.60, -h * 0.20), (h * 0.21, h * 0.11, h * 0.18)), ((-h * 0.12, h * 0.62, h * 0.12), (h * 0.18, h * 0.11, h * 0.17)),
             ((h * 0.68, h * 0.60, -h * 0.02), (h * 0.18, h * 0.09, h * 0.15))]
     pads = [(V(*c) + g.normal(0, h * 0.015, 3), q) for c, q in pads]
-    crowned(name, seed, trunk, pads, dark, light, counts=(2200, 650, 110, 14), leaf=(0.16, 0.24), food=12)
+    crowned(name, seed, trunk, pads, dark, light, counts=(2200, 650, 110, 34), leaf=(0.16, 0.24), food=12)
 
 
 def willow(name, seed, h=7.5):
@@ -416,15 +416,16 @@ def rice(name, seed):
     finish(models, (0, 15))
 
 
-def pillar(seed, tall=2.6, waist=0.72, detail=5, squash=(1, 1, 1)):
-    """a karst stack: fluted sides, a waist eaten by the water, a brow that hangs over it. About a metre in radius"""
+def pillar(seed, tall=2.6, waist=0.72, detail=5, squash=(1, 1, 1), hung=False):
+    """a karst stack: fluted sides, a waist eaten by the water, a brow that hangs over it. About a metre in radius. One that is hung on
+    a wall has no foot: it runs into the rock below like a keel"""
     p = icosphere(detail)
     u = p.pos.copy()
     y = (u[:, 1] + 1) / 2
     side = np.hypot(u[:, 0], u[:, 2])
     ang = np.arctan2(u[:, 2], u[:, 0])
     # the radius up the stack: foot, notch, belly, ledges, a round head
-    prof = np.interp(y, [0, 0.10, 0.17, 0.24, 0.42, 0.6, 0.62, 0.8, 0.93, 1], [1.05, 1.0, waist, 0.98, 1.06, 0.98, 0.90, 0.80, 0.50, 0])
+    prof = np.interp(y, [0, 0.10, 0.17, 0.24, 0.42, 0.6, 0.62, 0.8, 0.93, 1], [0.05, 0.42, 0.66, 0.84, 1.04, 0.98, 0.90, 0.80, 0.50, 0] if hung else [1.05, 1.0, waist, 0.98, 1.06, 0.98, 0.90, 0.80, 0.50, 0])
     lean = np.random.default_rng(seed).uniform(-0.28, 0.28, 2)
     c, s = np.cos(ang), np.sin(ang)
     flute = np.array([0.24 * fbm(a * 0.9 + seed, b * 0.9, 2, seed) + 0.16 * fbm(a * 2.6, b * 2.6 + h * 0.5, 3, seed + 3) for a, b, h in zip(c, s, y)])
@@ -439,12 +440,12 @@ def pillar(seed, tall=2.6, waist=0.72, detail=5, squash=(1, 1, 1)):
     return smooth_normals(p)
 
 
-def standing(name, seed, tall, waist, details, far, squash=(1, 1, 1)):
+def standing(name, seed, tall, waist, details, far, squash=(1, 1, 1), hung=False):
     """a rock in three levels of detail, all cut from the same noise. A slab is a flatter one, to set against a wall"""
     models = []
     for lv, detail in enumerate(details):
         m = level(name, lv)
-        p = pillar(seed, tall, waist, detail, squash)
+        p = pillar(seed, tall, waist, detail, squash, hung)
         m.add(p, "rock", np.ones(3))
         if lv == 0:
             pts = p.pos[np.random.default_rng(1).choice(p.count, min(600, p.count), replace=False)]
@@ -521,7 +522,7 @@ ALL = {
     "willow": lambda: [willow("celadon_willow_0", 91), willow("celadon_willow_1", 93, 6.4)],
     "osmanthus": lambda: crowned("celadon_osmanthus", 97, [(0, -0.5, 0), (0.05, 0.4, 0), (-0.1, 0.8, 0.1), (0.05, 1.3, 0)],
                                  [((0, 3.7, 0), (1.35, 1.1, 1.3)), ((1.05, 2.7, 0.5), (1.1, 0.9, 1.1)), ((-1.0, 2.6, 0.7), (1.1, 0.9, 1.1)), ((0.1, 2.6, -1.1), (1.2, 0.9, 1.1))],
-                                 0x345542, 0x8AAC80, flower=0xEBCB7A, share=0.34, leaf=(0.09, 0.15), counts=(3400, 900, 150, 14)),
+                                 0x345542, 0x8AAC80, flower=0xEBCB7A, share=0.34, leaf=(0.09, 0.15), counts=(3400, 900, 150, 34)),
     "plum": lambda: crowned("celadon_plum", 98, [(0, -0.5, 0), (0.12, 0.4, 0), (0.42, 0.95, 0.1), (0.3, 1.5, 0.3), (0.0, 2.0, 0.2)],
                             [((0.1, 3.9, 0.2), (1.2, 0.5, 1.1)), ((1.8, 3.1, 0.2), (1.1, 0.42, 0.9)), ((-1.6, 2.9, -0.2), (1.1, 0.42, 0.9)), ((0.3, 2.9, 1.9), (1.0, 0.4, 0.95)), ((0.1, 3.1, -1.7), (1.0, 0.4, 0.85))],
                             0x6F6A66, 0xC9BDC0, flower=0xEFE6EA, share=0.9, leaf=(0.075, 0.12), bark=C.pine_bark, tilt=0.9, fine=1.5, loose=0.45, heart=0.72),
@@ -532,7 +533,7 @@ ALL = {
     "lotus": lambda: [lotus("celadon_lotus_0", 131), lotus("celadon_lotus_1", 132)],
     "pillar": lambda: [standing(f"celadon_pillar_{i}", 141 + i, t, w, (5, 4, 3), (45, 140)) for i, (t, w) in enumerate([(3.0, 0.70), (2.3, 0.62), (3.8, 0.76)])],
     "beyond": lambda: [colonnade(), gateway()],
-    "slab": lambda: [standing(f"celadon_slab_{i}", 151 + i, t, 0.62, (4, 3, 2), (40, 110), (1.15, 1, 0.75)) for i, t in enumerate((2.4, 3.2, 1.9))],
+    "slab": lambda: [standing(f"celadon_slab_{i}", 151 + i, t, 0.62, (4, 3, 2), (90, 320), (1.15, 1, 0.75), hung=True) for i, t in enumerate((2.4, 3.2, 1.9))],
 }
 
 if __name__ == "__main__":

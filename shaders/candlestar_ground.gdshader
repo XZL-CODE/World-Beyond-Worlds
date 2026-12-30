@@ -60,6 +60,7 @@ void fragment() {
 	float d = distance(eye, p);
 	vec3 rd = (p - eye) / d;
 	vec3 n = land_normal(p.xz, d);
+	vec3 face = land_face(VERTEX, INV_VIEW_MATRIX);
 	vec4 m = land_mask(p.xz);
 	float up = p.y - g_sky.w;
 	float big = texture(g_noise, p.xz * 0.0113).g;
@@ -91,7 +92,7 @@ void fragment() {
 	// walls: curtains folded top to bottom, thin beds of older, warmer salt
 	float wall = 1.0 - flat_;
 	if (wall > 0.0) {
-		vec3 w = tri_w(vec3(n.x, 0.001, n.z));
+		vec3 w = tri_w_on(vec3(n.x, 0.001, n.z), normalize(vec3(face.x, 0.001, face.z)));
 		vec3 q = p * vec3(1.0, 0.34, 1.0);
 		vec4 a = texture(g_rock, q.zy * 0.13) * w.x + texture(g_rock, q.xy * 0.13) * w.z;
 		vec4 b = texture(g_rock, q.zy * 0.47 + 0.3) * w.x + texture(g_rock, q.xy * 0.47 + 0.3) * w.z;
@@ -128,6 +129,7 @@ void fragment() {
 	// what lies under water is seen through a sheet of night: darker and bluer than the dry salt
 	c *= mix(vec3(1.0), vec3(0.40, 0.52, 0.60), smoothstep(0.04, -0.16, up)) * (1.0 - 0.12 * wet);
 	float rough = mix(0.82, 0.35, wet);
+	rough = mix(rough, 1.0, smoothstep(0.04, -0.16, up));      // under water there is no wet skin that could shine
 	// pools held by the steps
 	float pool = smoothstep(0.42, 0.62, m.b + (mid - 0.5) * 0.25) * flat_;
 	vec3 em = vec3(1.0, 0.36, 0.08) * ember * 0.9;

@@ -15,6 +15,8 @@ const LOOK := {
 	eyes = "dot", eye_gap = 0.052, eye_y = -0.024, brows = "", cheeks = 0, freckles = false, wrinkles = false, nose = false,   # eyes: dot wide narrow smile droop; brows: "" soft thick stern worried dots
 }
 
+const SHINE := 0.3                   ## how much the lantern in the hand glitters on what is wet
+
 var speed := 0.0                     ## metres per second over the ground: the gait follows it
 var climb := 0.0                     ## metres per second upward
 var grounded := true
@@ -141,7 +143,7 @@ func _build(l: Dictionary) -> void:
 		_glow.omni_attenuation = 1.3
 		_glow.full = 1.5
 		_glow.shadow_enabled = false
-		_glow.light_specular = 0.3
+		_glow.light_specular = SHINE
 		_glow.distance_fade_enabled = true
 		_glow.distance_fade_begin = 50.0
 		_glow.distance_fade_length = 15.0
@@ -188,6 +190,12 @@ func show_thing(thing: String, amount: float) -> void:
 		if _glow:
 			_glow.lit = k
 			_glow.evening(World.evening)
+
+
+## How much the lantern in the hand glitters on water and wet stone: 1 as usual, 0 when something stands between.
+func shine(k: float) -> void:
+	if _glow:
+		_glow.light_specular = SHINE * k
 
 
 ## Where a hand is ("left", "right"), or the head ("head"), in the world. Also "lantern" and "umbrella" (its crown).

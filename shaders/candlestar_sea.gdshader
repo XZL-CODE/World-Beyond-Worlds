@@ -77,8 +77,9 @@ void fragment() {
 	vec3 r = reflect(rd, n);
 	r = normalize(vec3(r.x, abs(r.y) + 0.002, r.z));
 	vec3 refl = heaven_seen(v_pos, r, g_sky.w - eye.y, d);         // also where the mirror covers it: its textures ask the neighbouring pixels how fine to be
-	float dither = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
-	vec4 m = mirror(VERTEX, normalize((VIEW_MATRIX * vec4(r, 0.0)).xyz), 0.35 + 0.65 * dither, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+	float look = first_look(FRAGCOORD.xy);
+	vec4 m = mirror(VERTEX, normalize((VIEW_MATRIX * vec4(r, 0.0)).xyz), look, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+	m = calm(with_land(m, v_pos, r, vec3(0.62, 0.64, 0.67), look), FRAGCOORD.xy);
 	refl = mix(refl, m.rgb, m.a);
 	// a truer mirror than water is: this sea was poured to hold the sky
 	// whoever flies looks down into stars, whoever wades sees the salt under their feet

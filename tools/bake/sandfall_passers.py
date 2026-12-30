@@ -37,12 +37,12 @@ def rabbit_hand():
     m = Model("rabbit_hand")
     y = -STRING - 0.085
     body = curve([(0, y, 0.150), (0, y + 0.006, 0.08), (0, y + 0.008, 0.0), (0, y, -0.07), (0, y + 0.012, -0.110)], 4)
-    skin(m, body, 0.088 * round_ends(len(body)), 0.085 * round_ends(len(body)), 18, 1.0)
+    skin(m, body, 0.088 * round_ends(len(body)), 0.085 * round_ends(len(body)), 40, 1.0)
     head = curve([(0, y + 0.060, -0.075), (0, y + 0.070, -0.12), (0, y + 0.062, -0.165), (0, y + 0.050, -0.195)], 4)
-    skin(m, head, 0.060 * round_ends(len(head), 0.6), 0.058 * round_ends(len(head), 0.6), 16, 0.85, False)
+    skin(m, head, 0.060 * round_ends(len(head), 0.6), 0.058 * round_ends(len(head), 0.6), 32, 0.85, False)
     for k in (-1, 1):
         ear = curve([(k * 0.022, y + 0.110, -0.105), (k * 0.034, y + 0.165, -0.088), (k * 0.044, y + 0.215, -0.050), (k * 0.048, y + 0.245, -0.010)], 4)
-        skin(m, ear, 0.024 * round_ends(len(ear), 0.6), 0.012 * round_ends(len(ear), 0.6), 10, 0.6, False)
+        skin(m, ear, 0.024 * round_ends(len(ear), 0.6), 0.012 * round_ends(len(ear), 0.6), 18, 0.6, False)
         m.add(sphere(0.0095, 10, 7).move(k * 0.050, y + 0.078, -0.145), "paint", INK)
         for a in np.linspace(0, TAU, 6)[:-1]:
             m.add(sphere(0.012, 8, 5).scale(0.25, 1, 1).move(k * 0.086, y + 0.012 + 0.025 * np.cos(a), 0.02 + 0.025 * np.sin(a)), "paint", INDIGO * 1.6, glow=0.25)
