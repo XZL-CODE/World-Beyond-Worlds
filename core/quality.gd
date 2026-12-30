@@ -13,6 +13,7 @@ const MOST := 4.6e6
 const SMALLEST := 0.34                ## of the width of the screen: Apple's chips cannot enlarge more than three times
 const SHARE := 0.74                   ## of the time between two pictures that drawing may take: the rest is for surprises
 const STEP := 0.82
+const LATE := 1.04                    ## so many times as long as it should a picture may take, on the average
 const FASTEST := 250                  ## pictures a second when there is no other limit. Quite without one the engine may crash: it lets go of what its sound thread reads after two pictures
 
 var pixels := 2.1e6                   ## the world is drawn with about so many
@@ -35,10 +36,15 @@ var _found := 2.1e6                   ## what fit() found
 var _best := 2.1e6                    ## what has gone well since: steps up lead back to it
 var _top := MOST                      ## was too much lately
 var _steps := 0                       ## steps down since the last one up, three at most
-var _from := 2.1e6                    ## pixels before them
-var _before := 0.0                    ## milliseconds a picture took then
-var _small := 0.0                     ## pixels after them, while it is being tried out whether they can be taken back; else 0
-var _leave := 60.0                    ## seconds to leave it at that when they have been no help; longer every time
+var _from := 2.1e6                    ## pixels before them; or the larger one of two sizes that are being compared
+var _small := 0.0                     ## the smaller one; 0 while nothing is being compared
+var _before := 0.0                    ## milliseconds a picture took at the size before this one
+var _first := INF                     ## and at the smaller one, when that was looked at for the first time
+var _again := 0                       ## times the smaller one has been given longer
+var _doubt := false                   ## slow pictures have turned out to have other reasons here than their size
+var _sleep := 0.0                     ## seconds to put up with them, because no other size would help
+var _calm := 0.0                      ## seconds they have been smooth again meanwhile
+var _leave := 20.0                    ## seconds of the next such sleep: longer every time, until they were smooth again
 var _patience := 60.0                 ## seconds before a step up; longer when the last one was too much
 var _risen := INF                     ## seconds since the last step up
 var _heard := 0.0                     ## seconds of _chip
@@ -78,9 +84,11 @@ func use(many: float) -> void:
 	_top = MOST
 	_steps = 0
 	_small = 0.0
+	_doubt = false
+	_sleep = 0.0
+	_leave = 20.0
 	_patience = 60.0
 	_risen = INF
-	_leave = 60.0
 	_draw(_found)
 	_look_again(4.0)
 	var rich := _richness()
@@ -181,8 +189,9 @@ func fit() -> void:
 		var each := maxf((many.y - few.y) / maxf(many.x - few.x, 1.0), 1.0e-7)       # milliseconds for one more pixel
 		var bare := few.y - each * few.x
 		use((room - bare) / each)
-	_fitting = false
 	await _built()
+	if mine == _turn:
+		_fitting = false
 
 
 ## Waits, not for long, until the graphics chip has built the programs it needs: until then it draws with slower ones. Says whether it has.
@@ -258,14 +267,26 @@ func _process(delta: float) -> void:
 		_judge()
 		return
 	# on the average as well: a picture that is only a little late may be shown a whole beat of the screen later, now and then
-	var slow := delta * 1000.0 > _goal * 1.2 or _took > _goal * 1.06
+	var slow := delta * 1000.0 > _goal * 1.2 or _took > _goal * LATE
+	if _sleep > 0.0:
+		_sleep -= delta
+		_calm = maxf(0.0, _calm + (-3.0 * delta if slow else delta))
+		if _calm > 20.0:
+			_sleep = 0.0                             # smooth again: if they get slow now, that is something new
+			_leave = 20.0
+		return
 	_late = maxf(0.0, _late + (minf(delta, 0.25) if slow else -0.7 * delta))
 	_smooth += delta
 	_risen += delta
-	if _late > 2.5:
+	if _late > (8.0 if _doubt and _fresh() else 2.5):
 		_down()
-	else:
+	elif _late < 1.0:
 		_listen(delta)
+
+
+## No step was made a moment ago that might be to blame.
+func _fresh() -> bool:
+	return _risen > 30.0 and (_steps == 0 or _smooth > 20.0)
 
 
 func _played() -> bool:
@@ -282,46 +303,95 @@ func _look_again(seconds: float) -> void:
 
 ## The pictures have been slow for a while: fewer pixels, unless the graphics chip says that they are not what takes the time. One
 ## step alone may change nothing that can be seen, because a screen shows a new picture only at its next beat; so the next ones are
-## larger. When three of them have not helped they are taken back: a soft picture that is slow all the same only looks worse.
+## larger. When three of them have not helped, the two sizes are compared: a soft picture that is slow all the same only looks worse.
 ## On a Mac the chip never says anything, and other programs may slow the game down for a moment every few minutes: smooth pictures
-## after a step do not prove that it was the step that helped.
+## after a step do not prove that it was the step that helped. So where slow moments have turned out to pass by themselves, they are
+## borne longer, and one large step shows at once whether it is any help.
 func _down() -> void:
+	var fresh := _fresh()
+	var smooth := _smooth
 	_look_again(3.0)
 	var beat := goal()
-	var idle := _busy > 0.0 and _busy < _goal * 0.6
+	var idle := _busy > 0.0 and _busy < _goal * (0.9 if _doubt else 0.6)
+	var helped := _steps > 0 and _took <= _before * 0.95
 	if beat > _goal * 1.05:
 		_goal = beat                                 # another screen, that shows fewer pictures
-	elif idle and (_steps == 0 or _took <= _before * 0.95):
+	elif idle and (_steps == 0 or helped):
 		pass
-	elif _steps > 0 and _took > _before * 0.95 and (_steps == 3 or pixels <= LEAST or idle):
-		_steps = 0
-		_small = pixels
-		_before = _took
+	elif _doubt and fresh and pixels > LEAST:
+		_patience = 60.0
+		_compare(maxf(minf(pixels, _whole()) * 0.5, LEAST), pixels)
+		_draw(_small)
+	elif _steps > 0 and not helped and (_steps == 3 or pixels <= LEAST or idle):
+		_compare(pixels, _from)
 		_draw(_from)
 	elif pixels > LEAST:
 		if _steps == 0:
 			_from = pixels
 			_before = _took
-			_patience = minf(_patience * 2.0, 960.0) if _risen < 45.0 else 60.0
+			_patience = minf(_patience * 2.0, 240.0) if _risen < 45.0 else 60.0
 			if pixels > _found * 1.01:
 				_top = pixels
 				_best = maxf(_found, pixels * STEP)
 		_steps = mini(_steps + 1, 3)
 		_draw(minf(pixels, _whole()) * (clampf(_goal * 0.9 / _busy, 0.55, STEP) if _busy > _goal else pow(STEP, _steps)))
-
-
-## The steps down have been taken back a moment ago. Are the pictures much slower now? Then they did help, and this place is only
-## harder to draw than the one before.
-func _judge() -> void:
-	if _took > _before * 1.15:
-		_draw(_small)
-		_look_again(3.0)
+	elif not helped and pixels < _best * 0.9:
+		_compare(pixels, _best)                      # as few as can be, and slow all the same
+		_draw(_best)
 	else:
-		_look_again(_leave)
-		_leave = minf(_leave * 2.0, 960.0)
-		_best = maxf(_best, _from)
+		_smooth = smooth                             # nothing to be done; that must not put off the way up
+
+
+## Two sizes, of which the other one will be drawn now.
+func _compare(small: float, large: float) -> void:
+	_small = small
+	_from = large
+	_before = _took
+	_first = INF
+	_again = 0
+
+
+## One of two sizes has been drawn for a moment. Do fewer pixels help, or are the pictures slow for another reason?
+func _judge() -> void:
+	var smooth := _took < _goal * LATE
+	# so many times as long a picture takes at the small size, at most, if it is the pixels that take the time
+	var less := lerpf(1.0, minf(_small, _whole()) / minf(_from, _whole()), 0.4)
+	_look_again(3.0)
+	if pixels > _small:
+		if smooth:
+			_settle(_from)                           # whatever it was, it is over
+		elif _busy > 0.0 and _busy < _goal * 0.95:
+			_settle(_from, _leave)
+		else:
+			_first = _before
+			_before = _took                          # what slowed the small one down may be over by now: that one once more
+			_draw(_small)
+	elif _busy > 0.0 or minf(_took, _first) < _before * less or _took - _goal < 0.5 * (_before - _goal):
+		_doubt = _doubt or smooth
+		_settle(_small, 0.0 if smooth or _small > LEAST else maxf(_leave, 60.0))
+	elif _took > _before * 1.1 and _again < 3:
+		_again += 1                                  # slower with fewer pixels: something else has come in between
+	elif _from < _best * 0.9:
+		_compare(_from, _best)                       # then the steps before this one were perhaps no help either
+		_draw(_best)
+	else:
+		_settle(_from, _leave)
+
+
+## The comparison is over: this size it is, and no other one for so many seconds.
+func _settle(size: float, seconds := 0.0) -> void:
+	if size > _small:
+		_doubt = true
+		_best = maxf(_best, size)
 		_top = MOST
+	if pixels != size:
+		_draw(size)
 	_small = 0.0
+	_steps = 0
+	if seconds > 0.0:
+		_sleep = seconds
+		_calm = 0.0
+		_leave = minf(_leave * 2.0, 240.0)
 
 
 ## The pixels of the window.

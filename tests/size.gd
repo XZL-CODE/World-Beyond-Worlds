@@ -51,22 +51,29 @@ func _run() -> void:
 	OS.set_environment("WBW_STAY", "1")
 	Save.prefs.quality = "auto"
 	var part := " ".join(OS.get_cmdline_user_args())
-	# name, chip, how it differs from an even hour, so much of the right size on the average, seconds of slow pictures, steps
+	# name, chip, how it differs from an even hour, so much of the right size on the average, seconds of slow pictures, steps.
+	# A larger size is tried every four minutes at least, which makes thirty steps in an hour that is a little too heavy all the time.
 	var cases := [
 		["an even hour", MEDIUM, {}, 1.0, 0, 1],
-		["an even hour, slower chip", SLOW, {}, 1.0, 30, 16],
-		["a place 1.45 times as heavy, from the fifth minute on", MEDIUM, {load = func(t: float) -> float: return 1.45 if t > 300.0 else 1.0}, 0.75, 40, 20],
-		["warmer and slower for twenty minutes, then cool again", MEDIUM, {load = func(t: float) -> float: return 1.0 + 0.5 * clampf(t / 1200.0, 0.0, 1.0) - 0.5 * clampf((t - 2000.0) / 600.0, 0.0, 1.0)}, 0.8, 70, 16],
+		["an even hour, slower chip", SLOW, {}, 1.0, 45, 36],
+		["a place 1.45 times as heavy, from the fifth minute on", MEDIUM, {load = func(t: float) -> float: return 1.45 if t > 300.0 else 1.0}, 0.75, 50, 36],
+		["warmer and slower for twenty minutes, then cool again", MEDIUM, {load = func(t: float) -> float: return 1.0 + 0.5 * clampf(t / 1200.0, 0.0, 1.0) - 0.5 * clampf((t - 2000.0) / 600.0, 0.0, 1.0)}, 0.8, 70, 24],
 		["saving power for a quarter of an hour", MEDIUM, {load = func(t: float) -> float: return 1.8 if t > 600.0 and t < 1500.0 else 1.0}, 0.75, 100, 20],
 		["four heavy spells of twelve seconds", MEDIUM, {load = func(t: float) -> float: return 2.2 if t < 1600.0 and fmod(t, 400.0) > 300.0 and fmod(t, 400.0) < 312.0 else 1.0}, 0.75, 60, 28],
-		["heavy and light by turns", MEDIUM, {load = func(t: float) -> float: return 1.7 if fmod(t, 6.0) < 3.0 else 1.0}, 0.6, 40, 20],
+		["heavy and light by turns", MEDIUM, {load = func(t: float) -> float: return 1.7 if fmod(t, 6.0) < 3.0 else 1.0}, 0.6, 55, 36],
 		["now and then a long picture", MEDIUM, {rest = func(t: float) -> float: return 60.0 if fmod(t, 4.0) < 0.02 else (1300.0 if fmod(t, 60.0) < 0.02 else 5.0)}, 1.0, 9999, 1],
 		["everything but the chip is slow for a minute", MEDIUM, {rest = func(t: float) -> float: return 25.0 if t > 120.0 and t < 180.0 else 5.0}, 0.75, 70, 16],
 		["everything but the chip is slow all the time", MEDIUM, {rest = func(_t: float) -> float: return 25.0}, 0.75, 70, 40],
 		["another program has the computer for 3.5 s every minute", MEDIUM, {rest = func(t: float) -> float: return 25.0 if fmod(t, 60.0) > 56.5 else 5.0}, 0.75, 70, 70],
 		["another program has the computer for 3.5 s every 4 minutes", MEDIUM, {rest = func(t: float) -> float: return 25.0 if fmod(t, 240.0) > 236.5 else 5.0}, 0.75, 70, 40],
 		["one picture in eighteen comes too late", MEDIUM, {rest = func(_t: float) -> float: return 33.0 if randf() < 0.055 else 5.0}, 0.75, 70, 60],
-		["places that get heavier and heavier, every ten minutes", MEDIUM, {load = func(t: float) -> float: return [1.0, 1.0, 1.0, 1.0, 1.0, 1.35, 1.75, 2.6, 2.6, 2.6, 2.6, 2.6, 1.0, 1.0, 1.0][int(fmod(t, 600.0) / 40.0)]}, 0.6, 9999, 70],
+		["the same every 100 s, and a heavy place from the fourth minute on", MEDIUM, {rest = func(t: float) -> float: return 25.0 if fmod(t, 100.0) > 96.5 else 5.0, load = func(t: float) -> float: return 1.9 if t > 200.0 else 1.0}, 0.4, 70, 60],
+		["the same every 4 minutes, and a heavy place after half an hour", MEDIUM, {rest = func(t: float) -> float: return 25.0 if fmod(t, 240.0) > 236.5 else 5.0, load = func(t: float) -> float: return 1.6 if t > 1800.0 else 1.0}, 0.6, 70, 60],
+		["everything but the chip is slow for twenty minutes, then a heavy place", MEDIUM, {rest = func(t: float) -> float: return 25.0 if t > 300.0 and t < 1500.0 else 5.0, load = func(t: float) -> float: return 1.7 if t > 1600.0 else 1.0}, 0.6, 70, 60],
+		["another program by turns, half a minute each, then a heavy place", MEDIUM, {rest = func(t: float) -> float: return 25.0 if t < 1800.0 and fmod(t, 60.0) > 30.0 else 5.0, load = func(t: float) -> float: return 1.6 if t > 1830.0 else 1.0}, 0.5, 70, 110],
+		["slow moments at any time, light and heavy places by turns", MEDIUM, {rest = _moments(3), load = _places(3)}, 0.5, 200, 90],
+		["the same with other luck", MEDIUM, {rest = _moments(7), load = _places(7)}, 0.5, 200, 90],
+		["places that get heavier and heavier, every ten minutes", MEDIUM, {load = func(t: float) -> float: return [1.0, 1.0, 1.0, 1.0, 1.0, 1.35, 1.75, 2.6, 2.6, 2.6, 2.6, 2.6, 1.0, 1.0, 1.0][int(fmod(t, 600.0) / 40.0)]}, 0.6, 9999, 100],
 		["fit() met a busy moment", FAST, {begins = 0.9e6}, 0.5, 5, 8],
 		["a wish for 120 pictures", FAST, {wish = 120.0}, 0.9, 30, 16],
 	]
@@ -81,6 +88,30 @@ func _run() -> void:
 				await get_tree().process_frame
 	print("all in order" if _wrong == 0 else "WRONG: %d" % _wrong)
 	get_tree().quit(1 if _wrong else 0)
+
+
+## Another program that has the computer for a few seconds, seldom for a minute, every few minutes.
+func _moments(luck: int) -> Callable:
+	var r := RandomNumberGenerator.new()
+	r.seed = luck
+	var from := PackedFloat32Array([0.0])
+	var till := PackedFloat32Array([0.0])
+	while from[-1] < 3600.0:
+		from.append(till[-1] - log(maxf(r.randf(), 0.001)) * 150.0)
+		till.append(from[-1] + clampf(-log(maxf(r.randf(), 0.001)) * 6.0, 0.5, 60.0))
+	return func(t: float) -> float: return 30.0 if t < till[from.bsearch(t, false) - 1] else 5.0
+
+
+## A light place, a heavy one, a light one, a few minutes in each.
+func _places(luck: int) -> Callable:
+	var r := RandomNumberGenerator.new()
+	r.seed = luck
+	var from := PackedFloat32Array([0.0])
+	var load := PackedFloat32Array([1.0])
+	while from[-1] < 3600.0:
+		from.append(from[-1] + r.randf_range(60.0, 400.0))
+		load.append(r.randf_range(0.85, 1.1) if from.size() % 2 else r.randf_range(1.25, 1.9))
+	return func(t: float) -> float: return load[from.bsearch(t, false) - 1]
 
 
 ## Up to three pictures are under way at once: one is being made ready, one is with the chip, and one waits for the screen.
