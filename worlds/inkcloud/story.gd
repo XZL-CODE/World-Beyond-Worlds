@@ -866,7 +866,7 @@ func _missed() -> Vector3:
 		var d := p - start
 		if d.y < -7.0 and player.velocity.y < -12.0 and Vector2(d.x, d.z).length() < 60.0 and land.y_at(p.x, p.z) < p.y - 5.0:
 			return start + Vector3.UP * 0.3
-	elif _aloft != Vector3.INF and player.velocity.y < -12.0 and player.global_position.y < _aloft.y - 7.0 and near(_aloft, 40.0):
+	if _aloft != Vector3.INF and player.velocity.y < -12.0 and player.global_position.y < _aloft.y - 7.0 and near(_aloft, 40.0):
 		return _aloft
 	return Vector3.INF
 
@@ -887,7 +887,7 @@ func _hangs_under(p: Vector3) -> Vector3:
 		var l: PackedVector3Array = land.lines[k]
 		if k.begins_with("steps"):
 			for q in l:
-				if q.distance_squared_to(p) < 9.0:
+				if q.distance_squared_to(p) < 12.5:      # out to the rim of the largest
 					return q + Vector3.UP * 0.4
 		elif k.begins_with("arch"):
 			var q := Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), Vector2(l[0].x, l[0].z), Vector2(l[-1].x, l[-1].z))
