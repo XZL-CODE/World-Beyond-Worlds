@@ -253,9 +253,9 @@ def _snow_on(at, r, rng, seed, snow, bare, reach, stairs, spill):
         k = reach + 0.05 * np.sin(x * 1.1 + seed + sd) + 0.03 * np.sin(x * 2.7 + seed * 2)
         for side, at_x, wide, up in bare:
             if side == sd:
-                k = np.minimum(k, up + (1 - up) * ease(0.72, 1.12, np.abs(x - at_x) / (wide / 2)) + 0.03 * np.sin(x * 7))
+                k = np.minimum(k, up + (1 - up) * ease(0.45, 1.35, np.abs(x - at_x) / (wide / 2)) + 0.015 * np.sin(x * 4.3 + seed))
         return k
-    n = 96
+    n = 192
     a = np.linspace(0, TAU, n + 1)
     c, s = np.cos(a), np.sin(a)
     q = 7.0

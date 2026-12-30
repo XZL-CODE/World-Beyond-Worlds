@@ -26,8 +26,7 @@ var page: Page                        ## the open page, or null
 var elsewhere := false                ## another window has the keys
 
 var _readout: Readout
-var _waiting: Control                 ## a small lantern on blank paper
-var _blank_for := 0.0
+var _waiting: Waiting
 var _stack: Array[String] = []
 var _quiet := false
 var _holding := false
@@ -61,9 +60,7 @@ func _ready() -> void:
 	for c: Control in [hud, names, verses, speech, gift, slips, _readout]:
 		add_child(c)
 	_readout.visible = Save.prefs.readout
-	_waiting = Control.new()
-	_waiting.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_waiting.draw.connect(_draw_waiting)
+	_waiting = Waiting.new()
 	add_child(_waiting)
 	hud.visible = false
 	hud.steps_skipped.connect(func() -> void: steps_skipped.emit())
@@ -238,7 +235,7 @@ func _on_asked(what: String, about: String) -> void:
 				await Main.it.cover(0.6)
 				Main.it.title()
 		"quit":
-			if _stack[0] != "title":
+			if _stack and _stack[0] != "title":      # none is open any more when somebody presses it twice
 				Game.store()
 			depart()
 
@@ -291,22 +288,8 @@ static func on_paper() -> float:
 	if Main.it == null or not is_instance_valid(Main.it):
 		return 0.0
 	if (Main.it._sheet and Main.it._sheet.visible) or (Main.it.travelling and Main.it.player == null):
-		return 1.0
+		return 1.0 - Main.it.still
 	return Main.it.world.post.paper if Main.it.world and Main.it.world.post else 0.0
-
-
-## One small lantern on the blank paper, while a world is being made.
-func _draw_waiting() -> void:
-	var a := smoothstep(0.4, 1.4, _blank_for)
-	Ink.lantern(_waiting, Vector2.ZERO, 20.0, 0.5 + 0.4 * sin(_blank_for * 2.0), Color(Ink.INK, a))
-	var late := smoothstep(6.0, 8.0, _blank_for)
-	if late > 0.0:
-		var f := Ink.face("text")
-		var s := Ink.size(25.0)
-		for i in 2:
-			var line := Text.t("ui.waiting.%d" % (i + 1))
-			var wide := f.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x
-			_waiting.draw_string(f, Vector2(-wide * 0.5, 96.0 + i * s * 1.6), line, HORIZONTAL_ALIGNMENT_LEFT, -1, s, Color(Ink.INK, late * 0.9))
 
 
 ## ---- hands
@@ -314,11 +297,6 @@ func _draw_waiting() -> void:
 func _process(delta: float) -> void:
 	if _leaving and not is_instance_valid(_left):
 		_forget()
-	_blank_for = _blank_for + delta if on_paper() > 0.99 and page == null and not verses.busy else 0.0
-	_waiting.visible = _blank_for > 0.0
-	if _waiting.visible:
-		_waiting.position = _waiting.get_viewport_rect().size * 0.5
-		_waiting.queue_redraw()
 	var open_world := World.current if World.current != null and is_instance_valid(World.current) else null
 	var playing := open_world != null and open_world.player != null
 	var away := _away()
@@ -435,7 +413,7 @@ func _notification(what: int) -> void:
 		_wait.call_deferred()            # while the tree passes this on, nothing can be added to it
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
 		elsewhere = false
-		if not Keys.bot and Keys.playing():
+		if not Keys.bot and not Keys.pointer_held():
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 

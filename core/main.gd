@@ -11,11 +11,20 @@ var world: World
 var player: Player
 var travelling := false               ## from the first step of a journey until the traveller stands in the other world
 var quality: Quality
+var kiln: Kiln
+var progress := 1.0                   ## how much of the world that is being made is there,
+var _from := 0.0                      ## and where the counting began: further on if another one was given up for it
+var still := 0.0                      ## how much of a painted picture of the world lies over the blank paper: the title need not wait for the living one
 
 var _sheet: CanvasLayer               ## blank paper, for while there is no world to look at
+var _frame: CanvasLayer               ## where the painted picture hangs
+var _hanging: Tween
+var _untouched := false               ## the world behind the title is as one finds it on a new journey
 var _veil: Tween                      ## the picture developing on the paper
 var _look := 0                        ## counts pictures, so that only the newest one takes the paper away
 var _settling := false
+var _calm := 0.0                      ## seconds nothing much has moved
+var _here := 0.0                      ## seconds this world has been there
 var _job := -1                        ## a world being read on a thread
 
 
@@ -24,12 +33,16 @@ func _ready() -> void:
 	quality = Quality.new()
 	add_child(quality)
 	_sheet = _blank()
+	kiln = Kiln.new()
+	add_child(kiln)
 	Ui.title_chosen.connect(_on_title)
 	Ui.journey_chosen.connect(func(w: String) -> void: travel(w))
 	Ui.lamp_chosen.connect(_on_lamp)
 	get_tree().auto_accept_quit = false
 	if OS.has_environment("WBW_STAY"):
 		return
+	if DisplayServer.get_name() != "headless":
+		add_child(Diary.new())
 	title()
 
 
@@ -71,22 +84,32 @@ func title() -> void:
 		await get_tree().process_frame
 	if Save.has_journey():
 		Game.recall()
+	_untouched = not Save.has_journey()
 	_sheet.show()
+	_hang(Game.world)
 	Ui.open("title")
+	if world == null:
+		Sound.music("title")
 	await open(Game.world, false)
 	Sound.music("title")
 	await uncover(2.6)
 
 
 func _on_title(what: String) -> void:
-	if travelling:
-		await get_tree().create_timer(0.1).timeout
-		_on_title(what)
-		return
+	_take_down(0.8)
+	if what == "new" and travelling and not (_untouched and Game.world == Game.WORLDS[0]):
+		kiln.drop()                      # nobody will see the world that is being made now
+	while travelling:
+		await get_tree().process_frame
+	if what == "new" and progress < 1.0 and (kiln.dropped or Game.world == Game.WORLDS[0]):
+		_from = progress                 # the wait goes on; only for another world that was all but there it begins anew
 	if what == "new":
 		await cover(0.6)
 		Game.fresh()
-		await open("isles")
+		if _untouched and world and world.id == Game.world:
+			enter()
+		else:
+			await open(Game.world)
 	else:
 		await cover(0.5)
 		enter()
@@ -96,10 +119,14 @@ func _on_title(what: String) -> void:
 
 
 ## Makes a world and, when play is true, puts the traveller in it. The sheet of paper lies over it meanwhile; take it away with uncover().
+## Nothing of the world is drawn before the graphics chip has all its programs, see Kiln: the window would stand still.
 func open(id: String, play := true) -> void:
 	travelling = true
+	progress = _from
 	_look += 1
 	_sheet.visible = not OS.has_environment("WBW_STAY")
+	var bare := get_tree().root.disable_3d and not kiln.dropped
+	get_tree().root.disable_3d = true
 	if world:
 		Sound.still()
 		world.queue_free()
@@ -109,18 +136,48 @@ func open(id: String, play := true) -> void:
 		Ui.hud.forget()
 	Game.world = id
 	Sky3D.clock = 0.0          # nothing is seen now, so nothing is seen to jump
+	kiln.fire(id)
 	var w := World.of(id)
 	_job = WorkerThreadPool.add_task(w.prepare)
 	while not WorkerThreadPool.is_task_completed(_job):
 		await get_tree().process_frame
 	WorkerThreadPool.wait_for_task_completion(_job)
 	_job = -1
+	_here = 0.0
+	await kiln.asked()
+	if kiln.dropped:                    # nobody wants to see this one any more: it never comes to be, or its programs would be asked for after all
+		w.free()
+		await kiln.burnt()
+		travelling = false
+		return
 	world = w
 	add_child(w)
 	await w.raise()
+	await kiln.burnt()
 	if play:
-		enter()
+		enter()                         # only now, or somebody would walk about unseen
+	if going == 0 and not kiln.dropped:
+		get_tree().root.disable_3d = bare
 	travelling = false
+
+
+func _process(delta: float) -> void:
+	if travelling:
+		# until the kiln has begun, its share is still that of the world before
+		var far := (0.95 * kiln.share if kiln._busy else 0.0) if world == null else 0.05 + 0.90 * kiln.share + (0.05 if world.is_raised else 0.0)
+		progress = maxf(progress, lerpf(_from, 1.0, minf(far, 0.97)))         # what is left is to see how fast it is drawn, see uncover()
+		_calm = 0.0
+		kiln.rest = false
+		return
+	if world == null or kiln.cold():
+		return
+	# the small worlds and the one that comes after this one are got ready while somebody reads, talks, stands about or looks at the title
+	var still_here := player == null or player.velocity.length() < 0.2
+	_calm = _calm + delta if still_here or Ui.page or Ui.speech.busy() else 0.0
+	kiln.rest = _calm > 2.0
+	_here += delta
+	if _here > 20.0 and Game.WORLDS.has(world.id):
+		kiln.ahead(["mote", Game.WORLDS[(Game.WORLDS.find(world.id) + 1) % Game.WORLDS.size()]])
 
 
 ## The traveller wakes at the last lamp, or arrives.
@@ -297,7 +354,13 @@ func uncover(seconds := 1.8) -> void:
 	if mine != _look:
 		return
 	_sheet.hide()
+	progress = 1.0
+	_from = 0.0
 	shown.emit()
+	if still > 0.0 and player == null:
+		world.post.paper = 0.0             # the living picture takes the place of the painted one
+		await _take_down(seconds)
+		return
 	_veil = create_tween()
 	_veil.tween_property(world.post, "paper", 0.0, seconds).set_trans(Tween.TRANS_SINE)
 	await _veil.finished
@@ -310,29 +373,33 @@ static func seen() -> void:
 
 
 ## The first pictures of a world take long, because the machine has never drawn these things before: let them pass unseen.
-## Then finds out how large this machine can draw it.
+## Then finds out how large this machine can draw it. Nobody may walk about meanwhile, unseen as well. When another picture is begun
+## before this one is there, that one goes on from here, and lets go of the hands at its end.
 func settled(longest := 12.0) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	while _settling:
-		await get_tree().process_frame
+	var mine := _look
 	_settling = true
-	# whoever looks at another window meanwhile finds the paper still there: nothing is drawn now, so nothing can get ready either
-	while not DisplayServer.window_can_draw():
+	Keys.numb = true
+	# whoever looks at another window meanwhile, or at the settings, finds the paper still there: nothing is drawn now, so nothing can get ready
+	while mine == _look and not quality.drawn():
 		await get_tree().process_frame
 	var calm := 0
 	var began := Time.get_ticks_msec()
 	var last := began
-	while calm < 6 and Time.get_ticks_msec() - began < longest * 1000.0:
+	while mine == _look and calm < 6 and Time.get_ticks_msec() - began < longest * 1000.0:
 		await get_tree().process_frame
 		var now := Time.get_ticks_msec()
 		# there is no world for a while when another one is chosen meanwhile
 		calm = calm + 1 if now - last < 60 and world and (world.little == null or world.little.made) else 0
 		last = now
-	await quality.fit()
-	while quality._fitting:              # begun anew meanwhile
+	if mine == _look:
+		await quality.fit()
+	while mine == _look and quality._fitting:      # begun anew meanwhile
 		await get_tree().process_frame
-	_settling = false
+	if mine == _look:
+		_settling = false
+		Keys.numb = false
 
 
 func _blank() -> CanvasLayer:
@@ -350,6 +417,44 @@ func _blank() -> CanvasLayer:
 	l.add_child(r)
 	add_child(l)
 	return l
+
+
+## A painted picture of the world on the paper, as the title will see it (tools/bake/title.gd paints them).
+func _hang(id: String) -> void:
+	var path := "res://art/title/%s.webp" % id
+	if OS.has_environment("WBW_STAY") or not ResourceLoader.exists(path):
+		return
+	if _frame == null:
+		_frame = CanvasLayer.new()
+		_frame.layer = 0
+		var r := TextureRect.new()
+		r.set_anchors_preset(Control.PRESET_FULL_RECT)
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		_frame.add_child(r)
+		add_child(_frame)
+	(_frame.get_child(0) as TextureRect).texture = load(path)
+	_frame.show()
+	_fade_still(1.0, 0.9)
+
+
+func _take_down(seconds: float) -> void:
+	if still <= 0.0:
+		return
+	await _fade_still(0.0, seconds).finished
+	if still <= 0.0:
+		_frame.hide()
+
+
+func _fade_still(to: float, seconds: float) -> Tween:
+	if _hanging:
+		_hanging.kill()
+	_hanging = create_tween()
+	_hanging.tween_method(func(k: float) -> void:
+		still = k
+		(_frame.get_child(0) as TextureRect).modulate.a = k, still, to, seconds).set_trans(Tween.TRANS_SINE)
+	return _hanging
 
 
 func _on_lamp(lamp: String) -> void:

@@ -1,6 +1,6 @@
 // The stones around the hot springs: always wet, never white.
 shader_type spatial;
-render_mode cull_back, world_vertex_coords;
+render_mode cull_back, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "../lib/air.gdshaderinc"
 #include "../lib/light.gdshaderinc"
 #include "../lib/rock.gdshaderinc"
@@ -27,11 +27,12 @@ void fragment() {
 	SPECULAR = 0.5;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	AO = COLOR.a * (0.45 + 0.6 * cav);
-	IRRADIANCE = vec4(sky_light(n), 1.0);
-	RADIANCE = vec4(sky_seen(reflect(rd, n), 0.35), 1.0);
+	v_irr = sky_light(n);
+	v_rad = sky_seen(reflect(rd, n), 0.35);
 	EMISSION = wave_glow(p) * (0.12 + c);
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = far_sun(p);
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

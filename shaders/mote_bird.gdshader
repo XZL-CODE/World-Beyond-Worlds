@@ -1,6 +1,6 @@
 // The songbird that leads the way: the model of props/songbird, wings folded while it sits, beating while it flies.
 shader_type spatial;
-render_mode cull_disabled, world_vertex_coords;
+render_mode cull_disabled, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "life.gdshaderinc"
 uniform float u_fly = 0.0;
 uniform float u_beat = 9.0;
@@ -28,5 +28,6 @@ void vertex() {
 void fragment() {
 	vec3 c = v_c;
 	LIFE_FRAGMENT(0.8, v_aux.y * 0.8 + 0.15)
+	BASK
 }
 WBW_LIGHT

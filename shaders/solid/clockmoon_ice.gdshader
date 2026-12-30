@@ -1,6 +1,6 @@
 // Ice that grew as it fell: blue in its depth, white where it is thin or full of air. Like snow it has only the light that reaches it.
 shader_type spatial;
-render_mode cull_back, world_vertex_coords;
+render_mode cull_back, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "../lib/air.gdshaderinc"
 #include "../lib/light.gdshaderinc"
 #include "../lib/rock.gdshaderinc"
@@ -30,11 +30,12 @@ void fragment() {
 	SPECULAR = 0.5;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	AO = COLOR.a;
-	IRRADIANCE = vec4(sky_light(n), 1.0);
-	RADIANCE = vec4(sky_seen(reflect(rd, n), 0.3), 1.0);
+	v_irr = sky_light(n);
+	v_rad = sky_seen(reflect(rd, n), 0.3);
 	EMISSION = wave_glow(p) * (0.12 + c) + c * g_amb_up * 0.24 * COLOR.a;      // a little of the sky comes through
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = far_sun(p);
 	v_trans = 0.8;
+	BASK
 }
 WBW_LIGHT

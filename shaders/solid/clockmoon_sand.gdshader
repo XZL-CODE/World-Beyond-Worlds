@@ -1,6 +1,6 @@
 // The sand in the hourglass: dry, in fine layers, never snowed on, and with some of the desert's own daylight in it.
 shader_type spatial;
-render_mode cull_back, world_vertex_coords;
+render_mode cull_back, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "../lib/air.gdshaderinc"
 #include "../lib/light.gdshaderinc"
 #include "../lib/rock.gdshaderinc"
@@ -26,10 +26,12 @@ void fragment() {
 	SPECULAR = 0.1;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	AO = COLOR.a;
-	IRRADIANCE = vec4(sky_light(n), 1.0);
+	v_irr = sky_light(n);
+	v_rad = vec3(0.0);
 	EMISSION = wave_glow(p) * (0.12 + c) + c * 0.35 * (0.5 + 0.5 * sat(n.y));
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = far_sun(p);
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

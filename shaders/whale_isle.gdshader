@@ -1,6 +1,6 @@
 // The island on the back of Kun: moss, bark, needles, stone and one small light.
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "whale.gdshaderinc"
 
 void vertex() {
@@ -54,5 +54,6 @@ void fragment() {
 	s.rough = mix(s.rough, 0.42, wet * 0.7);
 	s.ao = s.ao / (1.0 - 0.45 * luma(s.c) * (1.0 - s.ao));
 	WHALE_LIGHT_UP(s, n, n)
+	BASK
 }
 WBW_LIGHT

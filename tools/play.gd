@@ -18,6 +18,8 @@ extends Node
 ##   survey                                    the same from every lamp, beacon and vista, both ways (use a small RES)
 ##   pace:name                                 milliseconds everything but the drawing takes for one picture here (run it with --headless)
 ##   tour[:secs]                               a picture from every lamp, beacon and vista, both ways, and how long drawing takes there
+##   late                                      looks about from every lamp, beacon and vista, and tells what programs the graphics chip is asked
+##   late:name                                 for only when it sees them; or only from here. With WBW_KILN=1, as in a game that starts, none may be
 ##   speed:name[,secs]                         how long pictures take on this machine, drawn for real one after the other (5 s without a number)
 ##   fit                                       full screen from now on; has the game find the picture size for this machine, as it does for a
 ##                                             player, and tells which
@@ -35,6 +37,7 @@ var free_cam: Camera3D
 var clock := 0.0
 var _eye := Vector3.ZERO              ## where that camera is and what it looks at
 var _seen := Vector3.ZERO
+var _had := 0                         ## programs of the graphics chip that have been asked for so far
 
 
 func _ready() -> void:
@@ -54,11 +57,16 @@ func _run() -> void:
 	main.name = "Main"
 	OS.set_environment("WBW_STAY", "1")
 	get_tree().root.add_child(main)
+	if not Kiln.cold():
+		_draw_for_real(true)                    # it needs pictures to work
 	if a.size() and a[0] == "title":
 		a.pop_front()
 		await main.title()
 	else:
 		await main.open(id)
+	if not Kiln.cold():
+		_draw_for_real(false)
+	_had = _programs()
 	print("%s is up after %.0f s" % [id, Time.get_ticks_msec() / 1000.0])
 	await step(0.3)
 	for o: String in a:
@@ -156,6 +164,7 @@ func order(k: String, v: String) -> void:
 		"cost": print(_told(v, await cost()))
 		"survey": await survey()
 		"tour": await tour(float(v) if v else 1.5)
+		"late": await late(v)
 		"pace": await pace(v)
 		"speed": await speed(v.get_slice(",", 0), float(v.get_slice(",", 1)) if v.contains(",") else 5.0)
 		"fit": await fit()
@@ -389,6 +398,36 @@ func tour(secs: float) -> void:
 			await speed(here, secs)
 			var img: Image = await Snap.take(get_tree(), 3)
 			img.save_jpg(out.path_join(here + ".jpg"), 0.88)
+
+
+func late(name_: String) -> void:
+	main._here = -INF                             # what is got ready ahead, for the next world, is not meant
+	main.kiln._turn += 1
+	var before := _had
+	if name_:
+		await _look(name_)
+	else:
+		var from := _places()
+		for id: String in from:
+			for way in 2:
+				_beside(from[id], way)
+				await step(0.4)
+				await _look("%s %s" % [id, ["inwards", "outwards"][way]])
+	print("%s: %d programs late" % [name_ if name_ else "everywhere in " + main.world.id, _had - before])
+
+
+func _look(where: String) -> void:
+	await Snap.take(get_tree(), 3)
+	var now := _programs()
+	if now > _had:
+		print("LATE %s: %d programs of the graphics chip" % [where, now - _had])
+	_had = now
+
+
+## Those the chip was asked for because something is drawn, not counting the faster ones that take over from them by themselves.
+func _programs() -> int:
+	return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE) + \
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW)
 
 
 func survey() -> void:

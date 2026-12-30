@@ -1,7 +1,7 @@
 // The ground lifting where the manta swims beneath it: a sheet laid over the land that rises in a ridge above its back, and two low
 // banks that close behind it. Coloured with the sums of sandfall_ground.gdshader, so that it is the same sand.
 shader_type spatial;
-render_mode cull_back, world_vertex_coords;
+render_mode cull_back, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
 #include "lib/land.gdshaderinc"
@@ -115,11 +115,12 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(s, 0.0)).xyz);
 	AO = textureLod(g_mask, p.xz / g_land.x + 0.5, 0.0).a;
 	AO_LIGHT_AFFECT = 0.0;
-	IRRADIANCE = vec4(sky_light(s), 1.0);
-	RADIANCE = vec4(sky_light(s) * PI * 0.4, 1.0);
+	v_irr = sky_light(s);
+	v_rad = sky_light(s) * PI * 0.4;
 	EMISSION = sand * wave_glow(p) + wave_glow(p) * 0.12;
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = far_sun(p);
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

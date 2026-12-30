@@ -8,6 +8,7 @@ var _leg := -1
 var _next := 0                        ## the wheel one has leapt for
 var _held_up := 0.0                   ## seconds one has pushed against something
 var _wedged := 0.0                    ## seconds one has hung between two things without falling
+var _before := 0.0                    ## seconds one has stood before a ledge
 var _aside := 0.0                     ## seconds one still steps aside for it, and which way
 var _side := 1.0
 
@@ -38,6 +39,9 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 	elif g == "gears.lever":
 		if flat(bot.goal_at - p.global_position).length() > 2.2 and p.global_position.y > bot.goal_at.y - 3.0:
 			_hop(bot, w, p, Vector3(bot.goal_at.x, p.global_position.y, bot.goal_at.z))
+			_before = _before + 1.0 / 60.0 if p.is_on_floor() and p.velocity.length() < 0.5 else 0.0
+			if _before > 0.7:
+				bot.press("jump", 0.34, 1.0)    # a ledge as high as one's chest, met at its corner
 			return true
 	elif g.begins_with("gears.ride"):
 		if w.works.on_land(p) and p.global_position.y > w.works._step_y[clampi(w._step, 0, 5)] + 2.0:

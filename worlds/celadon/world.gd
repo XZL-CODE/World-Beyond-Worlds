@@ -113,10 +113,13 @@ func living() -> Dictionary:
 	return {swallows = 26, cranes_far = 7, dragonflies = 24, koi = 18, fireflies = 140, butterflies = 10, petals = 0.35, leaves = 0.15}
 
 
+func skins() -> Dictionary:
+	return {ground = "celadon_ground"}
+
+
 ## ------------------------------------------------------------------ the place
 
 func lay() -> void:
-	ground_mat.shader = load("res://shaders/celadon_ground.gdshader")
 	sea.mat.set_shader_parameter("u_shore", 0.12)
 	_waters()
 	# with all their height and breadth nearer than Sky3D.DOME, even from the far side of the valley: the sky would cut them to pieces.

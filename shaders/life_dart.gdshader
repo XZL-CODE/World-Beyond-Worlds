@@ -1,6 +1,6 @@
 // Dragonflies: they hang in the air over shallow water, then are somewhere else. Own numbers: two of place, colour, chance.
 shader_type spatial;
-render_mode cull_disabled, world_vertex_coords;
+render_mode cull_disabled, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "life.gdshaderinc"
 
 uniform float u_cell = 44.0;
@@ -46,5 +46,6 @@ void fragment() {
 	float wing = step(0.2, v_aux.w);
 	LIFE_FRAGMENT(0.35, v_aux.y)
 	ALPHA = mix(1.0, 0.34 + 0.4 * step(0.86, v_aux.x), wing);
+	BASK
 }
 WBW_LIGHT

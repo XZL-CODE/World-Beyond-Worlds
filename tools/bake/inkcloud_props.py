@@ -1260,7 +1260,7 @@ def fishing_rod():
         at.add(tube([q[i], q[i] + (q[i + 1] - q[i]) * 0.14], 0.025 * (1 - 0.8 * t), 7), "inkbrush", SOOT)
     stroke(at, [(0, -0.16, -0.38), (0, -0.07, -0.18), (0, 0.03, 0.08)], 0.030, even, INK, 0.3, seg=7)
     tip = V(0, 1.10, 3.15)
-    at.add(tube(curve([tip, tip + V(0.01, -0.8, 0.05), tip + V(0, -1.6, 0.02), tip + V(0, -2.4, 0.03)], 4), 0.0035, 3), "inkbrush", SOOT)
+    at.add(tube(curve([tip, tip + V(0.01, -0.8, 0.05), tip + V(0, -1.6, 0.02), tip + V(0, -2.4, 0.03)], 4), 0.0075, 3), "inkbrush", SOOT)
     at.add(lathe([(0, -0.055), (0.012, -0.045), (0.022, 0), (0.010, 0.05), (0.004, 0.10), (0, 0.10)], 9, 2).at(tip + V(0, -2.35, 0.03)), "inkbrush", PAPER)
     return m.save(rays=24, far=0.3, floor=None)
 

@@ -1,7 +1,7 @@
 // Clear crystal with a light in it: hard facets, a soft glow from within, a bright rim. CUSTOM0 as in lib/solid.gdshaderinc:
 // wear 1 is clouded salt, glow the light inside, sway, phase. No instance uniforms: thousands of these are scattered.
 shader_type spatial;
-render_mode cull_back, world_vertex_coords;
+render_mode cull_back, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "../lib/air.gdshaderinc"
 #include "../lib/light.gdshaderinc"
 global uniform float g_lamps;
@@ -48,12 +48,13 @@ void fragment() {
 	SPECULAR = 0.6;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	AO = COLOR.a;
-	IRRADIANCE = vec4(sky_light(n), 1.0);
-	RADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
+	v_irr = sky_light(n);
+	v_rad = vec3(0.0);
 	vec3 em = inner * 1.5 + (sky + g_amb_up * 0.12) * (0.06 + 0.94 * rim) * (1.0 - 0.75 * salt);
 	EMISSION = em * (1.0 - 0.85 * hush) + wave_glow(p) * (0.12 + body);
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = far_sun(p);
 	v_trans = mix(0.9, 0.35, salt);
+	BASK
 }
 WBW_LIGHT

@@ -1,7 +1,7 @@
 // Silk wound round something that breathes: pale threads, and a light within that swells and fades like slow breath.
 // CUSTOM0.y (glow) is how much light comes through, w sets threads apart.
 shader_type spatial;
-render_mode cull_back, world_vertex_coords;
+render_mode cull_back, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "../lib/air.gdshaderinc"
 #include "../lib/light.gdshaderinc"
 #include "../lib/rock.gdshaderinc"
@@ -36,11 +36,12 @@ void fragment() {
 	SPECULAR = 0.5;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	AO = COLOR.a;
-	IRRADIANCE = vec4(sky_light(n), 1.0);
-	RADIANCE = vec4(sky_light(reflect(rd, n)) * 1.6, 1.0);
+	v_irr = sky_light(n);
+	v_rad = sky_light(reflect(rd, n)) * 1.6;
 	EMISSION = c * vec3(0.62, 0.80, 1.0) * through * (0.5 + 0.9 * (1.0 - strand)) * 0.55 * (1.0 - hush_at(p.xz)) + wave_glow(p) * (0.12 + c);
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = far_sun(p);
 	v_trans = 0.6;
+	BASK
 }
 WBW_LIGHT

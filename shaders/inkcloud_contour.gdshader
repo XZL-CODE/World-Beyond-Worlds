@@ -38,7 +38,8 @@ void fragment() {
 		in_form += hit;
 		inward += to * hit;
 	}
-	// only a body of some breadth has an outline, not a shelf of needles
+	// only a body of some breadth has an outline, not a shelf of needles: in a gap between those the hits lie all round
+	if (length(inward) < 0.38 * in_form) discard;
 	inward = normalize(inward + 1e-4) * k;
 	if (far_at(SCREEN_UV + inward * 4.0, lens) > first * 1.2 + 3.0 || far_at(SCREEN_UV + inward * 9.0, lens) > first * 1.2 + 6.0) discard;
 	float line = smoothstep(0.17, 0.40, in_form * 0.1) * smoothstep(0.33, 0.44, press);

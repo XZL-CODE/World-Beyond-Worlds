@@ -77,10 +77,13 @@ func arrival() -> Transform3D:
 	return Transform3D(Basis(), Vector3(15, 1.2, 224.4))
 
 
+func skins() -> Dictionary:
+	return {ground = "isles_ground"}
+
+
 ## ------------------------------------------------------------------ what stands where
 
 func lay() -> void:
-	ground_mat.shader = load("res://shaders/isles_ground.gdshader")
 	var net := beyond.stand("net_giant", Vector3(0, 30, 0), 0.35, 842.0) as MeshInstance3D      # clear of the glass, or the ropes would stick through it
 	net.material_override = Beyond.wet("res://shaders/giant_rope.gdshader")
 	var jetty := beyond.stand("jetty_giant", JETTY, -0.175, 95.0) as MeshInstance3D

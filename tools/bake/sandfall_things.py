@@ -540,7 +540,7 @@ def sleeper(name, seed, tip=0.13, roll=0.11, sink=1.40, ears=(1, -1), extra=None
         c = blend(c, S.deep * 0.8, run * 0.40)                                          # where rain has run, once in a hundred years
         return np.clip(c, 0.02, 0.8)
     head = lambda p, **k: m.add(_bedded(p), CARVED, paint, **k)
-    head(skin(f, turn, O), wear=0.25)
+    head(skin(f, turn, O), wear=0.0)      # one stone: worn as masonry it would show the courses of a wall
     for s in ears:
         ear(head, s, turn, O, seed + s)
         plait(head, turn, O, s)

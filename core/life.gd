@@ -18,6 +18,8 @@ const FULL := {petals = 40.0, leaves = 40.0, mist = 16.0, pollen = 40.0, sand = 
 const WHOLE := AABB(Vector3(-900, -200, -900), Vector3(1800, 700, 1800))
 const SHY := {gulls = 7.5, songbirds = 5.0}     ## metres one can come near before they fly
 
+## The animals that share shaders/life_small.gdshader, in the order of its numbers.
+const SMALL: PackedStringArray = ["bird", "crab", "fish", "flutter", "perch"]
 ## What the air can carry. n squares, box metres round the camera, the rest as in shaders/life_air.gdshader.
 const AIR := {
 	rain = {kind = 0, n = 1500, box = Vector3(26, 14, 26), fall = Vector3(0, -10.5, 0), wind = 3.0, grain = Vector2(0.0035, 0.006), color = Color(0.86, 0.90, 0.93)},
@@ -148,7 +150,11 @@ func _decide(k: float) -> void:
 ## A material of its own for this kind, known to _decide().
 func _mat(kind: String, shader: String, set_to := {}, priority := 0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/life_%s.gdshader" % shader)
+	m.shader = load("res://shaders/life_%s.gdshader" % ("small" if SMALL.has(shader) else shader))
+	if SMALL.has(shader):
+		m.set_shader_parameter("u_animal", SMALL.find(shader))
+		if shader == "fish":
+			m.set_shader_parameter("u_cell", 70.0)
 	m.render_priority = priority
 	for k: String in set_to:
 		m.set_shader_parameter("u_" + k, set_to[k])

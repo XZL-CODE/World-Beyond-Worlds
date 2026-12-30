@@ -36,8 +36,8 @@ const WORD := Vector3(-86, 110.5, 4)       ## the one with Shiju's word
 ## Lamps at places that are hard to come to: whoever has once stood near one wakes there, lit or not. Metres round the lamp.
 const WAKES := {ledge = 30.0, bridge = 22.0, water = 42.0, cloud = 24.0, gate = 20.0}
 
-## Chains of floating stones with open air between their ends.
-const GAPS := [["steps_water_a", "steps_water_b"], ["steps_bend_a", "steps_bend_b"], ["steps_south_a", "steps_south_b"], ["steps_bend_b", "steps_gate"]]
+## Chains of floating stones, each in pieces with open air between them.
+const CHAINS := [["steps_water_a", "steps_water_b"], ["steps_bend_a", "steps_bend_b", "steps_gate"], ["steps_south_a", "steps_south_b"]]
 
 var strokes: Array[InkStroke] = []
 var great_brush: Prop                 ## the painter's brush: it goes where something is to be painted
@@ -54,6 +54,7 @@ var _awake := false
 var _hung_at := Vector3.ZERO
 var _aloft := Vector3.INF             ## where one last stood on something that hangs in the air, INF after firm ground
 var _hung := 0.0                      ## seconds on a flank too steep to climb
+var _missteps: Dictionary = {}        ## how often one has fallen from each chain of stones
 var _dotted: Array[bool] = [false, false]
 var _slips: Array[int] = [0, 0, 0]    ## how often each stroke has been lost
 
@@ -195,7 +196,7 @@ func _blank() -> void:
 	var s := Spot.new("inkcloud.use.sit", 2.2, _sit)
 	s.position = b + Vector3(-4.6, 0, 3.0)
 	add_child(s)
-	put("rock_step", b + Vector3(-5.0, 0.12, 3.0), 0.7, 0.55)
+	put("rock_step", b + Vector3(-5.0, 0.04, 3.0), 0.7, 0.55)
 
 
 func _berth(x: float, y: float, z: float, yaw: float) -> Transform3D:
@@ -296,7 +297,7 @@ func _ways() -> void:
 			way.bridge(l[i - 1], l[i], 0.5)
 	way.bridge(strokes[0].point(INF), strokes[1].point(0.0), 1.5)
 	way.bridge(strokes[1].point(INF), strokes[2].point(0.0), 1.5)
-	for pair: Array in GAPS:
+	for pair: Array in _gaps():
 		var a: PackedVector3Array = land.lines[pair[0]]
 		var b: PackedVector3Array = land.lines[pair[1]]
 		way.bridge(a[a.size() - 1], b[0], 1.5)
@@ -327,7 +328,7 @@ func _winds() -> void:
 	add_child(h)
 	h.add(at(HAT_FOOT.x, HAT_FOOT.z), 15.0, Game.has.bind("item", "brush"))
 	h.add(at(-88, 9), WORD.y - land.y_at(-88, 9) + 7.0, Game.has.bind("item", "word"))
-	for pair: Array in GAPS:
+	for pair: Array in _gaps():
 		var a: PackedVector3Array = land.lines[pair[0]]
 		var b: PackedVector3Array = land.lines[pair[1]]
 		h.add(a[a.size() - 1], 22.0)
@@ -588,7 +589,7 @@ func _talk_liubai() -> void:
 func _sit() -> void:
 	var p := player
 	p.hold(true)
-	var here := place("blank") + Vector3(-5.0, 0.22, 3.0)
+	var here := place("blank") + Vector3(-5.0, 0.14, 3.0)
 	p.warp(here, PI * 0.5)
 	p.pose = "sit"
 	p.cam.shot(view(here + Vector3(4.6, 1.9, 2.2), here + Vector3(-6, 0.4, -1.5)), view(here + Vector3(5.6, 2.6, -0.4), here + Vector3(-9, 0.2, -1.2)), 12.0, 44.0)
@@ -813,11 +814,37 @@ func _watch(delta: float) -> void:
 
 
 func _fetch(to: Vector3) -> void:
-	_carry = to
+	_carry = _over(to)
 	_carried = 0.0
 	player.held = true
 	_solid_to = player.collision_mask
 	player.collision_mask = 0
+
+
+## Whoever falls from the same chain of stones for the third time has tried enough, and is carried to the end one had not come from.
+func _over(back: Vector3) -> Vector3:
+	if back != _aloft:
+		return back
+	for chain: Array in CHAINS:
+		var stones := PackedVector3Array()
+		for piece: String in chain:
+			stones.append_array(land.lines[piece])
+		if not Array(stones).any(func(q: Vector3) -> bool: return q.distance_squared_to(back) < 1.0):
+			continue
+		_missteps[chain[0]] = _missteps.get(chain[0], 0) + 1
+		if _missteps[chain[0]] < 3:
+			return back
+		return (stones[0] if stones[0].distance_to(_stood) > stones[-1].distance_to(_stood) else stones[-1]) + Vector3.UP * 0.4
+	return back
+
+
+## Two pieces of a chain each, with nothing in between.
+func _gaps() -> Array[Array]:
+	var out: Array[Array] = []
+	for chain: Array in CHAINS:
+		for i in range(1, chain.size()):
+			out.append([chain[i - 1], chain[i]])
+	return out
 
 
 ## Off a cloud or off a stroke: the sea need not be waited for, and one begins again where one slipped.
@@ -839,7 +866,7 @@ func _missed() -> Vector3:
 		var d := p - start
 		if d.y < -7.0 and player.velocity.y < -12.0 and Vector2(d.x, d.z).length() < 60.0 and land.y_at(p.x, p.z) < p.y - 5.0:
 			return start + Vector3.UP * 0.3
-	elif _aloft != Vector3.INF and player.velocity.y < -12.0 and player.global_position.y < _aloft.y - 7.0 and near(_aloft, 40.0):
+	if _aloft != Vector3.INF and player.velocity.y < -12.0 and player.global_position.y < _aloft.y - 7.0 and near(_aloft, 40.0):
 		return _aloft
 	return Vector3.INF
 
@@ -860,7 +887,7 @@ func _hangs_under(p: Vector3) -> Vector3:
 		var l: PackedVector3Array = land.lines[k]
 		if k.begins_with("steps"):
 			for q in l:
-				if q.distance_squared_to(p) < 9.0:
+				if q.distance_squared_to(p) < 12.5:      # out to the rim of the largest
 					return q + Vector3.UP * 0.4
 		elif k.begins_with("arch"):
 			var q := Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), Vector2(l[0].x, l[0].z), Vector2(l[-1].x, l[-1].z))

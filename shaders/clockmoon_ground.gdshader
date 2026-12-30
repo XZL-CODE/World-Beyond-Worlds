@@ -1,7 +1,7 @@
 // The land of Clockmoon Ridge: the shared heightfield, buried in snow. Rock stands out where it is too steep for snow to lie.
 // Cover map: r trodden snow, g dry grass, b warm bare ground around the hot springs, a sky seen.
 shader_type spatial;
-render_mode cull_back, world_vertex_coords;
+render_mode cull_back, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
 #include "lib/rock.gdshaderinc"
@@ -16,7 +16,8 @@ void vertex() {
 	float side = MODEL_MATRIX[0].x;
 	vec2 origin = MODEL_MATRIX[3].xz;
 	float skirt = VERTEX.y;
-	vec2 g = round((VERTEX.xz - origin) / side * UV.x);
+	vec2 at = (VERTEX.xz - origin) / side;
+	vec2 g = round(at * UV.x);
 	float reach = u_reach * exp2(UV.y);
 	float far = distance(g_eye.xz, origin + side * 0.5);
 	float morph = smoothstep(reach * 0.70, reach * 0.97, far);
@@ -32,8 +33,8 @@ void vertex() {
 		float c = textureLod(g_rock, q.zy * 0.11, 2.0).g * w.x + textureLod(g_rock, q.xz * 0.11, 2.0).g * w.y + textureLod(g_rock, q.xy * 0.11, 2.0).g * w.z;
 		q += n * (c - 0.62) * 1.9 * crag;
 	}
-	v_pos = q;
-	VERTEX = q + vec3(0.0, skirt, 0.0);
+	VERTEX = land_skirt(q, n, skirt, at);
+	v_pos = mix(q, VERTEX, smoothstep(0.85, 0.6, n.y));
 	NORMAL = n;
 }
 
@@ -58,7 +59,8 @@ void fragment() {
 	vec4 m = land_mask(p.xz);
 	vec3 nn;
 	float cav;
-	vec3 rock = rock_surf(p, n, d, nn, cav);
+	vec3 face = land_face(VERTEX, INV_VIEW_MATRIX);
+	vec3 rock = rock_from(p, n, tri_w_on(n, face), d, nn, cav);
 	float big = texture(g_noise, p.xz * 0.0113).g;
 	float mid = texture(g_noise, p.xz * 0.061).r;
 	float fine = texture(g_noise, p.xz * 0.71).g;
@@ -68,7 +70,13 @@ void fragment() {
 	float warm = smoothstep(0.35, 0.62, m.b + (mid - 0.5) * 0.35 + (fine - 0.5) * 0.12);
 	float k = smoothstep(0.55, 0.64, hold);
 	k = max(k, 0.35 * smoothstep(0.36, 0.54, hold));
-	k = max(k, smoothstep(0.61, 0.66, n.y + (cav - 0.5) * 0.16 + (mid - 0.5) * 0.08));      // on a mere slope it lies whole: no crumbs of rock in the middle of a snowfield
+	// on a sharp crest the slope already looks over the edge, into the cliff behind: there the drawn triangle says how steep it is
+	float flat_ = n.y;
+	if (n.y < 0.72 && abs(face.y) > 0.64) {
+		float mean = 0.25 * (land_y(p.xz + vec2(1.5, 0.0)) + land_y(p.xz - vec2(1.5, 0.0)) + land_y(p.xz + vec2(0.0, 1.5)) + land_y(p.xz - vec2(0.0, 1.5)));
+		flat_ = mix(n.y, max(n.y, abs(face.y) - 0.04), smoothstep(0.10, 0.40, land_y(p.xz) - mean));
+	}
+	k = max(k, smoothstep(0.61, 0.66, flat_ + (cav - 0.5) * 0.16 + (mid - 0.5) * 0.08));      // on a mere slope it lies whole: no crumbs of rock in the middle of a snowfield
 	k *= smoothstep(0.0, 0.6, g_weather.z) * (1.0 - warm);
 
 	float trod = smoothstep(0.18, 0.72, m.r + (fine - 0.5) * 0.24);
@@ -91,8 +99,8 @@ void fragment() {
 	SPECULAR = mix(0.5, 0.3, k);
 	NORMAL = normalize((VIEW_MATRIX * vec4(s, 0.0)).xyz);
 	AO = m.a * mix(0.45 + 0.6 * cav, 1.0, k);
-	IRRADIANCE = vec4(sky_light(s), 1.0);
-	RADIANCE = vec4(mix(sky_light(s) * PI * 0.6, sky_seen(reflect(rd, s), 0.4), warm * (1.0 - k)), 1.0);
+	v_irr = sky_light(s);
+	v_rad = mix(sky_light(s) * PI * 0.6, sky_seen(reflect(rd, s), 0.4), warm * (1.0 - k));
 	float lit = far_sun(p);
 	vec3 em = wave_glow(p) * (0.12 + c);
 	// light that went into the snow and comes out blue, and crystals that catch it
@@ -111,5 +119,6 @@ void fragment() {
 	FOG.a = mix(FOG.a, 1.0, smoothstep(590.0, 745.0, length(p.xz) + (big - 0.5) * 60.0));
 	v_sun = lit;
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

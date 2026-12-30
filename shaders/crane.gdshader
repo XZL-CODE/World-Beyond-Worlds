@@ -1,6 +1,6 @@
 // The crane's body: small feathers laid like scales, the black of the neck, the bare red crown, horn, and the eye.
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "crane.gdshaderinc"
 
 void vertex() {
@@ -90,5 +90,6 @@ void fragment() {
 		s.rough = mix(s.rough, 0.7, shut);
 	}
 	CRANE_LIGHT_UP(s, n)
+	BASK
 }
 WBW_LIGHT

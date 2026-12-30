@@ -49,7 +49,7 @@ var _patience := 60.0                 ## seconds before a step up; longer when t
 var _risen := INF                     ## seconds since the last step up
 var _heard := 0.0                     ## seconds of _chip
 var _chip := PackedFloat32Array()     ## milliseconds the graphics chip took for each picture lately
-var _rich := -1                       ## how good shadows are, see use()
+var _shaded := 0                      ## how many points wide the map of the sun's shadows is
 
 
 ## The way this machine enlarges a picture best: over several pictures, which also smooths thin lines.
@@ -76,8 +76,9 @@ func _exit_tree() -> void:
 		_race(false)
 
 
-## Draws the world with this many pixels, and with as much grass and shadow as goes with that. Other shadows make the graphics chip
-## build its programs anew, which takes a moment: so this is for when nobody is looking.
+## Draws the world with this many pixels, and with as much grass and shadow as goes with that. This is for when nobody is looking: other
+## shadows show. How soft their edges are stands in project.godot and never changes: whoever says that to the engine, even if it is the
+## same as before, has it throw all programs of the graphics chip away and stand still until those for what is seen are made again.
 func use(many: float) -> void:
 	_found = clampf(many, LEAST, MOST)
 	_best = _found
@@ -92,12 +93,10 @@ func use(many: float) -> void:
 	_risen = INF
 	_draw(_found)
 	_look_again(4.0)
-	var rich := _richness()
-	if rich == _rich:
-		return
-	_rich = rich
-	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096][rich], true)
-	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][rich])
+	var wide := 4096 if pixels >= 1.3e6 else 2048
+	if wide != _shaded:
+		_shaded = wide
+		RenderingServer.directional_shadow_atlas_set_size(wide, true)
 
 
 ## The same while somebody plays: all of it but the shadows.
@@ -106,13 +105,9 @@ func _draw(many: float) -> void:
 	_goal = goal()
 	get_window().scaling_3d_mode = scaler()
 	_scale(pixels)
-	get_window().mesh_lod_threshold = [2.0, 1.0, 0.8][_richness()]
+	get_window().mesh_lod_threshold = 2.0 if pixels < 1.3e6 else (1.0 if pixels < 3.2e6 else 0.8)
 	if is_instance_valid(World.current) and World.current.grass:
 		World.current.grass.amount = clampf(remap(pixels, PIXELS.low, PIXELS.medium, 0.6, 1.0), 0.6, 1.25)
-
-
-func _richness() -> int:
-	return 0 if pixels < 1.3e6 else (1 if pixels < 3.2e6 else 2)
 
 
 func _scale(many: float) -> void:
@@ -165,8 +160,7 @@ func fit() -> void:
 	var few := Vector2.ZERO
 	var many := Vector2.ZERO
 	while many == Vector2.ZERO:
-		# nothing is drawn, so nothing can be timed, while other windows lie over this one
-		while not DisplayServer.window_can_draw():
+		while not drawn():
 			await get_tree().process_frame
 		_sure = await _built()
 		if mine != _turn:
@@ -195,6 +189,12 @@ func fit() -> void:
 		_fitting = false
 
 
+## Whether the world is drawn at all, or nothing can be timed: not while other windows lie over this one, nor while no camera looks at it,
+## as when the settings are open over the title.
+func drawn() -> bool:
+	return DisplayServer.window_can_draw() and get_viewport().get_camera_3d() != null
+
+
 ## Waits, not for long, until the graphics chip has built the programs it needs: until then it draws with slower ones. Says whether it has.
 func _built(longest := 4000) -> bool:
 	var began := Time.get_ticks_msec()
@@ -207,7 +207,12 @@ func _built(longest := 4000) -> bool:
 			n += int(Performance.get_monitor(m))
 		still = still + 1 if n == seen else 0
 		seen = n
-	return still >= 12
+	# that is, until all have been asked for. They are made on other threads; a mark behind them tells when that is done, too
+	if Main.it:
+		Main.it.kiln.mark()
+		while Main.it.kiln.marked() and Time.get_ticks_msec() - began < longest:
+			await get_tree().process_frame
+	return Time.get_ticks_msec() - began < longest
 
 
 ## Lets the pictures come as fast as they can, to time them, or brings them back in step with the screen. On a Mac they may come many
@@ -216,7 +221,7 @@ func _race(on: bool) -> void:
 	_racing = on
 	if on and not _holds and not Keys.bot:
 		_holds = true
-		if Keys.playing():
+		if not Keys.pointer_held():
 			Input.set_custom_mouse_cursor(ImageTexture.create_from_image(Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)))
 		Keys.hold_pointer(self, true)
 	elif not on and _holds:
@@ -234,7 +239,7 @@ func goal() -> float:
 	return 1000.0 / (minf(rate, screen) if screen > 1.0 else rate)
 
 
-## x: pixels, y: milliseconds a picture takes with them, the middle one of many; zero if the window was not drawn all the while. Nothing
+## x: pixels, y: milliseconds a picture takes with them, the middle one of many; zero if the world was not drawn all the while. Nothing
 ## but the size changes: other shadows would have the graphics chip build its programs anew, and that would be timed instead.
 func _try(many: float) -> Vector2:
 	_scale(many)
@@ -245,7 +250,7 @@ func _try(many: float) -> Vector2:
 	var last := began
 	while took.size() < 24 and Time.get_ticks_usec() - began < 700000:
 		await get_tree().process_frame
-		if not DisplayServer.window_can_draw():
+		if not drawn():
 			return Vector2.ZERO
 		var now := Time.get_ticks_usec()
 		took.append((now - last) / 1000.0)

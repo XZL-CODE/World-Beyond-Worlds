@@ -199,8 +199,9 @@ const LINES := {
 	"boon.draw.line": ["微光从更远处向你飘来", "Glimmers drift to you from further off"],
 	"boon.draw.unit": ["能引来，米", "metres away"],
 
-	"waiting.1": ["正在准备画面。", "Getting the picture ready."],
-	"waiting.2": ["第一次打开要等几分钟，以后就快了。", "The first time this takes a few minutes. After that it is quick."],
+	"waiting.1": ["正在准备画面  {n}%", "Getting the picture ready: {n}%"],
+	"waiting.2": ["头一回要等一会儿，以后就快了。", "This takes a while the first time. After that it is quick."],
+	"waiting.title": ["只有头一回要等。现在就可以选，准备好了会自己开始。", "Only the first time takes this long. Choose now if you like: it begins by itself."],
 	"ability.glide": ["纸伞", "Paper Umbrella"],
 	"ability.glide.sign": ["伞", "伞"],
 	"ability.glide.line": ["风托得住你，只要你肯撑开它。", "The wind will carry you, if you open up to it."],

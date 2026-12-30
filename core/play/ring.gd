@@ -39,6 +39,7 @@ func lay(rings: Array[Transform3D], radius := 2.4) -> void:
 		var m := Quads.show(_mesh, "ring", room, 3)
 		m.transform = t
 		m.visible = false
+		m.layers = World.GUIDE
 		add_child(m)
 		_looks.append(m)
 	_bright.resize(rings.size())

@@ -19,7 +19,7 @@ vec4 place(int ribbon, float k) {
 }
 
 void vertex() {
-	int ribbon = int(VERTEX.z + 0.5);
+	int ribbon = clamp(int(VERTEX.z + 0.5), 0, 3);      // Kiln draws it on a corner that belongs to none
 	vec4 p = place(ribbon, VERTEX.y);
 	vec3 along = place(ribbon, VERTEX.y + 0.2).xyz - place(ribbon, VERTEX.y - 0.2).xyz;
 	vec3 side = normalize(cross(along + 1e-4, CAMERA_POSITION_WORLD - p.xyz));

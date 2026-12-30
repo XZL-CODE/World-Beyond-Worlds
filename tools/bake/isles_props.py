@@ -1013,14 +1013,14 @@ def net(m, r, fine, low_fine=None, color=C.tarred, loop=0.22):
         c = k * (R + r * 0.2)
         for d, lift in ((side + up, 1.25), (side - up, 0.95), (up, 1.1)):   # turns drawn tight over the crossing
             if low_fine:            # seen from within the ball: they must close on that side, too, or one looks at their cut ends
-                a = np.arange(12)[:, None] / 12 * TAU
-                p = tube(c + norm(d) * np.cos(a) * r * 1.75 + n * np.sin(a) * r * lift, r * 0.80, 7, closed=True)
+                a = np.arange(22)[:, None] / 22 * TAU
+                p = tube(c + norm(d) * np.cos(a) * r * 1.75 + n * np.sin(a) * r * lift, r * 0.80, 12, closed=True)
                 p.uv[:, 1] /= 0.80  # three strands, however thin
                 m.add(p, "rope", np.asarray(color) * 0.9)
                 continue
             a = np.linspace(-0.25, np.pi + 0.25, 11)[:, None]
             m.add(tube(c + norm(d) * np.cos(a) * r * 1.75 + n * np.sin(a) * r * lift, r * 0.80, 7), "rope", np.asarray(color) * 0.9)
-        m.add(sphere(r * 1.5, *((9, 6) if low_fine else (12, 8))).at(c), "rope", np.asarray(color) * 0.8)
+        m.add(sphere(r * 1.5, *((16, 10) if low_fine else (12, 8))).at(c), "rope", np.asarray(color) * 0.8)
     a = np.arange(60) / 60 * TAU
     for y, q, k in ((0.988, 0.157, 1.35), (-0.988, 0.157, 1.2)):
         m.add(laid_rope(np.stack([np.cos(a) * q, 0 * a + y * R, np.sin(a) * q], 1), r * k, closed=True), "rope", color)

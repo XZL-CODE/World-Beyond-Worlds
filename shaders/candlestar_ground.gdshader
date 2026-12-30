@@ -1,7 +1,7 @@
 // Salt. Level ground is crusted into plates with raised seams, steps hold pools that mirror the sky, walls hang in folded
 // curtains; the wick-stone in the middle is char. The vertex half is that of shaders/ground.gdshader.
 shader_type spatial;
-render_mode cull_back, world_vertex_coords;
+render_mode cull_back, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
 #include "lib/rock.gdshaderinc"
@@ -17,7 +17,8 @@ void vertex() {
 	float side = MODEL_MATRIX[0].x;
 	vec2 origin = MODEL_MATRIX[3].xz;
 	float skirt = VERTEX.y;
-	vec2 g = round((VERTEX.xz - origin) / side * UV.x);
+	vec2 at = (VERTEX.xz - origin) / side;
+	vec2 g = round(at * UV.x);
 	float reach = u_reach * exp2(UV.y);
 	float far = distance(g_eye.xz, origin + side * 0.5);
 	g -= fract(g * 0.5) * 2.0 * smoothstep(reach * 0.70, reach * 0.97, far);
@@ -31,8 +32,8 @@ void vertex() {
 		vec2 along = vec2(dot(p, normalize(vec2(-n.z, n.x) + 1e-4)), y);
 		q += n * (textureLod(g_rock, along * vec2(0.16, 0.035), 2.0).g - 0.55) * 1.3 * wall;
 	}
-	v_pos = q;
-	VERTEX = q + vec3(0.0, skirt, 0.0);
+	VERTEX = land_skirt(q, n, skirt, at);
+	v_pos = mix(q, VERTEX, smoothstep(0.85, 0.6, n.y));
 	NORMAL = n;
 }
 
@@ -59,6 +60,7 @@ void fragment() {
 	float d = distance(eye, p);
 	vec3 rd = (p - eye) / d;
 	vec3 n = land_normal(p.xz, d);
+	vec3 face = land_face(VERTEX, INV_VIEW_MATRIX);
 	vec4 m = land_mask(p.xz);
 	float up = p.y - g_sky.w;
 	float big = texture(g_noise, p.xz * 0.0113).g;
@@ -90,7 +92,7 @@ void fragment() {
 	// walls: curtains folded top to bottom, thin beds of older, warmer salt
 	float wall = 1.0 - flat_;
 	if (wall > 0.0) {
-		vec3 w = tri_w(vec3(n.x, 0.001, n.z));
+		vec3 w = tri_w_on(vec3(n.x, 0.001, n.z), normalize(vec3(face.x, 0.001, face.z)));
 		vec3 q = p * vec3(1.0, 0.34, 1.0);
 		vec4 a = texture(g_rock, q.zy * 0.13) * w.x + texture(g_rock, q.xy * 0.13) * w.z;
 		vec4 b = texture(g_rock, q.zy * 0.47 + 0.3) * w.x + texture(g_rock, q.xy * 0.47 + 0.3) * w.z;
@@ -127,6 +129,7 @@ void fragment() {
 	// what lies under water is seen through a sheet of night: darker and bluer than the dry salt
 	c *= mix(vec3(1.0), vec3(0.40, 0.52, 0.60), smoothstep(0.04, -0.16, up)) * (1.0 - 0.12 * wet);
 	float rough = mix(0.82, 0.35, wet);
+	rough = mix(rough, 1.0, smoothstep(0.04, -0.16, up));      // under water there is no wet skin that could shine
 	// pools held by the steps
 	float pool = smoothstep(0.42, 0.62, m.b + (mid - 0.5) * 0.25) * flat_;
 	vec3 em = vec3(1.0, 0.36, 0.08) * ember * 0.9;
@@ -147,12 +150,13 @@ void fragment() {
 	SPECULAR = 0.35;
 	NORMAL = normalize((VIEW_MATRIX * vec4(s, 0.0)).xyz);
 	AO = mix(0.45, 1.0, m.a) * ao;            // walls throw light at each other
-	IRRADIANCE = vec4(sky_light(s) * (1.0 + 0.7 * wall), 1.0);
-	RADIANCE = vec4(sky_light(s) * PI * 0.6, 1.0);
+	v_irr = sky_light(s) * (1.0 + 0.7 * wall);
+	v_rad = sky_light(s) * PI * 0.6;
 	EMISSION = wave_glow(p) * (0.12 + c) + em * (1.0 - hush_at(p.xz));
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = far_sun(p);
 	// light soaks into salt and comes out softly on the shaded side
 	v_trans = 0.6 * (1.0 - char_);
+	BASK
 }
 WBW_LIGHT

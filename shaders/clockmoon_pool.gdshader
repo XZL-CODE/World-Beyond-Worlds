@@ -1,6 +1,6 @@
 // A hot spring: milky blue-green water, dark at the rim, trembling where it wells up.
 shader_type spatial;
-render_mode cull_back, world_vertex_coords, depth_draw_always;
+render_mode cull_back, world_vertex_coords, depth_draw_always, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
 #include "lib/land.gdshaderinc"
@@ -34,8 +34,9 @@ void fragment() {
 	vec3 body = mix(below * vec3(0.55, 0.75, 0.75), milk, 1.0 - exp(-deep * 3.6));
 	vec3 r = reflect(rd, n);
 	r.y = abs(r.y) + 0.002;
-	float dither = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
-	vec4 m = mirror(VERTEX, normalize((VIEW_MATRIX * vec4(r, 0.0)).xyz), 0.35 + 0.65 * dither, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+	float look = first_look(FRAGCOORD.xy);
+	vec4 m = mirror(VERTEX, normalize((VIEW_MATRIX * vec4(r, 0.0)).xyz), look, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+	m = calm(with_land(m, v_pos, r, vec3(0.50, 0.56, 0.66), look), FRAGCOORD.xy);
 	vec3 refl = m.rgb;
 	if (m.a < 1.0) refl = mix(sky_seen(r, 0.12), m.rgb, m.a);
 	float F = 0.03 + 0.80 * pow(max(1.0 - max(-dot(n, rd), 0.02), 0.0), 4.5);
@@ -45,10 +46,11 @@ void fragment() {
 	EMISSION = col;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ROUGHNESS = 0.5;
-	IRRADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
-	RADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
+	v_irr = vec3(0.0);
+	v_rad = vec3(0.0);
 	FOG = haze_at(eye, v_pos, 0.0);
 	v_sun = 0.0;
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

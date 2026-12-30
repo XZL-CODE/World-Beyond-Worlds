@@ -142,7 +142,7 @@ def hydrangea(name, seed, tints, r=0.62):
     size = g.uniform(0.135, 0.190, k) * r / 0.62
     tone = np.array([hexcol(tints[i % len(tints)]) for i in g.integers(0, 99, k)])
     models = []
-    for lv, (count, fat, petals, big) in enumerate([(900, 1.0, 46, 1.2), (240, 1.8, 14, 2.1), (56, 3.3, 0, 0)]):
+    for lv, (count, fat, petals, big) in enumerate([(900, 1.0, 84, 1.5), (240, 1.8, 14, 2.1), (56, 3.3, 0, 0)]):
         m, q = level(name, lv), np.random.default_rng(seed + 1)
         at, way, _ = over_pads(pads, count, q, low=-0.45, seed=seed, top=0.46)
         part, along, which = leaves(at, q.uniform(0.115, 0.175, count) * fat, norm(way + [0, 0.5, 0]), OVAL, seed + 2, 0.45)
@@ -157,10 +157,10 @@ def hydrangea(name, seed, tints, r=0.62):
             if lv == 0:
                 p = icosphere(1)
                 p.pos = p.pos * size[i] * [0.86, 0.68, 0.86] + heads[i]
-                m.add(p, "leaf", tone[i] * 0.55, glow=0.3, sway=0.35, phase=i / k, shade=0.7)
+                m.add(p, "leaf", tone[i] * 0.38, glow=0.3, sway=0.35, phase=i / k, shade=0.5)
             if petals:
                 e = np.arange(petals) + 0.5
-                y = 1 - e / petals * 1.55
+                y = 1 - e / petals * 1.8
                 n = np.column_stack([np.cos(e * 2.39996) * np.sqrt(1 - y * y), y, np.sin(e * 2.39996) * np.sqrt(1 - y * y)])
                 n = norm(n + out[i] * 0.25)
                 p, al, wh = leaves(heads[i] + n * size[i] * [1, 0.8, 1], q.uniform(0.042, 0.056, petals) * big, n, PETAL, seed + 30 + i, 0.35)

@@ -15,6 +15,18 @@ uniform float u_ink = 0.0;        // brush and wash instead of light
 uniform float u_grain = 0.014;
 
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+// The finished 3D picture. What enlarges it also sharpens it, and shoots below nothing where a darker point lies among dazzling ones: such
+// points, or one of their three colours, were black in the middle of the sun's glitter. They become what is around them.
+vec3 scene(vec2 uv) {
+	vec3 c = textureLod(u_screen, uv, 0.0).rgb;
+	float low = min(c.r, min(c.g, c.b)), high = max(c.r, max(c.g, c.b));
+	if (low < 0.0 || high > 3.0 && low < high * 0.1) {
+		vec2 t = 1.0 / vec2(textureSize(u_screen, 0));
+		c = max(textureLod(u_screen, uv + vec2(t.x, 0.0), 0.0).rgb, 0.0) + max(textureLod(u_screen, uv - vec2(t.x, 0.0), 0.0).rgb, 0.0);
+		c = (c + max(textureLod(u_screen, uv + vec2(0.0, t.y), 0.0).rgb, 0.0) + max(textureLod(u_screen, uv - vec2(0.0, t.y), 0.0).rgb, 0.0)) * 0.25;
+	}
+	return min(c, vec3(1.0e4));
+}
 float hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
 	q += dot(q, q.yzx + 33.33);
@@ -50,19 +62,18 @@ void fragment() {
 	float r2 = dot(q, q);
 	float inner = 1.0 - smoothstep(0.25, 0.5, max(abs(q.x), abs(q.y)));
 	vec2 uv = SCREEN_UV + q * u_pass * (0.035 * sin(r2 * 22.0 - u_pass * 7.0) + 0.05) * inner;
-	vec3 col = textureLod(u_screen, uv, 0.0).rgb;
+	vec3 col = scene(uv);
 	float ab = 0.0048 * u_pass * r2 * 4.0;
 	if (ab > 0.0001) {
-		col.r = textureLod(u_screen, uv + q * ab, 0.0).r;
-		col.b = textureLod(u_screen, uv - q * ab, 0.0).b;
+		col.r = scene(uv + q * ab).r;
+		col.b = scene(uv - q * ab).b;
 	}
 	vec3 c = grade(col, r2);
 	vec2 px = SCREEN_UV / SCREEN_PIXEL_SIZE;
 	if (u_ink > 0.001) {
 		// light becomes wash on paper: ink gathers on the dark side of every edge, never as a halo on the light one; pigments stay
 		vec2 t = SCREEN_PIXEL_SIZE * 1.8;
-		vec3 around = textureLod(u_screen, uv + vec2(t.x, t.y * 0.4), 0.0).rgb + textureLod(u_screen, uv + vec2(-t.x, -t.y * 0.4), 0.0).rgb;
-		around += textureLod(u_screen, uv + vec2(-t.x * 0.4, t.y), 0.0).rgb + textureLod(u_screen, uv + vec2(t.x * 0.4, -t.y), 0.0).rgb;
+		vec3 around = scene(uv + vec2(t.x, t.y * 0.4)) + scene(uv + vec2(-t.x, -t.y * 0.4)) + scene(uv + vec2(-t.x * 0.4, t.y)) + scene(uv + vec2(t.x * 0.4, -t.y));
 		float l = luma(col), more = luma(around) * 0.25;
 		float pool = clamp((more - l) / (more + l * 0.5 + 0.01), 0.0, 1.0);
 		float y = luma(c);

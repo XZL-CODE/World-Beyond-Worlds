@@ -122,7 +122,7 @@ def poplar(name, seed, h, spread, gold):
         u = np.clip(0.5 + 0.55 * lump + g.normal(0, 0.16, count), 0, 1)
         c = np.where(u[:, None] < 0.5, cols[0] + (cols[1] - cols[0]) * u[:, None] * 2, cols[1] + (cols[2] - cols[1]) * (u[:, None] * 2 - 1))
         # dark and small: gaps between leaves should look into shade, never on a smooth lump
-        cores(m, T, cols[0] * 0.62, size=0.42, level=(2, 1, 1)[lv], seed=seed, shade=0.3)
+        cores(m, T, cols[0] * 0.85, size=(0.42, 0.34, 0.32)[lv], level=(2, 1, 1)[lv], seed=seed, shade=0.5, glow=0.5)
         shade = np.clip(0.60 + 0.38 * q[:, 1] + 0.16 * np.hypot(q[:, 0], q[:, 2]), 0.3, 1)[which]
         m.add(part, "leaf", c[which], wear=along, glow=0.8, sway=1.0, phase=g.uniform(0, 1, count)[which], shade=shade)
         models.append(m)

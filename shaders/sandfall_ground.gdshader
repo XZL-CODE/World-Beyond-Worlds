@@ -1,6 +1,6 @@
 // The ground of the Sandfall: rippled sand, layered sandstone, cracked river clay. Lifted from flat chunks the way ground.gdshader does.
 shader_type spatial;
-render_mode cull_back, world_vertex_coords;
+render_mode cull_back, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
 #include "lib/rock.gdshaderinc"
@@ -19,7 +19,8 @@ void vertex() {
 	float side = MODEL_MATRIX[0].x;
 	vec2 origin = MODEL_MATRIX[3].xz;
 	float skirt = VERTEX.y;
-	vec2 g = round((VERTEX.xz - origin) / side * UV.x);
+	vec2 at = (VERTEX.xz - origin) / side;
+	vec2 g = round(at * UV.x);
 	float reach = u_reach * exp2(UV.y);
 	float far = distance(g_eye.xz, origin + side * 0.5);
 	float morph = smoothstep(reach * 0.70, reach * 0.97, far);
@@ -38,8 +39,8 @@ void vertex() {
 		float ledge = textureLod(g_noise, vec2(q.y * 0.047, 0.71), 0.0).r;
 		q += n * ((c - 0.62) * 1.3 + (ledge - 0.5) * 1.5 - 0.5) * crag;
 	}
-	v_pos = q;
-	VERTEX = q + vec3(0.0, skirt, 0.0);
+	VERTEX = land_skirt(q, n, skirt, at);
+	v_pos = mix(q, VERTEX, smoothstep(0.85, 0.6, n.y));
 	NORMAL = n;
 }
 
@@ -57,6 +58,7 @@ void fragment() {
 	float d = length(rd);
 	rd /= d;
 	vec3 n = land_normal(p.xz, d);
+	vec3 face = land_face(VERTEX, INV_VIEW_MATRIX);
 	vec4 m = land_mask(p.xz);
 	float big = texture(g_noise, p.xz * 0.0052).g;
 	float mid = texture(g_noise, p.xz * 0.043).r;
@@ -69,7 +71,7 @@ void fragment() {
 	float cav = 0.6;
 	vec3 stone = vec3(0.0);
 	if (sandy < 0.995) {
-		stone = sandstone(p, n, d, nn, cav);
+		stone = sandstone_from(p, n, tri_w_on(n, face), d, nn, cav);
 		// river clay and gravel on level ground
 		float clay = smoothstep(0.965, 0.99, n.y) * smoothstep(17.0, 14.0, p.y);
 		vec3 pan = mix(vec3(0.42, 0.285, 0.195), vec3(0.60, 0.455, 0.33), mid) * (0.72 + 0.5 * smoothstep(0.16, 0.42, peb)) * (0.85 + 0.3 * fine);
@@ -114,8 +116,10 @@ void fragment() {
 	sand = mix(sand, path, worn * 0.6);
 	push += (texture(g_noise, p.xz * 1.1).rgb - 0.5) * vec3(0.5, 0.0, 0.5) * worn * smoothstep(40.0, 6.0, d);
 	// single grains catch the sun
-	vec2 cell = floor(p.xz * 90.0);
-	float glint = step(0.9975, hash12(cell)) * smoothstep(8.0, 2.0, d) * step(0.55, fract(hash12(cell + 7.0) + dot(rd, vec3(3.1, 5.7, 4.3))));
+	vec2 grain = p.xz * 90.0;
+	vec2 cell = floor(grain);
+	float wide = clamp(length(fwidth(grain)), 0.10, 0.5);      // about a pixel, and never the whole square
+	float glint = step(0.9975, hash12(cell)) * smoothstep(wide, wide * 0.4, length(grain - cell - 0.5)) * smoothstep(8.0, 2.0, d) * step(0.55, fract(hash12(cell + 7.0) + dot(rd, vec3(3.1, 5.7, 4.3))));
 
 	vec3 c = mix(stone, sand, sandy);
 	c = mix(c, path, worn * (1.0 - sandy) * smoothstep(0.55, 0.75, n.y) * 0.7);
@@ -130,12 +134,13 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(s, 0.0)).xyz);
 	AO = m.a * mix(0.45 + 0.6 * cav, 1.0, sandy);
 	AO_LIGHT_AFFECT = 0.0;
-	IRRADIANCE = vec4(sky_light(s), 1.0);
-	RADIANCE = vec4(sky_light(s) * PI * 0.4, 1.0);
+	v_irr = sky_light(s);
+	v_rad = sky_light(s) * PI * 0.4;
 	float lit = far_sun(p);
-	EMISSION = c * wave_glow(p) + wave_glow(p) * 0.12 + wall_light(c, m.a) + g_sun_col * glint * lit * sandy * 0.5 * sat(dot(n, g_sun_dir));
+	EMISSION = c * wave_glow(p) + wave_glow(p) * 0.12 + wall_light(c, m.a) * mix(wall_light_to(s, cav), 1.0, sandy) + g_sun_col * glint * lit * sandy * 0.8 * sat(dot(n, g_sun_dir));
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = lit;
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

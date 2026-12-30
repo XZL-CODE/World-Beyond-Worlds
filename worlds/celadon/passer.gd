@@ -58,7 +58,7 @@ func _may_come() -> bool:
 
 func build() -> void:
 	_skin = _material()
-	_who = person(LOOK)
+	_who = person(LOOK.merged({fine = true}))
 	_who.speed = 1.15
 	_who.holds[1] = GRIP
 	_who.holds[0] = Vector3(-0.25, 0.90, 0.10)

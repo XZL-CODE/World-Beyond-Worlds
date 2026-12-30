@@ -106,10 +106,11 @@ func living() -> Dictionary:
 	}
 
 
+func skins() -> Dictionary:
+	return {ground = "candlestar_ground", sea = "candlestar_sea"}
+
+
 func lay() -> void:
-	# this world's own salt, water and sky
-	ground_mat.shader = load("res://shaders/candlestar_ground.gdshader")
-	sea.mat.shader = load("res://shaders/candlestar_sea.gdshader")
 	heavens = Heavens.new(land)
 	add_child(heavens)
 	heavens.tell(ground_mat)

@@ -1,6 +1,6 @@
 // The land. Flat chunks are lifted to the heightfield in the vertex shader; steep ground is broken into crags.
 shader_type spatial;
-render_mode cull_back, world_vertex_coords;
+render_mode cull_back, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
 #include "lib/rock.gdshaderinc"
@@ -18,7 +18,8 @@ void vertex() {
 	float side = MODEL_MATRIX[0].x;
 	vec2 origin = MODEL_MATRIX[3].xz;
 	float skirt = VERTEX.y;
-	vec2 g = round((VERTEX.xz - origin) / side * UV.x);
+	vec2 at = (VERTEX.xz - origin) / side;
+	vec2 g = round(at * UV.x);
 	float reach = u_reach * exp2(UV.y);
 	float far = distance(g_eye.xz, origin + side * 0.5);
 	float morph = smoothstep(reach * 0.70, reach * 0.97, far);
@@ -35,8 +36,8 @@ void vertex() {
 		float c = textureLod(g_rock, q.zy * 0.11, 2.0).g * w.x + textureLod(g_rock, q.xz * 0.11, 2.0).g * w.y + textureLod(g_rock, q.xy * 0.11, 2.0).g * w.z;
 		q += n * (c - 0.62) * 2.1 * crag;
 	}
-	v_pos = q;
-	VERTEX = q + vec3(0.0, skirt, 0.0);
+	VERTEX = land_skirt(q, n, skirt, at);
+	v_pos = mix(q, VERTEX, smoothstep(0.85, 0.6, n.y));
 	NORMAL = n;
 }
 
@@ -49,7 +50,7 @@ void fragment() {
 	float up = p.y - g_sky.w;
 	vec3 nn;
 	float cav;
-	vec3 rock = rock_surf(p, n, d, nn, cav);
+	vec3 rock = rock_from(p, n, tri_w_on(n, land_face(VERTEX, INV_VIEW_MATRIX)), d, nn, cav);
 	float big = texture(g_noise, p.xz * 0.0113).g;
 	float mid = texture(g_noise, p.xz * 0.061).r;
 	float fine = texture(g_noise, p.xz * 0.71).g;
@@ -97,11 +98,12 @@ void fragment() {
 	SPECULAR = 0.5;
 	NORMAL = normalize((VIEW_MATRIX * vec4(s, 0.0)).xyz);
 	AO = m.a * mix(0.45 + 0.6 * cav, 1.0, soft);
-	IRRADIANCE = vec4(sky_light(s), 1.0);
-	RADIANCE = vec4(sky_light(s) * PI * 0.6, 1.0);
+	v_irr = sky_light(s);
+	v_rad = sky_light(s) * PI * 0.6;
 	EMISSION = wave_glow(p) * (0.12 + c) + c * water_light(p, s) / PI;
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = far_sun(p) * under_light(p);
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

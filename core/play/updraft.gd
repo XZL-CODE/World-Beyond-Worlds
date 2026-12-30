@@ -31,6 +31,7 @@ func _ready() -> void:
 		_mesh = _strokes()
 	var w := radius * 1.6
 	_look = Quads.show(_mesh, "updraft", AABB(Vector3(-w, 0, -w), Vector3(w * 2.0, height, w * 2.0)), 2)
+	_look.layers = World.GUIDE
 	add_child(_look)
 	_look.set_instance_shader_parameter("i_tint", tint)
 	_blows = 1.0 if on else 0.0

@@ -52,10 +52,26 @@ void fragment() {
 	float phase = mix(hg(c, 0.72), hg(c, -0.22), 0.45) * 4.0 * PI * 0.55 + 0.3;
 	float dt = (t1 - t0) / float(u_steps);
 	float t = t0 + dt * hash12(FRAGCOORD.xy + 7.0 + u_strip.x * 913.0);
+	bool inside = false;
 	for (int i = 0; i < u_steps; i++) {
 		vec3 p = d * t;
 		float rho = density(p, true);
-		if (rho > 0.002) {
+		if (rho > 0.002 && !inside) {
+			// go in at the skin of the cloud: how deep in it the first sample falls by chance would show as grain
+			float lo = t - dt, hi = t;
+			for (int k = 0; k < 4; k++) {
+				float m = 0.5 * (lo + hi);
+				if (density(d * m, true) > 0.002) hi = m; else lo = m;
+			}
+			float first = density(d * (hi + 0.5 * dt), true);
+			if (first > 0.002) {
+				t = hi + 0.5 * dt;
+				p = d * t;
+				rho = first;
+			}
+		}
+		inside = rho > 0.002;
+		if (inside) {
 			float od = 0.0, st = 0.12;
 			vec3 q = p;
 			for (int k = 0; k < 6; k++) {

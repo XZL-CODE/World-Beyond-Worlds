@@ -379,7 +379,8 @@ func _walk_towards(p: Player, at: Vector3, delta: float) -> void:
 	turn(p, way)
 	if _side_for > 0.0:
 		_side_for -= delta
-		Keys.bot_move = Vector2(_side, 0.4)
+		# caught at the same place again: a step back first, as out of a corner between two trunks
+		Keys.bot_move = Vector2(_side * 0.4, -1.0) if _again > 1 and _side_for > 1.2 else Vector2(_side, 0.4)
 	else:
 		Keys.bot_move = Vector2(0, clampf(way.length() / 0.6, 0.3, 1.0))
 	if _path.size() - _at > 4 and way.length() > 1.0:

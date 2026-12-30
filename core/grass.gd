@@ -27,7 +27,7 @@ var _eye := Vector2(INF, INF)
 
 ## look: what World.turf() returns. {height, width, density, lean, tip (Vector3 on the ground's colour), flowers (0..1),
 ## petals = [Vector3, Vector3, Vector3], bare (no grass at all)}
-func setup(data: LandData, look := {}) -> void:
+func setup(data: LandData, look := {}, skin := "grass") -> void:
 	land = data
 	if look.get("bare", false):
 		return
@@ -36,7 +36,7 @@ func setup(data: LandData, look := {}) -> void:
 		for level in FROM.size():
 			_meshes.append(_blades(_density(FROM[level]), level == 0))
 	_mat = ShaderMaterial.new()
-	_mat.shader = load("res://shaders/grass.gdshader")
+	_mat.shader = load("res://shaders/%s.gdshader" % skin)
 	_mat.set_shader_parameter("u_blade", Vector2(look.get("height", 0.36), look.get("width", 0.011)))
 	_mat.set_shader_parameter("u_lean", look.get("lean", 0.32))
 	_mat.set_shader_parameter("u_tip", look.get("tip", Vector3(1.45, 1.38, 1.15)))

@@ -16,6 +16,7 @@ var env: Environment
 var sun := Vector3.UP                   ## towards the sun or moon
 var dome_radius := 600.0
 var water_level := 0.0
+static var fine := false                ## the whole width also without a graphics chip, for photographs
 var pano := Vector2i(4096, 512)         ## the painted sky all round, one of its ROWS
 var band := 1.0                         ## how strong the river of stars is
 var outer := 0.0                        ## how far under this world's water lies the water it floats in; 0: it floats in none
@@ -47,37 +48,12 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	if RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_CPU:
+	if RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_CPU and not fine:
 		pano.x = mini(pano.x, 2048)     # drawn without a graphics chip, for tests: half as fine will do
 	_strips = maxi(8, pano.x / 64)
-	light = DirectionalLight3D.new()
-	light.shadow_enabled = true
-	light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	light.directional_shadow_max_distance = 170.0
-	light.directional_shadow_split_1 = 0.055
-	light.directional_shadow_split_2 = 0.16
-	light.directional_shadow_split_3 = 0.42
-	light.directional_shadow_blend_splits = true
-	light.directional_shadow_fade_start = 0.86
-	light.shadow_normal_bias = 1.4
-	light.shadow_bias = 0.04
-	light.shadow_blur = 1.2
-	light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	light = lamp()
 	add_child(light)
-
-	env = Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color.BLACK
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color.BLACK
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	env.glow_enabled = true
-	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_MIX
-	env.glow_hdr_threshold = 0.0
-	env.glow_bloom = 1.0
-	env.glow_intensity = 1.0
-	env.glow_strength = 1.0
+	env = air()
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -118,6 +94,41 @@ func _ready() -> void:
 	RenderingServer.global_shader_parameter_set("g_shade", _shade_view.get_texture())
 	apply()
 	fill()
+
+
+## The light and the air as the graphics chip has to know them: whatever changes here has it make other programs (see Kiln).
+static func lamp() -> DirectionalLight3D:
+	var l := DirectionalLight3D.new()
+	l.shadow_enabled = true
+	l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	l.directional_shadow_max_distance = 170.0
+	l.directional_shadow_split_1 = 0.055
+	l.directional_shadow_split_2 = 0.16
+	l.directional_shadow_split_3 = 0.42
+	l.directional_shadow_blend_splits = true
+	l.directional_shadow_fade_start = 0.86
+	l.shadow_normal_bias = 1.4
+	l.shadow_bias = 0.04
+	l.shadow_blur = 1.8                   # with this the simpler filter looks like the finest one, see Quality.use()
+	l.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	return l
+
+
+static func air() -> Environment:
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color.BLACK
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color.BLACK
+	e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	e.glow_enabled = true
+	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_MIX
+	e.glow_hdr_threshold = 0.0
+	e.glow_bloom = 1.0
+	e.glow_intensity = 1.0
+	e.glow_strength = 1.0
+	return e
 
 
 func _painter(size: Vector2i) -> SubViewport:

@@ -1,6 +1,6 @@
 // The land of Inkcloud Heights: the same grid and height map as ground.gdshader, painted instead of weathered.
 shader_type spatial;
-render_mode cull_back, world_vertex_coords;
+render_mode cull_back, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/rock.gdshaderinc"
 #include "lib/land.gdshaderinc"
@@ -16,7 +16,8 @@ void vertex() {
 	float side = MODEL_MATRIX[0].x;
 	vec2 origin = MODEL_MATRIX[3].xz;
 	float skirt = VERTEX.y;
-	vec2 g = round((VERTEX.xz - origin) / side * UV.x);
+	vec2 at = (VERTEX.xz - origin) / side;
+	vec2 g = round(at * UV.x);
 	float reach = u_reach * exp2(UV.y);
 	g -= fract(g * 0.5) * 2.0 * smoothstep(reach * 0.70, reach * 0.97, distance(g_eye.xz, origin + side * 0.5));
 	vec2 p = origin + g * side / UV.x;
@@ -29,8 +30,8 @@ void vertex() {
 		float c = textureLod(g_rock, q.zy * 0.11, 2.0).g * w.x + textureLod(g_rock, q.xz * 0.11, 2.0).g * w.y + textureLod(g_rock, q.xy * 0.11, 2.0).g * w.z;
 		q += n * (c - 0.62) * 2.1 * crag;
 	}
-	v_pos = q;
-	VERTEX = q + vec3(0.0, skirt, 0.0);
+	VERTEX = land_skirt(q, n, skirt, at);
+	v_pos = mix(q, VERTEX, smoothstep(0.85, 0.6, n.y));
 	NORMAL = n;
 }
 
@@ -76,10 +77,9 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	IRRADIANCE = vec4(g_horizon * (1.0 - SHADOW), 1.0);
-	RADIANCE = vec4(0.0);
 	EMISSION = wave_glow(p) * (0.12 + ALBEDO * 0.3);
 	FOG = ink_haze(eye, p);
 	v_sun = far_sun(p);
+	EMISSION += g_horizon * (1.0 - SHADOW) * ALBEDO;
 }
 INK_LIGHT

@@ -1,6 +1,6 @@
 // Wings of thin silk: painted with ink veins and new moons in art/moth_moon.png, lit through from behind.
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "moth_moon.gdshaderinc"
 uniform sampler2D u_paint : filter_linear_mipmap_anisotropic, repeat_disable;
 
@@ -100,5 +100,6 @@ void fragment() {
 	float gold = smoothstep(0.86, 1.0, v_aux.x);
 	s.glow += mix(silver, vec3(1.0, 0.80, 0.46), gold) * dot_ * turn * (0.25 + 0.75 * thin) * (luma(sky_light(n)) * 2.4 + luma(g_sun_col) * 0.22);
 	MOTH_LIGHT_UP(s, n, 0.42 * thin)
+	BASK
 }
 WBW_LIGHT

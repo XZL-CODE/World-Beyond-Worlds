@@ -105,8 +105,11 @@ func turf() -> Dictionary:
 	return {height = 0.40, width = 0.009, density = 0.22, lean = 0.45, tip = Vector3(1.6, 1.5, 1.3), flowers = 0.0}
 
 
+func skins() -> Dictionary:
+	return {ground = "clockmoon_ground"}
+
+
 func lay() -> void:
-	ground_mat.shader = load("res://shaders/clockmoon_ground.gdshader")
 	_hang_sky()
 	_freeze_lake()
 	_fill_springs()
@@ -204,6 +207,8 @@ func _follow(eye: Vector3) -> void:
 	m.set_shader_parameter("u_light", lerpf(1.0 / sky.now.exposure, 0.95, day))
 	m.set_shader_parameter("u_halo", 1.0 - day)
 	_ice.set_shader_parameter("u_moon", toward)
+	_ice.set_shader_parameter("u_moon_wide", 0.32 * tan(wide / 0.64))      # as _face() and the DIAL of the moon's own shader make it
+	_ice.set_shader_parameter("u_time", moon_time)
 	_ice.set_shader_parameter("u_day", day)
 	_ice.set_shader_parameter("u_moonlight", lerpf(2.1 / sky.now.exposure, 0.5, day))
 	# only the hour of the northern lights glows green, so the curtains follow the glow when hours blend

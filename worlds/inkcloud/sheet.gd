@@ -53,7 +53,6 @@ func follow(look: Dictionary) -> void:
 static func brush(ground: ShaderMaterial, grass: Grass) -> void:
 	var mats: Array[ShaderMaterial] = [ground, Mats.of("inkrock"), Mats.of("inkleaf")]
 	if grass._mat:
-		grass._mat.shader = load("res://shaders/inkcloud_grass.gdshader")
 		mats.append(grass._mat)
 	for m in mats:
 		m.set_shader_parameter("u_strokes", load("res://worlds/inkcloud/strokes.png"))
@@ -166,6 +165,8 @@ func sow(list: String, models: Array[String], level: int, reach: float) -> void:
 	var a: PackedFloat32Array = world.land.lists.get(list, PackedFloat32Array())
 	var beds := {}
 	for k in range(0, a.size(), 8):
+		if list == "dots" and not _lies(LandData.row(a, k)):
+			continue
 		var bed := Vector3i(int(floor(a[k] / SIDE)), int(floor(a[k + 2] / SIDE)), int(a[k + 7]) % models.size())
 		if not beds.has(bed):
 			beds[bed] = [] as Array[Transform3D]
@@ -187,6 +188,17 @@ func sow(list: String, models: Array[String], level: int, reach: float) -> void:
 		i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		i.visibility_range_end = reach + SIDE * 0.5
 		add_child(i)
+
+
+## A flat patch on a brink or a wall would hang in the air.
+func _lies(t: Transform3D) -> bool:
+	if world.land.normal_at(t.origin.x, t.origin.z).y < 0.72:
+		return false
+	for o: Vector3 in [Vector3(1.2, 0, 0), Vector3(-1.2, 0, 0), Vector3(0, 0, 0.7), Vector3(0, 0, -0.7)]:
+		var q := t * o
+		if q.y - world.land.y_at(q.x, q.z) > 0.2:
+			return false
+	return true
 
 
 ## ------------------------------------------------------------------ water

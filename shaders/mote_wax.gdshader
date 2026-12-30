@@ -1,6 +1,6 @@
 // The wax of the candle that measures the time. u_left: how much of it is left; the light of the flame sinks into the top.
 shader_type spatial;
-render_mode cull_back, world_vertex_coords;
+render_mode cull_back, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
 uniform float u_left = 1.0;
@@ -25,11 +25,12 @@ void fragment() {
 	ALBEDO = hushed(c, v_pos.xz);
 	ROUGHNESS = 0.42;
 	SPECULAR = 0.4;
-	IRRADIANCE = vec4(sky_light(n), 1.0);
-	RADIANCE = vec4(sky_light(n) * PI * 0.5, 1.0);
+	v_irr = sky_light(n);
+	v_rad = sky_light(n) * PI * 0.5;
 	EMISSION = vec3(1.0, 0.46, 0.13) * u_lit * (0.75 * exp(-(1.0 - v_up) * u_tall * mix(0.10, 1.0, u_left) * 0.8) + 0.05) + c * wave_glow(v_pos);
 	FOG = haze_at(eye, v_pos, 0.0);
 	v_sun = far_sun(v_pos);
 	v_trans = 0.6;
+	BASK
 }
 WBW_LIGHT

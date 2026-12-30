@@ -1,7 +1,7 @@
 // Running water on a ribbon: clear and combed by the current where it is level, torn into white threads where it falls.
 // UV: metres across and along. Colour r: how steep, g: 0 in the middle, 1 at the edge, b: metres fallen / 40, a: 1 at the foot of a fall.
 shader_type spatial;
-render_mode cull_disabled, world_vertex_coords, depth_draw_never;
+render_mode cull_disabled, world_vertex_coords, depth_draw_never, ambient_light_disabled, specular_disabled;
 #include "lib/air.gdshaderinc"
 #include "lib/light.gdshaderinc"
 #include "lib/land.gdshaderinc"
@@ -77,15 +77,15 @@ void fragment() {
 	float foam = sat(lace * (0.10 + 0.9 * quick) + edge * 0.45 * (0.3 + lace) + boil * smoothstep(0.03, 0.4, COLOR.a) + smoothstep(0.86, 1.0, COLOR.a) * (0.45 + boil));
 	vec3 bright = (light * 0.75 + sky_light(vec3(0.0, 0.3, 0.0)) * PI * 0.5) / PI;
 	col = mix(col, vec3(0.70, 0.76, 0.75) * bright, foam * 0.8);
-	vec3 thread = mix(vec3(0.30, 0.44, 0.40), vec3(0.84, 0.88, 0.86), white) * bright;
-	// behind the threads the rock is wet
-	vec3 rock = textureLod(u_screen, SCREEN_UV, 0.0).rgb * mix(1.0, 0.58, smoothstep(1.0, 0.6, COLOR.g));
+	vec4 air = haze_at(eye, p, 0.0);
+	vec3 thread = mix(mix(vec3(0.30, 0.44, 0.40), vec3(0.84, 0.88, 0.86), white) * bright, air.rgb, air.a);
+	// behind the threads the rock is wet. The haze in front of it is in the picture already, and does not get any darker
+	float wet = mix(1.0, 0.58, smoothstep(1.0, 0.6, COLOR.g));
+	vec3 rock = textureLod(u_screen, SCREEN_UV, 0.0).rgb * wet + air.rgb * air.a * (1.0 - wet);
 	float thick_ = cover * mix(0.62, 0.97, white);
 	if (u_veil < 0.5) thread = mix(rock, thread, thick_);
-	col = mix(col, thread, fall);
+	col = mix(mix(col, air.rgb, air.a), thread, fall);
 	float show = mix(smoothstep(0.0, 0.14, thick), 1.0, fall);
-	vec4 air = haze_at(eye, p, 0.0);
-	col = mix(col, air.rgb, air.a * mix(1.0, cover, fall));
 	col = mix(textureLod(u_screen, SCREEN_UV, 0.0).rgb, col, show);
 
 	col = mix(col, vec3(luma(col)) * vec3(0.62, 0.66, 0.74), hush_at(p.xz) * 0.92);
@@ -95,9 +95,10 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ROUGHNESS = mix(0.16, 0.8, max(foam, fall));
 	SPECULAR = 0.5 * show * (1.0 - fall) * (1.0 - air.a);
-	IRRADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
-	RADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
+	v_irr = vec3(0.0);
+	v_rad = vec3(0.0);
 	v_sun = lit;
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

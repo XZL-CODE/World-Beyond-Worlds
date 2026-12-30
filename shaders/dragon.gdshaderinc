@@ -112,9 +112,9 @@ bool missing(float tone, vec3 rest, vec3 pos, float round_it, float lies) {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz); \
 	LIGHT_VERTEX += (VIEW_MATRIX * MODEL_MATRIX * vec4(u_rock, 0.0)).xyz * v_flat * 1.6; \
 	AO = open; AO_LIGHT_AFFECT = 0.0; \
-	IRRADIANCE = vec4(sky_light(n), 1.0); \
+	v_irr = sky_light(n); \
 	vec3 away = reflect(rd, n); \
-	RADIANCE = vec4(rough > 0.7 ? sky_light(away) * PI * 0.55 : mix(g_amb_down * 0.3, sky_seen(away, rough), smoothstep(-0.3, 0.15, away.y)), 1.0); \
+	v_rad = rough > 0.7 ? sky_light(away) * PI * 0.55 : mix(g_amb_down * 0.3, sky_seen(away, rough), smoothstep(-0.3, 0.15, away.y)); \
 	EMISSION = c * wave_glow(v_pos) + wave_glow(v_pos) * 0.12; \
 	FOG = haze_at(eye, v_pos, 0.0); \
 	v_sun = far_sun(v_pos);

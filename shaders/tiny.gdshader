@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back, world_vertex_coords;
+render_mode cull_back, world_vertex_coords, ambient_light_disabled, specular_disabled;
 // A world made small: land and sea in one skin. Vertex colour: rgb = square root of the albedo, a = above a half where water is.
 // It is lit by the light of the world it lies in, and a little by its own.
 #include "lib/air.gdshaderinc"
@@ -28,11 +28,12 @@ void fragment() {
 	ROUGHNESS = rough;
 	SPECULAR = 0.5;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	IRRADIANCE = vec4(sky_light(n), 1.0);
-	RADIANCE = vec4(mix(sky_light(r) * PI * 0.5, sky_seen(r, 0.2), water), 1.0);
+	v_irr = sky_light(n);
+	v_rad = mix(sky_light(r) * PI * 0.5, sky_seen(r, 0.2), water);
 	EMISSION = c * i_glow * (0.35 + 0.65 * sat(n.y));
 	FOG = haze_at(CAMERA_POSITION_WORLD, v_pos, 0.0);
 	v_sun = 1.0;
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

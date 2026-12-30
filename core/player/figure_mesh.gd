@@ -76,6 +76,17 @@ func loft(rings: Array[PackedVector3Array], ao: Variant = 1.0, caps := true) -> 
 			normals.append(q)
 			sum += q.dot(r[j] - mid[i])
 	var out := 1.0 if sum >= 0.0 else -1.0
+	# straw has the same strands on every ring, and whole ones: measured in metres the plait would shear on a cone and not meet itself
+	var strands := 0.0
+	var girth := PackedFloat32Array()
+	if kind == Kind.STRAW:
+		for r in rings:
+			var g := 0.0
+			for j in n:
+				g += r[j].distance_to(r[(j + 1) % n])
+			girth.append(maxf(g, 1e-5))
+			strands = maxf(strands, g)
+		strands = maxf(1.0, roundf(strands * 230.0 / TAU)) * TAU / 230.0      # 230: as shaders/figure.gdshader weaves
 	var along := 0.0
 	var rot := at.basis.orthonormalized()
 	for i in m:
@@ -103,7 +114,7 @@ func loft(rings: Array[PackedVector3Array], ao: Variant = 1.0, caps := true) -> 
 			else:
 				col.a = ao
 			_c.append(col)
-			_uv.append(Vector2(round_, along))
+			_uv.append(Vector2(round_ * strands / girth[i] if kind == Kind.STRAW else round_, along))
 			_x.append_array([float(kind), rough, figured, phase])
 			_bind(p, w)
 	for i in m - 1:

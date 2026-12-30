@@ -43,6 +43,7 @@ var roof := 460.0                     ## and metres up, for those who fly
 var thick := 40.0                     ## metres further on nobody gets
 
 const ASTRAY := 100.0
+const GUIDE := 1 << 19                ## the layer of what only shows a player the way: the title looks past it
 
 var _survey := -1                     ## the thread that reads the ways of this land
 var _slice := 0
@@ -143,6 +144,12 @@ func turf() -> Dictionary:
 	return {}
 
 
+## The shaders of ground, sea and grass, where this world has its own: {ground, sea, grass}. They are chosen here and not in lay(), because
+## a program that is asked for and then not used costs as much time as any other.
+func skins() -> Dictionary:
+	return {}
+
+
 func tick(_delta: float) -> void:
 	pass
 
@@ -179,21 +186,22 @@ func raise() -> void:
 	sky.set_hour(hour(stage()))
 	post.apply(sky.now)
 	await breathe(true)
+	var skin := skins()
 	ground_mat = ShaderMaterial.new()
-	ground_mat.shader = load("res://shaders/ground.gdshader")
+	ground_mat.shader = load("res://shaders/%s.gdshader" % skin.get("ground", "ground"))
 	terrain = Terrain.new()
 	terrain.sunk = -0.5 if has_sea() else -INF
 	add_child(terrain)
 	terrain.setup(land, ground_mat)
 	await breathe(true)
 	if has_sea():
-		sea = Sea.new(land)
+		sea = Sea.new(land, skin.get("sea", "sea"))
 		add_child(sea)
 	scatter = Scatter.new()
 	add_child(scatter)
 	grass = Grass.new()
 	add_child(grass)
-	grass.setup(land, turf())
+	grass.setup(land, turf(), skin.get("grass", "grass"))
 	hush = Hush.new()
 	hush.world = self
 	add_child(hush)
@@ -214,7 +222,8 @@ func raise() -> void:
 	await get_tree().physics_frame
 	await way.probe(get_world_3d().direct_space_state, _solid, breathe)
 	_solid.clear()
-	_survey = WorkerThreadPool.add_task(way.survey, false, "survey")
+	# before the graphics chip's programs, if any are being made: otherwise whoever leaves this world soon would have to wait for those, see below
+	_survey = WorkerThreadPool.add_task(way.survey, true, "survey")
 	Game.noted.connect(_on_noted)
 	is_raised = true
 	raised.emit()

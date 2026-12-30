@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, skip_vertex_transform;
+render_mode cull_disabled, skip_vertex_transform, ambient_light_disabled, specular_disabled;
 // The oil-paper umbrella: one mesh that folds and opens (see core/player/figure_umbrella.gd).
 // CUSTOM0: part (0 paper, 1 rib, 2 strut, 3 stick), rib number, off the rib sideways, off the rib outwards. UV: round (in ribs), along.
 #include "figure.gdshaderinc"
@@ -90,11 +90,12 @@ void fragment() {
 	AO = ao;
 	AO_LIGHT_AFFECT = 0.4;
 	// light soaks through oiled paper: the shaded side glows with what falls on the other
-	IRRADIANCE = vec4(sky_light(n) + sky_light(-n) * trans * 0.45, 1.0);
-	RADIANCE = vec4(sky_light(reflect(rd, n)) * PI * 0.6, 1.0);
+	v_irr = sky_light(n) + sky_light(-n) * trans * 0.45;
+	v_rad = sky_light(reflect(rd, n)) * PI * 0.6;
 	EMISSION = c * wave_glow(p);
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = far_sun(p);
 	v_trans = trans;
+	BASK
 }
 WBW_LIGHT

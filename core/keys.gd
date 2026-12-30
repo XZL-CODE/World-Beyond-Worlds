@@ -1,6 +1,7 @@
 extends Node
 ## Autoload "Keys". What the player presses. Defines every action, so nothing has to be set up in the editor.
-## Play code asks Keys.move(), Keys.look(), Keys.hit("jump"); all of them are silent while a menu or a talk holds the pointer.
+## Play code asks Keys.move(), Keys.look(), Keys.hit("jump"); all of them are silent while a menu or a talk holds the pointer, and until
+## a world is there to be seen.
 
 signal device_changed(pad: bool)
 signal pointer_changed(free: bool)
@@ -34,6 +35,7 @@ var invert := false
 var bot := false                      ## a test is playing: bot_move and bot_look are used instead of hands
 var bot_move := Vector2.ZERO
 var bot_look := Vector2.ZERO
+var numb := false                     ## the hands count for nothing, though no page is open: blank paper still lies over the world
 
 var _motion := Vector2.ZERO
 var _holders: Array[Object] = []
@@ -125,8 +127,12 @@ func hold_pointer(who: Object, on: bool) -> void:
 	pointer_changed.emit(free)
 
 
+func pointer_held() -> bool:
+	return not _holders.is_empty()
+
+
 func playing() -> bool:
-	return _holders.is_empty()
+	return _holders.is_empty() and not numb
 
 
 ## Where the hands want to go: x to the right, y forward, never longer than 1. anyway: also while a page is open.

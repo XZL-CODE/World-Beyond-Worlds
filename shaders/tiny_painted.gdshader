@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back, world_vertex_coords;
+render_mode cull_back, world_vertex_coords, ambient_light_disabled, specular_disabled;
 // Inkcloud Heights made small: brush and pigment, standing in mist that is the paper itself. Vertex colour: ways, green, openness (square roots).
 #include "lib/scroll.gdshaderinc"
 uniform float u_radius = 0.6;
@@ -56,11 +56,12 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(out_n, 0.0)).xyz);
-	IRRADIANCE = vec4(sky_light(normalize(out_n)), 1.0);
-	RADIANCE = vec4(0.0);
+	v_irr = sky_light(normalize(out_n));
+	v_rad = vec3(0.0);
 	EMISSION = c * day(s) * mix(1.0, 1.15 - 0.45 * away, clear) * (i_glow / 0.35);
 	FOG = haze_at(CAMERA_POSITION_WORLD, v_pos, 0.0);
 	v_sun = 1.0;
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

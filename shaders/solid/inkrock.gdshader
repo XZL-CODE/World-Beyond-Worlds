@@ -1,6 +1,6 @@
 // The painted rock of Inkcloud Heights, for everything that is not the land itself: floating stones, arches, boulders.
 shader_type spatial;
-render_mode cull_back, world_vertex_coords;
+render_mode cull_back, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "../lib/air.gdshaderinc"
 #include "../lib/rock.gdshaderinc"
 #include "../lib/inkcloud_brush.gdshaderinc"
@@ -23,10 +23,9 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	IRRADIANCE = vec4(g_horizon * (1.0 - SHADOW), 1.0);
-	RADIANCE = vec4(0.0);
 	EMISSION = wave_glow(v_pos) * (0.12 + ALBEDO * 0.3);
 	FOG = ink_haze(eye, v_pos);
 	v_sun = far_sun(v_pos);
+	EMISSION += g_horizon * (1.0 - SHADOW) * ALBEDO;
 }
 INK_LIGHT

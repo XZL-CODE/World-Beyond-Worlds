@@ -1,6 +1,6 @@
 // One feather beside the other: quills of the wing and tail, coverts, the cloak over the shoulders. Light comes through the thin ones.
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "crane.gdshaderinc"
 varying flat float v_own;
 
@@ -54,5 +54,6 @@ void fragment() {
 	s.trans = mix(0.62, 0.16, black) * (0.6 + 0.4 * smoothstep(0.2, 0.7, v_aux.w)) * (1.0 - 0.7 * shaft);
 	s.rough = mix(0.78, 0.52, black);
 	CRANE_LIGHT_UP(s, n)
+	BASK
 }
 WBW_LIGHT

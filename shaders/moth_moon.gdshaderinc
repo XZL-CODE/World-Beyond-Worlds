@@ -28,9 +28,9 @@ struct Skin { vec3 c; float rough; float ao; float trans; vec3 glow; };
 	ALBEDO = c; ROUGHNESS = s.rough; METALLIC = 0.0; SPECULAR = 0.5; \
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz); \
 	AO = s.ao; AO_LIGHT_AFFECT = 0.0; \
-	IRRADIANCE = vec4(mix(sky_light(n), sky_light(-n), behind), 1.0); \
+	v_irr = mix(sky_light(n), sky_light(-n), behind); \
 	vec3 r = reflect(rd, n); \
-	RADIANCE = vec4(s.rough > 0.5 ? sky_light(r) * PI * 0.55 : mix(g_amb_down * 0.3, sky_seen(r, s.rough), smoothstep(-0.3, 0.15, r.y)), 1.0); \
+	v_rad = s.rough > 0.5 ? sky_light(r) * PI * 0.55 : mix(g_amb_down * 0.3, sky_seen(r, s.rough), smoothstep(-0.3, 0.15, r.y)); \
 	EMISSION = s.glow * (1.0 - hush) + c * wave_glow(v_pos) + wave_glow(v_pos) * 0.08; \
 	FOG = haze_at(eye, v_pos, 0.0); \
 	v_sun = far_sun(v_pos); \

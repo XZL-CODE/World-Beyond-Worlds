@@ -1,6 +1,6 @@
 // The body of the ink dragon: contour, scales as single dabs, wash. Drawn the same way on the rock and in the air.
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "dragon.gdshaderinc"
 
 void vertex() {
@@ -152,5 +152,6 @@ void fragment() {
 	open = mix(open, 1.0, v_flat * 0.8);
 	DRAGON_LIGHT_UP(c, lie, rough, open)
 	v_trans = 0.0;
+	BASK
 }
 WBW_LIGHT

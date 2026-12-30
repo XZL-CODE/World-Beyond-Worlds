@@ -13,6 +13,12 @@ vec3 tri_w(vec3 n) {
 	w = max(w / (w.x + w.y + w.z) - 0.02, 0.0);
 	return w / (w.x + w.y + w.z);
 }
+// The same for a surface whose triangles may look another way than n. Laid on from a side they are seen edgewise from, a texture is smeared
+// along them: there the triangle's own sides count, everywhere else those of n, which change smoothly from one triangle to the next.
+vec3 tri_w_on(vec3 n, vec3 face) {
+	vec3 w = tri_w(n);
+	return mix(tri_w(face), w, smoothstep(0.30, 0.55, dot(w, abs(face))));
+}
 // r tone, g crevice to edge; the slope is added into nn
 vec4 tri_rock(vec3 p, vec3 w, float s, float bump, inout vec3 nn) {
 	bump *= ROCK_SLOPE;
@@ -24,9 +30,9 @@ vec4 tri_rock(vec3 p, vec3 w, float s, float bump, inout vec3 nn) {
 	nn += bump * (vec3(0.0, bx.y, bx.x) * w.x + vec3(by.x, 0.0, by.y) * w.y + vec3(bz.x, bz.y, 0.0) * w.z);
 	return x * w.x + y * w.y + z * w.z;
 }
-vec3 rock_surf(vec3 p, vec3 n, float d, out vec3 nn, out float cavity) {
+// w: how much each side counts, see tri_w
+vec3 rock_from(vec3 p, vec3 n, vec3 w, float d, out vec3 nn, out float cavity) {
 	nn = vec3(0.0);
-	vec3 w = tri_w(n);
 	float big = texture(g_noise, p.xz * 0.017 + p.y * 0.021).r;
 	vec4 m = tri_rock(p + 11.3, w, 0.049, 0.55, nn);
 	vec4 a = tri_rock(p, w, 0.19, 0.85, nn);
@@ -56,6 +62,7 @@ vec3 rock_surf(vec3 p, vec3 n, float d, out vec3 nn, out float cavity) {
 	c = mix(c, c * 1.3 + 0.02, g_rock_mix.z * smoothstep(0.55, 0.9, edge) * smoothstep(1.7, 1.0, edge));
 	return c;
 }
+vec3 rock_surf(vec3 p, vec3 n, float d, out vec3 nn, out float cavity) { return rock_from(p, n, tri_w(n), d, nn, cavity); }
 // lying snow. The lie of the face decides whether it holds; small bumps only bite its edge
 vec3 snow_on(vec3 c, vec3 n, vec3 face, vec3 p, float bias, inout float rough) {
 	float snow = g_weather.z;

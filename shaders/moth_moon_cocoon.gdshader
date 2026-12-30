@@ -1,6 +1,6 @@
 // The cocoon in the plum tree: spun silk that glows from inside and gives way along one side.
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "moth_moon.gdshaderinc"
 uniform float u_light = 0.0;     // how much light is in it
 uniform float u_slit = 0.0;      // how far it stands open, 0..1
@@ -58,5 +58,6 @@ void fragment() {
 	s.glow = pale * u_light * (inside ? 0.85 : 0.34 * through) * (0.25 + heart) * (1.0 - v_aux.x * 0.8);
 	s.glow += pale * u_light * 0.8 * smoothstep(0.10, 0.0, gap) * high * step(0.01, u_slit);
 	MOTH_LIGHT_UP(s, n, 0.3)
+	BASK
 }
 WBW_LIGHT

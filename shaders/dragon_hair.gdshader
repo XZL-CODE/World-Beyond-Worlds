@@ -1,6 +1,6 @@
 // Mane, beard, whiskers, tail: every ribbon is one stroke of a dry brush and always shows its broad side.
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "dragon.gdshaderinc"
 
 void vertex() {
@@ -50,5 +50,6 @@ void fragment() {
 	n = normalize(mix(n, normalize((MODEL_MATRIX * vec4(u_rock, 0.0)).xyz), v_flat));
 	DRAGON_LIGHT_UP(c, n, 0.8, 0.9)
 	v_trans = 0.5;
+	BASK
 }
 WBW_LIGHT

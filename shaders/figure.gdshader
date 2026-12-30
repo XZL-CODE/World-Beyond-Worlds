@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, world_vertex_coords;
+render_mode cull_disabled, world_vertex_coords, ambient_light_disabled, specular_disabled;
 // One person, everything they wear and carry, in one surface (see core/player/figure_mesh.gd).
 // CUSTOM0: kind, roughness, pattern, phase. UV in metres round and along each part.
 #include "figure.gdshaderinc"
@@ -105,10 +105,10 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	AO = ao;
 	AO_LIGHT_AFFECT = 0.25;
-	IRRADIANCE = vec4(sky_light(n), 1.0);
+	v_irr = sky_light(n);
 	vec3 r = reflect(rd, n);
 	vec3 env = rough > 0.6 ? sky_light(r) * PI * 0.55 : mix(g_amb_down * 0.3, sky_seen(r, rough), smoothstep(-0.3, 0.15, r.y));
-	RADIANCE = vec4(env, 1.0);
+	v_rad = env;
 	vec3 em = glow;
 	if (kind == 0 || kind == 5) em += fuzz(c, n, rd) * ao;
 	em += c * (wave_glow(p) + water_light(p, n) * ao / PI);
@@ -116,5 +116,6 @@ void fragment() {
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = far_sun(p) * under_light(p);
 	v_trans = trans;
+	BASK
 }
 WBW_LIGHT

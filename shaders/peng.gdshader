@@ -1,7 +1,7 @@
 // The skin of Peng. All of the whale's (shaders/whale.gdshader) is still there: slate and pale belly, scars, freckles of stars;
 // its pleats have become breast feathers.
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "peng.gdshaderinc"
 varying float v_bird;
 
@@ -203,5 +203,6 @@ void fragment() {
 	}
 	s.ao = s.ao / (1.0 - 0.45 * luma(s.c) * (1.0 - s.ao));
 	WHALE_LIGHT_UP(s, n, n)
+	BASK
 }
 WBW_LIGHT

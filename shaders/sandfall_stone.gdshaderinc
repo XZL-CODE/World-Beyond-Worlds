@@ -5,8 +5,8 @@ const vec3 STONE_DEEP = vec3(0.225, 0.066, 0.046);
 const vec3 STONE_OCHRE = vec3(0.560, 0.290, 0.115);
 const vec3 STONE_CREAM = vec3(0.680, 0.500, 0.330);
 
-vec3 sandstone(vec3 p, vec3 n, float d, out vec3 nn, out float cav) {
-	vec3 c = rock_surf(p, n, d, nn, cav);
+vec3 sandstone_from(vec3 p, vec3 n, vec3 w, float d, out vec3 nn, out float cav) {
+	vec3 c = rock_from(p, n, w, d, nn, cav);
 	nn *= 0.65;                    // sandstone breaks softer than World 1's granite
 	cav = mix(0.62, cav, 0.7);
 	float tone = luma(c) / luma(mix(g_rock_cool, g_rock_warm, 0.6));
@@ -26,10 +26,18 @@ vec3 sandstone(vec3 p, vec3 n, float d, out vec3 nn, out float cav) {
 	return s * mix(1.0, tone, 0.50);
 }
 
+vec3 sandstone(vec3 p, vec3 n, float d, out vec3 nn, out float cav) { return sandstone_from(p, n, tri_w(n), d, nn, cav); }
+
 // light thrown from wall to wall in narrow places: the deeper, the redder
 vec3 wall_light(vec3 c, float open) {
 	float shut = smoothstep(0.75, 0.15, open);
 	return c * vec3(1.25, 0.80, 0.62) * g_sun_col * sat(g_sun_dir.y * 2.0) * shut * 0.16;
+}
+
+// how much of it a face gets that looks towards s: it comes from the wall across, which the sun shines on, and from the sand at its foot
+float wall_light_to(vec3 s, float cav) {
+	vec3 from = normalize(vec3(-g_sun_dir.x, -0.35, -g_sun_dir.z) + vec3(1e-4, 0.0, 0.0));
+	return (0.50 + 0.85 * sat(0.12 + 0.88 * dot(s, from))) * (0.55 + 0.70 * cav);
 }
 
 // the same for what stands on the ground there; what rises out of the narrow place gets less of it

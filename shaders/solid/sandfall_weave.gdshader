@@ -2,7 +2,7 @@
 // only a plain sheet. UV.x: 0..1 across it; UV.y: along it, in widths; CUSTOM0.y: 0..1 along the whole of it.
 // Vertex colour: the ground colour. CUSTOM0: wear (worn thin), y as above, sway, phase (which of the patterns).
 shader_type spatial;
-render_mode cull_disabled, world_vertex_coords;
+render_mode cull_disabled, world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "../lib/air.gdshaderinc"
 #include "../lib/light.gdshaderinc"
 #include "../lib/rock.gdshaderinc"
@@ -92,11 +92,12 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	AO = COLOR.a;
 	AO_LIGHT_AFFECT = 0.0;
-	IRRADIANCE = vec4(sky_light(n), 1.0);
-	RADIANCE = vec4(sky_light(n) * PI * 0.4, 1.0);
+	v_irr = sky_light(n);
+	v_rad = sky_light(n) * PI * 0.4;
 	EMISSION = c * wave_glow(p) + wave_glow(p) * 0.12;
 	FOG = haze_at(eye, p, 0.0);
 	v_sun = far_sun(p);
 	v_trans = 0.35;
+	BASK
 }
 WBW_LIGHT
