@@ -90,7 +90,7 @@ func fire(id: String) -> void:
 	var names: Array[String] = []
 	_whole = 1.0
 	_behind = 0.0
-	share = 0.0
+	share = 0.0 if _want.size() else 1.0
 	for m in _marks:
 		m[1] = 0.0                        # what is left of a world that was given up is no work for this one
 	for p: Array in _want:

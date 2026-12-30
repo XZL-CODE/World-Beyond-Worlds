@@ -413,7 +413,7 @@ func _notification(what: int) -> void:
 		_wait.call_deferred()            # while the tree passes this on, nothing can be added to it
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
 		elsewhere = false
-		if not Keys.bot and Keys.playing():
+		if not Keys.bot and not Keys.pointer_held():
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 

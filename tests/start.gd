@@ -5,6 +5,7 @@ extends Node
 ##   XDG_DATA_HOME=$(mktemp -d) tools/dev.sh run res://tests/start.tscn -- [isles]       0 when all is well
 ##   ... -- celadon new       a journey has got as far as Celadon, but New is chosen while that world is still being prepared: it must not
 ##                            cost its programs after all
+##   ... -- isles settings    somebody looks at the settings meanwhile, and longer than it takes: the paper stays until the title is back
 
 const AFTER := 5000                   ## milliseconds that are watched after the paper has gone, and as many again with a small picture
 const LEAP := 0.2                     ## this much of all the work must not be done from one picture to the next: so long the window stood still
@@ -21,6 +22,9 @@ var _said: Array[float] = []          ## what the page has told, every step of i
 var _small := false                   ## the picture is small now
 var _new := false                     ## New is still to be chosen
 var _given_up := -1                   ## programs asked for when it was
+var _settings := false                ## the settings are still to be opened,
+var _back := 0                        ## and left again at that time
+var _walked := false                  ## it has been said that somebody could walk about behind the paper
 var _wrong := 0
 
 
@@ -33,6 +37,7 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	Game.as_if(a[0] if a.size() else "isles")
 	_new = "new" in a
+	_settings = "settings" in a
 	_main = load("res://core/main.tscn").instantiate()
 	_main.shown.connect(_on_shown)
 	get_tree().root.add_child.call_deferred(_main)
@@ -47,6 +52,8 @@ func _programs() -> int:
 func _on_shown() -> void:
 	_shown = Time.get_ticks_msec()
 	_asked = _programs()
+	if get_viewport().get_camera_3d() == null:
+		_fail("the paper goes although nobody looks at the world")
 
 
 func _process(_delta: float) -> void:
@@ -57,6 +64,18 @@ func _process(_delta: float) -> void:
 		var pause := now - _last if _last else 0
 		_last = now
 		_longest = maxi(_longest, pause)
+		if _settings and _main.kiln.doing == "programs":
+			_settings = false
+			_back = now + 3600000
+			Ui.open("settings")
+		if _back and not _main.travelling:
+			_back = mini(_back, now + 4000)
+			if now >= _back:
+				_back = 0
+				Ui.close()
+		if _main.player and _main._sheet.visible and Keys.playing() and not _walked:
+			_walked = true
+			_fail("somebody may walk about behind the paper")
 		if _new and _main.kiln.doing == "translating" and _main.kiln.share > 0.02:
 			_new = false
 			_given_up = _programs()

@@ -97,13 +97,12 @@ func title() -> void:
 
 func _on_title(what: String) -> void:
 	_take_down(0.8)
-	var given_up := what == "new" and travelling and Game.world != Game.WORLDS[0]
-	if given_up:
+	if what == "new" and travelling and not (_untouched and Game.world == Game.WORLDS[0]):
 		kiln.drop()                      # nobody will see the world that is being made now
 	while travelling:
 		await get_tree().process_frame
-	if given_up:
-		_from = progress
+	if what == "new" and progress < 1.0 and (kiln.dropped or Game.world == Game.WORLDS[0]):
+		_from = progress                 # the wait goes on; only for another world that was all but there it begins anew
 	if what == "new":
 		await cover(0.6)
 		Game.fresh()
@@ -164,7 +163,8 @@ func open(id: String, play := true) -> void:
 
 func _process(delta: float) -> void:
 	if travelling:
-		var far := 0.95 * kiln.share if world == null else 0.05 + 0.90 * kiln.share + (0.05 if world.is_raised else 0.0)
+		# until the kiln has begun, its share is still that of the world before
+		var far := (0.95 * kiln.share if kiln._busy else 0.0) if world == null else 0.05 + 0.90 * kiln.share + (0.05 if world.is_raised else 0.0)
 		progress = maxf(progress, lerpf(_from, 1.0, minf(far, 0.97)))         # what is left is to see how fast it is drawn, see uncover()
 		_calm = 0.0
 		kiln.rest = false
@@ -373,29 +373,33 @@ static func seen() -> void:
 
 
 ## The first pictures of a world take long, because the machine has never drawn these things before: let them pass unseen.
-## Then finds out how large this machine can draw it.
+## Then finds out how large this machine can draw it. Nobody may walk about meanwhile, unseen as well. When another picture is begun
+## before this one is there, that one goes on from here, and lets go of the hands at its end.
 func settled(longest := 12.0) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	while _settling:
-		await get_tree().process_frame
+	var mine := _look
 	_settling = true
-	# whoever looks at another window meanwhile finds the paper still there: nothing is drawn now, so nothing can get ready either
-	while not DisplayServer.window_can_draw():
+	Keys.numb = true
+	# whoever looks at another window meanwhile, or at the settings, finds the paper still there: nothing is drawn now, so nothing can get ready
+	while mine == _look and not quality.drawn():
 		await get_tree().process_frame
 	var calm := 0
 	var began := Time.get_ticks_msec()
 	var last := began
-	while calm < 6 and Time.get_ticks_msec() - began < longest * 1000.0:
+	while mine == _look and calm < 6 and Time.get_ticks_msec() - began < longest * 1000.0:
 		await get_tree().process_frame
 		var now := Time.get_ticks_msec()
 		# there is no world for a while when another one is chosen meanwhile
 		calm = calm + 1 if now - last < 60 and world and (world.little == null or world.little.made) else 0
 		last = now
-	await quality.fit()
-	while quality._fitting:              # begun anew meanwhile
+	if mine == _look:
+		await quality.fit()
+	while mine == _look and quality._fitting:      # begun anew meanwhile
 		await get_tree().process_frame
-	_settling = false
+	if mine == _look:
+		_settling = false
+		Keys.numb = false
 
 
 func _blank() -> CanvasLayer:
