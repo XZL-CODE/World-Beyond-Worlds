@@ -35,6 +35,7 @@ var _at := 0
 var _fresh := 0.0
 var _was := Vector3.INF
 var _jam := 0.0
+var _drop := 0.0                      ## seconds of falling clear of a wall it has let go of, towards something further down
 var _hung := 0.0                      ## seconds on a wall without getting on, and where
 var _hung_at := Vector3.ZERO
 var _side := 0.0
@@ -301,6 +302,10 @@ func go(p: Player, w: World, to: Vector3, delta: float) -> void:
 	if p.spot and p.spot.label not in ["ui.use.rest", "ui.use.open", "ui.use.close"] and (p.spot.global_position.distance_to(to) < 6.0 or p.spot.label in ["ui.use.kindle", "ui.use.look"]):
 		press("use", 0.05, 0.6)
 		return
+	if _drop > 0.0:
+		_drop -= delta
+		if p.mode == Player.Mode.AIR and not p.is_on_floor():
+			return
 	var here := p.global_position
 	var over := here.y - maxf(w.way.floor_at(here.x, here.z), 0.0)
 	if over > 8.0 and (here.y > to.y + 4.0 or _flat(to - here).length() > 60.0) and Game.can("glide") and not _stairs(w, here):
@@ -408,6 +413,8 @@ func _walk_towards(p: Player, at: Vector3, delta: float) -> void:
 		_fresh = 0.0
 		_side = 1.0 if randf() < 0.5 else -1.0
 		_side_for = 1.0
+		if at.y < p.global_position.y - 2.5:
+			_drop = 0.9
 		return
 	if _side_for > 0.0:
 		_side_for -= delta

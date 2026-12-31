@@ -4,7 +4,7 @@
 
 <p align="center">
 <b>An open-world game of six worlds, each one inside a small object in the next.</b><br>
-Made entirely by AI. All its landscapes, models, sounds and music come out of about 89,000 lines of code.<br>
+Made entirely by AI. All its landscapes, models, sounds and music come out of about 102,000 lines of code.<br>
 For Macs with Apple silicon, in English and Chinese.
 </p>
 
@@ -138,10 +138,16 @@ inside a lantern, and you know that lantern. You have been carrying it since the
 
 No mountain in the game is only scenery. Walk against a cliff and the traveller takes hold and climbs, up the face, round the corner and over the
 top. A small ring shows how much strength is left in the hands; a rest on a ledge brings it back. You can jump twice from the first minute,
-and three times once the second world has taught you how.
+and three times once the second world has taught you how. On twenty-nine summits somebody has left a small thing beside a pennant.
+
+<p align="center"><img src="docs/pictures/climb.jpg" alt="Late sun on a rocky peak in the desert. The traveller, seen from below with a red scarf, clings to the rock a few metres under the top, where a long blue pennant blows. Behind the peak a turned wooden post, part of a gigantic hourglass, rises into the clouds." width="100%"><br>
+<sub><i>Nearly there. The post in the clouds belongs to the hourglass this desert lies in.</i></sub></p>
 
 The houses are lived in. Thirty-four of them have doors that open and a room behind: a workshop full of mended bottles, a mill that grinds when the
 water runs, a loft behind the face of a great clock. You may sit down, lie down, light the lamp, ring the bell and read what is lying about.
+
+<p align="center"><img src="docs/pictures/room.jpg" alt="A small whitewashed workshop in warm light. Mended bottles of every colour hang from a beam and fill the shelves, a white cat sleeps on a patchwork quilt, and the traveller in straw hat and red scarf looks out through the open door at the sea." width="100%"><br>
+<sub><i>Every bottle on the shelf has a label. The last one says: Not broken, only homesick.</i></sub></p>
 
 ## Somebody is out there
 
@@ -292,7 +298,7 @@ path): errors are in `logs/godot.log`, and `start.txt` says how long each step o
 ## How it was made
 
 One person made a wish: a universe of worlds within worlds, where you can go on climbing outwards. Everything after that was done by AI.
-It thought up the six worlds and the people in them, and it wrote about **89,000 lines of code**, including **153 shaders**. The code
+It thought up the six worlds and the people in them, and it wrote about **102,000 lines of code**, including **153 shaders**. The code
 makes all the rest: the land, the skies, **425 models** and **182 sounds and pieces of music**. None of the art and none of the sound was downloaded,
 only the typefaces; even the wind is computed. It took less than two days from the first commit to a game that can be played from beginning to end.
 
