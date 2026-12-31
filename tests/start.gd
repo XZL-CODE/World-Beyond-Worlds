@@ -4,7 +4,8 @@ extends Node
 ## graphics chip it takes three minutes or more.
 ##   XDG_DATA_HOME=$(mktemp -d) tools/dev.sh run res://tests/start.tscn -- [isles]       0 when all is well
 ##   ... -- celadon new       a journey has got as far as Celadon, but New is chosen while that world is still being prepared: it must not
-##                            cost its programs after all
+##                            cost its programs after all. The guide "How to play" lies over the wait then, and has to stay until a key is pressed
+##   ... -- isles new         the same on the very first start: that world goes on being prepared behind the guide
 ##   ... -- isles settings    somebody looks at the settings meanwhile, and longer than it takes: the paper stays until the title is back
 
 const AFTER := 5000                   ## milliseconds that are watched after the paper has gone, and as many again with a small picture
@@ -21,9 +22,11 @@ var _longest := 0
 var _said: Array[float] = []          ## what the page has told, every step of it
 var _small := false                   ## the picture is small now
 var _new := false                     ## New is still to be chosen
+var _reads := false                   ## the guide was opened by that
 var _given_up := -1                   ## programs asked for when it was
 var _settings := false                ## the settings are still to be opened,
 var _back := 0                        ## and left again at that time
+var _guide := 0                       ## when the guide was there and all behind it ready, -1 once it has been put away
 var _walked := false                  ## it has been said that somebody could walk about behind the paper
 var _wrong := 0
 
@@ -73,13 +76,27 @@ func _process(_delta: float) -> void:
 			if now >= _back:
 				_back = 0
 				Ui.close()
+		if _reads and _guide == 0 and _main.progress == 1.0:
+			_guide = now
+		if _guide > 0 and now - _guide > 4000:
+			if not Ui.setting_out or not _main._sheet.visible or not get_tree().paused:
+				_fail("the journey does not wait for whoever still reads the guide")
+			print("the guide has waited for %.1f s with all ready behind it; now a key is pressed" % ((now - _guide) / 1000.0))
+			_guide = -1
+			var e := InputEventKey.new()
+			e.physical_keycode = KEY_X
+			e.pressed = true
+			Input.parse_input_event(e)
 		if _main.player and _main._sheet.visible and Keys.playing() and not _walked:
 			_walked = true
 			_fail("somebody may walk about behind the paper")
 		if _new and _main.kiln.doing == "translating" and _main.kiln.share > 0.02:
 			_new = false
-			_given_up = _programs()
-			Ui.title_chosen.emit("new")
+			_given_up = _programs() if Game.world != Game.WORLDS[0] else -1
+			Ui.page.asked.emit("new", "")
+			if not Ui.setting_out or get_tree().paused:
+				_fail("no guide for somebody who sets out for the first time, or it holds up the work")
+			_reads = true
 		if _given_up >= 0 and _main.kiln.doing == "translating" and not _main.kiln.dropped:
 			if _programs() - _given_up > 40:
 				_fail("%d programs were asked for although nobody wants that world any more" % (_programs() - _given_up))
@@ -106,6 +123,8 @@ func _process(_delta: float) -> void:
 		_main.quality.use(Quality.LEAST)
 		return
 	var late := _programs() - _asked
+	if _reads and (_guide != -1 or Ui.page or get_tree().paused):
+		_fail("the guide is still there")
 	print("%d programs, %d of them late, %d steps of progress, longest pause %.1f s, ready after %.0f s" % [
 		_programs(), late, _said.size(), _longest / 1000.0, _ready_at / 1000.0])
 	if late > 0:

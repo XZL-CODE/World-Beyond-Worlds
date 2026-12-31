@@ -35,7 +35,7 @@ func _ready() -> void:
 
 func _fill() -> void:
 	_list.clear()
-	_doing = ["new", "lang", "settings", "quit"]
+	_doing = ["new", "guide", "lang", "settings", "quit"]
 	if Save.has_journey():
 		_doing.push_front("continue")
 	if _sure:
@@ -175,7 +175,7 @@ func _on_pick(i: int) -> void:
 			Save.prefs.lang = "en" if Text.lang == "zh" else "zh"
 			asked.emit("prefs", "lang")
 			_lay.call_deferred()
-		"settings": asked.emit("open", "settings")
+		"guide", "settings": asked.emit("open", _doing[i])
 		"quit": asked.emit("quit", "")
 
 

@@ -57,6 +57,10 @@ void fragment() {
 		float sway = sin(y * 4.2 - t * 5.0 + v_beat * 3.0) * 0.085 + sin(y * 8.5 - t * 8.3 + v_beat) * 0.045;
 		float x = UV.x - 0.5 - sway * smoothstep(0.05, 0.9, y) * (0.6 + 0.6 * y);
 		float lick = textureLod(g_noise, vec2(UV.x * 0.22 + v_beat * 0.37, y * 0.20 * min(v_wide, 2.5) - t * 0.42), 1.0).r - 0.5;
+		// finer licks, quicker than the body: they tear the upper part open, so that its tips come off and go out
+		vec2 fine = vec2(UV.x * 0.9 + v_beat * 0.61, y * 0.55 * min(v_wide, 2.5) - t * 1.15);
+		float torn = textureLod(g_noise, fine, 1.0).r * 0.65 + textureLod(g_noise, fine * vec2(2.3, 1.9) + vec2(0.0, -t * 0.4), 0.0).r * 0.35 - 0.5;
+		float high = smoothstep(0.25, 1.0, y);
 		float e;
 		if (v_many > 0.5) {
 			// a body of fire: pointed tongues side by side that rise, fall and wander
@@ -68,13 +72,13 @@ void fragment() {
 			float leap = 0.5 + 0.5 * sin(t * (2.6 + 2.0 * beat) + beat * 40.0);
 			float env = pow(max(1.0 - pow(max(abs(open_x) * 2.0, 0.0), 2.4), 0.0), 0.7);
 			float top = env * (0.36 + 0.14 * hash12(vec2(cell, 9.0)) + (0.16 + 0.34 * leap) * pow(max(tip, 0.0), 1.25));
-			e = (top - y + lick * 0.16 * env) * 0.55 * smoothstep(0.0, 0.10, env);
+			e = (top - y + lick * 0.16 * env + torn * (0.05 + 0.30 * high)) * 0.55 * smoothstep(0.0, 0.10, env);
 		} else {
 			float half_w = 0.47 * pow(sat(y * 1.35 + 0.05), 0.42) * pow(max(1.0 - y, 0.0), 0.82);
-			e = half_w - abs(x) + lick * 0.34 * smoothstep(0.08, 0.7, y) * half_w * 2.2;
+			e = half_w - abs(x) + lick * 0.34 * smoothstep(0.08, 0.7, y) * half_w * 2.2 + torn * (0.03 + 0.34 * high) * (0.35 + half_w);
 		}
-		float edge = max(fwidth(e) * 1.2, 0.018);
-		float a = smoothstep(0.0, edge, e) * smoothstep(0.0, 0.10, y);
+		float edge = max(fwidth(e) * 1.2, mix(0.02, 0.10, high));
+		float a = smoothstep(0.0, edge, e) * smoothstep(0.0, 0.10, y) * (1.0 - 0.36 * high);
 		// colours are laid flat with a soft wipe towards the rim, the way bokashi is printed
 		float deep = smoothstep(0.0, 0.17, e) * (1.0 - 0.75 * y);
 		vec3 rim = layer < 0.3 ? vec3(0.72, 0.028, 0.008) : (layer < 0.65 ? vec3(1.35, 0.20, 0.022) : vec3(1.75, 0.62, 0.090));

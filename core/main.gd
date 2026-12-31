@@ -96,6 +96,8 @@ func title() -> void:
 
 
 func _on_title(what: String) -> void:
+	if what == "new":
+		Ui.before_setting_out()          # to read while the world is made; uncover() waits until it is put away
 	_take_down(0.8)
 	if what == "new" and travelling and not (_untouched and Game.world == Game.WORLDS[0]):
 		kiln.drop()                      # nobody will see the world that is being made now
@@ -353,9 +355,15 @@ func uncover(seconds := 1.8) -> void:
 	await settled()
 	if mine != _look:
 		return
-	_sheet.hide()
 	progress = 1.0
 	_from = 0.0
+	if Ui.setting_out:                     # somebody still reads: all is ready, and the first picture is not missed
+		get_tree().paused = true
+		while Ui.setting_out:
+			await Ui.closed
+		if mine != _look:
+			return
+	_sheet.hide()
 	shown.emit()
 	if still > 0.0 and player == null:
 		world.post.paper = 0.0             # the living picture takes the place of the painted one

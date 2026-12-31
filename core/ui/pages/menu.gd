@@ -1,7 +1,7 @@
 extends Page
 ## The pause: a sheet of paper at the left, the world standing still beside it.
 
-const DOING: Array[String] = ["resume", "map", "picture", "help", "settings", "leave", "quit"]
+const DOING: Array[String] = ["resume", "map", "picture", "guide", "help", "settings", "leave", "quit"]
 
 var _sheet: Sheet
 var _list: Choices
@@ -34,7 +34,7 @@ func _ready() -> void:
 	_round.position = Vector2(112, 222)
 	add_child(_round)
 	_list = Choices.new(16)
-	_list.position = Vector2(82, 320)
+	_list.position = Vector2(82, 290)
 	add_child(_list)
 	for d in DOING:
 		_list.add("ui.menu." + d, 33)
@@ -54,6 +54,12 @@ func _clock() -> String:
 
 func _lay() -> void:
 	_sheet.cover(Rect2(Vector2(-10, -10), Vector2(570, size.y + 20)))
+	# eight lines in large letters are as tall as the leaf
+	var bare := 0.0
+	for c in _list.lines:
+		bare += c.get_combined_minimum_size().y
+	var room := size.y - _list.position.y - (_wakes.get_combined_minimum_size().y + 14.0 if _wakes else 0.0) - 36.0
+	_list.add_theme_constant_override("separation", clampi(floori((room - bare) / (_list.lines.size() - 1)), -14, 16))
 	if _wakes:
 		_wakes.position = Vector2(112, _list.position.y + _list.size.y + 14)
 

@@ -163,6 +163,14 @@ bottle. There is no last one.
 <p align="center"><img src="docs/pictures/mote_teacup.jpg" alt="The inside of a huge porcelain cup, painted with a blue plum branch and a swallow. In the tea lies an island with pines, a beach and a pavilion on a rock, and above the rim is the sky. The traveller stands on the beach, very small." width="100%"><br>
 <sub><i>An island in a teacup. The rim is the horizon.</i></sub></p>
 
+## How to play
+
+| <img src="docs/pictures/guide_1.jpg" alt="The traveller, small lantern in hand, stands before a great iron basket full of flames, high over the sea." width="100%"> | <img src="docs/pictures/guide_2.jpg" alt="Seen from behind and above: the traveller rides on the back of a huge whale through the clouds. A small garden with a lamp grows on it." width="100%"> | <img src="docs/pictures/guide_3.jpg" alt="A glass float in a net hangs beside a jetty, with a whole sea and its islands inside. The traveller stands next to it and looks in." width="100%"> |
+|:-:|:-:|:-:|
+| Each world has three beacons. Go and light them. | With all three lit, a great creature wakes and carries you out through the sky. | Outside is a larger world. The one you left is in this glass ball. |
+
+Six worlds, one inside another. Gather lights to grow stronger. When lost, **Q** shows the way.
+
 ## Play
 
 You need a Mac with Apple silicon (M1 or later). The whole game is in English and in Chinese. It starts in the language of your system, and you can
