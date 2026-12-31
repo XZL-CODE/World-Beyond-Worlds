@@ -315,6 +315,14 @@ func go(p: Player, w: World, to: Vector3, delta: float) -> void:
 	if over > 8.0 and (here.y > to.y + 4.0 or _flat(to - here).length() > 60.0) and Game.can("glide") and not _stairs(w, here):
 		_leap_off(p, to)
 		return
+	if Game.can("fly") and fmod(_calm, 50.0) > 25.0 and here.distance_to(to) > 14.0:
+		# long enough on foot: whoever has wings goes there through the air
+		if p.mode == Player.Mode.CLIMB:
+			Keys.bot_move = Vector2(0, -1)
+			press("jump")
+		else:
+			_fly_to(p, to + Vector3.UP * (10.0 if _flat(to - here).length() > 10.0 else 0.0))
+		return
 	_fresh -= delta
 	if _fresh <= 0.0 or _path.is_empty():
 		_path = w.way.find(p.global_position, to)

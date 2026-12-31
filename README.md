@@ -307,7 +307,7 @@ compute the sounds and the music; the game packs what they make. Clouds, water, 
 
 The machine it was made on has no graphics card. Every picture on this page was drawn by the processor, with the game’s own renderer on its highest
 setting, and that is also how the AI looked at its own work. Robot players test the game. They see only what a newcomer sees, and get help only with the
-puzzles. They play every world from the first lamp to the last beacon, some of them clumsy on purpose. A complete round of tests, `tools/tests.sh`, is 95 runs.
+puzzles. They play every world from the first lamp to the last beacon, some of them clumsy on purpose. A complete round of tests, `tools/tests.sh`, is 101 runs.
 
 - [docs/DESIGN.md](docs/DESIGN.md): the idea, the rules, the six worlds
 - [docs/STORY.md](docs/STORY.md): the people and what happens, from the second world on
