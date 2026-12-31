@@ -103,6 +103,9 @@ def weave(s, xs, ys, rng, size=0.17, holes=(), color=W.old_cane, top=None, proud
         k = np.clip(1 - (pos.reshape(-1, 3)[:, 1] - ys[0]) / damp, 0, 1)[:, None]
         col = col * (1 - 0.6 * k) + W.moss_deep * 0.6 * k
     s.add(Part(pos, nrm, u.reshape(-1, 2), idx), "wood", col)
+    if size > 0.15:                                      # a house wall: what is dark between the strips, or a lamp within would shine through
+        q = P + [[-0.012, -0.012], [0.012, -0.012], [0.012, 0.012], [-0.012, 0.012]]
+        s.add(Part(np.concatenate([q, np.full((n, 4, 1), -0.008)], -1), np.tile([0, 0, 1.0], (n * 4, 1)), u.reshape(-1, 2), idx), "wood", col * 0.4)
 
 
 def blind(at, x, y, w, drop, rng, color=W.split, roll=0.05, sway=0.06):
@@ -176,9 +179,10 @@ def tuft(at, p, h, n, rng, color=W.reed, spread=0.6, w=0.012, sway=0.4):
            phase=np.repeat(rng.uniform(0, 1, n), 5), shade=0.45 + 0.55 * k)
 
 
-def hood(at, hx, hz, y0, y1, rng, over=0.8, thick=0.44, a=None, round_=3.0, saddle=0.22, brow=None, seed=0.0, layers=5, moss=0.5, low=0.0, crest=True):
+def hood(at, hx, hz, y0, y1, rng, over=0.8, thick=0.44, a=None, round_=3.0, saddle=0.22, brow=None, seed=0.0, layers=5, moss=0.5, low=0.0, crest=True, solid=True):
     """thatch grown thick with the years: round at its corners, its ridge a little hollow like a saddle. The ridge runs along x.
-    y1: height over the wall. brow: (x, how wide, how high) lifts the front eave over a door or a window. low: how much further the ends come down"""
+    y1: height over the wall. brow: (x, how wide, how high) lifts the front eave over a door or a window. low: how much further the ends come down.
+    solid=False: for a house with a room under it, which gets the ceiling of celadon_rooms.py. Returns the thatch as rows of points"""
     a = hx - hz * 0.62 if a is None else a
     ex, ez = hx + over, hz + over
     fall = (y0 - y1) / hz
@@ -242,8 +246,12 @@ def hood(at, hx, hz, y0, y1, rng, over=0.8, thick=0.44, a=None, round_=3.0, sadd
         for _ in range(int(3 + a * 2)):
             q = rng.uniform(-a, a)
             tuft(at, (q, yr(q) + 0.06, rng.uniform(-0.3, 0.3)), rng.uniform(0.16, 0.34), 14, rng)
+    if not solid:
+        for q, up in ((skin[::3, ::4], (0, 1, 0)), (np.stack([skin[-1], lip[-1], inner])[:, ::4], (0, -1, 0))):
+            block(at.m, sheet(q, up).rot_y(at.yaw).at(at.p), both=True)
+        return skin
     at.hull([(-a, y0, 0), (a, y0, 0)] + [(sx * ex * f, ye - thick * 0.5 + (0.0 if brow is None else 0.1), sz * ez * g) for sx in (-1, 1) for sz in (-1, 1) for f, g in ((0.98, 0.62), (0.7, 0.98))])
-    return ye - thick
+    return skin
 
 
 def shingled(at, s, rng, course=0.27, wide=0.26, color=W.bark, moss=0.5, seed=0):
@@ -302,7 +310,7 @@ def bark_ridge(at, P, rng, r=0.13, ends=0.3, color=W.bark):
         tie(at, q, d, r * 1.12, 0.05, C.tarred * 1.5)
 
 
-def gable_shingles(at, half, run, y0, y1, rng, over=0.6, hollow=0.35, lift=0.22, sag=0.08, seed=0, moss=0.5, horn=0.45):
+def gable_shingles(at, half, run, y0, y1, rng, over=0.6, hollow=0.35, lift=0.22, sag=0.08, seed=0, moss=0.5, horn=0.45, solid=True):
     """a bark roof with its ridge along x and long soft eaves. y1: height over the wall. Returns the height of the roof at any z"""
     r = run + over
     t = run / r
@@ -320,7 +328,8 @@ def gable_shingles(at, half, run, y0, y1, rng, over=0.6, hollow=0.35, lift=0.22,
         for z in (-1, 1):
             culm(at, (k * (s.b + 0.03), y0 - 0.45, 0.42 * z), (k * (s.b + 0.10), y0 + horn, -0.36 * z), 0.045, rng, W.old_cane, seg=6, step=0.3)
         tie(at, (k * (s.b + 0.06), y0 + 0.06, 0), (1, 0, 0), 0.07, 0.06)
-    at.hull([(x, y0, 0) for x in (-s.b, s.b)] + [(x, s.y1, z) for x in (-s.b, s.b) for z in (-r, r)])
+    if solid:                                            # a house with a room under it has home.under_roof() instead
+        at.hull([(x, y0, 0) for x in (-s.b, s.b)] + [(x, s.y1, z) for x in (-s.b, s.b) for z in (-r, r)])
     height = lambda z: s.y(abs(z))
     height.slope = s
     return height
@@ -423,6 +432,17 @@ def screen_door(s, x, y, w, h, rng, glow=0.2, cloth_=True):
     s.add(box(w + 0.16, 0.06, 0.2, grain=0).move(x, y + 0.02, 0.0), "wood", W.post)
     if cloth_:
         curtain(s, x, y + h - 0.02, w, h * 0.30, rng)
+
+
+def doorway(s, x, w, h, rng, y=0.0, cloth_=0.2, color=W.faded):
+    """the frame of such a door without its screens, for a house one can enter: they are made by celadon_rooms.slides()"""
+    for k in (-1, 1):
+        s.add(box(0.13, h + 0.05, 0.07).move(x + k * (w / 2 + 0.045), y + h / 2, 0.02), "wood", tone(rng, W.post))
+    s.add(tube([(x - w / 2 - 0.2, y + h + 0.05, 0.03), (x + w / 2 + 0.2, y + h + 0.05, 0.03)], 0.065, 8), "wood", W.post)
+    s.add(box(w + 0.02, 0.05, 0.26, grain=0).move(x, y + 0.02, -0.05), "wood", W.post)
+    s.add(box(w + 0.02, 0.04, 0.16, grain=0).move(x, y + h, -0.08), "wood", W.post * 0.8)
+    if cloth_:
+        curtain(s, x, y + h - 0.02, w, h * cloth_, rng, color)
 
 
 def curtain(s, x, y, w, h, rng, color=W.faded, n=3, z=0.14):
@@ -859,14 +879,19 @@ def corn(at, a, b, rng, n=9, color=W.straw):
 
 def bamboo_house_a():
     """the village kind: the family lives above, the buffalo, the wood and the hens below"""
-    m, rng, h = build("bamboo_house_a", 21)
+    import celadon_rooms as rooms
+    import home
+    H_ = home.Home("bamboo_house_a", 21)
+    m, rng, h = H_.m, H_.rng, H_.h
     hx, hz, F, T = 3.1, 2.0, 1.95, 3.95                  # half the room, floor, top of the walls
     PZ, PX = 1.55, 1.2                                   # the porch in front, and round the right end
     xs = (-hx, -1.05, 1.05, hx, hx + PX)
     for i, x in enumerate(xs):
         for z in (-hz, 0.15, hz, hz + PZ - 0.12):
-            up = T if z <= hz and x <= hx else F + 0.1
-            if z == 0.15 and -hx < x < hx:
+            up = T - 0.12 if z <= hz and x <= hx else F + 0.1
+            if abs(x) == hx and abs(z) == hz:             # the thatch comes down at the corners
+                up = T - 0.42
+            if z == 0.15 and x <= hx or z == hz and -hx < x < hx:            # nothing stands in the doorway or before a window
                 up = F
             stilt(h, x, z, up, rng, 0.12 if up > F + 0.2 else 0.10)
     for z in (-hz, 0.15, hz, hz + PZ - 0.12):            # joists through the posts, their ends showing
@@ -877,14 +902,17 @@ def bamboo_house_a():
     deck(h, hx - 0.02, hx + PX + 0.1, -hz, hz - 0.05, F, rng, along="x")
     h.solid((0, F - 0.12, 0), (2 * hx, 0.24, 2 * hz))
     h.add(sheet([[(-hx, F - 0.06, -hz), (hx, F - 0.06, -hz)], [(-hx, F - 0.06, hz), (hx, F - 0.06, hz)]], (0, -1, 0)), "wood", W.plank * 0.6)
+    H_.r.add(sheet([[(-hx, F - 0.035, -hz), (hx, F - 0.035, -hz)], [(-hx, F - 0.035, hz), (hx, F - 0.035, hz)]], (0, 1, 0)), "wood", W.plank * 0.3)
     for x, a, b in ((-hx, -hz, 0.15), (hx + PX, 0.15, hz + PZ - 0.12)):    # braces, or it would walk away in a flood
         round_beam(h, (x, 0.35, a), (x, F - 0.35, b), 0.045, rng, W.post * 0.8, 6)
     # walls: woven bamboo between the posts, paper windows
-    front = [(-1.72, 0.0, -0.12, 1.88), (0.55, 0.72, 1.55, 1.42), (2.05, 0.85, 2.65, 1.35)]
+    DW, DH = 1.5, 1.88                                    # the doorway
+    front = [(-0.92 - DW / 2, 0.0, -0.92 + DW / 2, DH), (0.55, 0.72, 1.55, 1.42), (2.05, 0.85, 2.65, 1.35)]
     s = h.sub((0, F, hz))
     H = T - F
     weave(s, (-hx, hx), (0, H), rng, 0.18, front, damp=0.35)
-    screen_door(s, -0.92, 0.0, 1.5, 1.84, rng)
+    doorway(s, -0.92, DW, DH, rng)
+    rooms.slides(H_, s, -0.92, 0.05, DW, DH - 0.05, rng)
     paper_window(s, 1.05, 0.72, 0.92, 0.68, rng, 0.9, 0.35)
     paper_window(s, 2.35, 0.86, 0.52, 0.48, rng, 0.0)
     back = [(-1.9, 0.75, -1.0, 1.4), (1.0, 0.75, 1.9, 1.4)]
@@ -903,12 +931,13 @@ def bamboo_house_a():
                     culm(h, (a, y, z + k * 0.05), (b, y, z + k * 0.05), 0.034, rng, W.old_cane, seg=6)
         for x in (-hx, hx):
             culm(h, (x + 0.05 * np.sign(x), y, -hz), (x + 0.05 * np.sign(x), y, hz), 0.034, rng, W.old_cane, seg=6)
-    h.solid((0, (F + T) / 2, 0), (2 * hx + 0.1, H, 2 * hz + 0.1))
+    home.hollow(h, hx + 0.05, hz + 0.05, F, T, [("front", -0.92, DW, DH)], 0.24)
     # the roof reaches out over the porch on bamboo posts of its own
     r = h.sub((0.25, 0, 0.42))
-    hood(r, hx + 0.35, hz + 0.45, 6.15, T + 0.12, rng, over=0.95, brow=(-0.9, 1.7, 0.16), seed=1.0, saddle=0.26)
+    since = {k: len(v) for k, v in m.bins.items()}
+    skin = hood(r, hx + 0.35, hz + 0.45, 6.15, T + 0.12, rng, over=0.95, brow=(-1.45, 1.6, 0.66), seed=1.0, saddle=0.26, solid=False)
     for x in (-hx + 0.05, -1.95, 0.35, hx + 0.4, hx + PX):
-        culm(h, (x, F - 0.05, hz + PZ - 0.12), (x + 0.02, T - 0.25 if x < hx + 0.5 else F + 0.95, hz + PZ - 0.10), 0.055, rng, W.cane, step=0.36)
+        culm(h, (x, F - 0.05, hz + PZ - 0.12), (x + 0.02, (T + 0.12 if x == -1.95 else T - 0.25) if x < hx + 0.5 else F + 0.95, hz + PZ - 0.10), 0.055, rng, W.cane, step=0.36)
         h.post((x, F, hz + PZ - 0.12), 0.06, T - F - 0.2 if x < hx + 0.5 else 0.95)
     culm(h, (-hx - 0.3, T - 0.24, hz + PZ - 0.1), (hx + 0.75, T - 0.22, hz + PZ - 0.1), 0.05, rng, W.cane)
     zr = hz + PZ - 0.06
@@ -953,26 +982,42 @@ def bamboo_house_a():
     h.mark("door", (-0.92, F, hz + 0.75))
     h.mark("porch", (0.9, F, hz + 0.95))
     h.mark("under", (0.2, 0, 0.6))
-    return age(m, 0.03, 1.0).save(rays=30)
+    # within
+    over = rooms.roof_skin((0.25, 0, 0.42), skin)
+    weave(h.sub((0, F, hz + 0.01)), (-hx, hx), (H - 0.04, H + 1.1), rng, 0.18, (), W.old_cane * 0.8, top=lambda x: float(over(x, hz)) - 0.16 - F)      # under the raised brow
+    h.add(gable((-hx, hx), T - 0.05, lambda x: float(over(x, hz)) - 0.16).move(0, 0, hz - 0.02), "wood", W.smoked * 0.5)
+    high = rooms.thatch_within(H_.r, hx - 0.1, hz - 0.1, 1.3, 5.78, T, H_.room.rng, over)
+    home.trim(m, lambda p: (np.abs(p[:, 0]) < hx - 0.13) & (np.abs(p[:, 2]) < hz - 0.13) & (p[:, 1] > F) & (p[:, 1] < high(-p[:, 0], -p[:, 2]) + 0.03), since, 3)      # no eave hangs into the room
+    rooms.inner_walls(H_.r, hx, hz, F, T, high, [("front", "door", -0.92, 0, DW, DH), ("front", "win", 1.05, 0.72, 0.92, 0.68), ("front", "win", 2.35, 0.86, 0.52, 0.48), ("back", "win", -1.45, 0.76, 0.84, 0.62),
+                                                ("back", "win", 1.45, 0.76, 0.84, 0.62), ("left", "win", 0, 0.8, 0.84, 0.6), ("right", "win", 0, 0.8, 0.84, 0.6)], H_.room.rng)
+    home.boards(H_.r, -hx + 0.1, hx - 0.1, -hz + 0.1, hz - 0.06, F + 0.02, H_.room.rng, W.plank * 0.95, 0.24)
+    rooms.family_room(H_, F, high, H_.room.rng, hx, hz)
+    return H_.save((0.03, 1.0), rays=30)
 
 
 def bamboo_house_b():
     """the dyer's: lower, one round room and a lean-to of bark, tall blue cloths beside it"""
-    m, rng, h = build("bamboo_house_b", 22)
+    import celadon_rooms as rooms
+    import home
+    H_ = home.Home("bamboo_house_b", 22)
+    m, rng, h = H_.m, H_.rng, H_.h
     hx, hz, F, T = 2.35, 1.95, 0.95, 2.95
     PZ = 1.35
     for x in (-hx, 0.0, hx):
         for z in (-hz, 0.0, hz, hz + PZ - 0.12):
-            stilt(h, x, z, F if z > hz or x == 0 or z == 0 else T, rng, 0.115)
+            stilt(h, x, z, F if z > hz or x == 0 or z == 0 else T - 0.45, rng, 0.115)
     for z in (-hz, 0.0, hz, hz + PZ - 0.12):
         round_beam(h, (-hx - 0.32, F - 0.21, z), (hx + 0.32, F - 0.21, z), 0.09, rng)
     deck(h, -hx - 0.05, hx + 0.05, hz - 0.05, hz + PZ, F, rng)
     h.solid((0, F - 0.12, 0), (2 * hx, 0.24, 2 * hz))
     h.add(sheet([[(-hx, F - 0.06, -hz), (hx, F - 0.06, -hz)], [(-hx, F - 0.06, hz), (hx, F - 0.06, hz)]], (0, -1, 0)), "wood", W.plank * 0.5)
+    H_.r.add(sheet([[(-hx, F - 0.035, -hz), (hx, F - 0.035, -hz)], [(-hx, F - 0.035, hz), (hx, F - 0.035, hz)]], (0, 1, 0)), "wood", W.plank * 0.3)
     H = T - F
+    DW, DH = 1.3, 1.88                                   # the doorway
     s = h.sub((0, F, hz))
-    weave(s, (-hx, hx), (0, H), rng, 0.17, [(-1.62, 0, -0.22, 1.84)], damp=0.4)
-    screen_door(s, -0.92, 0.0, 1.3, 1.8, rng)
+    weave(s, (-hx, hx), (0, H), rng, 0.17, [(-0.92 - DW / 2, 0, -0.92 + DW / 2, DH)], damp=0.4)
+    doorway(s, -0.92, DW, DH, rng)
+    rooms.slides(H_, s, -0.92, 0.05, DW, DH - 0.05, rng)
     moon_window(s, 1.12, 1.05, 0.44, rng, 1.0)
     s = h.sub((0, F, -hz), PI)
     weave(s, (-hx, hx), (0, H), rng, 0.17, [(-0.45, 0.7, 0.45, 1.35)], damp=0.4)
@@ -987,8 +1032,9 @@ def bamboo_house_b():
                 culm(h, (-hx, y, z + k * 0.05), (hx, y, z + k * 0.05), 0.034, rng, W.old_cane, seg=6)
         for x in (-hx, hx):
             culm(h, (x + 0.05 * np.sign(x), y, -hz), (x + 0.05 * np.sign(x), y, hz), 0.034, rng, W.old_cane, seg=6)
-    h.solid((0, (F + T) / 2, 0), (2 * hx + 0.1, H, 2 * hz + 0.1))
-    hood(h.sub((0, 0, 0.32)), hx + 0.15, hz + 0.35, 5.05, T + 0.10, rng, over=0.85, a=1.05, brow=(-0.75, 1.3, 0.14), seed=2.6, saddle=0.2, moss=0.65, round_=2.6)
+    home.hollow(h, hx + 0.05, hz + 0.05, F, T, [("front", -0.92, DW, DH)], 0.24)
+    since = {k: len(v) for k, v in m.bins.items()}
+    skin = hood(h.sub((0, 0, 0.32)), hx + 0.15, hz + 0.35, 5.12, T + 0.20, rng, over=0.85, a=1.05, brow=(-1.0, 1.45, 0.78), seed=2.6, saddle=0.2, moss=0.65, round_=2.6, solid=False)
     for x in (-hx + 0.05, 0.1, hx - 0.05):
         culm(h, (x, F - 0.05, hz + PZ - 0.12), (x, T - 0.22, hz + PZ - 0.12), 0.05, rng, W.cane, step=0.36)
         h.post((x, F, hz + PZ - 0.12), 0.06, H - 0.2)
@@ -1035,7 +1081,17 @@ def bamboo_house_b():
             tuft(h, (x + rng.normal(0, 0.12), 0, z + rng.normal(0, 0.12)), 0.42, 14, rng, W.reed, 0.8, 0.012)
     h.mark("door", (-0.92, F, hz + 0.7))
     h.mark("porch", (0.85, F, hz + 0.75))
-    return age(m, 0.03, 4.0).save(rays=30)
+    # within
+    over = rooms.roof_skin((0, 0, 0.32), skin)
+    weave(h.sub((0, F, hz + 0.01)), (-hx, hx), (H - 0.04, H + 1.1), rng, 0.17, (), W.old_cane * 0.8, top=lambda x: float(over(x, hz)) - 0.16 - F)      # under the raised brow
+    h.add(gable((-hx, hx), T - 0.05, lambda x: float(over(x, hz)) - 0.16).move(0, 0, hz - 0.02), "wood", W.smoked * 0.5)
+    high = rooms.thatch_within(H_.r, hx - 0.1, hz - 0.1, 0.9, 4.72, T, H_.room.rng, over)
+    home.trim(m, lambda p: (np.abs(p[:, 0]) < hx - 0.13) & (np.abs(p[:, 2]) < hz - 0.13) & (p[:, 1] > F) & (p[:, 1] < high(-p[:, 0], -p[:, 2]) + 0.03), since, 3)      # no eave hangs into the room
+    rooms.inner_walls(H_.r, hx, hz, F, T, high, [("front", "door", -0.92, 0, DW, DH), ("front", "win", 1.12, 0.65, 0.8, 0.8), ("back", "win", 0, 0.72, 0.84, 0.6), ("left", "win", 0, 0.72, 0.84, 0.6)], H_.room.rng,
+                      lime=lambda p: dapple(W.lime * 0.9, 0.12, 0.9, 4.0)(p) * (1 - (k := 0.75 * ease(F + 0.55, F, p[:, 1] + 0.12 * np.sin(p[:, 0] * 5) + 0.1 * np.sin(p[:, 2] * 7)))[:, None]) + W.faded * k[:, None])
+    home.boards(H_.r, -hx + 0.1, hx - 0.1, -hz + 0.1, hz - 0.06, F + 0.02, H_.room.rng, W.plank * 0.7 + W.indigo * 0.18, 0.22, "z")
+    rooms.dye_room(H_, F, high, H_.room.rng, hx, hz)
+    return H_.save((0.03, 4.0), rays=30)
 
 
 # ---------------------------------------------------------------- water: mill, wheel, sluices, flume
@@ -1108,10 +1164,12 @@ def mill_wheel():
     return m.save(rays=24, far=0.9, floor=None)
 
 
-def boulder_base(at, x0, x1, z0, z1, top, rng, size=0.46, batter=0.10, deep=DEEP, color=W.stone):
-    """heavy river stones laid up to `top`, the walls leaning in a little"""
+def boulder_base(at, x0, x1, z0, z1, top, rng, size=0.46, batter=0.10, deep=DEEP, color=W.stone, solid=True, door=()):
+    """heavy river stones laid up to `top`, the walls leaning in a little. solid=False: only the walls, for a house one can enter"""
     cx, cz, hx, hz = (x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2
-    at.add(box(2 * hx - 0.3, top - deep, 2 * hz - 0.3, skip="-y").move(cx, (top + deep) / 2, cz), "stone", color * 0.35)
+    at.add(box(2 * hx - 0.3, top - deep, 2 * hz - 0.3, skip="-y" if solid else "-y+y+z" if door else "-y+y").move(cx, (top + deep) / 2, cz), "stone", color * 0.35)
+    if door:                                             # (x0, y0, x1, y1), a hole in the front
+        at.sub((0, 0, z1 - 0.15)).add(panel((cx - hx + 0.15, cx + hx - 0.15), (deep, top), [door]), "stone", color * 0.35)
     for (ox, oz), yaw, w, d in (((cx, cz), 0, 2 * hx, hz), ((cx, cz), PI, 2 * hx, hz), ((cx, cz), PI / 2, 2 * hz, hx), ((cx, cz), -PI / 2, 2 * hz, hx)):
         f = at.sub((ox, 0, oz), yaw)
         p, col = rubble(rng, w + 0.05, top + 0.5, size, color, 0.09)
@@ -1120,7 +1178,8 @@ def boulder_base(at, x0, x1, z0, z1, top, rng, size=0.46, batter=0.10, deep=DEEP
         damp = ease(0.9, -0.1, y)
         p.pos[:, 2] += d - batter * (p.pos[:, 1] / top)
         f.add(p, "stone", col * (1 - 0.45 * damp) + W.moss_deep * 0.55 * damp)
-    at.solid((cx, (top + deep) / 2, cz), (2 * hx + 0.05, top - deep, 2 * hz + 0.05))
+    if solid:
+        at.solid((cx, (top + deep) / 2, cz), (2 * hx + 0.05, top - deep, 2 * hz + 0.05))
 
 
 def cobbled(at, x0, x1, z0, z1, y, rng, size=0.62, color=W.stone_light):
@@ -1142,12 +1201,21 @@ def cobbled(at, x0, x1, z0, z1, y, rng, size=0.62, color=W.stone_light):
 
 
 def mill():
-    """a heavy house of river stone with its feet in the race, timber and bark above; the wheel turns at its right side"""
-    m, rng, h = build("mill", 32)
+    """a heavy house of river stone with its feet in the race, timber and bark above; the wheel turns at its right side. Within, its axle drives
+    the stones on the upper floor (mill_gear, mill_stone), and the flour comes down into a bin below"""
+    import celadon_rooms as rooms
+    import home
+    H_ = home.Home("mill", 32)
+    m, rng, h = H_.m, H_.rng, H_.h
     x0, x1, hz, S, T = -4.5, 1.3, 2.7, 2.55, 4.85          # stone up to S, timber up to T
     cx, hx = (x0 + x1) / 2, (x1 - x0) / 2
     WX, PIER = 2.6, 3.95                                 # where the wheel hangs, and its outer pier
-    boulder_base(h, x0 - 0.12, x1 + 0.12, -hz - 0.12, hz + 0.12, S, rng, 0.50)
+    Y = 0.42                                              # the yard
+    DX, DW, DH = -3.0, 1.18, 1.95                         # the door
+    boulder_base(h, x0 - 0.12, x1 + 0.12, -hz - 0.12, hz + 0.12, S, rng, 0.50, solid=False, door=(DX - DW / 2 - 0.02, Y - 0.1, DX + DW / 2 + 0.02, Y + DH + 0.05))
+    home.trim(m, lambda p: (np.abs(-p[:, 0] - DX) < DW / 2 + 0.02) & (p[:, 1] > Y + 0.02) & (p[:, 1] < Y + DH + 0.05) & (-p[:, 2] > 0.5), {}, 6)
+    h.solid((cx, (Y + 0.05 + DEEP) / 2, 0), (2 * hx + 0.2, Y + 0.05 - DEEP, 2 * hz + 0.2))
+    home.hollow(h.sub((cx, 0, 0)), hx + 0.12, hz + 0.12, Y + 0.05, S, [("front", DX - cx, DW, DH)], 0.52)
     # the race: two walls, a wet bed, the outer pier
     boulder_base(h, 3.45, 4.25, -5.2, 5.6, 0.95, rng, 0.42, 0.04)
     cobbled(h, 3.42, 4.28, -5.2, 5.6, 1.0, rng, 0.75)
@@ -1187,7 +1255,6 @@ def mill():
     f.add(slab_.move(0.05, 0.33, 1.6), "stone", dapple(W.stone_light, 0.25, 0.8, 2.0, W.moss))
     f.solid((0.05, 0.32, 1.6), (2.1, 0.18, 0.75))
     # the yard: a quay for the beacon, two steps to the door
-    Y = 0.42
     boulder_base(h, -7.9, -2.0, hz - 1.6, hz + 5.9, Y, rng, 0.42, 0.03)
     cobbled(h, -7.95, -1.95, hz + 0.05, hz + 5.95, Y + 0.05, rng, 0.8)
     cobbled(h, -7.95, x0 - 0.1, hz - 1.65, hz + 0.05, Y + 0.05, rng, 0.8)
@@ -1199,12 +1266,13 @@ def mill():
     for k in (-1, 1):
         d.add(box(0.26, 2.0, 0.32, 0.03).move(k * 0.72, 0.98, 0.02), "stone", tone(rng, W.stone_light, 0.1))
     d.add(worn(box(2.0, 0.30, 0.36, 0.04, div=(3, 1, 1)), 0.02, 1.5, 3).move(0, 2.10, 0.03), "stone", W.stone_light)
-    d.add(box(1.2, 1.95, 0.06).move(0, 0.975, -0.02), "wood", W.dark * 2)
-    for i in range(6):
-        d.add(box(0.19, 1.93, 0.05).shift_uv(rng.uniform(0, 5), i * 0.3).move(-0.5 + i * 0.2, 0.975, 0.055), "wood", tone(rng, W.post, 0.18))
-    for y in (0.4, 1.5):
-        d.add(box(1.16, 0.12, 0.05).move(0, y, 0.10), "wood", W.cypress)
-    curtain(d, 0, 1.90, 1.2, 0.55, rng, W.indigo, z=0.22)
+    for k in (-1, 1):                                    # the way through the wall
+        d.add(box(0.12, 2.0, 0.42, 0.02).move(k * (DW / 2 + 0.06), 0.97, -0.33), "stone", tone(rng, W.stone, 0.1))
+    d.add(box(1.4, 0.12, 0.42, 0.02).move(0, DH + 0.06, -0.33), "wood", W.cypress)
+    d.add(box(DW + 0.06, 0.06, 0.74, 0.02, grain=0).move(0, 0.0, -0.18), "stone", W.stone_light)
+    l = H_.leaf(d.sub((-DW / 2 + 0.01, 0.035, -0.10)), opens=1.62)
+    home.planks(l, DW - 0.02, DH - 0.05, rng, W.post, iron=C.iron * 2)
+    curtain(d, 0, 1.92, 1.2, 0.36, rng, W.indigo, z=0.22)
     paper_window(h.sub((x0 - 0.20, 0, -0.4), -PI / 2), 0, 1.25, 0.7, 0.6, rng, 0.8)
     # upstairs: posts, mats of split bamboo, paper; it leans out over the front on its beams
     J = 0.55
@@ -1219,7 +1287,8 @@ def mill():
              (h.sub((ux0, B, (uz0 + uz1) / 2), -PI / 2), (uz1 - uz0) / 2, [(-0.55, 0.62, 0.55, 1.42)]), (h.sub((ux1, B, (uz0 + uz1) / 2), PI / 2), (uz1 - uz0) / 2, []))
     ridge_y, run = 7.55, (uz1 - uz0) / 2
     rf = h.sub(((ux0 + ux1) / 2, 0, (uz0 + uz1) / 2))
-    roof = gable_shingles(rf, hx - 0.03, run, ridge_y, T + 0.05, rng, over=0.72, hollow=0.42, lift=0.30, seed=3, moss=0.62, horn=0.6)
+    roof = gable_shingles(rf, hx - 0.03, run, ridge_y, T + 0.05, rng, over=0.72, hollow=0.42, lift=0.30, seed=3, moss=0.62, horn=0.6, solid=False)
+    home.under_roof(rf, hx - 0.03, roof, run + 0.7, run + 0.7, T, 0.06)
     for i, (s, half, holes) in enumerate(sides):
         weave(s, (-half, half), (0, H), rng, 0.20, holes, W.old_cane * 0.92, damp=0.2)
         if i > 1:
@@ -1238,7 +1307,7 @@ def mill():
             s.add(tube([(0, H, 0.02), (0, top - 0.2, 0.02)], 0.075, 7), "wood", W.post)
             for k in (-1, 1):
                 s.add(tube([(k * half * 0.9, H, 0.03), (0, H + 0.95, 0.03)], 0.05, 6), "wood", W.post)
-    h.solid(((ux0 + ux1) / 2, (B + T) / 2, (uz0 + uz1) / 2), (ux1 - ux0, T - B + 0.1, uz1 - uz0))
+    home.hollow(rf, hx - 0.03, run, S, T + 0.05, (), 0.16)
     # the high trough that catches what the cups pour, on two long bamboo legs
     tx = WX + 0.86
     for z in (-0.5, 2.3):
@@ -1277,7 +1346,13 @@ def mill():
     h.mark("flume", (WX, 3.05, -3.75))
     h.mark("race", (WX, 0.30, 5.4))
     h.mark("splash", (WX, 0.35, 0.6))
-    return age(m, 0.02, 2.0).save(rays=28, far=3.0)
+    # within
+    rr = H_.room.rng
+    k = H_.r.sub(((ux0 + ux1) / 2, 0, (uz0 + uz1) / 2))
+    rooms.inner_walls(k, hx - 0.03, run, S, T, lambda x, z: roof(z) - 0.13, [(n, "win", (a + c) / 2, b + B - S, c - a, e - b) for n, (_, _, holes) in zip(("front", "back", "left", "right"), sides) for a, b, c, e in holes], rr,
+                      size=0.19, color=W.split * 0.92, post=W.old_cane * 0.9)
+    rooms.mill_room(H_, rr, x0, x1, hz, Y + 0.05, S, T, uz0, uz1, lambda z: roof(z - (uz0 + uz1) / 2), DX, DW, DH)
+    return H_.save((0.02, 2.0), rays=28)
 
 
 def sluice():
@@ -1828,17 +1903,24 @@ def tea_pavilion():
 
 
 def mender_house():
-    """Su's: open to the lake along its whole front, shelves to the roof, a bench under a lamp, a small round kiln outside"""
-    m, rng, h = build("mender_house", 52)
+    """Su's: open to the lake along its whole front, shelves to the roof, a bench under a lamp, a small round kiln outside. Behind the shelves a
+    sliding screen leads to the narrow room where she sleeps"""
+    import celadon_rooms as rooms
+    import home
+    H_ = home.Home("mender_house", 52)
+    m, rng, h = H_.m, H_.rng, H_.h
     hx, hz, F, T = 3.3, 2.15, 0.46, 2.95
-    boulder_base(h, -hx - 0.2, hx + 0.2, -hz - 0.2, hz + 0.95, F - 0.10, rng, 0.40, 0.05)
-    deck(h, -hx - 0.22, hx + 0.22, -hz - 0.22, hz + 1.0, F, rng, 0.24, color=W.plank * 0.95, solid=0.12)
+    BZ = 4.6                                             # how far back the room goes behind the workshop
+    zc, hd = (hz - BZ) / 2, (hz + BZ) / 2                # the middle of the whole house, and half its depth
+    boulder_base(h, -hx - 0.2, hx + 0.2, -BZ - 0.2, hz + 0.95, F - 0.10, rng, 0.40, 0.05)
+    deck(h, -hx - 0.22, hx + 0.22, -BZ - 0.22, hz + 1.0, F, rng, 0.24, color=W.plank * 0.95, solid=0.12)
     steps(h.sub((0.6, 0, hz + 1.0)), 1.9, F, 1, rng, 0.38, W.stone_light)
-    roof = gable_shingles(h.sub((0, 0, 0.25)), hx, hz + 0.25, 5.05, T + 0.05, rng, over=1.0, hollow=0.45, lift=0.30, sag=0.12, seed=9, moss=0.6)
-    y_at = lambda z: roof(z - 0.25)
+    roof = gable_shingles(h.sub((0, 0, zc + 0.25)), hx, hd + 0.25, 5.65, T + 0.05, rng, over=1.0, hollow=0.45, lift=0.30, sag=0.12, seed=9, moss=0.6, solid=False)
+    y_at = lambda z: roof(z - zc - 0.25)
+    home.under_roof(h.sub((0, 0, zc + 0.25)), hx, roof, hd + 1.2, hd + 1.2, T, 0.06)
     for x in (-hx, 0.0, hx):
-        for z in (-hz, hz):
-            if x == 0 and z > 0:
+        for z in (-BZ, -hz, hz):
+            if x == 0 and z > -BZ:
                 continue
             h.add(tube([(x, F, z), (x + rng.uniform(-0.03, 0.03), (F + T) / 2, z), (x, T, z)], [0.125, 0.115, 0.105], 10), "wood", tone(rng, W.post, 0.1))
             h.post((x, F, z), 0.12, T - F)
@@ -1847,29 +1929,45 @@ def mender_house():
         h.post((x, F, hz + 0.85), 0.07, T - F)
     culm(h, (-hx - 0.35, y_at(hz + 0.85) - 0.18, hz + 0.86), (hx + 0.35, y_at(hz + 0.85) - 0.18, hz + 0.86), 0.05, rng, W.cane)
     round_beam(h, (-hx - 0.3, T - 0.05, hz), (hx + 0.3, T - 0.05, hz), 0.115, rng, bow=0.03)
-    round_beam(h, (-hx - 0.3, T - 0.05, -hz), (hx + 0.3, T - 0.05, -hz), 0.10, rng)
+    round_beam(h, (-hx - 0.3, T - 0.05, -BZ), (hx + 0.3, T - 0.05, -BZ), 0.10, rng)
     for x in (-hx, 0.0, hx):
-        round_beam(h, (x, T + 0.02, -hz - 0.25), (x, T + 0.02, hz + 0.3), 0.10, rng)
-        round_beam(h, (x, T, 0.2), (x, 4.75, 0.25), 0.07, rng)
+        round_beam(h, (x, T + 0.02, -BZ - 0.25 if x else -hz - 0.08), (x, T + 0.02, hz + 0.3), 0.10, rng)
+        if x:
+            round_beam(h, (x, T, zc + 0.2), (x, 5.35, zc + 0.25), 0.07, rng)
+        else:
+            round_beam(h, (x, T, -0.2), (x, y_at(-0.2) - 0.2, -0.2), 0.07, rng)
     H = T - F
     # walls: river clay behind bamboo on three sides, seen from both sides
-    back = h.sub((0, F, -hz), PI)
-    weave(back, (-hx, hx), (0, H), rng, 0.19, [(-1.0, 1.05, -0.1, 1.75)], damp=0.35)
-    h.add(panel((-hx, hx), (F, T), [(0.1, F + 1.05, 1.0, F + 1.75)], depth=0.05, step=0.4).move(0, 0, -hz + 0.03), "plaster", dapple(W.lime * 0.86, 0.10, 1.1, 1.0))
-    paper_window(back, -0.55, 1.06, 0.84, 0.66, rng, 0.0)
+    back = h.sub((0, F, -BZ), PI)
+    weave(back, (-hx, hx), (0, H), rng, 0.19, [(-2.00, 1.05, -1.10, 1.75), (0.95, 1.05, 1.85, 1.75)], damp=0.35)
+    paper_window(back, -1.55, 1.06, 0.84, 0.66, rng, 0.8)
+    paper_window(back, 1.40, 1.06, 0.84, 0.66, rng, 0.0, 0.4)
+    # between workshop and room: lime on lath, a window over the low shelf, a screen that slides behind the pots
+    DX, DW, DH = 2.33, 0.92, 1.90
+    wall = h.sub((0, 0, -hz + 0.03))
+    lime = dapple(W.lime * 0.86, 0.10, 1.1, 1.0)
+    wall.add(panel((-hx, hx), (F, T), [(0.1, F + 1.05, 1.0, F + 1.75), (DX - DW / 2, F, DX + DW / 2, F + DH)], depth=0.05, step=0.4, bare=(1,)), "plaster", lime)
+    wall.add(panel((-hx, hx), (T, y_at(-hz) - 0.14), (), step=0.5), "plaster", W.lime * 0.72)
+    paper_window(h.sub((0, F, -hz + 0.05)), 0.55, 1.06, 0.84, 0.66, rng, 0.0)
+    doorway(h.sub((0, F, -hz + 0.03)), DX, DW, DH, rng, cloth_=0)
+    rooms.slides(H_, h.sub((0, F, -hz)), DX, 0.05, DW, DH - 0.05, rng, leaves=1, way=-1, zs=(-0.06,))
+    home.hollow(h, hx, hz, F, y_at(-hz) - 0.1, [("front", None), ("left", None), ("right", None), ("back", -DX, DW, DH)], 0.18)
     for k in (-1, 1):
-        side = h.sub((k * hx, F, 0), k * PI / 2)
-        weave(side, (-hz, hz), (0, H), rng, 0.19, [], damp=0.35)
-        weave(side, (-hz - 0.05, hz + 0.05), (H, H + 2.3), rng, 0.19, (), W.old_cane * 0.9, top=lambda x, k=k: y_at(-x * k) - 0.12 - F)
+        side = h.sub((k * hx, F, zc), k * PI / 2)
+        bed_ = [(-2.55, 1.0, -1.75, 1.6)] if k < 0 else []
+        weave(side, (-hd, hd), (0, H), rng, 0.19, bed_, damp=0.35)
+        for a_, _, c_, _ in bed_:
+            paper_window(side, (a_ + c_) / 2, 1.01, 0.74, 0.58, rng, 0.0)
+        weave(side, (-hd - 0.05, hd + 0.05), (H, H + 2.9), rng, 0.19, (), W.old_cane * 0.9, top=lambda x, k=k: y_at(zc - x * k) - 0.12 - F)
         inner = h.sub((k * (hx - 0.035), 0, 0), -k * PI / 2)
         inner.add(panel((-hz, hz), (F, T), (), step=0.4), "plaster", dapple(W.lime * 0.86, 0.10, 1.1, 3.0))
         inner.add(gable((-hz, hz), T, lambda x, k=k: y_at(x * k) - 0.13), "plaster", W.lime * 0.75)
         for y in (F + 0.05, T - 0.05):
-            culm(h, (k * (hx + 0.05), y, -hz), (k * (hx + 0.05), y, hz), 0.035, rng, W.old_cane, seg=6)
-        h.solid((k * hx, (F + T) / 2 + 0.5, 0), (0.16, H + 1.0, 2 * hz))
+            culm(h, (k * (hx + 0.05), y, -BZ), (k * (hx + 0.05), y, hz), 0.035, rng, W.old_cane, seg=6)
+        h.solid((k * hx, (F + T) / 2 + 0.5, zc), (0.16, H + 1.0, 2 * hd))
     moon_window(h.sub((-hx - 0.0, F, 0.45), -PI / 2), 0, 1.35, 0.46, rng, 0.8)
     moon_window(At(m, h.point((-hx + 0.05, F, 0.45)), h.yaw + PI / 2), 0, 1.35, 0.46, rng, 0.0, 0.3)
-    h.solid((0, (F + T) / 2 + 0.3, -hz), (2 * hx, H + 0.6, 0.16))
+    h.solid((0, (F + T) / 2 + 0.3, -BZ), (2 * hx, H + 0.6, 0.16))
     # shelves along the back, from knee to beam, and on the right wall
     def shelves(f, w, ys, deep, big):
         for x in np.linspace(-w / 2, w / 2, max(2, round(w / 1.05) + 1)):
@@ -1880,11 +1978,11 @@ def mender_house():
             top = (ys[j + 1] if j + 1 < len(ys) else y + 0.5) - y
             shelf_of(f.sub((-w / 2 + 0.04, y + 0.018, deep * 0.52)), w - 0.08, rng, min(big, top / 2.6), gold=0.25, deep=0.03)
         f.solid((0, ys[-1] / 2 + 0.1, deep / 2), (w, ys[-1] + 0.3, deep + 0.05))
-    bk = h.sub((0, F, -hz + 0.06))
+    bk = h.sub((0, F, -hz + 0.10))
     shelves(bk.sub((-1.72, 0, 0)), 2.9, (0.14, 0.62, 1.04, 1.44, 1.82), 0.34, 0.17)
-    shelves(bk.sub((2.12, 0, 0)), 2.05, (0.14, 0.62, 1.04, 1.44, 1.82), 0.34, 0.17)
+    shelves(bk.sub((1.43, 0, 0)), 0.62, (0.14, 0.62, 1.04, 1.44, 1.82), 0.34, 0.17)
     shelves(h.sub((hx - 0.06, F, -0.35), -PI / 2), 2.0, (0.14, 0.66, 1.10, 1.52), 0.30, 0.17)
-    low = h.sub((0.55, F, -hz + 0.32))                   # under the window a low broad shelf, kept free
+    low = h.sub((0.55, F, -hz + 0.36))                   # under the window a low broad shelf, kept free
     low.add(box(1.0, 0.06, 0.62, 0.015, grain=0).move(0, 0.52, 0.02), "wood", W.cypress * 1.5)
     for x in (-0.42, 0.42):
         low.add(box(0.07, 0.5, 0.5, 0.01).move(x, 0.25, 0.02), "wood", W.cypress)
@@ -1955,14 +2053,22 @@ def mender_house():
     for i in range(16):                                  # a heap of what could not be saved
         a, r = rng.uniform(0, 6), 0.5 * np.sqrt(rng.uniform())
         pot(h.sub((5.5 + np.cos(a) * r, 0.02 + 0.12 * (0.5 - r), 1.85 + np.sin(a) * r * 0.7)), "bowl", rng.uniform(0.07, 0.13), rng, ("celadon", "blue", "white")[i % 3], tilt=rng.uniform(-1.4, 1.4), seg=9)
-    for x, z in ((-3.6, 3.0), (3.7, 3.1), (-3.65, -1.0), (4.4, 1.3), (6.5, 0.4), (-1.6, 3.3)):
+    for x, z in ((-3.6, 3.0), (3.7, 3.1), (-3.65, -1.0), (-2.2, -BZ - 0.4), (3.7, -BZ), (4.4, 1.3), (6.5, 0.4), (-1.6, 3.3)):
         for _ in range(2):
             tuft(h, (x + rng.normal(0, 0.12), 0, z + rng.normal(0, 0.12)), 0.42, 14, rng, W.reed, 0.8, 0.012)
     h.mark("bench", (-0.75, F, -0.25), 0.0)
     h.mark("shelf", (0.55, F + 0.55, -hz + 0.34), 0.0)
     h.mark("door", (0.6, F, hz + 0.45), 0.0)
     h.mark("guest", (-0.6, F, 1.35), PI)
-    return age(m, 0.018, 3.0).save(rays=30)
+    # within
+    rr = H_.room.rng
+    k = H_.r.sub((0, 0, -(hz + BZ) / 2))
+    high = lambda x, z: y_at(np.asarray(z) - (hz + BZ) / 2) - 0.13
+    rooms.inner_walls(k, hx, (BZ - hz) / 2, F, T, high, [("front", "door", DX, 0, DW, DH), ("front", "win", 0.55, 1.06, 0.84, 0.66), ("back", "win", -1.55, 1.06, 0.84, 0.66), ("back", "win", 1.40, 1.06, 0.84, 0.66),
+                                                     ("left", "win", 0.0, 1.0, 0.76, 0.6)], rr, post=W.cypress * 1.3, lime=dapple(W.lime * 0.93, 0.09, 1.0, 6.0))
+    home.boards(H_.r, -hx + 0.1, hx - 0.1, -BZ + 0.1, -hz - 0.06, F + 0.02, rr, W.cypress * 1.45, 0.22)
+    rooms.mender_room(H_, F, y_at, rr, hx, -BZ + 0.16, -hz - 0.16)
+    return H_.save((0.018, 3.0), rays=30)
 
 
 # ---------------------------------------------------------------- the buffalo

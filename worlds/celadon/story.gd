@@ -4,6 +4,7 @@ extends "res://worlds/celadon/world.gd"
 
 const Ferry := preload("res://worlds/celadon/ferry.gd")
 const Mill := preload("res://worlds/celadon/mill.gd")
+const Homes := preload("res://worlds/celadon/homes.gd")
 const Bells := preload("res://worlds/celadon/bells.gd")
 const Cloud := preload("res://worlds/celadon/cloud.gd")
 
@@ -18,7 +19,8 @@ const PEOPLE := {
 const DAFU := {beast = "buffalo", size = 1.5}
 const THINGS: Array[String] = ["float_post", "glass_float", "landing", "ferry", "ferry_oar", "pier_small", "lake_step", "bamboo_house_a", "bamboo_house_b", "mill", "mill_wheel", "sluice", "sluice_gate",
 	"sluice_wheel", "flume", "temple", "bronze_bell", "moon_gate", "tea_pavilion", "mender_house", "buffalo", "buffalo_up", "buffalo_head", "buffalo_tail", "lotus", "glaze_shard", "cloud_pad",
-	"cloud_terrace", "scarecrow", "fish_trap", "stone_lamp", "beacon", "bell", "lantern_post", "bench", "basket", "signpost", "sampan", "crane", "teacup", "shell", "bottle", "music_box"]
+	"cloud_terrace", "scarecrow", "fish_trap", "stone_lamp", "beacon", "bell", "lantern_post", "bench", "basket", "signpost", "sampan", "crane", "teacup", "shell", "bottle", "music_box",
+	"mill_gear", "mill_stone", "dye_cloth"]
 
 const LOTUS_AT: Array[Vector2] = [Vector2(-299, -190), Vector2(-291.5, -200.5), Vector2(-301, -203)]
 const SHARDS := {falls = Vector2(-106, -309), pine = Vector2(151, -33), tea = Vector2(361, 290), ridge = Vector2(-184, -352), rim = Vector2(-519, -168)}
@@ -119,6 +121,9 @@ func _village() -> void:
 	workshop = put("mender_house", place("mender"), land.places.mender.yaw)
 	pavilion = put("tea_pavilion", place("tea"), land.places.tea.yaw)
 	put("basket", at(271, 224.5))
+	var homes := Homes.new()
+	add_child(homes)
+	homes.setup(self)
 
 
 func _mill() -> void:

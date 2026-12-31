@@ -226,6 +226,9 @@ func raise() -> void:
 	await get_tree().physics_frame
 	await way.probe(get_world_3d().direct_space_state, _solid, breathe)
 	_solid.clear()
+	for r: Room in rooms.values():
+		if r.doors.size():
+			way.keep_out(r)
 	# before the graphics chip's programs, if any are being made: otherwise whoever leaves this world soon would have to wait for those, see below
 	_survey = WorkerThreadPool.add_task(way.survey, true, "survey")
 	Game.noted.connect(_on_noted)

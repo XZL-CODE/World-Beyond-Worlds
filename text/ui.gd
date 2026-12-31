@@ -41,6 +41,7 @@ const LINES := {
 
 	"use.talk": ["说话", "Talk"],
 	"use.kindle": ["点灯", "Kindle"],
+	"use.dark": ["熄灯", "Put it out"],
 	"use.rest": ["歇脚", "Rest"],
 	"use.take": ["拾起", "Take"],
 	"use.put": ["放下", "Put it down"],

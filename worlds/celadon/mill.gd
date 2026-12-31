@@ -8,6 +8,7 @@ signal dry                           ## somebody tried one that has no water yet
 const LIFT := 0.72                    ## metres a gate goes up
 const FLUMES := 6
 const MILL_TURN := 0.62               ## radians a second
+const GEARED := 0.5 / 0.17            ## the wheel's pegs against the pinion's staves
 
 var open := 0
 var blocked := -1                     ## the sluice somebody lies on
@@ -22,6 +23,10 @@ var _shut: Array[float] = []
 var _stream: MeshInstance3D
 var _pace := 0.0
 var _splash := 0.0
+var _gear: Node3D                    ## the wheel on the axle, indoors, and the stone it drives
+var _stone: Node3D
+var _hum := 0.0
+var _milled := 0.0                   ## seconds of grain left in the funnel
 var _world: World
 
 
@@ -31,6 +36,7 @@ func setup(w: World, already: int) -> void:
 	house = w.put("mill", w.place("mill"), w.land.places.mill.yaw)
 	wheel = _part("mill_wheel", house.at("axle"))
 	_fence()
+	_works()
 	for i in 4:
 		var at: Dictionary = w.land.places["sluice_%d" % (i + 1)]
 		var s := w.put("sluice", at.p, at.yaw)
@@ -59,11 +65,62 @@ func _fence() -> void:
 	b.collision_mask = 0
 	var c := CollisionShape3D.new()
 	var k := BoxShape3D.new()
-	k.size = Vector3(4.6, 3.4, 6.2)
+	k.size = Vector3(2.9, 3.4, 6.2)
 	c.shape = k
 	b.add_child(c)
-	b.transform = house.transform * Transform3D(Basis(), Vector3(-2.0, 1.4, 0.0))
+	b.transform = house.transform * Transform3D(Basis(), Vector3(-2.85, 1.4, 0.0))
 	add_child(b)
+
+
+## Indoors: the axle's wheel turns the stone, and grain poured into the funnel comes out below as flour.
+func _works() -> void:
+	var room: Room = _world.rooms.get("mill")
+	if room == null:
+		return
+	_gear = _inside(room, "mill_gear", "gear")
+	_stone = _inside(room, "mill_stone", "stone")
+	room.does("play_gears_1", _pour.bind(room))
+	(room.spots.play_gears_1 as Spot).label = "home.mill.pour"
+
+
+func _inside(room: Room, prop: String, mark: String) -> Node3D:
+	var p := Prop.make(prop, false)
+	p.transform = room.inner.data.marks[mark]
+	p.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	for m in p.meshes:
+		m.set_instance_shader_parameter("i_still", 1.0)
+	room.inner.add_child(p)
+	return p
+
+
+func _pour(room: Room) -> void:
+	var s: Spot = room.spots.play_gears_1
+	room._face(_world.player, _stone.global_position)
+	_world.player.figure.play("pick")
+	Sound.play("step_sand", s.global_position, 2.0)
+	if _pace <= 0.0:
+		Ui.toast("home.mill.still")
+		return
+	_milled = 9.0
+	_hum = 0.0
+
+
+## What one hears and sees of it while one is in there.
+func _grind(delta: float) -> void:
+	_gear.rotate_object_local(Vector3.RIGHT, -_pace * delta)
+	_stone.rotate_object_local(Vector3.UP, -_pace * GEARED * delta)
+	var room: Room = _world.rooms.mill
+	if Room.within != room:
+		return
+	_hum -= delta
+	_milled -= delta
+	if _hum > 0.0:
+		return
+	_hum = 1.5 if _milled > 0.0 else 3.2
+	Sound.play("stone_turn", _stone.global_position, -9.0 if _milled > 0.0 else -17.0)
+	if _milled > 0.0:
+		Fx.burst("mist", room.inner.at("dust").origin, {amount = 0.12, size = 0.12, speed = 0.3})
+		Fx.burst("mist", room.inner.at("chute").origin, {amount = 0.2, size = 0.16, speed = 0.3, dir = Vector3.DOWN})
 
 
 func _part(prop: String, at: Transform3D) -> Node3D:
@@ -182,6 +239,8 @@ func _process(delta: float) -> void:
 	if _pace <= 0.0:
 		return
 	wheel.rotate_object_local(Vector3.RIGHT, -_pace * delta)
+	if _gear:
+		_grind(delta)
 	var eye := get_viewport().get_camera_3d()
 	if eye == null:
 		return

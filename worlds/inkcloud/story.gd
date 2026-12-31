@@ -126,8 +126,20 @@ func _studio() -> void:
 	put("ink_stone", at(112, 254), 0.5)
 	put("brush_rest", at(107.5, 262), 1.2)
 	put("ink_house", at(140, 262), toward(at(140, 262), s))
+	_shiju_home(rooms.ink_house)
 	put("seal_stone", at(97, 250), 2.4)
 	put("ink_pavilion", at(238, 104), 0.5)
+
+
+## Her line on the wall is whole once she has her word back; and what is in the jar would like to be out of it.
+func _shiju_home(home: Room) -> void:
+	var line: Spot = home.spots.look_3
+	home.does("look_3", func() -> void: await home._look("home.ink_house.3b" if Game.has("folk", "shiju") else "home.ink_house.3", line))
+	var jar: Spot = home.spots.play_1_paper
+	home.does("play_1_paper", func() -> void:
+		Fx.burst("ink", home.to_global(Vector3(0.86, 1.05, 1.41)), {size = 0.45, amount = 0.6})
+		await home._play("paper", jar)
+		await home._look("home.ink_house.4", jar))
 
 
 func _mountain() -> void:

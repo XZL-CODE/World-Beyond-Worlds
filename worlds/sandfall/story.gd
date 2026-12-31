@@ -23,6 +23,7 @@ const PALE := Color(1.20, 1.03, 0.82)    ## and to the pale rock in the west
 const COURT := Vector3(0, 27.83, 399.4)
 const DEVILS := [[Vector3(326, 0, -327), 52.0], [Vector3(30, 0, -176), 84.0]]      ## where sand is whirled up, and how far
 const STONES: Array[String] = ["stone_a", "stone_b", "stone_c"]
+const HOME := Vector3(-311, 0, 174.5)  ## the clay house at the oasis: on level ground, for one can go in
 
 var sundial: Sundial
 var ember: Ember
@@ -110,17 +111,19 @@ func _weigh_down() -> void:
 
 func _oasis() -> void:
 	var o := place("oasis")
-	put("oasis_house", at(-318, 160), toward(Vector3(-318, 0, 160), o))
-	put("tent_a", at(-287, 170), toward(Vector3(-287, 0, 170), o))
-	put("tent_b", at(-306, 166), toward(Vector3(-306, 0, 166), o))
-	put("carpet", at(-292.5, 179.5, 0.03), 0.4, 1.0, false)
+	put("oasis_house", at(HOME.x, HOME.z, 0.1), toward(HOME, o))
+	put("tent_a", at(-288.5, 177.5, 0.2), toward(Vector3(-288.5, 0, 177.5), o))
+	put("tent_b", at(-300, 174.5, 0.1), toward(Vector3(-300, 0, 174.5), o))
+	_strings(rooms.oasis_house, [1.0, 1.125, 1.5, 1.6875, 1.5, 1.125] as Array[float], 0.24)
+	_strings(rooms.tent_a, [1.5, 1.25, 1.125, 1.0, 0.75, 1.0] as Array[float], 0.36)
+	put("carpet", at(-293.2, 183.6, 0.03), 0.4, 1.0, false)
 	put("camel_whole", at(-279, 183), 1.9)
 	put("camel_whole", at(-276.5, 188), 2.3)
 	put("camel_whole", at(-280, 192.5), 1.4)
-	put("pot_tall", at(-290, 174.6), 0.4)
-	put("pot_tall", at(-289.2, 175.2), 1.9)
+	put("pot_tall", at(-294.4, 177.6), 0.4)
+	put("pot_tall", at(-294.0, 176.6), 1.9)
 	put("basket", at(-296, 172), 1.0)
-	put("crate", at(-284, 176), 0.6)
+	put("crate", at(-283.4, 179.6), 0.6)
 	put("ruin_arch", place("arch"), PI * 0.5)
 	put("ruin_column_broken", at(-150, 201), 0.6)
 	put("ruin_column_fallen", at(-172, 224), 1.9)
@@ -130,6 +133,19 @@ func _oasis() -> void:
 	well = put("well_dig", place("well"), toward(place("well"), place("lamp_3")))
 	kiln = put("glass_kiln", place("glassblower"), toward(place("glassblower"), at(220, 146)))
 	put("glass_rack", at(218.5, 156), toward(Vector3(218.5, 0, 156), at(222, 148)))
+
+
+## An instrument somebody left in a room: a few notes, as many as one finds without having learned it.
+func _strings(r: Room, notes: Array[float], beat: float) -> void:
+	r.does("play_n_pluck", func() -> void:
+		var s: Spot = r.spots["play_n_pluck"]
+		r._face(player, s.global_position)
+		player.figure.play("pulse")
+		for n in notes:
+			Sound._voice("n_pluck", Sound._pick("n_pluck"), s.global_position + Vector3.UP, -3.0, n)        # play() would put it out of tune
+			await get_tree().create_timer(beat, false).timeout
+			if not is_inside_tree():
+				return)
 
 
 func _sundial() -> void:
@@ -683,7 +699,7 @@ func cradle() -> Dictionary:
 
 func landmarks() -> Array:
 	return few("palm", PALMS, 1, 2.0) + few("tamarisk", TAMARISKS, 4, 2.0) + [["ruin_court", COURT, PI, 1.0], ["ruin_arch", place("arch"), PI * 0.5, 1.6], ["stone_head", place("head_2"), 0.0, 1.8], ["ruin_hall", place("hall"), 0.0, 1.2],
-		["sundial_gnomon", place("sundial"), 0.0, 2.4], ["oasis_house", Vector3(-318, INF, 160), 0.0, 1.5]]
+		["sundial_gnomon", place("sundial"), 0.0, 2.4], ["oasis_house", Vector3(HOME.x, INF, HOME.z), 0.0, 1.5]]
 
 
 ## ------------------------------------------------------------------ what happens

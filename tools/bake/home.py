@@ -148,7 +148,8 @@ def lining(r, hx, hz, foot, top, openings=(), roof=None, color=K.plaster, thick=
         for (what, x, y, w, h), (x0, y0, x1, y1) in zip(mine, holes):
             d = thick - (0.06 if what == "win" else 0.1)
             for a, b, n in (((x0, y0), (x1, y0), (0, 1, 0)), ((x0, y1), (x1, y1), (0, -1, 0)), ((x0, y0), (x0, y1), (1, 0, 0)), ((x1, y0), (x1, y1), (-1, 0, 0))):
-                s.add(sheet([[(*a, 0), (*b, 0)], [(*a, d), (*b, d)]], n), kind, np.asarray(color) * 0.95 if not callable(color) else color)
+                q = V(n[0], n[1], 0) * 0.004                                    # in front of the outer wall's own, or the two would flicker
+                s.add(sheet([[V(*a, 0) + q, V(*b, 0) + q], [V(*a, d) + q, V(*b, d) + q]], n), kind, np.asarray(color) * 0.95 if not callable(color) else color)
             for k in (0, 1):
                 s.add(box(0.08, h + 0.12, 0.05, 0.01).move((x0 - 0.02, x1 + 0.02)[k], y0 + h / 2, -0.012), "wood", tone(rng, frame))
             s.add(box(w + 0.2, 0.08, 0.05, 0.01).move(x, y1 + 0.03, -0.012), "wood", tone(rng, frame))

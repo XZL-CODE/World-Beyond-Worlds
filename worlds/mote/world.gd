@@ -8,6 +8,7 @@ const MoteLand := preload("res://worlds/mote/land.gd")
 const Moods := preload("res://worlds/mote/moods.gd")
 const Vessel := preload("res://worlds/mote/vessel.gd")
 const Heavens := preload("res://worlds/candlestar/heavens.gd")
+const Houses := preload("res://worlds/clockmoon/houses.gd")
 const TASKS := {
 	gather = preload("res://worlds/mote/tasks/gather.gd"), top = preload("res://worlds/mote/tasks/top.gd"),
 	shades = preload("res://worlds/mote/tasks/shades.gd"), rings = preload("res://worlds/mote/tasks/rings.gd"),
@@ -298,6 +299,8 @@ func _landmark() -> void:
 	var m: Array = there[i % there.size()]
 	var size: float = m[1] * (1.2 if "giant" in twists else 1.0)
 	put(m[0], place("landmark", -m[2] * size), land.places.landmark.yaw, size)
+	if m[0] in ["clock_house", "bell_tower"] and rooms.has(m[0]):
+		Houses.furnish(rooms[m[0]])
 	glimmers.trail("mark", _circle(place("landmark"), 6.6), 7, 1.0)
 	_lit_from_below()
 

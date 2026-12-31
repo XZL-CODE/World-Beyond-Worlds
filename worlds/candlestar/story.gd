@@ -15,6 +15,7 @@ const PEOPLE := {
 }
 const FIGURES: Array[String] = ["whale", "crane", "dragon"]
 const STRAY := Vector3(-9, 15.0, 440)          ## where the lantern hangs that went up
+const LAMP_HOOK := Vector3(0.05, 3.98, 0.60)   ## in the roof of the lookout of a salt house
 const STAND := Vector3(-5.6, 0, 478.6)         ## the low table with the painting
 const BIG := 1.5                               ## of the table
 const DEEP := Vector3(-150, 0, 78)             ## the one place where this sea is a sea
@@ -55,7 +56,7 @@ class AirWay extends Way:
 
 
 func props() -> Array[String]:
-	return super() + (["scroll_stand", "salt_house_a", "salt_house_b", "star_node", "keeper_lamp", "wick_rail", "salt_bridge", "float_lantern", "moon_boat", "chair_small", "hand_lantern", "beacon", "stone_lamp", "whale", "peng"] as Array[String])
+	return super() + (["scroll_stand", "salt_house_a", "salt_house_b", "salt_lanterns", "salt_lamp", "star_node", "keeper_lamp", "wick_rail", "salt_bridge", "float_lantern", "moon_boat", "chair_small", "hand_lantern", "beacon", "stone_lamp", "whale", "peng"] as Array[String])
 
 
 ## The flame leans close only at the end; before it there is an hour in which the river of stars grows warm.
@@ -133,6 +134,32 @@ func _home_shore() -> void:
 			out = (Vector3(-1, 0, 0) if h[0] == "home_a" else Vector3(-0.8, 0, -0.6) if h[0] == "home_d" else Vector3(0.4, 0, 1.0))
 		var stand := road + out.normalized() * maxf(out.length(), 8.6)
 		put(h[1], at(stand.x, stand.z, -0.08), toward(stand, road) + PI, 1.0)
+	for id: String in rooms:
+		_lights_in(rooms[id])
+
+
+## The lanterns over the bench, or the large one under the lookout: dark until somebody lights them, and out again when asked.
+func _lights_in(home: Room) -> void:
+	var row := home.id.begins_with("salt_house_a")
+	var light := Prop.make("salt_lanterns" if row else "salt_lamp", false, false)
+	light.set_lit(0.0)
+	light.position = Vector3.ZERO if row else LAMP_HOOK
+	home.inner.add_child(light)
+	var spot: Spot = home.spots.play_1_lamp_kindle
+	spot.label = "ui.use.kindle"
+	home.does("play_1_lamp_kindle", func() -> void:
+		var on := spot.label == "ui.use.kindle"
+		spot.label = "ui.use.dark" if on else "ui.use.kindle"
+		if on:
+			await home._play("lamp_kindle", spot)
+		else:
+			home._face(player, spot.global_position)
+			player.figure.play("pulse")
+		var t := light.create_tween().set_parallel()
+		t.tween_method(light.set_lit, 0.0 if on else 1.0, 1.0 if on else 0.0, 1.4)
+		if not row:      # the rope runs over a hook: whoever lights it pulls it up
+			t.tween_property(light, "position:y", LAMP_HOOK.y + (0.32 if on else 0.0), 2.2).set_trans(Tween.TRANS_SINE)
+		await t.finished)
 
 
 func _nearest_on_street(p: Vector3) -> Vector3:

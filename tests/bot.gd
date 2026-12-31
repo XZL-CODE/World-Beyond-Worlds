@@ -274,7 +274,7 @@ func go(p: Player, w: World, to: Vector3, delta: float) -> void:
 	if p.mode == Player.Mode.RIDE:
 		_steer(p, w, to)
 		return
-	if p.spot and p.spot.label != "ui.use.rest" and (p.spot.global_position.distance_to(to) < 6.0 or p.spot.label in ["ui.use.kindle", "ui.use.look"]):
+	if p.spot and p.spot.label not in ["ui.use.rest", "ui.use.open", "ui.use.close"] and (p.spot.global_position.distance_to(to) < 6.0 or p.spot.label in ["ui.use.kindle", "ui.use.look"]):
 		press("use", 0.05, 0.6)
 		return
 	var here := p.global_position

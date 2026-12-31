@@ -13,6 +13,7 @@ const USE := {look = "ui.use.look", seat = "ui.use.sit", bed = "ui.use.sleep", p
 
 class Door extends Node3D:
 	## One or two leaves that move together.
+	signal shut
 	var leaves: Array[Node3D] = []       ## each on its hinge
 	var ways: Array[Transform3D] = []    ## where each goes, seen from the hinge
 	var walls: Array[CollisionShape3D] = []
@@ -26,6 +27,8 @@ class Door extends Node3D:
 			leaves[i].transform = Transform3D(Basis(Vector3.UP, ways[i].basis.get_euler().y * k), ways[i].origin * k)
 		if far == (1.0 if open else 0.0):
 			set_process(false)
+			if not open:
+				shut.emit()
 
 static var within: Room              ## the one the traveller is in
 
@@ -37,6 +40,7 @@ var spots: Dictionary = {}           ## mark -> Spot
 var world: World
 var known := false                   ## been inside before
 
+var _sills: Array[Array] = []         ## the way from each leaf into the room: [its hinge, seen from the room, the box behind it]
 var _wait := 0.0
 var _deep := 0.0                     ## how far indoors the traveller is, eased; for the light and the wind
 
@@ -85,11 +89,29 @@ func _ready() -> void:
 		s.enabled = false
 		spots[mark] = s
 	known = Game.has("home", id)
+	for d in doors:
+		for i in d.leaves.size():
+			_sill(d.leaves[i].get_parent(), (d.leaves[i] as Prop).data.bounds)
+
+
+## In a thick wall the room ends before the door does. Who stands right behind the leaf is indoors all the same, or the room would be gone
+## as soon as it is shut.
+func _sill(hinge: Node3D, leaf: AABB) -> void:
+	var t := inner.global_transform.affine_inverse() * hinge.global_transform
+	var thin := Vector3.BACK if leaf.size.z < leaf.size.x else Vector3.RIGHT
+	for side: float in [1.0, -1.0]:
+		if contains(inner.global_transform * (t * (leaf.get_center() + thin * side * 1.1))):
+			var box := AABB(leaf.get_center(), Vector3.ZERO).expand(leaf.get_center() + thin * side * 0.9)
+			box = box.merge(AABB(leaf.position * (Vector3.ONE - thin) + leaf.get_center() * thin, leaf.size * (Vector3.ONE - thin)))
+			_sills.append([t, AABB(box.position - (Vector3.ONE - thin) * 0.05, box.size + (Vector3.ONE - thin) * 0.1)])     # nor a gap between two leaves
+			return
 
 
 func _exit_tree() -> void:
-	if within == self:
-		_leave()
+	if within == self:                             # carried off to another world: nothing of this one is there any more to ease it out
+		within = null
+		Sound.indoors(0.0)
+		RenderingServer.global_shader_parameter_set("g_indoors", 0.0)
 
 
 ## Another meaning for one of the marks.
@@ -118,6 +140,7 @@ func _hang(kind: String, tags: Array) -> Door:
 		var box := leaf.data.bounds
 		middle += hinge.transform * Vector3(box.get_center().x, 0.0, box.get_center().z)
 	d.set_process(false)
+	d.shut.connect(_is_shut.bind(d))
 	d.spot = Spot.new("ui.use.open", 1.9, func() -> void: _turn(d, not d.open))
 	d.spot.position = middle / d.leaves.size()
 	add_child(d.spot)
@@ -129,11 +152,22 @@ func _turn(d: Door, open: bool) -> void:
 		return
 	d.open = open
 	d.spot.label = "ui.use.close" if open else "ui.use.open"
-	for c in d.walls:
-		c.set_deferred("disabled", open)            # an open leaf stands beside the wall and would only be in the way
+	if open:
+		for c in d.walls:
+			c.set_deferred("disabled", true)        # an open leaf stands beside the wall and would only be in the way
 	d.set_process(true)
 	inner.visible = inner.visible or open
 	Sound.play("door", d.spot.global_position, -4.0 if open else -7.0)
+
+
+## A leaf keeps nobody out before it is shut, or it would push whoever stands beside it into the wall. Who has slipped into its way
+## meanwhile finds it swinging open again.
+func _is_shut(d: Door) -> void:
+	if _in_the_way(d):
+		_turn(d, true)
+		return
+	for c in d.walls:
+		c.set_deferred("disabled", false)
 
 
 func _in_the_way(d: Door) -> bool:
@@ -141,7 +175,13 @@ func _in_the_way(d: Door) -> bool:
 	if who == null:
 		return false
 	var off := d.spot.global_transform.affine_inverse() * who.global_position
-	return Vector2(off.x, off.z).length() < 0.85
+	if Vector2(off.x, off.z).length() < 0.7:
+		return true
+	for leaf in d.leaves:                          # where it will stand once it is shut
+		var at := (leaf.get_parent() as Node3D).global_transform.affine_inverse() * who.global_position + Vector3.UP * 0.7
+		if (leaf as Prop).data.bounds.grow(0.32).has_point(at):
+			return true
+	return false
 
 
 func _physics_process(delta: float) -> void:
@@ -153,7 +193,7 @@ func _physics_process(delta: float) -> void:
 	if _wait > 0.0 and within != self:
 		return
 	_wait = 0.1 if away < NEAR else 0.5
-	var here := away < 20.0 and contains(who.global_position + Vector3.UP * 0.7)
+	var here := away < 20.0 and contains(who.global_position + Vector3.UP * 0.7) and (within == self or _roofed(who))
 	if here and within != self:
 		_come_in()
 	elif not here and within == self:
@@ -168,6 +208,29 @@ func _physics_process(delta: float) -> void:
 		s.enabled = here
 	if within == self or _deep > 0.0:
 		_deep = move_toward(_deep, 1.0 if here else 0.0, delta * 2.0)
+	_leaves_aside(who)
+
+
+## An open leaf keeps nobody out, nor the camera: where it would stand between the eye and the traveller it is not drawn.
+## Nor right before an eye that is pressed so close to the traveller that it would see nothing but the leaf.
+func _leaves_aside(who: Player) -> void:
+	var eye := get_viewport().get_camera_3d()
+	var end := who.global_position + Vector3.UP * 1.1
+	if eye and Vector2(eye.global_position.x - end.x, eye.global_position.z - end.z).length() < 0.5:
+		end = eye.global_position - eye.global_basis.z * 0.9
+	for d in doors:
+		for leaf in d.leaves:
+			var hides := false
+			if eye and d.far > 0.0:
+				var to := leaf.global_transform.affine_inverse()
+				hides = (leaf as Prop).data.bounds.grow(0.06).intersects_segment(to * eye.global_position, to * end) != null
+			leaf.visible = not hides
+
+
+## Whoever stands on the roof is within the box of the room as well, but has the sky above. Asked only on the way in.
+func _roofed(who: Player) -> bool:
+	var from := who.global_position + Vector3.UP * 1.4
+	return not who._feet.cast(from, from + Vector3.UP * 16.0).is_empty()
 
 
 ## Whether this place on the map lies under its roof, or no more than so many metres beside it.
@@ -180,6 +243,25 @@ func covers(x: float, z: float, wider := 0.0) -> bool:
 	return false
 
 
+## From in here to the doorstep, by the nearest door.
+func way_out(from: Vector3) -> PackedVector3Array:
+	var out := PackedVector3Array([from])
+	var close := INF
+	for d in doors:
+		var at := d.spot.global_position
+		var far := Vector2(at.x - from.x, at.z - from.z).length() + 4.0 * absf(at.y - from.y)       # not the one a floor above
+		if far > close:
+			continue
+		close = far
+		var off := Vector3.ZERO
+		for i in 16:
+			var dir := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 16.0)
+			if not contains(at + dir * 1.2 + Vector3.UP * 0.7) and contains(at - dir + Vector3.UP * 0.7):
+				off += dir
+		out = PackedVector3Array([from, at, at + off.normalized() * 1.8])
+	return out
+
+
 func contains(at: Vector3) -> bool:
 	for r in inner.data.rooms:
 		var q: Vector3 = (inner.global_transform * (r.at as Transform3D)).affine_inverse() * at
@@ -187,6 +269,9 @@ func contains(at: Vector3) -> bool:
 		if q.y < 0.0 or q.y > half.y * 2.0:
 			continue
 		if r.round and Vector2(q.x, q.z).length() < half.x or not r.round and absf(q.x) < half.x and absf(q.z) < half.z:
+			return true
+	for s: Array in _sills:
+		if (s[1] as AABB).has_point((inner.global_transform * (s[0] as Transform3D)).affine_inverse() * at):
 			return true
 	return false
 
@@ -269,6 +354,9 @@ func _settle(s: Spot, pose: String) -> void:
 	await get_tree().create_timer(0.5, false).timeout
 	while is_inside_tree() and not (Keys.playing() and (Keys.hit("use") or Keys.hit("jump") or Keys.move().length() > 0.5)):
 		await get_tree().physics_frame
+	if not is_inside_tree():
+		return
+	await get_tree().physics_frame                 # the key that ends it must not begin it anew, nor be a jump
 	Ui.hint("")
 	who.set_physics_process(true)
 	who.warp(back.origin, s.global_rotation.y, false)

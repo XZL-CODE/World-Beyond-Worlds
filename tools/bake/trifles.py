@@ -144,7 +144,7 @@ def clip(p, x0, y0, x1, y1):
 class Page:
     """a sheet w by h standing on its lower edge, painted with flat shapes that lie on each other. warp: z of the paper at (x, y)"""
 
-    def __init__(self, at, w, h, z=0.001, warp=None, kind="paper", lift=0.0006, glow=0.0):
+    def __init__(self, at, w, h, z=0.001, warp=None, kind="paper", lift=0.001, glow=0.0):
         self.at, self.w, self.h, self.z, self.warp, self.kind, self.lift, self.glow = at, w, h, z, warp, kind, lift, glow
 
     def add(self, part, color, kind=None, glow=None):
@@ -744,6 +744,7 @@ def ceiling_lamp(at, rng, style="palace", drop=0.45, light=1.0, glow=0.4, wood=T
                 f.add(beam([(-l * 0.53 * k, yy, a * k), (l * 0.53 * k, yy, a * k)], 0.014, 0.018), "wood", wood)
             f.add(beam([(0, 0.05, 0), (l * 0.3, 0.012, a * 0.7), (l * 0.62, 0.03, a * 1.18)], 0.012, 0.014), "wood", wood)
             tassel(f, (l * 0.62, 0.025, a * 1.18), 0.13)
+        cord(at, [(0, y, 0), (0, y - 0.05 - h - 0.012, 0)], 0.004)
         tassel(at, (0, y - 0.05 - h - 0.01, 0), 0.2, r=0.018)
         h += 0.05
     elif style == "drum":
@@ -1024,7 +1025,7 @@ def scroll_painting(at, rng, motif="mountains", w=0.42, h=1.0, silk=K.sky, paper
     f = s.sub((0, low, 0))
     f.add(group([box(w, 0.012, 0, skip="-z").move(0, y, 0) for y in (-0.012, ph + 0.012)]).move(0, 0, 0.0135), "cloth", knob * 1.3)
     f.add(sheet([[(-pw / 2, 0, 0), (pw / 2, 0, 0)], [(-pw / 2, ph, 0), (pw / 2, ph, 0)]], (0, 0, 1)).move(0, 0, 0.0145), "paper", paper)
-    pg = Page(f, pw, ph, 0.0153)
+    pg = Page(f, pw, ph, 0.0172)                  # clear of the paper: houses lean, and large faces bend otherwise than small ones
     _paint(pg, rng, motif)
     if words and motif in ("mountains", "crane", "blossom"):
         x = {"mountains": 0.36, "crane": 0.38, "blossom": -0.36}[motif] * pw
@@ -1134,9 +1135,9 @@ def sea_chart(at, rng, w=0.95, h=0.65, wall=True, paper=hexcol(0xDCC898)):
     up = lambda x, y: (0.004 + 0.02 * np.clip((np.abs(x) / w - 0.38) / 0.12, 0, 1) ** 2) if wall else 0.002 + 0 * x
     f = at.sub((0, -h / 2, 0)) if wall else lying(at).sub((0, -h / 2, 0))
     x = np.linspace(-0.5, 0.5, 9) * w
-    f.add(sheet([[(a, y + rng.uniform(-0.004, 0.004), up(a, y)) for a in x] for y in (0, h / 2, h)], (0, 0, 1)), "paper", paper)
+    f.add(sheet([[(a, y + rng.uniform(-0.004, 0.004), up(a, y)) for a in x] for y in np.linspace(0, h, 6)], (0, 0, 1)), "paper", paper)
     g = f.sub((0, h * 0.06, 0))
-    _chart(Page(g, w * (0.84 if wall else 0.88), h * 0.88, 0.0012, up), rng)
+    _chart(Page(g, w * (0.84 if wall else 0.88), h * 0.88, 0.0025, up), rng)
     if wall:
         for k in (-1, 1):
             for y in (0.04, 0.96):
@@ -1949,7 +1950,7 @@ def clockwork(at, rng, w=0.28, h=0.42, d=0.15, wood=K.timber, metal=K.brass):
     g.add(lathe([(0, 0), (r, 0), (r, 0.006), (0, 0.006)], 22, 0.5).rot_x(PI / 2).move(0, r, 0), "paint", T.cream, wear=0.3)
     g.add(circle(r * 0.95, 0.004, 22, 0, r).move(0, 0, 0.0072), "metal", metal, wear=0.2)
     g.add(group([stroke([(np.sin(a) * r * 0.7, r + np.cos(a) * r * 0.7), (np.sin(a) * r * 0.86, r + np.cos(a) * r * 0.86)], 0.008 if i % 3 == 0 else 0.004, "even") for i, a in enumerate(np.arange(12) * TAU / 12)] +
-                [stroke([(0, r), (r * 0.3, r * 1.35)], 0.008, "tip"), stroke([(0, r), (-r * 0.12, r * 1.62)], 0.006, "tip")]).move(0, 0, 0.0075), "paint", T.ink, wear=0.5)
+                [stroke([(0, r), (-r * 0.02, r * 1.45)], 0.008, "tip"), stroke([(0, r), (-r * 0.36, r * 1.62)], 0.006, "tip")]).move(0, 0, 0.0075), "paint", T.ink, wear=0.5)
 
 
 def _on_ball(at, ps, r, lon, lat, kind, color, e=0.001, **k):

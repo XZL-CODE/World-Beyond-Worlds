@@ -22,6 +22,9 @@ func _run() -> void:
 	OS.set_environment("WBW_STAY", "1")
 	Keys.bot = true
 	Game.as_if(a[0])
+	Game.light = -100000                          # what lies on the way is picked up, and the page with the gifts would stop everything
+	if a[0] == "clockmoon":
+		Game.note("story", "clockmoon.door")       # the ice before one of the doors is the story's business
 	var main := Main.new()
 	main.name = "Main"
 	get_tree().root.add_child(main)
@@ -74,6 +77,8 @@ func _visit(id: String, r: Room, walks: bool) -> void:
 				_wrong("%s: in front of door %d one is asked: %s" % [id, i + 1, s.label if s else "nothing"])
 			if _step(gate[0], gate[1] - gate[0], 3.0).distance_to(gate[0]) > 2.4:
 				_wrong("%s: door %d does not keep anybody out" % [id, i + 1])
+			if not r.contains(r.doors[i].spot.global_position + (gate[1] - r.doors[i].spot.global_position).normalized() * 0.4 + Vector3.UP * 0.7):
+				_wrong("%s: right behind the shut door %d one is not taken to be inside, and the room is gone" % [id, i + 1])
 			r._turn(r.doors[i], true)
 			await _frames(70)
 	if way_in.is_empty():
@@ -88,7 +93,8 @@ func _visit(id: String, r: Room, walks: bool) -> void:
 		var p: Vector3 = cells[c][0]
 		if r.contains(p + Vector3.UP * 0.7):
 			inside += 1
-			low = minf(low, p.y)
+			if r.covers(p.x, p.z):               # not the step in the door
+				low = minf(low, p.y)
 	if inside * CELL * CELL < 2.0:
 		_wrong("%s: only %.1f square metres of it can be walked" % [id, inside * CELL * CELL])
 	var bump := _bump(r) - low
@@ -129,6 +135,14 @@ func _visit(id: String, r: Room, walks: bool) -> void:
 				await _frames(30)
 				if who.held or not r.contains(who.global_position + Vector3.UP * 0.7):
 					_wrong("%s: nobody gets up from %s" % [id, m])
+				s.use()
+				await _frames(60)
+				Input.action_press("use")
+				await _frames(3)
+				Input.action_release("use")
+				await _frames(20)
+				if who.held or s.busy:
+					_wrong("%s: whoever gets up from %s with the key that sat them down sits down again" % [id, m])
 	if r.spots.size() < 2:
 		_wrong("%s: %d things to do in there" % [id, r.spots.size()])
 	who.warp(r.global_position + Vector3(60, 60, 0))
