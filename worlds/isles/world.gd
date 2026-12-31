@@ -15,7 +15,7 @@ const HYDRANGEAS: Array[String] = ["hydrangea_0", "hydrangea_1", "hydrangea_2"]
 const IRISES: Array[String] = ["iris_0", "iris_1"]
 const CRAGS: Array[String] = ["crag_0", "crag_1", "crag_2", "crag_3", "crag_4", "crag_5"]
 const BOULDERS: Array[String] = ["boulder_0", "boulder_1", "boulder_2", "boulder_3", "boulder_4", "boulder_5"]
-const THINGS: Array[String] = ["maple", "jetty", "house_a", "house_b", "house_c", "house_d", "lighthouse", "observatory", "obs_terrace", "mirror", "white_house",
+const THINGS: Array[String] = ["maple", "jetty", "house_a", "house_b", "house_c", "house_d", "lighthouse", "lighthouse_bucket", "observatory", "obs_terrace", "mirror", "white_house",
 	"hut", "gate", "shrine", "pavilion", "arch_rock", "bridge_red", "whale_ribs", "whale_skull", "wreck", "stone_lamp", "beacon", "skiff", "sampan", "well", "garden_bed", "ferry", "ferry_oar"]
 const ARCH := Vector3(-288, 0, 204)
 const BERTH := Vector3(-100, 0, 115)
@@ -35,6 +35,7 @@ const HOMES := {deng = Vector2(9.4, 152.4), zhou = Vector2(-80, 109.5), man = Ve
 
 var jetty: Prop
 var tower: Prop
+var _bucket: Prop                     ## hangs in the well of the lighthouse
 var stair: PackedVector3Array         ## the middle of the lighthouse's stair, from its foot to the gallery
 var terrace: Prop
 var arch: Prop
@@ -94,6 +95,7 @@ func lay() -> void:
 	sky.apply()
 	passer = Ferrywoman.new(self, -LAKE)
 	beyond.add_child(passer)
+	land.bare(["pine"], [Vector3(462.6, -256.6, 6)])      # where a pennant flies, see Peak
 	scatter.add(land, "pine", TREES, 1300.0, 0.2)
 	await breathe()
 	scatter.add(land, "bush", BUSHES, 260.0)
@@ -157,6 +159,8 @@ func _village() -> void:
 	put("gate", at(0.6, 160), 0.3)
 	for h: String in ["house_a", "house_b", "house_c", "house_d"]:
 		put(h, place(h), toward(place(h), middle) + {house_a = 0.15, house_b = -0.3, house_c = 0.5, house_d = 0.35}[h])
+	_wheel()
+	_wick(rooms.house_d, "play_1_lamp_kindle", (rooms.house_d as Room).inner.data.marks.wick.origin)
 	put("well", at(-6, 108), 0.4)
 	put("shrine", at(8.5, 160.5), PI)
 	put("lantern_string", at(-13, 140, 0.0), 0.7)
@@ -181,11 +185,38 @@ func _village() -> void:
 	put("signpost", at(26.5, 87.5), 0.9)
 
 
+## The spinning wheel in the farmers' house: a push, and it runs for a while.
+func _wheel() -> void:
+	var r: Room = rooms.house_b
+	var wheel := Prop.make("house_b_wheel", false)
+	wheel.transform = r.inner.data.marks.wheel
+	for m in wheel.meshes:
+		m.set_instance_shader_parameter("i_still", 1.0)
+	r.inner.add_child(wheel)
+	var from := wheel.basis
+	var run := {far = 0.0, by = null}             # pushed again while it runs, it runs on from where it is
+	r.does("play_lever_1", func() -> void:
+		player.figure.play("pulse")
+		Sound.play("lever", wheel.global_position, -8.0, 1.3)
+		if run.by:
+			(run.by as Tween).kill()
+		run.by = create_tween()
+		(run.by as Tween).tween_method(func(a: float) -> void:
+			run.far = fposmod(a, TAU)
+			wheel.basis = from * Basis(Vector3.BACK, a), run.far, run.far + TAU * 5.0, 5.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		await get_tree().create_timer(0.8, false).timeout)
+
+
 func _headland() -> void:
 	var here := place("lighthouse")
 	tower = put("lighthouse", here, PI)
 	var b := beacon("light", tower.at("beacon").origin, PI, Game.has("hush", "light"))
 	b.scale = Vector3.ONE * 0.62
+	_bucket = Prop.make("lighthouse_bucket", false)
+	var inner := (rooms.lighthouse as Room).inner
+	_bucket.position = inner.data.marks.bucket.origin
+	inner.add_child(_bucket)
+	(rooms.lighthouse as Room).does("play_1_lever", _hoist)
 	stair = tower.transform * _stair()
 	way.climb(stair)
 	hush.add("light", here + Vector3(0, 0, 8), 22.0, 4)
@@ -208,8 +239,74 @@ static func _stair() -> PackedVector3Array:
 	return out
 
 
+## Heng's telescope: the rope above the summit, so near that one sees how it is laid.
+func _telescope() -> void:
+	player.hold(true)
+	Ui.quiet(true)
+	var rope := Vector3(-60, 330, -260)
+	var from: Vector3 = (rooms.observatory as Room).global_position + Vector3.UP * 9.5
+	from += (rope - from).normalized() * 6.0
+	var a := Transform3D(Basis(), from).looking_at(rope + Vector3(24, -14, 0))
+	var b := Transform3D(Basis(), from).looking_at(rope)
+	player.cam.shot(a, b, 5.0, 11.0)
+	await get_tree().create_timer(2.5, false).timeout
+	Ui.quiet(false)
+	await Ui.talk(null, ["home.observatory.5"] as Array[String])
+	player.cam.release(0.0)
+	player.hold(false)
+
+
+## The winch at the foot of the lighthouse: a jar of oil goes up to the watch room on its rope, and comes down again.
+func _hoist() -> void:
+	var r: Room = rooms.lighthouse
+	var low: Vector3 = r.inner.data.marks.bucket.origin
+	r._play("lever", r.spots.play_1_lever)
+	var t := create_tween().set_trans(Tween.TRANS_SINE)
+	for to: Array in [[low + Vector3.UP * 13.4, 7.0], [low, 5.5]]:
+		t.tween_callback(func() -> void: Sound.play("gears", r.spots.play_1_lever.global_position, -8.0))
+		t.tween_property(_bucket, "position", to[0], to[1])
+		t.tween_interval(1.6)
+	await t.finished
+
+
+## Old Zhou's glass float. Whoever knocks on it hears after a while that somebody knocks outside.
+func _knock() -> void:
+	var s: Spot = (rooms.hut as Room).spots.play_1_n_glass
+	player.hold(true)
+	(rooms.hut as Room)._face(player, s.global_position)
+	await Ui.talk(null, ["home.hut.3", "home.hut.3b"] as Array[String])
+	for i in 3:
+		Sound.play("n_glass", s.global_position, 2.0)
+		await get_tree().create_timer(0.42, false).timeout
+	player.hold(false)
+	await get_tree().create_timer(3.4, false).timeout
+	Sound.play("giant_knock")
+	wave(player.global_position, 6.0, 420.0)
+	await get_tree().create_timer(6.0, false).timeout
+
+
+## A lamp in a room that one can light and put out again. at_wick: where its wick is, seen from the room.
+func _wick(r: Room, mark: String, at_wick: Vector3) -> void:
+	var f := Flame.new(0.085)
+	f.crackle = false
+	f.full = 1.1
+	f.position = at_wick
+	r.inner.add_child(f)
+	var s: Spot = r.spots[mark]
+	s.label = "ui.use.kindle"
+	r.does(mark, func() -> void:
+		var on := f.amount < 0.5
+		r._face(player, r.to_global(at_wick))
+		player.figure.play("pulse")
+		Sound.play("lamp_kindle" if on else "ui_back", r.to_global(at_wick), -6.0)
+		f.set_amount(1.0 if on else 0.0, 0.8)
+		s.label = "ui.use.dark" if on else "ui.use.kindle"
+		await get_tree().create_timer(0.9, false).timeout)
+
+
 func _observatory() -> void:
 	put("observatory", at(161, 33), PI)
+	(rooms.observatory as Room).does("look_5", _telescope)
 	terrace = put("obs_terrace", at(154, 56))
 	mirrors = Mirrors.new()
 	add_child(mirrors)
@@ -228,7 +325,8 @@ func _on_mirrors() -> void:
 func _west() -> void:
 	put("pier_small", Vector3(-91, 0, 113), -PI * 0.5)
 	way.bridge(Vector3(-91, 0.8, 113), Vector3(-96, 0.8, 113), 0.8)
-	put("hut", at(-60, 103), 1.9)
+	put("hut", at(-62, 103, 0.5), 2.8)           # high enough that the slope stays under its floor
+	(rooms.hut as Room).does("play_1_n_glass", _knock)
 	put("net_rack", at(-78, 104), 0.5)
 	put("skiff_old", at(-82, 122), 2.4)
 	put("fish_rack", at(-66, 107.5), 0.9)
@@ -239,6 +337,7 @@ func _west() -> void:
 		way.bridge(arch_at.call(i / 8.0), arch_at.call((i + 1) / 8.0), 0.9)
 	var white := place("white")
 	put("white_house", white + Vector3(-3, 0, -1), -PI * 0.5)
+	(rooms.white_house as Room).does("play_n_glass_1", _bottles)
 	put("pot_tall", white + Vector3(1.6, 0, 4.0))
 	put("bench", white + Vector3(2.0, 0, 2.6), -PI * 0.5)
 	arch = put("arch_rock", ARCH)
@@ -255,6 +354,15 @@ func _west() -> void:
 	rings.finished.connect(_on_rings)
 	if not Game.has("beacon", "arch"):
 		rings.start()
+
+
+## The bottles over Li's floor, one after the other. The fourth is a little off: that one she still has to mend.
+func _bottles() -> void:
+	var r: Room = rooms.white_house
+	player.figure.play("pulse")
+	for i in 5:
+		Sound.note("n_glass", [2, 4, 5, 7, 9][i], r.to_global(Vector3(0.6 - 0.3 * i, 2.6, 0)), -4.0)
+		await get_tree().create_timer(0.24, false).timeout
 
 
 func _ring(x: float, z: float, to_x: float, to_z: float) -> Transform3D:
@@ -312,6 +420,14 @@ func _lights() -> void:
 	vista("stack", at(230, -341), Vector3(0, 40, 0))
 	vista("wreck", at(276, 330), Vector3(298, 5, 312))
 	vista("pines", at(344, -112), Vector3(60, 60, -40))
+
+	# for whoever climbs: a skerry off the jetty, the shoulder of the mountain, the needle out at sea, the crown of the tall stack
+	peak("skerry", Vector3(-54.4, 7.7, 266.2), 2.0).with("chair_small", -1.3, 0.9, -0.9)
+	peak("shoulder", Vector3(6.3, 56.2, -67.6), 2.2, 1.3).hang("wind_chime", 2.6)
+	var gulls := peak("gulls", Vector3(462.6, 12.2, -256.6), 0.0, 1.2)
+	gulls.with("gull_stand", 1.2, 0.5, 0.8)
+	gulls.with("gull_stand", -0.7, 1.1, -1.9)
+	peak("crown", Vector3(249, 64.7, -346.4), 1.4, 1.5).with("rope_coil", 1.1, 0.3, 0.4, 0.8)
 
 	keepsake("bottle", "bottle", at(-170, -23), 0.4)
 	keepsake("shell", "shell", at(-300, -228), 0.4)
@@ -561,6 +677,7 @@ func begin(first: bool) -> void:
 		Trace.record(player)
 	if not _home:
 		_teach()
+		_teach_hands()
 	if Game.count("beacon") >= 3 and not Game.finished():
 		warden()
 
@@ -655,9 +772,46 @@ func _teach_legs() -> void:
 	if not _shades_near():
 		await lesson("glimmer", "move", func() -> bool: return Game.count("glimmer") >= had + 3 or _shades_near())
 	if not _shades_near():
-		await lesson("jump", "jump", func() -> bool: return Keys.hit("jump") or _shades_near())
+		var tries := [0]
+		await lesson("jump", "jump", func() -> bool:
+			tries[0] += 1 if Keys.hit("jump") else 0
+			return player._leaps > 0 or tries[0] > 6 or _shades_near())      # whoever will not may go on
 	if not _shades_near():
 		await lesson("sprint", "sprint", func() -> bool: return Keys.down("sprint") or _shades_near())
+
+
+## Climbing, where one first comes to a slope that is too steep to walk up. Whoever goes on elsewhere sees the card once more, later.
+func _teach_hands() -> void:
+	if Game.steps.has("climb"):
+		return
+	for again in 2:
+		await until(func() -> bool: return Game.steps.has("all") or _climbs() or Game.steps.has("jump") and not player.held and player.mode == Player.Mode.WALK and _cliff_ahead() and not _shades_near())
+		if Game.steps.has("all") or _climbs():
+			Game.steps.climb = true              # found out without being told, or not to be told
+			return
+		var from := player.global_position
+		var climbed := [false]
+		await lesson("climb", "move", func() -> bool:
+			climbed[0] = _climbs()
+			return climbed[0] or player.global_position.distance_to(from) > 25.0 or _shades_near())
+		if climbed[0] or again == 1 or Game.steps.has("all"):
+			return
+		Game.steps.erase("climb")
+		await until(func() -> bool: return player.global_position.distance_to(from) > 60.0)
+
+
+func _climbs() -> bool:
+	return player.mode == Player.Mode.CLIMB and player.wall.used > 1.0
+
+
+## Does the land rise like a wall, higher than one can jump, some steps ahead?
+func _cliff_ahead() -> bool:
+	var here := player.global_position
+	for far: float in [2.0, 3.5]:
+		var q := here + player.facing() * far
+		if land.normal_at(q.x, q.z, 1.0).y < 0.6 and land.y_at(q.x + player.facing().x * 2.5, q.z + player.facing().z * 2.5) > here.y + 3.5:
+			return true
+	return false
 
 
 func _shades_near() -> bool:

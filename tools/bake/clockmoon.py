@@ -228,6 +228,11 @@ L.lines["sledge"] = [[float(p[0]), max(0.0, float(L.at(*p))), float(p[1])] for p
 L.path = np.maximum(L.path, 0.34 * smooth(4.2, 2.6, D)).astype(F)
 L.h = np.where(shore < 0, -0.02, L.h).astype(F)
 
+# two houses of the middle street stand beside the filled-up way: the ground does not come in through their floors (see _village() in worlds/clockmoon/story.gd)
+for x, z, hx, hz in [(24, 201, 4.6, 3.1), (10, 201, 3.9, 3.35)]:
+    out = np.maximum(np.abs(X - x) - hx, np.abs(Z - z) - hz)
+    L.h = np.minimum(L.h, 24.05 + 2.4 * np.maximum(out + 0.1, 0)).astype(F)
+
 # ---- what lies where. Path: trodden snow. Lush: dry grass that pokes through. Extra: warm bare ground
 s = L.slope()
 gentle = 1 - smooth(0.45, 0.9, s)

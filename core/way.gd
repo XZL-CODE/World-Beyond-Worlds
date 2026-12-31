@@ -89,6 +89,22 @@ func probe(space: PhysicsDirectSpaceState3D, props: Array[Prop], breathe: Callab
 		await breathe.call()
 
 
+## No way leads through a house with a door, not even through one with a window low enough to look like a gap.
+func keep_out(r: Room) -> void:
+	var box := (r.inner.global_transform * r.inner.data.bounds).grow(cell)
+	var a := _cell(box.position)
+	var b := _cell(box.end)
+	for j in range(a.y, b.y + 1):
+		for i in range(a.x, b.x + 1):
+			var m := _middle(Vector2i(i, j))
+			if r.covers(m.x, m.y):
+				_shut[Vector2i(i, j)] = true
+			for s: Vector2i in _passes.get(Vector2i(i, j), []):      # nor does a path of the land that happens to run under it
+				var on := _paths[s.x][s.y]
+				if r.covers(on.x, on.z) and absf(on.y - r.house.global_position.y) < 3.0:
+					_barred[s] = true
+
+
 ## The way goes round this rock from now on, see Scatter.big. There are hundreds of them, so they are looked at once the map is made
 ## and play has begun, a few in every frame. A boat sees to rocks by itself.
 func mind(space: PhysicsDirectSpaceState3D, rock: Array) -> void:

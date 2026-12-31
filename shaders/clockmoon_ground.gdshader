@@ -70,11 +70,13 @@ void fragment() {
 	float warm = smoothstep(0.35, 0.62, m.b + (mid - 0.5) * 0.35 + (fine - 0.5) * 0.12);
 	float k = smoothstep(0.55, 0.64, hold);
 	k = max(k, 0.35 * smoothstep(0.36, 0.54, hold));
-	// on a sharp crest the slope already looks over the edge, into the cliff behind: there the drawn triangle says how steep it is
+	// on a sharp crest the slope already looks over the edge, into the cliff behind: there the drawn triangle says how steep it is.
+	// Not near by, where the wall is broken out (see vertex): single triangles of it lie flat, and would hang there like white paper
 	float flat_ = n.y;
-	if (n.y < 0.72 && abs(face.y) > 0.64) {
+	float whole = smoothstep(60.0, 105.0, d);
+	if (whole > 0.0 && n.y < 0.72 && abs(face.y) > 0.64) {
 		float mean = 0.25 * (land_y(p.xz + vec2(1.5, 0.0)) + land_y(p.xz - vec2(1.5, 0.0)) + land_y(p.xz + vec2(0.0, 1.5)) + land_y(p.xz - vec2(0.0, 1.5)));
-		flat_ = mix(n.y, max(n.y, abs(face.y) - 0.04), smoothstep(0.10, 0.40, land_y(p.xz) - mean));
+		flat_ = mix(n.y, max(n.y, abs(face.y) - 0.04), smoothstep(0.10, 0.40, land_y(p.xz) - mean) * whole);
 	}
 	k = max(k, smoothstep(0.61, 0.66, flat_ + (cav - 0.5) * 0.16 + (mid - 0.5) * 0.08));      // on a mere slope it lies whole: no crumbs of rock in the middle of a snowfield
 	k *= smoothstep(0.0, 0.6, g_weather.z) * (1.0 - warm);

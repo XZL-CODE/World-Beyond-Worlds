@@ -208,9 +208,9 @@ void fragment() {
 			float joint = smoothstep(0.5, 0.46, max(f.x, f.y));
 			c *= mix(1.0, (0.93 + 0.1 * hash12(floor(b))) * mix(0.8, 1.0, joint), wear);
 		}
-		float streak = texture(g_noise, vec2(dot(p.xz, vec2(t.x, t.z)) * 0.9 + v_aux.w, p.y * 0.045)).r;
+		float streak = texture(g_noise, vec2(uv.x * 0.9, p.y * 0.045)).r;
 		c *= 0.70 + 0.42 * grime;
-		c = mix(c, c * vec3(0.62, 0.60, 0.55), smoothstep(0.50, 0.78, streak) * 0.55 * (1.0 - abs(n.y)) * smoothstep(0.7, 0.9, length(t.xz)));      // on walls, not on bones, whose u runs upward
+		c = mix(c, c * vec3(0.62, 0.60, 0.55), smoothstep(0.50, 0.78, streak) * 0.55 * (1.0 - 0.85 * i_still) * (1.0 - abs(n.y)) * smoothstep(0.7, 0.9, length(t.xz)));      // on walls, not on bones, whose u runs upward
 		n = normalize(n + (texture(g_noise, uv * 0.9).rgb - 0.5) * 0.12);
 		rough = 0.88;
 	}
@@ -256,7 +256,7 @@ void fragment() {
 #endif
 
 #ifndef LEAVES
-	float wet = max(g_weather.y * 0.6, smoothstep(0.55, -0.1, p.y - g_sky.w + (grime - 0.5) * 0.4) * g_rock_mix.z) * dry;
+	float wet = max(g_weather.y * 0.6 * (1.0 - i_still), smoothstep(0.55, -0.1, p.y - g_sky.w + (grime - 0.5) * 0.4) * g_rock_mix.z) * dry;
 	c *= 1.0 - 0.45 * wet;
 	rough = mix(rough, 0.22, wet * 0.8);
 	c = snow_on(c, n, face, p, -9.0 * i_still, rough);

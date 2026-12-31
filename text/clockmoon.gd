@@ -190,6 +190,17 @@ const LINES := {
 	"vista.springs.1": ["热气往上，雪往下，在半路碰见。", "Steam going up meets the snow coming down."],
 	"vista.springs.2": ["谁也没让谁。", "Neither gives way."],
 
+	"peak.tor": ["登顶 · 雪人台", "Summit · Snowman Tor"],
+	"peak.tor.line": ["雪人先到的。它没说是怎么上来的。", "The snowman got here first. It won't say how."],
+	"peak.west": ["登顶 · 西坐峰", "Summit · West Seat"],
+	"peak.west.line": ["坐下来，月亮正好在对面。", "Sit down, and the moon is just across from you."],
+	"peak.comb": ["登顶 · 冰梳", "Summit · The Ice Comb"],
+	"peak.comb.line": ["风从冰柱间梳过去，一根也没掉。", "The wind combs through the icicles and hasn't lost one yet."],
+	"peak.wall": ["登顶 · 北墙头", "Summit · Top of the North Wall"],
+	"peak.wall.line": ["有人把灯提到这么高，照见的只有雪。", "Somebody carried a lantern all this way up. It shone on snow."],
+	"peak.last": ["登顶 · 无名峰", "Summit · Nameless Peak"],
+	"peak.last.line": ["没人给它起过名字。它也没有问。", "Nobody ever gave it a name. It never asked."],
+
 	"bath.1": ["水烫，风凉，月亮刚好。", "Hot water, cold wind, and just enough moon."],
 	"bath.2": ["猴子没有说话。这是它说得最好的一句。", "The monkey says nothing. It's the best thing it has said."],
 

@@ -53,6 +53,7 @@ var _heading := ""                    ## the beacon one is on the way to
 var _awake := false
 var _hung_at := Vector3.ZERO
 var _aloft := Vector3.INF             ## where one last stood on something that hangs in the air, INF after firm ground
+var _climbed := false                ## on the way up or down a flank with one's own hands
 var _hung := 0.0                      ## seconds on a flank too steep to climb
 var _missteps: Dictionary = {}        ## how often one has fallen from each chain of stones
 var _dotted: Array[bool] = [false, false]
@@ -126,8 +127,20 @@ func _studio() -> void:
 	put("ink_stone", at(112, 254), 0.5)
 	put("brush_rest", at(107.5, 262), 1.2)
 	put("ink_house", at(140, 262), toward(at(140, 262), s))
+	_shiju_home(rooms.ink_house)
 	put("seal_stone", at(97, 250), 2.4)
 	put("ink_pavilion", at(238, 104), 0.5)
+
+
+## Her line on the wall is whole once she has her word back; and what is in the jar would like to be out of it.
+func _shiju_home(home: Room) -> void:
+	var line: Spot = home.spots.look_3
+	home.does("look_3", func() -> void: await home._look("home.ink_house.3b" if Game.has("folk", "shiju") else "home.ink_house.3", line))
+	var jar: Spot = home.spots.play_1_paper
+	home.does("play_1_paper", func() -> void:
+		Fx.burst("ink", home.to_global(Vector3(0.86, 1.05, 1.41)), {size = 0.45, amount = 0.6})
+		await home._play("paper", jar)
+		await home._look("home.ink_house.4", jar))
 
 
 func _mountain() -> void:
@@ -258,6 +271,13 @@ func _lights() -> void:
 	for v: String in ["a", "b", "c"]:
 		var q: Dictionary = land.places["vista_" + v]
 		vista(v, at(q.p.x, q.p.z), place({a = "cloud_top", b = "mountain_b", c = "dragon_face"}[v]) + Vector3.UP * 8.0)
+
+	# for whoever climbs: the tops of five hills nobody painted a way to, the last of them a nib
+	peak("knob", Vector3(208, 74.9, 208.2), 0.6).with("teacup", 1.0, 0.6, 0.5)
+	peak("brow", Vector3(-109.7, 111.3, -12.2), 1.6, 1.2).with("ink_stone", 2.0, 0.8, 0.4, 0.5)
+	peak("pines", Vector3(-123.2, 72.5, 291.7), 0.0, 1.2).with("songbird", 0.9, 0.7, 1.0, 1.3)
+	peak("stairless", Vector3(91.2, 69.1, 341), 2.0, 1.2).hang("wind_chime", 2.4)
+	peak("nib", Vector3(164.6, 90.6, 288.9), 0.0, 1.4).hang("hand_lantern", 2.0)
 
 	keepsake("ink_box", "ink_box", at(127, 254.5), 0.4)
 	keepsake("bottle", "bottle", at(-138, 6), 0.4)
@@ -783,7 +803,8 @@ func _look_down(delta: float) -> void:
 		player.cam.pitch = lerpf(player.cam.pitch, -0.36, 1.0 - exp(-delta * 2.2))
 
 
-## Somebody who hangs on a steep flank half way down has fallen too: the cloud comes up for them.
+## Somebody who slides about on a steep flank half way down has fallen too: the cloud comes up for them. Not for whoever
+## climbs there, nor while they rest on a ledge.
 func _watch(delta: float) -> void:
 	var p := player.global_position
 	var way := _carry - p
@@ -797,13 +818,17 @@ func _watch(delta: float) -> void:
 		return
 	super(delta)
 	p = player.global_position
+	if player.mode == Player.Mode.CLIMB:
+		_climbed = true
+	elif _climbed and player.is_on_floor() and _is_firm(p):
+		_climbed = false
 	if player.is_on_floor() and Engine.get_physics_frames() % 10 == 0:
 		_aloft = _hangs_under(p)
 	if _carry == Vector3.INF:
 		var back := _missed()
 		if back != Vector3.INF:
 			_fetch(back)
-	if _carry != Vector3.INF or player.is_on_floor() and _aloft != Vector3.INF or p.y > _stood.y - 4.0 or p.y < 1.0 or p.distance_to(_hung_at) > 3.0 or _is_firm(p):
+	if _carry != Vector3.INF or _climbed or player.is_on_floor() and _aloft != Vector3.INF or p.y > _stood.y - 4.0 or p.y < 1.0 or p.distance_to(_hung_at) > 3.0 or _is_firm(p):
 		_hung = 0.0
 		_hung_at = p
 		return

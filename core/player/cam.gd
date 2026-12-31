@@ -10,6 +10,7 @@ const ROOM := 0.24                   ## the ball that must fit between things
 const STOOP := 0.13                  ## so much lower it has room wherever the traveller has
 const ALONG := 7                     ## places tried between traveller and camera
 const LIFT := 0.5                    ## the most it is lifted off its line from one frame to the next
+const INDOORS := 2.7                 ## how far away it stays in a room
 const SOON := 0.25                   ## seconds it thinks ahead: a cliff about to come between is met softly
 
 var player: Player
@@ -97,8 +98,9 @@ func _wanted() -> float:
 	match player.mode:
 		Player.Mode.GLIDE: return distance + 2.4
 		Player.Mode.FLY: return distance + 3.4
+		Player.Mode.CLIMB: return distance + 1.6
 		Player.Mode.RIDE: return ride_distance
-	return distance
+	return minf(distance, INDOORS) if Room.within else distance
 
 
 ## Everything that eases: where it looks, from how far, how wide.
@@ -127,11 +129,13 @@ func _follow(delta: float) -> void:
 	_ahead = _ahead.lerp(lead, 1.0 - exp(-delta * 1.8))
 	_far = lerpf(_far, _wanted(), 1.0 - exp(-delta * 1.8))
 	_kick *= exp(-delta * 5.0)
-	var widen := clampf((_speed - 3.5) / 9.0, 0.0, 1.0) * 6.0 + _kick * 5.0
+	var widen := clampf((_speed - 3.5) / 9.0, 0.0, 1.0) * 6.0 + _kick * 5.0 + (7.0 if Room.within else 0.0)
 	_wide = lerpf(_wide, widen * (0.25 if calm else 1.0), 1.0 - exp(-delta * 4.0))
 	_shake = maxf(0.0, _shake - delta * _shake_fade)
 	_clock += delta
-	if flat.length() > 1.2:
+	if player.mode == Player.Mode.CLIMB:
+		_face_the_wall(delta)
+	elif flat.length() > 1.2:
 		_heading = atan2(-v.x, -v.z)
 		_come_round(delta)
 
@@ -153,6 +157,17 @@ func _come_round(delta: float) -> void:
 	yaw = wrapf(yaw + sin(off) * (1.3 if gliding else 0.85) * ease_in * delta, -PI, PI)
 	if _idle > 2.5:
 		pitch = lerpf(pitch, REST - (0.06 if gliding else 0.0), 1.0 - exp(-delta * 0.7 * ease_in))
+
+
+## Hands off the look control while climbing: comes round behind the climber and looks where the way goes, up most of all.
+func _face_the_wall(delta: float) -> void:
+	if _facing or player.held or _idle < 0.8:
+		return
+	var soft := smoothstep(0.8, 1.8, _idle)
+	var off := angle_difference(yaw, player.rotation.y)
+	yaw = wrapf(yaw + clampf(off, -0.9, 0.9) * 1.5 * soft * delta, -PI, PI)
+	var up := clampf(player.wall.pace.y, -1.5, 1.5)
+	pitch = lerpf(pitch, 0.02 + up * (0.16 if up > 0.0 else 0.22), 1.0 - exp(-delta * 1.1 * soft))
 
 
 ## Puts the lens where it belongs this frame.
@@ -289,13 +304,22 @@ func _free(from: Vector3, back: Vector3, trunks := true) -> float:
 	var space := get_world_3d().direct_space_state
 	var skip: Array[RID] = []
 	var stooped := false
+	var most := 1.0
 	_cast.motion = back
+	_cast.exclude = skip
+	_cast.transform = Transform3D(Basis(), from)
+	if back.length() > ROOM and not space.get_rest_info(_cast).is_empty():
+		# under a low vault or the slope of a tent the ball touches it from the start, and what it touches does not stop it: a thin ray does
+		var ray := PhysicsRayQueryParameters3D.create(from, from + back, 2)
+		var wall := space.intersect_ray(ray)
+		if wall and not (trunks and _thin(wall.rid)):
+			most = maxf((from.distance_to(wall.position) - ROOM) / back.length(), 0.08)
 	for i in 6:
 		_cast.exclude = skip
 		_cast.transform = Transform3D(Basis(), from)
 		var free := space.cast_motion(_cast)
 		if free[0] >= 1.0:
-			return 1.0
+			return most
 		if not stooped and free[0] * back.length() < 0.8:
 			# something hangs close over the head: a little lower the ball lies within the traveller, where nothing else can be
 			stooped = true
@@ -304,9 +328,9 @@ func _free(from: Vector3, back: Vector3, trunks := true) -> float:
 		_cast.transform.origin = from + back * free[1]
 		var hit := space.get_rest_info(_cast)
 		if hit.is_empty() or not (trunks and _thin(hit.rid)):
-			return maxf(free[0], 0.08)
+			return minf(most, maxf(free[0], 0.08))
 		skip.append(hit.rid)
-	return 1.0
+	return most
 
 
 ## Can the lens fly from here to there? A scene may end close to a wall, so the last half metre does not count.

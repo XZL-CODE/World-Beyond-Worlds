@@ -696,6 +696,10 @@ class Model:
         self.lamps = []
         self.marks = {}
         self.lods = []
+        self.rooms = []
+        self.walls = []        # triangles of other models that stand round this one and keep light from it
+        self.dim = 1.0         # how much of what is open here sees daylight at all: less in a room
+        self.fill = 0.0        # and how much of that light bounces about and reaches every corner
 
     def add(self, part, kind, color=C.stone, wear=0.0, glow=0.0, sway=0.0, phase=0.0, solid=False, shade=1.0):
         """color: linear rgb, one or one per vertex, or a function of positions.
@@ -731,11 +735,16 @@ class Model:
         self.shapes.append({"type": "hull", "points": np.asarray(points, float).reshape(-1, 3)})
 
     def lamp(self, kind, at, color=(1.0, 0.62, 0.28), energy=1.0, reach=7.0):
-        """kind: 'lamp' burns in the dark hours, 'window' too (close together they share one light, see core/prop.gd), 'always' by day as well"""
+        """kind: 'lamp' burns in the dark hours, 'window' too (close together they share one light, see core/prop.gd), 'always' by day as well,
+        'day' is the daylight itself that comes in at a window or a door"""
         self.lamps.append({"kind": kind, "at": list(map(float, at)), "color": list(map(float, color)), "energy": float(energy), "reach": float(reach)})
 
     def mark(self, name, at, yaw=0.0):
         self.marks[name] = {"at": list(map(float, at)), "yaw": float(yaw)}
+
+    def inside(self, at, size, yaw=0.0, round=False):
+        """a space one is indoors in: a box standing on `at`, or an upright drum (size: across, height, across)"""
+        self.rooms.append({"at": list(map(float, at)), "size": list(map(float, size)), "yaw": float(yaw), "round": bool(round)})
 
     # ---- finishing
     def triangles(self):
@@ -755,7 +764,7 @@ class Model:
     def pack(self, ao=True, rays=40, far=2.5, floor=None):
         surf = []
         solid = [p.pos[p.idx] for k, ps in self.bins.items() if not k.endswith("glass") for p, *_ in ps]      # glass throws no shade on what lies in it
-        tri = np.concatenate(solid) if solid else self.triangles()
+        tri = np.concatenate((solid or [self.triangles()]) + self.walls)
         for kind, ps in self.bins.items():
             whole = Part()
             for p, *_ in ps:
@@ -764,7 +773,7 @@ class Model:
             aux = np.concatenate([a for _, _, a, _ in ps])
             open_ = np.concatenate([s for _, _, _, s in ps]).copy()
             if ao and kind not in ("glass", "glow"):
-                open_ = open_ * occlusion(whole.pos, whole.nrm, tri, rays, far, floor)
+                open_ = open_ * (self.fill + (1 - self.fill) * occlusion(whole.pos, whole.nrm, tri, rays, far, floor)) * self.dim
             surf.append({"kind": kind, "part": whole, "tan": tangents(whole), "col": np.column_stack([np.clip(col, 0, 4), np.clip(open_, 0, 1)]), "aux": np.clip(aux, 0, 1)})
         return surf
 
@@ -773,7 +782,7 @@ class Model:
         lods: let Godot make simpler versions for the distance"""
         folder = folder or OUT
         os.makedirs(folder, exist_ok=True)
-        info = {"name": self.name, "auto_lod": bool(lods), "lamps": self.lamps, "marks": self.marks, "shapes": [], "levels": []}
+        info = {"name": self.name, "auto_lod": bool(lods), "lamps": self.lamps, "marks": self.marks, "rooms": self.rooms, "shapes": [], "levels": []}
         blob = bytearray()
 
         def put(a, dtype):

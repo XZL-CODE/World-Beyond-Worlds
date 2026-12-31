@@ -103,6 +103,7 @@ func take(state: StringName, f: Figure) -> void:
 		&"sleep": _sleep(f)
 		&"kneel": _kneel(f)
 		&"row": _row(f)
+		&"climb": _climb(f)
 
 
 ## ------------------------------------------------------------------ on foot
@@ -289,6 +290,64 @@ func _swim(f: Figure) -> void:
 	_legs(Vector3(-0.08 - 0.10 * draw * go, 0.14 + 0.16 * draw * go, 0.02 + kick), Vector3(0.08 + 0.10 * draw * go, 0.14 + 0.16 * draw * go, 0.02 - kick), 0.7)
 	knee = Vector3(0.12 + 0.7 * draw * go, 0, -1)
 	trail = 0.7
+
+
+## ------------------------------------------------------------------ on a wall
+
+const CHEST_ON_WALL := 0.62              ## height above the feet of the middle all this is measured from
+const HOLDS: Array[Vector2] = [Vector2(-0.27, 0.57), Vector2(0.27, 0.57), Vector2(-0.19, -0.30), Vector2(0.19, -0.30)]     ## left hand, right hand, feet: on the wall, from there
+const REACH := Vector2(0.11, 0.17)       ## how far each goes ahead of that place and stays behind it
+const STAYS := 0.56                      ## the part of the time a hand holds on
+const CAUGHT := 0.0                      ## when in its round a hand takes hold
+
+
+## Metres along the wall in one round of the hands.
+static func span(way: Vector2) -> float:
+	return 2.0 * (REACH * way).length() / STAYS + 0.05
+
+
+func _climb(f: Figure) -> void:
+	var s := clampf(f.lie, -0.45, 0.85)
+	var out := Vector3(0, sin(s), cos(s))
+	var up := Vector3(0, cos(s), -sin(s))
+	# the wall is where the round body leans on it, see Player: with its feet's end or, under an overhang, with its head's
+	var mid := Vector3(0, 0.28 if s > 0.0 else 1.22, 0) - out * 0.28
+	mid += up * (Vector3(0, CHEST_ON_WALL, 0) - mid).dot(up)
+	var at: Array[Vector3] = []
+	var ahead: Array[float] = []
+	for i in 4:
+		var u := fposmod(f.hold + (0.0 if i in [0, 3] else 0.5), 1.0)
+		var a := lerpf(1.0, -1.0, u / STAYS)
+		var lift := 0.0
+		if u > STAYS:
+			var k := (u - STAYS) / (1.0 - STAYS)
+			a = lerpf(-1.0, 1.0, smoothstep(0.0, 1.0, k))
+			lift = sin(PI * k)
+		var q := HOLDS[i] + REACH * f.along * a
+		# a leap along the wall: the legs push off, both hands reach
+		q = q.lerp(HOLDS[i] + f.along * (Vector2(0.10, 0.20) if i < 2 else Vector2(-0.10, -0.12)), f.dart)
+		ahead.append(a)
+		at.append(mid + Vector3(q.x, 0, 0) + up * q.y + out * (f.knobs[i] + lift * 0.08 * (1.0 - f.dart) + (0.03 if i < 2 else 0.10)))
+	var pull := (ahead[0] - ahead[1]) * 0.5 * (1.0 - f.dart)       # 1 when the left hand is ahead
+	var breath := sin(f.time * 1.9)
+	hip = mid + out * 0.235 - HIP + Vector3(f.along.x * 0.02 * pull, 0.012 * absf(pull), 0)
+	tilt = Vector3(s - 0.05, 0, pull * 0.05 * f.along.y)
+	chest = Vector3(0.10 + breath * 0.012, -pull * 0.12 * f.along.y, -pull * 0.07 * f.along.y)
+	head = Vector3(-0.42 * maxf(f.along.y, 0.0) + 0.22 * maxf(-f.along.y, 0.0) - 0.05, -f.along.x * 0.75, 0)
+	hand_l = _on_chest(at[0])
+	hand_r = _on_chest(at[1])
+	foot_l = at[2]
+	foot_r = at[3]
+	toe_l = Vector3(s - 0.55, 0.35, 0)
+	toe_r = Vector3(s - 0.55, -0.35, 0)
+	knee = Vector3(0.95, 0.35, -0.5)
+	trail = 0.1
+
+
+## A place in the figure's space as the arms take it: as if the chest stood upright.
+func _on_chest(p: Vector3) -> Vector3:
+	var c := Transform3D(turn(tilt), HIP + hip) * Transform3D(turn(chest), FigureBuild.WAIST - HIP)
+	return FigureBuild.WAIST + c.affine_inverse() * p
 
 
 ## ------------------------------------------------------------------ at rest

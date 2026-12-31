@@ -78,6 +78,8 @@ func pack(name: String) -> bool:
 		d.lamps.append({kind = l.kind, at = _p(l.at), color = Color(l.color[0], l.color[1], l.color[2]), energy = l.energy, reach = l.reach})
 	for k: String in info.marks:
 		d.marks[k] = Transform3D(Basis(Vector3.UP, info.marks[k].yaw), _p(info.marks[k].at))
+	for r: Dictionary in info.get("rooms", []):
+		d.rooms.append({at = Transform3D(Basis(Vector3.UP, r.yaw), _p(r.at)), size = _p(r.size), round = r.round})
 	DirAccess.make_dir_recursive_absolute("res://props")
 	var to := "res://props/%s.res" % name
 	var err := ResourceSaver.save(d, to, ResourceSaver.FLAG_COMPRESS)

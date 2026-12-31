@@ -1,6 +1,6 @@
 class_name Player
 extends CharacterBody3D
-## The traveller: walking, running, jumping, gliding, swimming, the light pulse, and the abilities of each world.
+## The traveller: walking, running, jumping, climbing, gliding, swimming, the light pulse, and the abilities of each world.
 ## Origin at the feet. Collides with layers 1 (land) and 2 (props), is on layer 3.
 
 signal jumped
@@ -8,10 +8,11 @@ signal landed(speed: float)
 signal pulsed(at: Vector3, reach: float, power: int)
 signal fainted
 
-enum Mode {WALK, AIR, GLIDE, SWIM, DASH, FLY, RIDE}
+enum Mode {WALK, AIR, GLIDE, SWIM, DASH, FLY, RIDE, CLIMB}
 
 const Feet := preload("res://core/player/player_feet.gd")
-const STATES: Array[String] = ["walk", "air", "glide", "swim", "dash", "fly", "ride"]
+const Wall := preload("res://core/player/player_wall.gd")
+const STATES: Array[String] = ["walk", "air", "glide", "swim", "dash", "fly", "ride", "climb"]
 
 const RISE := 20.0                   ## gravity on the way up, on the way down, and up with the key let go
 const FALL := 26.0
@@ -24,6 +25,7 @@ const DEEP := 1.1                    ## water one can no longer stand in
 const FLOAT := 1.02                  ## how far the feet hang below the surface
 const DASH_SPEED := 16.0
 const DASH_TIME := 0.22
+const TAKES := 0.2                   ## seconds of pushing against a wall on foot before the hands take hold of it
 const GREAT := 0.8                   ## seconds to hold for the great pulse
 
 var world: World
@@ -37,6 +39,8 @@ var lantern := 0.4                   ## how bright the lantern is at rest; 0 whi
 var safe := 0.0                      ## seconds during which nothing can hurt
 var spot: Spot                       ## what E would do now
 
+var wall: Wall                       ## what the hands hold on to, and how long they last
+
 var _feet: Feet
 var _out := false                    ## fainted, not awake again yet
 var _run_on := false                 ## gamepads: a click keeps running
@@ -44,7 +48,7 @@ var _stick_was := false
 var _off_ground := 0.0               ## seconds since the feet last had ground
 var _jump_early := INF               ## seconds since jump was pressed
 var _own_jump := false               ## going up by the legs, so letting go cuts it short
-var _leapt := false                  ## the second leap of this flight is used
+var _leaps := 0                      ## leaps in the air since the feet or the hands last had hold
 var _dashed := false                 ## and the dash
 var _dash := 0.0
 var _dash_wait := 0.0
@@ -59,6 +63,8 @@ var _climb := -1.0                   ## 0..1 while scrambling over a ledge
 var _climb_from := Vector3.ZERO
 var _climb_to := Vector3.ZERO
 var _climb_secs := 0.4
+var _climb_then := Mode.WALK         ## and what one does after it
+var _leaning := 0.0                  ## seconds pushing against something too steep to walk on
 var _lift := 0.0                     ## rising air told of since the last frame
 var _middle := Vector3.ZERO          ## and what way its middle lies
 var _still := false                  ## and whether it does not rise at all, see Updraft.still
@@ -103,6 +109,7 @@ func _init() -> void:
 	cam.top_level = true
 	add_child(cam)
 	_feet = Feet.new(self)
+	wall = Wall.new(self, _feet)
 
 
 func _ready() -> void:
@@ -140,6 +147,7 @@ func _physics_process(delta: float) -> void:
 	_gale_wait = maxf(0.0, _gale_wait - delta)
 	_pulse_wait = maxf(0.0, _pulse_wait - delta)
 	_open_free = maxf(0.0, _open_free - delta)
+	wall.away = maxf(0.0, wall.away - delta)
 	figure.position.y *= exp(-delta * 13.0)
 	_offer()
 	if mode == Mode.RIDE:
@@ -164,9 +172,10 @@ func _physics_process(delta: float) -> void:
 		_scramble(delta)
 	else:
 		match mode:
-			Mode.WALK, Mode.AIR: _walk(delta, aim, hands)
+			Mode.WALK, Mode.AIR: _walk(delta, aim, m, hands)
+			Mode.CLIMB: wall.go(delta, m, hands)
 			Mode.GLIDE: _glide(delta, m, hands)
-			Mode.SWIM: _swim(delta, aim, hands)
+			Mode.SWIM: _swim(delta, aim, m, hands)
 			Mode.DASH: _rush(delta)
 			Mode.FLY: _fly(delta, m, hands)
 	if not rushing:
@@ -177,13 +186,13 @@ func _physics_process(delta: float) -> void:
 
 ## ------------------------------------------------------------------ on foot and in the air
 
-func _walk(delta: float, aim: Vector3, hands: bool) -> void:
+func _walk(delta: float, aim: Vector3, m: Vector2, hands: bool) -> void:
 	var on_ground := is_on_floor() and velocity.y < 1.0
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	var top := _speed(aim)
 	if on_ground:
 		_off_ground = 0.0
-		_leapt = false
+		_leaps = 0
 		_dashed = false
 		var n := _feet.normal(get_last_slide_collision().get_collider() if get_slide_collision_count() else null, world.terrain.collider if world else null)
 		_steep = _steep + delta if n.y < Feet.STEEP else 0.0
@@ -193,11 +202,15 @@ func _walk(delta: float, aim: Vector3, hands: bool) -> void:
 			down = down.normalized()
 			var want := aim * top * 0.5
 			want -= down * minf(0.0, want.dot(down))
-			flat = flat.move_toward(want + down * 6.0, 16.0 * delta)
+			if _leaning > 0.0:           # the hands are about to take hold
+				flat = flat.move_toward(want, 27.0 * delta)
+			else:
+				flat = flat.move_toward(want + down * 6.0, 16.0 * delta)
 		else:
 			top *= 1.0 + 0.4 * minf(0.0, down.dot(aim))
 			top *= lerpf(1.0, 0.6, clampf((_depth - 0.2) / 0.9, 0.0, 1.0))
 			flat = flat.move_toward(aim * top, (27.0 if aim.length() > 0.05 else 32.0) * delta)
+			wall.rest(delta)
 		velocity = flat
 	else:
 		_off_ground += delta
@@ -219,8 +232,8 @@ func _walk(delta: float, aim: Vector3, hands: bool) -> void:
 	if _jump_early <= FORGIVE and _off_ground <= FORGIVE:
 		_jump()
 	elif not on_ground and hands:
-		if _jump_early == 0.0 and Game.can("leap2") and not _leapt and _clear() > 0.4:
-			_second_leap(aim)
+		if _jump_early == 0.0 and _leaps < Game.leaps() and (velocity.y > 0.0 or _clear() > 0.4):
+			_leap(aim)
 		elif _wants_wings():
 			_open()
 			return
@@ -228,7 +241,7 @@ func _walk(delta: float, aim: Vector3, hands: bool) -> void:
 	var was := global_position
 	move_and_slide()
 	_get_over(was, flat, aim, delta)
-	if mode == Mode.DASH or _climb >= 0.0:
+	if mode == Mode.DASH or _climb >= 0.0 or hands and _take_hold(aim, m, was, delta):
 		return
 	if is_on_floor():
 		if mode == Mode.AIR:
@@ -250,6 +263,76 @@ func _speed(aim: Vector3) -> float:
 	if aim.length() < 0.1 or not Keys.pad:
 		_run_on = false
 	return Game.run_speed() if _run_on or Keys.down("sprint") else Game.walk_speed()
+
+
+## Whoever pushes against something too steep to stand on takes hold of it: in the air at once, on foot after a moment. Steps and ledges
+## come first, see _get_over().
+func _take_hold(aim: Vector3, m: Vector2, was: Vector3, delta: float) -> bool:
+	var standing := _off_ground <= FORGIVE
+	var n := Vector3.ZERO
+	if aim.length() > 0.5:
+		var dir := aim.normalized()
+		if is_on_wall() and Vector3(get_wall_normal().x, 0, get_wall_normal().z).normalized().dot(dir) < (-0.72 if standing else -0.5) and get_wall_normal().y < Feet.STEEP:
+			n = get_wall_normal()
+		if n == Vector3.ZERO and is_on_floor():
+			var lie := _feet.normal(get_last_slide_collision().get_collider() if get_slide_collision_count() else null, world.terrain.collider if world else null)
+			if lie.y < Feet.STEEP and Vector3(lie.x, 0, lie.z).normalized().dot(dir) < -0.45:
+				n = lie
+		elif standing and n != Vector3.ZERO and (global_position - was).dot(dir) > 0.5 * _speed(aim) * delta:
+			n = Vector3.ZERO                 # one gets past it
+	if n == Vector3.ZERO:
+		_leaning = maxf(0.0, _leaning - delta * 2.0)
+		return false
+	_leaning += delta
+	if standing and _leaning < TAKES or not standing and velocity.y > 3.0:      # a jump is not cut short before it is spent
+		return false
+	if not _grab(n, m):
+		_leaning = 0.0
+		return false
+	return true
+
+
+func _grab(n: Vector3, m: Vector2) -> bool:
+	if not wall.grab(n, m):
+		return false
+	if mode == Mode.GLIDE:
+		Sound.play("umbrella_close", global_position)
+	mode = Mode.CLIMB
+	velocity = Vector3.ZERO
+	_leaning = 0.0
+	_press = 0.0
+	_steep = 0.0
+	_leaps = 0
+	_dashed = false
+	_own_jump = false
+	_open_free = 0.0
+	Sound.play("step_rock", global_position, -4.0)
+	return true
+
+
+## Off the wall and into the air. The hands take nothing for so many seconds, or one would hang there again at once.
+func _let_go(seconds: float) -> void:
+	mode = Mode.AIR
+	velocity = Vector3.ZERO
+	_off_ground = INF
+	_leaps = 0
+	_dashed = false
+	wall.away = seconds
+
+
+## The wall has become ground.
+func _stand_up() -> void:
+	mode = Mode.WALK
+	_off_ground = 0.0
+	_steep = 0.0
+	velocity = Vector3(velocity.x, 0, velocity.z)
+
+
+## Down the wall into the water.
+func _drop_in() -> void:
+	mode = Mode.SWIM
+	Sound.play("swim", global_position)
+	Fx.burst("ripple", Vector3(global_position.x, _surface, global_position.z))
 
 
 ## Up steps without noticing, and over ledges with a scramble.
@@ -323,8 +406,9 @@ func _try_ledge(dir: Vector3, reach: float, seconds: float, least := 0.2) -> boo
 	return true
 
 
-func _climb_onto(to: Vector3, seconds: float) -> void:
+func _climb_onto(to: Vector3, seconds: float, then := Mode.WALK) -> void:
 	_climb = 0.0
+	_climb_then = then
 	_climb_from = global_position
 	_climb_to = to
 	_climb_secs = seconds
@@ -340,7 +424,10 @@ func _scramble(delta: float) -> void:
 	global_position = Vector3(lerpf(_climb_from.x, _climb_to.x, over), lerpf(_climb_from.y, _climb_to.y, up), lerpf(_climb_from.z, _climb_to.z, over))
 	if _climb >= 1.0:
 		_climb = -1.0
-		mode = Mode.WALK
+		mode = _climb_then
+		if mode == Mode.CLIMB:
+			velocity = Vector3.ZERO
+			return
 		_off_ground = 0.0
 		velocity = facing() * Game.walk_speed() * 0.7
 
@@ -365,8 +452,10 @@ func _spring(height: float) -> float:
 	return sqrt(2.0 * RISE * height) - RISE * 0.5 / Engine.physics_ticks_per_second
 
 
-func _second_leap(aim: Vector3) -> void:
-	_leapt = true
+## Once more in the air. Every further one sounds higher and opens a wider ring.
+func _leap(aim: Vector3) -> void:
+	_leaps += 1
+	wall.leapt()
 	_jump_early = INF
 	var up := _spring(Game.jump_height() * 1.1)
 	_own_jump = up > velocity.y            # whatever throws one up faster than that goes on throwing
@@ -376,9 +465,13 @@ func _second_leap(aim: Vector3) -> void:
 		flat = aim * maxf(flat.length(), Game.walk_speed())
 	velocity.x = flat.x
 	velocity.z = flat.z
-	Sound.play("leap", global_position)
-	Fx.ring(global_position, 1.3, Color(1.0, 0.86, 0.6), 0.4)
-	Fx.burst("light", global_position)
+	Sound.play("leap", global_position, 0.0, pow(2.0, (_leaps - 1) * 4.0 / 12.0))
+	if _leaps == 1:
+		Fx.ring(global_position, 1.3, Color(1.0, 0.86, 0.6), 0.4)
+		Fx.burst("light", global_position)
+	else:
+		Fx.ring(global_position, 1.9, Color(0.86, 0.93, 1.0), 0.5)
+		Fx.burst("feathers", global_position, {amount = 0.5, size = 0.7})
 	jumped.emit()
 
 
@@ -469,6 +562,8 @@ func _glide(delta: float, m: Vector2, hands: bool) -> void:
 	velocity -= hold
 	if is_on_wall() and ahead.dot(-get_wall_normal()) > 0.35 and _try_ledge(ahead, LEDGE, 0.42):
 		Sound.play("umbrella_close", global_position)
+	elif is_on_wall() and m.y > 0.5 and _lift <= 0.0 and ahead.dot(-get_wall_normal()) > 0.5 and _grab(get_wall_normal(), m):
+		pass
 	elif is_on_floor():
 		_shut()
 		mode = Mode.WALK
@@ -548,6 +643,7 @@ func _gale() -> void:
 	_own_jump = false
 	_off_ground = INF
 	mode = Mode.AIR
+	wall.away = 0.6
 	_open_free = 1.6
 	Sound.play("gale", global_position)
 	Fx.burst("mist", global_position)
@@ -594,7 +690,7 @@ func _pulse(wider: float, stronger: int) -> void:
 func _feel_water() -> void:
 	_surface = world.water_at(global_position) if world else -INF
 	_depth = maxf(0.0, _surface - world.land.y_at(global_position.x, global_position.z)) if _surface > -100.0 else 0.0
-	if mode == Mode.SWIM or _climb >= 0.0 or _depth <= DEEP or global_position.y > _surface - FLOAT or velocity.y > 2.0:
+	if mode in [Mode.SWIM, Mode.CLIMB] or _climb >= 0.0 or _depth <= DEEP or global_position.y > _surface - FLOAT or velocity.y > 2.0:
 		return
 	var hard := -velocity.y > 3.0 or mode in [Mode.GLIDE, Mode.FLY, Mode.DASH]
 	mode = Mode.SWIM
@@ -605,14 +701,15 @@ func _feel_water() -> void:
 	Sound.play("splash" if hard else "swim", at)
 
 
-func _swim(delta: float, aim: Vector3, hands: bool) -> void:
+func _swim(delta: float, aim: Vector3, m: Vector2, hands: bool) -> void:
 	if _surface < -100.0:             # beyond the edge of the water
 		mode = Mode.WALK
 		_off_ground = 0.0
 		return
-	_leapt = false
+	_leaps = 0
 	_dashed = false
 	_off_ground = INF
+	wall.rest(delta)
 	var fast := 2.4 * Game.walk_speed() / 4.2 * (1.45 if hands and Keys.down("sprint") else 1.0)
 	var flat := Vector3(velocity.x, 0, velocity.z).move_toward(aim * fast, 7.0 * delta)
 	var below := _surface - FLOAT - global_position.y
@@ -638,6 +735,12 @@ func _swim(delta: float, aim: Vector3, hands: bool) -> void:
 		if _try_ledge(aim.normalized(), LEDGE + FLOAT + 0.3, 0.7, FLOAT - 0.3):
 			Sound.play("splash", global_position, -8.0)
 			return
+	var against := is_on_wall() and aim.length() > 0.5 and aim.normalized().dot(-Vector3(get_wall_normal().x, 0, get_wall_normal().z).normalized()) > 0.6
+	_leaning = _leaning + delta if against else 0.0
+	if _leaning > TAKES and mode == Mode.SWIM and hands:
+		if _grab(get_wall_normal(), m):
+			return
+		_leaning = 0.0
 	if mode == Mode.SWIM and (_depth < DEEP - 0.08 or (is_on_floor() and global_position.y > _surface - FLOAT + 0.05)):
 		mode = Mode.WALK
 		_off_ground = 0.0
@@ -653,6 +756,7 @@ func warp(at: Vector3, yaw := 0.0, cut := true) -> void:
 	if mode != Mode.RIDE:
 		mode = Mode.WALK
 	_climb = -1.0
+	_leaning = 0.0
 	_charge = -1.0
 	_off_ground = 0.0
 	_jump_early = INF
@@ -752,11 +856,11 @@ func push(v: Vector3) -> void:
 	velocity += v
 	if v.y > 1.0:
 		_own_jump = false
-		_leapt = false
+		_leaps = 0
 		_dashed = false
 		_climb = -1.0
 		_off_ground = INF
-		if mode in [Mode.WALK, Mode.SWIM, Mode.DASH, Mode.GLIDE]:
+		if mode in [Mode.WALK, Mode.SWIM, Mode.DASH, Mode.GLIDE, Mode.CLIMB]:
 			mode = Mode.AIR
 
 
@@ -778,26 +882,38 @@ func _pose(delta: float, turning: float) -> void:
 	figure.speed = minf(fast, Vector2(real.x, real.z).length() + 0.5)
 	figure.climb = velocity.y if _climb >= 0.0 or mode != Mode.WALK else real.y
 	figure.grounded = _climb < 0.0 and mode == Mode.WALK and _off_ground <= FORGIVE
-	figure.state = pose if pose != "" else ("kneel" if _out and is_on_floor() else ("air" if _climb >= 0.0 else STATES[mode]))
+	figure.state = pose if pose != "" else ("kneel" if _out and is_on_floor() else ("air" if _climb >= 0.0 and mode != Mode.CLIMB else STATES[mode]))
+	if mode == Mode.CLIMB:
+		figure.crawl = wall.pace if _climb < 0.0 else Vector2(0, 1.5)
+		figure.slope = asin(clampf(wall.n.y, -0.9, 0.9))
+		figure.bumps = wall.bumps()
 	var swing := Vector2(clampf(-turning / 4.0, -1.0, 1.0) * clampf(fast / 6.0, 0.0, 1.0), clampf(quicker / 30.0, -1.0, 1.0))
 	figure.lean = figure.lean.lerp(swing, 1.0 - exp(-delta * 9.0))
-	if not held:
+	if mode == Mode.CLIMB:
+		figure.gaze = Vector3.INF
+	elif not held:
 		figure.gaze = spot.global_position + Vector3.UP * 0.6 if spot else Vector3.INF
 
 
 ## Finds what E would do here, shows it, and does it.
 func _offer() -> void:
-	var able := not held and not _out and mode in [Mode.WALK, Mode.AIR, Mode.SWIM] and Keys.playing()
+	var able := not held and not _out and mode in [Mode.WALK, Mode.AIR, Mode.SWIM, Mode.CLIMB] and Keys.playing()
 	spot = Spot.best(global_position, facing()) if able else null
-	var label := spot.label if spot else ""
+	var label := spot.label if spot else ("ui.use.let_go" if able and mode == Mode.CLIMB else "")
 	if label != _hint:
 		_hint = label
 		Ui.hint(label)
 	if spot and Keys.hit("use"):
 		spot.use()
+	elif able and mode == Mode.CLIMB and _climb < 0.0 and Keys.hit("use"):
+		_let_go(0.7)
+		Sound.play("step_rock", global_position, -6.0, 0.9)
 
 
-func _on_step(..._foot: Array) -> void:
+func _on_step(left: bool) -> void:
+	if mode == Mode.CLIMB:
+		_on_hold(left)
+		return
 	if world == null or mode != Mode.WALK or not is_on_floor():
 		return
 	var under: Object = get_last_slide_collision().get_collider() if get_slide_collision_count() else null
@@ -805,3 +921,12 @@ func _on_step(..._foot: Array) -> void:
 	Sound.play("step_" + on, global_position, lerpf(-11.0, -3.0, clampf(figure.speed / 7.5, 0.0, 1.0)))
 	if on == "water":                     # a story may call the ground water where the world knows of none
 		Fx.burst("ripple", Vector3(global_position.x, maxf(_surface, global_position.y), global_position.z))
+
+
+## A hand has found a new hold.
+func _on_hold(left: bool) -> void:
+	if world == null or wall.slipping:
+		return
+	Sound.play("step_rock", global_position, -9.0, 1.08)
+	if left:
+		Fx.burst("dust", figure.point("left"), {amount = 0.12, size = 0.35, speed = 0.5})

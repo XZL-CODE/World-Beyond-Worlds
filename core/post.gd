@@ -10,6 +10,7 @@ var passing := 0.0                         ## looking through moving glass
 var faint := 0.0                           ## the flame is going out
 var ink := 0.0                             ## brush and wash instead of light
 var exposure := 1.0                        ## on top of the hour's own
+var indoors := 0.0                         ## eyes that have grown used to a room, see core/play/room.gd
 
 
 func _init() -> void:
@@ -30,7 +31,7 @@ func _set_paper(v: float) -> void:
 
 
 func apply(look: Dictionary) -> void:
-	mat.set_shader_parameter("u_exposure", look.exposure * exposure * PRINT)
+	mat.set_shader_parameter("u_exposure", look.exposure * exposure * PRINT * lerpf(1.0, 1.45, indoors))
 	mat.set_shader_parameter("u_saturation", look.saturation)
 	mat.set_shader_parameter("u_shade", look.shade)
 	mat.set_shader_parameter("u_tint", look.tint)

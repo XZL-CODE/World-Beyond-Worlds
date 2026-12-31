@@ -200,24 +200,74 @@ def salt_window(s, r, rng, light=0.9, phase=0.2):
         s.lamp("window", (0, 0, 0.45), energy=light, reach=6.0)
 
 
-def drift_door(s, w, tall, rng):
-    """boards from the sea, no two alike, hung between two bent posts under a crooked lintel"""
-    n = 5
+def drift_doorway(s, w, tall, rng):
+    """two bent posts under a crooked lintel; w: the free way between them"""
+    for k in (-1, 1):
+        s.add(stick(rng, (k * (w / 2 + 0.06), -0.05, 0.0), (k * (w / 2 + 0.05), tall + 0.06, 0.0), 0.062, 0.02 * k, 0.85), "wood", wood(rng))
+    s.add(stick(rng, (-w / 2 - 0.24, tall + 0.08, 0.02), (w / 2 + 0.28, tall + 0.13, 0.02), 0.075, 0.03, 0.7), "wood", wood(rng))
+    # behind the posts a frame of salt that closes on the round wall: without it the sky shows past the door from indoors
+    a, x = np.linspace(0, PI, 15), np.linspace(1, -1, 13) * (w / 2 + 0.02)
+    out = [(0.90, -0.1)] + [(0.90 * np.cos(q), tall - 0.52 + 0.90 * np.sin(q)) for q in a] + [(-0.90, -0.1)]
+    way = [(q, tall - 0.15 * abs(q / x[0]) ** 2.2) for q in x[::-1]]
+    s.add(extrude(out + [(x[-1], -0.1)] + way + [(x[0], -0.1)], 0.10, 0.018).move(0, 0, -0.005), "plaster", SALT * 0.97)
+    ring = lambda r: [(r * np.cos(q), tall - 0.52 + r * np.sin(q)) for q in a]
+    s.add(extrude([(0.88, -0.1)] + ring(0.88) + [(-0.88, -0.1), (-0.72, -0.1)] + ring(0.72)[::-1] + [(0.72, -0.1)], 0.40).move(0, 0, -0.36), "plaster", SALT * 0.95)      # and its depth, where the wall bends away
+
+
+def drift_leaf(l, w, tall, rng):
+    """boards from the sea, no two alike, from the hinge at x = 0 towards +x, or towards -x where w is negative; seen from both sides"""
+    side, w, n = np.sign(w), abs(w), 5
+    at, l = l, type("Turned", (At,), dict(add=lambda _, p, *a, **k: at.add(p if side > 0 else p.rot_y(PI), *a, **k)))(l.m)
     edge = np.cumsum(np.concatenate([[0], rng.uniform(0.75, 1.3, n)]))
-    edge = edge / edge[-1] * w - w / 2
-    s.add(box(w, tall, 0.02).move(0, tall / 2, -0.10), "wood", DEEP_WOOD * 0.35)
+    edge = edge / edge[-1] * w
+    top = lambda x: tall - 0.17 * abs(2 * x / w - 1) ** 2.2
     for i in range(n):
         x, ww = (edge[i] + edge[i + 1]) / 2, edge[i + 1] - edge[i]
-        hh = tall - 0.03 - 0.10 * abs(2 * x / w) ** 2 - rng.uniform(0, 0.03)
-        s.add(plank(rng, ww - 0.012, hh, 0.045).move(x, hh / 2 + 0.015, -0.055 + rng.uniform(-0.008, 0.008)), "wood", wood(rng, 0.16))
-    s.add(plank(rng, 0.10, w * 0.92, 0.035).rot_z(PI / 2 + 0.05).move(0, tall * 0.22, -0.018), "wood", wood(rng) * 0.85)
-    s.add(plank(rng, 0.09, w * 0.90, 0.035).rot_z(PI / 2 - 0.03).move(0, tall * 0.74, -0.018), "wood", wood(rng) * 0.85)
-    for k in (-1, 1):
-        s.add(stick(rng, (k * (w / 2 + 0.05), -0.05, 0.0), (k * (w / 2 + 0.03), tall + 0.02, 0.0), 0.062, 0.02 * k, 0.85), "wood", wood(rng))
-    s.add(stick(rng, (-w / 2 - 0.22, tall + 0.03, 0.02), (w / 2 + 0.26, tall + 0.09, 0.02), 0.075, 0.035, 0.7), "wood", wood(rng))
-    for y in (0.22, 0.74):
-        s.add(box(0.16, 0.035, 0.012, r=0.004).move(-w / 2 + 0.09, tall * y, 0.004), "metal", BRASS, wear=0.6)
-    s.add(tube([V(w * 0.32 + np.cos(a) * 0.05, tall * 0.50 + np.sin(a) * 0.05, -0.012) for a in np.linspace(0, TAU, 13)[:-1]], 0.008, 5, closed=True), "metal", BRASS, wear=0.45)
+        hh = top(x) - rng.uniform(0, 0.02)
+        l.add(plank(rng, ww - 0.010, hh, 0.045).move(x, hh / 2, rng.uniform(-0.006, 0.006)), "wood", wood(rng, 0.16))
+        l.add(box(ww, hh - 0.06, 0.012, grain=0).move(x, hh / 2 - 0.02, 0), "wood", DEEP_WOOD * 0.35)
+    for z in (-1, 1):
+        l.add(plank(rng, 0.10, w * 0.92, 0.03).rot_z(PI / 2 + 0.05 * z).move(w / 2, tall * 0.20, z * 0.036), "wood", wood(rng) * 0.85)
+        l.add(plank(rng, 0.09, w * 0.90, 0.03).rot_z(PI / 2 - 0.03 * z).move(w / 2, tall * 0.72, z * 0.036), "wood", wood(rng) * 0.85)
+        for y in (0.20, 0.72):
+            l.add(box(0.16, 0.035, 0.012, r=0.004).move(0.09, tall * y, z * 0.054), "metal", BRASS, wear=0.6)
+        l.add(tube([V(w * 0.86 + np.cos(a) * 0.05, tall * 0.50 + np.sin(a) * 0.05, z * 0.040) for a in np.linspace(0, TAU, 13)[:-1]], 0.008, 5, closed=True), "metal", BRASS, wear=0.45)
+
+
+def doorway(p, x, z0, z1, leaf, w=0.55, up=1.72):
+    """distance to the way through a wall, from z0 (indoors) to z1: upright sides, a round top. It is wider behind the leaf, which has to open"""
+    side = np.where(p[:, 1] > up, np.hypot(p[:, 0] - x, p[:, 1] - up), np.abs(p[:, 0] - x))
+    d = np.minimum(np.maximum(side - w, p[:, 2] - z1), np.maximum(side - w - 0.14, p[:, 2] - leaf))
+    return np.maximum(np.maximum(d, z0 - p[:, 2]), 0.30 - p[:, 1])
+
+
+def grown_house(H, body, room, way, lo, hi, cell, seed, solid=None):
+    """a body of salt that is hollow: one skin outside and in, cut in two where the door is. body, room, way: distances, below 0 in the salt, in the
+    room, in the doorway. What lies round the room goes to the model of the room, the rest stays the house. solid: another body to bump into"""
+    air = lambda p: np.minimum(room(p), way(p))
+    cut = lambda fn: lambda p: smax(fn(p), -air(p), 0.05)
+    p = surface(cut(body), lo, hi, cell, 2)
+    p.uv = np.stack([np.arctan2(p.pos[:, 0], p.pos[:, 2]) * 2.2, p.pos[:, 1]], 1)
+    n = cloud(p.pos, 0.8, seed) * 0.5 + 0.5
+    band = 0.5 + 0.5 * np.sin(p.pos[:, 1] * 11 + 3.0 * cloud(p.pos * [1, 0.2, 1], 0.7, seed + 5))
+    y = p.pos[:, 1]
+    c = blend(np.tile(SALT, (len(n), 1)), SHADE, 0.10 + 0.22 * n * ease(0.3, -0.5, p.nrm[:, 1]))
+    c = blend(c, BLUSH, 0.40 * n * band * ease(2.6, 0.4, y))
+    out = blend(c, EARTH, 0.55 * ease(0.75, -0.1, y + 0.35 * n) * (0.5 + 0.5 * band)) * (0.94 + 0.10 * band)[:, None]
+    # indoors: cleaner, a little warmer, darker where hands and feet and smoke have been
+    c = blend(np.tile(SALT * V(1.0, 0.975, 0.93), (len(n), 1)), BLUSH, 0.45 * n * band)
+    in_ = blend(c, EARTH, np.maximum(0.55 * ease(0.62, 0.30, y), 0.30 * n * ease(1.9, 2.9, y))) * (0.92 + 0.10 * band)[:, None]
+    near = (room(p.pos) + body(p.pos))[p.idx].mean(1) < 0
+    u = p.uv[:, 0][p.idx]
+    seam = u.max(1) - u.min(1) > PI * 2.2            # triangles across the seam behind, where the angle starts anew
+    # indoors the pattern of the plaster runs on over floor and ceiling, towards the middle: there the height alone would stretch it to nothing
+    flat = p.uv - np.hypot(p.pos[:, 0], p.pos[:, 2])[:, None] * V(0, 1)
+    for keep, at, col, uv in ((~near, H.h, out, p.uv), (near, H.r, in_, flat)):
+        for k in (False, True):
+            used, back = np.unique(p.idx[keep & (seam == k)], return_inverse=True)
+            at.add(Part(p.pos[used], p.nrm[used], uv[used] + (uv[used][:, :1] < 0) * k * V(TAU * 2.2, 0), back.reshape(-1, 3)), "plaster", col[used])
+    s = At(Model("s"), H.h.p, H.h.yaw)
+    block(H.m, s.add(surface(cut(solid or body), V(*lo) - 0.01, hi, cell, 2), "plaster"))
 
 
 def chair_at(h, rng, solid=True):
@@ -288,51 +338,199 @@ def pool_water(h, at, half, y, r=0.7):
 
 
 def salt_house_a():
-    """a low wide house grown together from two bodies, each closed by a pool rim; three pans lead down into the water"""
-    m, rng, h = build("salt_house_a", 61)
+    """a low wide house grown together from two bodies, each closed by a pool rim; three pans lead down into the water. In the large one lanterns are
+    made, the small one is a place to sleep: see _lantern_room()"""
+    import home
+    H = home.Home("salt_house_a", 61)
+    m, rng, h = H.m, H.rng, H.h
 
-    def rooms(p):
+    def rooms(p, plain=False):
         q = p + np.stack([cloud(p * [1, 0.6, 1], 0.45, k) for k in (1, 2, 3)], 1) * [0.14, 0.05, 0.14]
-        a, da = loaf(q, (-0.35, -0.2), (2.05, 1.75), 2.55, 1.15, 0.55, 0.11)
-        b, db = loaf(q, (2.05, -0.55), (1.25, 1.15), 1.80, 0.85, 0.45, 0.12)
-        top, _ = loaf(q, (-0.45, -0.30), (2.05, 1.72), 3.18, 1.25, 0.80, 0.24)
-        a = smin(a, rim(q, da + 0.02, 2.50, 0.02, 0.15, 0.8, 4), 0.12)
-        b = smin(b, rim(q, db + 0.02, 1.76, 0.02, 0.12, 0.8, 6), 0.10)
+        a, da = loaf(q, (-0.35, -0.15), (2.25, 1.95), 2.62, 1.15, 0.55, 0.11)
+        b, db = loaf(q, (2.25, -0.55), (1.30, 1.22), 1.95, 0.85, 0.45, 0.12)
+        top, _ = loaf(q, (-0.45, -0.25), (2.25, 1.92), 3.25, 1.25, 0.80, 0.24)
+        if plain:
+            return smin(smin(a, top, 0.10), b, 0.22)
+        a = smin(a, rim(q, da + 0.02, 2.57, 0.02, 0.15, 0.8, 4), 0.12)
+        b = smin(b, rim(q, db + 0.02, 1.91, 0.02, 0.12, 0.8, 6), 0.10)
         return smin(smin(a, top, 0.10), b, 0.22) + 0.014 * np.sin(q[:, 1] * 11 + 2.0 * cloud(q * [1, 0.2, 1], 0.7, 5))
 
+    room = lambda p: smax(rooms(p, True) + 0.22, 0.30 - p[:, 1], 0.03)
     door_z = 4.0 - reach(rooms, (-1.05, 1.0, 4.0), (0, 0, -1)) - 0.10
     win = V(0.45, 1.42, 4.0 - reach(rooms, (0.45, 1.42, 4.0), (0, 0, -1)) - 0.12)
 
-    pools = [((-2.30, 1.42, 0.62), 0.40, 0.42), ((-2.62, 0.98, 1.10), 0.46, 0.46), ((-2.70, 0.56, 1.72), 0.52, 0.60)]
+    pools = [((-2.50, 1.42, 0.72), 0.40, 0.42), ((-2.82, 0.98, 1.20), 0.46, 0.46), ((-2.90, 0.56, 1.82), 0.52, 0.60)]
 
     def body(p):
         d = smin(rooms(p), cascade(p, pools), 0.07)
-        arch = np.where(p[:, 1] > 1.55, np.hypot(p[:, 0] + 1.05, (p[:, 1] - 1.55) * 1.1) - 0.50, np.abs(p[:, 0] + 1.05) - 0.50)
-        d = smax(d, -np.maximum(np.maximum(arch, door_z - p[:, 2]), 0.2 - p[:, 1]), 0.07)
         d = smax(d, -np.maximum(np.hypot(p[:, 0] - win[0], p[:, 1] - win[1]) - 0.47, win[2] - p[:, 2]), 0.09)
-        d = smin(d, step_up(p, (-0.3, 0.95), (2.35, 1.75), 0.30, 1.1, seed=11), 0.10)
+        d = smin(d, step_up(p, (-0.3, 1.05), (2.45, 1.80), 0.30, 1.1, seed=11), 0.10)
         d = smin(d, step_up(p, (-0.9, 2.55), (1.65, 1.15), 0.13, 0.9, seed=14), 0.05)
         return smin(d, step_up(p, (1.75, 2.55), (1.05, 0.80), 0.20, 0.7, 0.07, seed=17), 0.05)
 
-    salt_skin(m, h, body, (-3.6, -1.5, -2.9), (4.0, 3.6, 4.3), 0.118, 3)
+    grown_house(H, body, room, lambda p: doorway(p, -1.05, 0.9, 3.0, door_z), (-3.9, -1.5, -2.9), (4.2, 3.7, 4.3), 0.118, 3)
     pool_water(h, (1.75, 2.55), (0.80, 0.56), 0.215)
     for at, r_, _ in pools:
         pool_water(h, (at[0], at[2]), (r_ * 0.93, r_ * 0.93), at[1] + 0.012)
-    drift_door(h.sub((-1.05, 0.29, door_z + 0.06)), 0.86, 1.86, rng)
-    salt_window(h.sub(win + V(0, 0, 0.03)), 0.42, rng)
+    drift_doorway(h.sub((-1.05, 0.29, door_z + 0.10)), 0.96, 1.88, rng)
+    drift_leaf(H.leaf(h.sub((-1.53, 0.33, door_z + 0.03)), opens=1.62), 0.96, 1.86, rng)
+    salt_window(h.sub(win + V(0, 0, 0.085)), 0.42, rng)
     # what somebody who lives here has by the door
-    chair_at(h.sub((0.55, 0.31, 2.25), 0.30), rng)
-    salt_basket(h.sub((-1.92, 0.29, 2.02)), 0.23, 0.29, rng)
-    rake_at(h, (1.42, 0.28, 1.86), (1.30, 2.30, 1.22), rng)
-    pole = curve([(-0.38, 2.45, 1.35), (-0.36, 2.75, 1.75), (-0.40, 2.80, 2.15), (-0.42, 2.72, 2.40)], 4)
+    chair_at(h.sub((0.55, 0.31, 2.35), 0.30), rng)
+    salt_basket(h.sub((-1.98, 0.29, 2.16)), 0.23, 0.29, rng)
+    rake_at(h, (1.50, 0.28, 2.00), (1.38, 2.30, 1.36), rng)
+    pole = curve([(-0.38, 2.50, 1.50), (-0.36, 2.78, 1.85), (-0.40, 2.82, 2.20), (-0.42, 2.74, 2.45)], 4)
     h.add(tube(pole, lambda t: 0.032 - 0.014 * t, 7), "wood", BLEACHED)
     paper_lantern(h.sub(pole[-1] - V(0, 0.01, 0)), 0.14, 0.28, 0.20, light=0.9, reach_=7.0)
-    clothes(h, (1.55, 1.95, 0.75), (3.55, 2.02, 1.05), rng)
-    chimney(h.sub((-1.35, 2.75, -0.9)), rng)
+    clothes(h, (1.70, 2.00, 0.85), (3.75, 2.05, 1.12), rng)
+    chimney(h.sub((-1.35, 2.82, -0.9)), rng)
     h.mark("door", (-1.05, 0.30, door_z + 0.85), PI)
     h.mark("step", (-0.75, 0.13, 3.35))
-    h.mark("seat", (0.55, 0.67, 2.25), 0.30)
-    return m.save(rays=32, far=1.8)
+    h.mark("seat", (0.55, 0.67, 2.35), 0.30)
+    _lantern_room(H, room)
+    return H.save(rays=32)
+
+
+def on_wall(r, room, at, way):
+    """a frame on the inner skin of a room: from `at` straight on in the direction `way`, looking back"""
+    way = norm(V(*way))
+    d = reach(lambda p: -room(p), at, way)
+    return r.sub(V(*at) + way * d, np.arctan2(-way[0], -way[2]))
+
+
+NEW_SIGNS = {
+    "沙": [[(.1, .9), (.22, .78)], [(.03, .62), (.16, .52)], [(.04, .06), (.22, .38)], [(.62, .97), (.62, .42)], [(.45, .8), (.34, .5)], [(.8, .82), (.94, .55)], [(.9, .42), (.7, .16), (.36, .02)]],
+    "云": [[(.2, .85), (.8, .85)], [(.05, .56), (.95, .56)], [(.45, .55), (.15, .1), (.8, .14)], [(.66, .36), (.9, .0)]],
+}
+SIX = "水山沙月云 "                                # what the worlds are called on six lanterns; the last has no word for itself
+
+
+LINE = cp.hang(V(-1.97, 2.42, 0.31), V(1.30, 2.42, -0.40), 0.06, 24)      # where they hang: above every hat
+
+
+def salt_lanterns():
+    """six paper lanterns on a line, hung up to dry, a word on each but the last. Dark until somebody lights them; its origin is the floor below"""
+    import trifles as T
+    m, rng, h = build("salt_lanterns", 63)
+    T.SIGNS.update(NEW_SIGNS)
+    q = LINE
+    h.add(tube(q, 0.006, 5), "rope", C.cord)
+    d = q[-1] - q[0]
+    yaw = np.arctan2(-d[2], d[0])
+    for i, s in enumerate(SIX):
+        o = q[2 + i * 4]
+        r, tall = (0.125, 0.112, 0.13, 0.115, 0.125, 0.12)[i], (0.25, 0.27, 0.22, 0.26, 0.24, 0.25)[i]
+        l = h.sub(o, yaw + rng.uniform(-0.25, 0.25))
+        paper_lantern(l, r, tall, 0.07, 0.62)
+        if s != " ":
+            for k in (0, PI):
+                p = T.sign(s, 0, 0, r * 1.15, 0.13)
+                p.bend(lambda v: np.stack([np.sin(v[:, 0] / r) * r * 1.035, v[:, 1], np.cos(v[:, 0] / r) * r * 1.035], 1))
+                l.sub((0, -0.07 - tall / 2, 0), k).add(p, "paper", INDIGO * 0.35)
+    h.lamp("always", (-0.2, 1.75, 0.0), energy=0.9, reach=5.5)
+    return m.save(rays=24, floor=None)
+
+
+def _lantern_room(H, room):
+    """where the lanterns of the shore are made: a bench of paper and hoops under the window, a warm stove, a bed in the small body"""
+    import furniture as F
+    import home
+    import trifles as T
+    r, rng, Y = H.r, H.rng, 0.302
+    grey, pale = SILVER_WOOD * 0.95, BLEACHED * 0.9
+    for o in LINE[2::4][:6]:                       # nothing to bump into, but the eye behind the traveller must not end up inside one
+        r.solid(o - (0, 0.21, 0), (0.25, 0.27, 0.25))
+    w = on_wall(r, room, (0.45, 1.42, 0.0), (0, 0, 1))
+    _window_ring(w, 0.43)
+    salt_window(w.sub((0, 0, 0.11)), 0.42, rng, light=0)
+    # mats of sea grass, one over the other
+    F.mat(r.sub((-0.35, Y, -0.30), 0.08), rng, 2.3, 1.25, hexcol(0xB7A67E), INDIGO)
+    F.mat(r.sub((1.35, Y, -0.35), -0.05), rng, 1.0, 1.3, hexcol(0xA79A78), INDIGO * 1.3, 0.016)
+    # the bench
+    t = r.sub((0.56, Y, 1.00), PI)
+    F.high_table(t, rng, 1.35, 0.60, 0.64, grey)
+    top = t.sub((0, 0.645, 0))
+    paper_lantern(Standing(top.sub((0.44, 0, 0.02))), 0.12, 0.24, 0.0, 0.40)
+    hoops(top.sub((0.10, 0, -0.06)), 0.115, 0.25)
+    for i in range(5):                     # sheets, cut and counted
+        top.add(sheet([[(-0.19, 0, -0.13), (0.19, 0, -0.13)], [(-0.19, 0, 0.13), (0.19, 0, 0.13)]], (0, 1, 0)).rot_y(rng.uniform(-0.12, 0.12)).move(-0.26 + rng.uniform(-0.01, 0.01), 0.004 + i * 0.004, 0.02), "paper", tone_of(rng, PAPER))
+    T.oil_lamp(top.sub((-0.56, 0, -0.10)), rng, BRASS, light=0.45)
+    T.bowls(top.sub((-0.52, 0, 0.15)), rng, 1, 0.055, SALT, INDIGO, sticks=False)
+    T.brush(top.sub((-0.52, 0, 0.15)), (0.0, 0.03, 0.0), (0.09, 0.15, 0.03), 0.006)
+    for i in range(4):
+        top.add(tube(curve([(0.02 + 0.05 * i, 0.004 + 0.003 * i, 0.17), (0.14 + 0.04 * i, 0.012, 0.20 - 0.02 * i), (0.30 + 0.02 * i, 0.006, 0.17)], 4), 0.0035, 4), "metal", BRASS, wear=0.4)
+    F.stool(r.sub((0.52, Y, 0.40)), rng, 0.17, 0.38, pale, cushion=INDIGO)
+    r.mark("seat_1", (0.52, Y + 0.40, 0.42), 0)
+    r.mark("look_1", (-0.10, Y, 0.62), PI / 2 - 0.5)
+    for i in range(3):                     # hoops of wire on a nail over the bench
+        a = np.linspace(0, TAU, 25)[:-1]
+        q = 0.10 + 0.022 * i
+        w.add(tube(np.stack([0.66 + np.cos(a) * q, 0.10 - q + np.sin(a) * q, np.full(24, 0.045 + 0.008 * i)], 1), 0.0045, 4, closed=True), "metal", BRASS, wear=0.4)
+    # stove, wood, and what keeps warm beside it
+    F.round_stove(r.sub((-1.50, Y, -1.05), 0.62), rng, 0.23, 0.76, 2.42, color=C.brass * 0.10 + V(0.012, 0.012, 0.014), light=0)
+    T.shoes(r.sub((-1.86, Y, -0.42), PI / 2), rng, ("boots",), colors=(INDIGO, DEEP_WOOD, INDIGO))
+    # shelf along the back
+    s = on_wall(r, room, (0.12, 1.35, 0.0), (0, 0, -1))
+    s = r.sub((0.12, Y, s.point((0, 0, 0))[2] * -1 + 0.02))
+    F.shelf(s, rng, 1.35, 1.30, 4, ("baskets", _folded_lanterns, "jars", _folded_lanterns), 0.29, grey)
+    T.candles(s.sub((-0.40, 1.33, 0.15)), rng, 4, SALT)
+    T.scroll_jar(r.sub((-0.86, Y, -1.52)), rng, 9, 0.125, 0.36, SALT, INDIGO)
+    # an oar that has nothing to do here
+    c = r.sub((-2.02, Y, 0.32), PI / 2)
+    c.add(stick(rng, (0.0, 0.42, 0.20), (0.05, 1.98, 0.02), 0.021, 0.006, 0.9), "wood", BLEACHED * 0.95)
+    c.add(box(0.15, 0.50, 0.026, 0.012, 2, div=(1, 4, 1)).rot_x(-0.10).move(0, 0.24, 0.21), "wood", BLEACHED)
+    for i in range(5):
+        c.add(tube([(0.044 + np.cos(a) * 0.026, 1.62 + 0.035 * i + 0.008 * a / TAU, 0.062 - 0.004 * i + np.sin(a) * 0.026) for a in np.linspace(0, TAU, 9)], 0.010, 4), "cloth", LINEN)
+    r.mark("look_2", (-1.55, Y, 0.36), -PI / 2)
+    # the bed in the small body, a lantern no larger than a fist over it
+    F.bed(r.sub((3.08, Y, -0.93), -PI / 2), rng, 0.92, 1.78, 0.30, grey, (INDIGO, LINEN, hexcol(0xA9B6BE), hexcol(0xB9AE90)), LINEN)
+    r.mark("bed_1", (2.12, Y + 0.38, -0.93), -PI / 2)
+    paper_lantern(r.sub((2.35, 1.72, -0.25)), 0.075, 0.13, 0.05, 0.6)
+    r.lamp("always", (2.20, 1.50, -0.42), energy=0.55, reach=3.2)
+    T.books(r.sub((2.72, Y, -0.17), 0.4), rng, 4)
+    # the line of lanterns is a model of its own, see salt_lanterns(): it can be lit
+    r.mark("play_1_lamp_kindle", (-0.55, Y, -0.38), PI)
+    r.mark("look_3", (1.15, Y, -0.28), PI)
+    home.daylight(r, (-0.95, 1.55, 0.95), 1.1, 5.0)
+    H.room.inside(r.point((-0.35, 0.1, -0.15)), (4.2, 3.4, 3.7))
+    H.room.inside(r.point((2.3, 0.1, -0.55)), (2.3, 1.8, 2.2))
+
+
+def _window_ring(w, r):
+    """the collar between a round window and the wall behind it, which bends away from it"""
+    w.add(lathe([(r - 0.02, 0.12), (r + 0.03, 0.13), (r + 0.07, 0.09), (r + 0.10, -0.10)][::-1], 32, 1).rot_x(PI / 2), "plaster", SALT * 0.95)
+
+
+class Standing(At):
+    """a frame in which a paper lantern stands on its foot instead of hanging"""
+
+    def __init__(self, at):
+        super().__init__(at.m, at.p + V(0, 0.255, 0), at.yaw, at.size)
+
+
+def tone_of(rng, c, by=0.05):
+    return np.asarray(c) * (1 + rng.uniform(-by, by))
+
+
+def hoops(at, r, tall):
+    """a lantern before it gets its paper: rings of brass wire on six ribs"""
+    prof = lambda t: r * (0.52 + 0.48 * np.sin(t * PI) ** 0.7)
+    for i in range(7):
+        t = i / 6
+        at.add(tube([V(np.cos(a) * prof(t), 0.006 + tall * t, np.sin(a) * prof(t)) for a in np.linspace(0, TAU, 19)[:-1]], 0.0036, 4, closed=True), "metal", BRASS, wear=0.45)
+    for k in range(6):
+        a = k * TAU / 6
+        at.add(tube([V(np.cos(a) * prof(t), 0.006 + tall * t, np.sin(a) * prof(t)) for t in np.linspace(0, 1, 9)], 0.0028, 4), "metal", BRASS, wear=0.45)
+
+
+def _folded_lanterns(at, w, h, d):
+    """on a shelf: lanterns pressed flat, and two that stand"""
+    n = int(w / 0.23)
+    for i in range(n):
+        x = -w / 2 + (i + 0.5) * w / n
+        tall = (0.05, 0.05, 0.17, 0.05, 0.045)[(i * 2 + 1) % 5]
+        r = 0.088 + 0.008 * (i % 3)
+        at.add(lathe([(0, 0), (r * 0.6, 0)] + [(r * (1.0 if k % 2 else 0.9) * (1 if tall < 0.1 else 0.62 + 0.4 * np.sin(k / 9 * PI)), 0.008 + (tall - 0.016) * k / 9) for k in range(10)] + [(r * 0.6, tall), (0, tall)], 14, 1).move(x, 0.003, d / 2), "paper", PAPER * (0.92 + 0.05 * (i % 3)), glow=0.0)
 
 
 def clothes(h, a, b, rng):
@@ -364,25 +562,34 @@ def chimney(h, rng):
 def stair_line(t):
     """the outside stair of salt_house_b: angle, radius and height for t 0..1"""
     a = -0.75 - 2.35 * t
-    return a, 2.28 - 0.10 * t, 0.30 + 2.42 * t
+    return a, 2.62 - 0.10 * t, 0.30 + 2.42 * t
 
 
 def salt_house_b():
-    """a house like a stack of bowls: a stair grows up round it to a roof with a rim, a chair, and a small room for looking out"""
-    m, rng, h = build("salt_house_b", 67)
+    """a house like a stack of bowls: a stair grows up round it to a roof with a rim, a chair, and a small room for looking out, which is open below:
+    from the round room one sees up into it. See _keepers_room()"""
+    import home
+    H = home.Home("salt_house_b", 67)
+    m, rng, h = H.m, H.rng, H.h
     steps = 9
 
-    def rooms(p):
+    G = 0.34                                       # as much wider than it was, so that there is a room in it
+
+    def rooms(p, plain=False):
         q = p + np.stack([cloud(p * [1, 0.6, 1], 0.5, k + 20) for k in (1, 2, 3)], 1) * [0.10, 0.04, 0.10]
         r = np.hypot(q[:, 0], q[:, 2])
-        d = r - 2.02 + 0.09 * np.clip(q[:, 1], -0.5, 9)
+        d = r - 2.02 - G + 0.09 * np.clip(q[:, 1], -0.5, 9)
         a = pile(d, q[:, 1], -1.6, 2.72, 0.30)
+        c = np.hypot(q[:, 0] - 0.35, q[:, 2] + 0.62) - 1.08 + 0.16 * np.clip(q[:, 1] - 2.6, 0, 3)
+        if plain:
+            return smin(a + 0.24, pile(c, q[:, 1], 1.6, 4.32, 0.60) + 0.20, 0.10)
         a = smin(a, np.where(p[:, 1] > 2.2, rim(q, d + 0.10, 2.86, 0.02, 0.15, 0.7, 24), 9), 0.10)
-        c = np.hypot(q[:, 0] - 0.35, q[:, 2] + 0.62) - 0.98 + 0.16 * np.clip(q[:, 1] - 2.6, 0, 3)
-        b = pile(c, q[:, 1], 2.0, 4.15, 0.42)
-        b = smin(b, rim(q, c + 0.03, 4.02, 0.02, 0.11, 0.8, 26), 0.10)
-        cap = np.sqrt(((q - [0.35, 4.08, -0.62]) ** 2 * [1, 1.6, 1]).sum(1)) - 0.55
+        b = pile(c, q[:, 1], 2.0, 4.22, 0.42)
+        b = smin(b, rim(q, c + 0.03, 4.08, 0.02, 0.11, 0.8, 26), 0.10)
+        cap = np.sqrt(((q - [0.35, 4.14, -0.62]) ** 2 * [1, 1.6, 1]).sum(1)) - 0.60
         return smin(a, smin(b, cap, 0.12), 0.12) + 0.012 * np.sin(q[:, 1] * 11 + 2.0 * cloud(q * [1, 0.2, 1], 0.7, 25))
+
+    room = lambda p: smax(rooms(p, True), 0.30 - p[:, 1], 0.03)
 
     def stairs(p, smooth):
         a = np.arctan2(p[:, 0], p[:, 2])
@@ -392,7 +599,7 @@ def salt_house_b():
         top = 0.30 + 2.42 * k
         r = np.hypot(p[:, 0], p[:, 2])
         off = np.maximum(np.maximum(-0.75 - 2.35 - a, a + 0.75), 0) * r
-        d = np.maximum(r - 2.62 + 0.06 * p[:, 1] - 0.05 * cloud(p * [1, 0, 1], 1.1, 31), off)
+        d = np.maximum(r - 2.62 - G + 0.06 * p[:, 1] - 0.05 * cloud(p * [1, 0, 1], 1.1, 31), off)
         s = pile(d, p[:, 1] - top, -5, 0.0, 0.05)
         lip = np.maximum(np.hypot(d + 0.03, p[:, 1] - (0.34 + 2.42 * t)) - 0.085, off)
         return smin(s, lip, 0.05)
@@ -402,48 +609,172 @@ def salt_house_b():
     eye = V(0.35, 3.42, -0.62)
     win = eye + way * (3.0 - reach(rooms, eye + way * 3.0, -way) - 0.10)
 
-    pools = [((1.98, 1.62, 0.55), 0.38, 0.40), ((2.22, 1.12, 1.12), 0.44, 0.46), ((2.22, 0.62, 1.86), 0.50, 0.62)]
+    pools = [((2.30, 1.62, 0.64), 0.38, 0.40), ((2.50, 1.12, 1.26), 0.44, 0.46), ((2.46, 0.62, 2.06), 0.50, 0.62)]
 
     def body(p, smooth=False):
         d = smin(smin(rooms(p), stairs(p, smooth), 0.03), cascade(p, pools), 0.07)
-        gap = np.hypot(p[:, 0] - np.sin(-3.1) * 2.15, p[:, 2] - np.cos(-3.1) * 2.15)
+        gap = np.hypot(p[:, 0] - np.sin(-3.1) * (2.15 + G), p[:, 2] - np.cos(-3.1) * (2.15 + G))
         d = smax(d, -np.maximum(gap - 0.46, 2.74 - p[:, 1]), 0.05)                       # where the stair comes through the rim
-        arch = np.where(p[:, 1] > 1.55, np.hypot(p[:, 0] - 0.45, (p[:, 1] - 1.55) * 1.1) - 0.48, np.abs(p[:, 0] - 0.45) - 0.48)
-        d = smax(d, -np.maximum(np.maximum(arch, door_z - p[:, 2]), 0.2 - p[:, 1]), 0.07)
         q = p - win
         d = smax(d, -np.maximum(np.sqrt(np.maximum((q * q).sum(1) - (q @ way) ** 2, 0)) - 0.40, -(q @ way)), 0.08)
-        d = smin(d, step_up(p, (0.2, 1.75), (1.85, 1.25), 0.30, 1.0, seed=41), 0.08)
-        return smin(d, step_up(p, (0.75, 2.95), (1.35, 0.95), 0.13, 0.8, seed=44), 0.05)
+        d = smin(d, step_up(p, (0.2, 2.0), (1.95, 1.30), 0.30, 1.0, seed=41), 0.08)
+        return smin(d, step_up(p, (0.75, 3.15), (1.35, 0.95), 0.13, 0.8, seed=44), 0.05)
 
-    lo, hi = (-3.1, -1.5, -3.1), (3.1, 4.8, 4.3)
-    salt_skin(m, h, body, lo, hi, 0.112, 23, coarse=0)
+    grown_house(H, body, room, lambda p: doorway(p, 0.45, 1.2, 3.4, door_z), (-3.5, -1.5, -3.5), (3.6, 4.9, 4.6), 0.115, 23, lambda p: body(p, True))
     for at, r_, _ in pools:
         pool_water(h, (at[0], at[2]), (r_ * 0.93, r_ * 0.93), at[1] + 0.012)
-    s = At(Model("s"), h.p, h.yaw)
-    block(m, s.add(surface(lambda p: body(p, True), V(*lo) - 0.01, hi, 0.30, 2), "plaster"))
-    drift_door(h.sub((0.45, 0.29, door_z + 0.06)), 0.84, 1.86, rng)
-    salt_window(h.sub(win + way * 0.03, np.arctan2(way[0], way[2])), 0.36, rng)
-    chair_at(h.sub((-1.02, 2.72, 0.80), -0.35), rng)
+    drift_doorway(h.sub((0.45, 0.29, door_z + 0.10)), 0.96, 1.88, rng)
+    drift_leaf(H.leaf(h.sub((0.93, 0.33, door_z + 0.03)), opens=-1.62), -0.96, 1.86, rng)
+    salt_window(h.sub(win + way * 0.07, np.arctan2(way[0], way[2])), 0.36, rng)
+    chair_at(h.sub((-1.14, 2.72, 0.95), -0.35), rng)
     # a pole on the roof, a line of lanterns down to the door
-    top = V(1.42, 4.35, 0.62)
-    h.add(stick(rng, (1.36, 2.55, 0.72), top, 0.045, 0.03, 0.6), "wood", BLEACHED)
-    h.post((1.38, 2.6, 0.7), 0.06, 1.7)
-    foot = V(1.95, 0, 2.95)
+    top = V(1.62, 4.35, 0.74)
+    h.add(stick(rng, (1.56, 2.55, 0.84), top, 0.045, 0.03, 0.6), "wood", BLEACHED)
+    h.post((1.58, 2.6, 0.82), 0.06, 1.7)
+    foot = V(2.05, 0, 3.15)
     h.add(stick(rng, foot + V(0, -0.7, 0), foot + V(0.05, 1.98, 0.02), 0.042, 0.03, 0.75), "wood", BLEACHED)
     h.post(foot, 0.06, 1.95)
     line = cp.hang(top - V(0, 0.08, 0), foot + V(0.05, 1.93, 0.02), 0.22, 16)
     h.add(tube(line, 0.007, 4), "rope", C.cord)
     for i, r in ((4, 0.095), (8, 0.12), (12, 0.105)):
         paper_lantern(h.sub(line[i]), r, r * 2.0, 0.09, light=0.7 if i == 8 else 0.0, reach_=6.0)
-    salt_basket(h.sub((-1.05, 0.29, 2.45)), 0.21, 0.26, rng)
-    salt_basket(h.sub((-1.32, 0.28, 2.12), 0.6), 0.17, 0.22, rng)
-    rake_at(h, (-0.52, 0.28, 2.38), (-0.42, 2.38, 1.74), rng)
-    spyglass(h.sub((-0.15, 2.72, 1.42)), rng)
+    salt_basket(h.sub((-1.10, 0.29, 2.72)), 0.21, 0.26, rng)
+    salt_basket(h.sub((-1.42, 0.28, 2.40), 0.6), 0.17, 0.22, rng)
+    rake_at(h, (-0.62, 0.28, 2.66), (-0.52, 2.38, 2.05), rng)
+    spyglass(h.sub((-0.15, 2.72, 1.62)), rng)
     h.mark("door", (0.45, 0.30, door_z + 0.85), PI)
-    h.mark("step", (0.75, 0.13, 3.55))
-    h.mark("roof", (-0.55, 2.72, 0.95))
-    h.mark("seat", (-1.02, 3.08, 0.80), -0.35)
-    return m.save(rays=32, far=1.8)
+    h.mark("step", (0.75, 0.13, 3.75))
+    h.mark("roof", (-0.55, 2.72, 1.10))
+    h.mark("seat", (-1.14, 3.08, 0.95), -0.35)
+    _keepers_room(H, room, win, way)
+    return H.save(rays=32)
+
+
+def salt_lamp():
+    """the large lantern that hangs from the lookout down into the round room, dark until somebody pulls it up. Its origin is the hook in the roof"""
+    m, rng, h = build("salt_lamp", 69)
+    h.add(tube([(0, 0, 0), (0.004, -0.9, 0), (0, -1.62, 0)], 0.009, 6), "rope", C.cord)
+    l = h.sub((0, -1.5, 0))
+    paper_lantern(l, 0.25, 0.44, 0.12, 0.60)
+    a = np.linspace(0, TAU, 25)[:-1]
+    for y, q in ((-0.125, 0.15), (-0.56, 0.15)):
+        l.add(wire_twist(np.stack([np.cos(a) * q, np.full(24, y), np.sin(a) * q], 1), 0.007), "metal", BRASS, wear=0.4)
+    l.add(tube([(0, -0.57, 0), (0.004, -0.66, 0), (0, -0.74, 0)], [0.010, 0.016, 0.004], 6), "rope", INDIGO)
+    h.lamp("always", (0, -1.85, 0), energy=1.1, reach=6.0)
+    return m.save(rays=24, floor=None)
+
+
+def _keepers_room(H, room, win, way):
+    """a keeper of lamps lives here: five things on a shelf and a place left free, a lamp being cleaned, a bed; a ladder up to the lookout"""
+    import furniture as F
+    import home
+    import trifles as T
+    from inkcloud_props import paperweight
+    r, rng, Y = H.r, H.rng, 0.302
+    grey, pale = SILVER_WOOD * 0.95, BLEACHED * 0.9
+    round_ = lambda a, high=1.0: on_wall(r, room, (0, high, 0), (np.sin(a), 0, np.cos(a)))
+    foot = lambda a, d: r.sub((np.sin(a) * d, Y, np.cos(a) * d), a + PI)
+    w = on_wall(r, room, (0.35, 3.42, -0.62), way)
+    _window_ring(w, 0.37)
+    salt_window(w.sub((0, 0, 0.13)), 0.36, rng, light=0)
+    # the middle: a rug, a low round table, a lamp in pieces on it
+    F.rug(r.sub((-0.22, Y, -0.10)), rng, 2.1, 2.1, "round", "braid", (hexcol(0xA79A78), INDIGO, LINEN, hexcol(0x8C93A0), hexcol(0xB9AE90)))
+    t = r.sub((-0.30, Y, -0.22))
+    F.round_table(t, rng, 0.42, 0.36, grey)
+    top = t.sub((0, 0.365, 0))
+    for i, (x, z) in enumerate(((-0.17, -0.12), (0.02, -0.24), (0.22, -0.10))):
+        T.oil_lamp(top.sub((x, 0, z), i), rng, (BRASS, BRASS * 0.55, hexcol(0x7C8F86))[i], h=(0.15, 0.11, 0.18)[i])
+    top.add(lathe([(0.05, 0), (0.062, 0.004), (0.075, 0.05), (0.066, 0.055), (0.05, 0.012)], 16, 0.8).move(0.14, 0, 0.15), "metal", BRASS, wear=0.6)
+    top.add(rod((-0.06, 0.012, 0.20), (0.05, 0.012, 0.26), 0.009, 6), "metal", BRASS, wear=0.6)
+    p = sheet([[(x, 0.012 + 0.012 * np.sin(x * 40 + z * 23), z) for x in np.linspace(-0.12, 0.12, 9)] for z in np.linspace(-0.09, 0.09, 6)], (0, 1, 0))
+    top.add(p.rot_y(0.5).move(-0.17, 0, 0.13), "cloth", hexcol(0x8C93A0))
+    T.bottle(top.sub((0.30, 0, 0.06)), rng, "round", 0.17, hexcol(0x8A7B45), "火", LINEN)
+    F.stool(r.sub((-0.12, Y, 0.50)), rng, 0.17, 0.30, pale, cushion=INDIGO)
+    r.mark("seat_1", (-0.12, Y + 0.32, 0.48), PI)
+    r.mark("look_2", (0.22, Y, 0.10), PI)
+    # the shelf along the wall, and what stands on it: every world one has come through, in order
+    high, R0 = Y + 0.92, 1.96
+    A = np.linspace(-2.32, -0.92, 29)
+    on = lambda a, d, y: np.stack([np.sin(a) * d, 0 * a + y, np.cos(a) * d], 1)
+    r.add(sheet(np.stack([on(A, R0 - 0.30, high), on(A, R0 + 0.10, high)]), (0, 1, 0)), "wood", BLEACHED * 0.95)
+    r.add(sheet(np.stack([on(A, R0 - 0.30, high - 0.045), on(A, R0 + 0.10, high - 0.045)]), (0, -1, 0)), "wood", SILVER_WOOD * 0.7)
+    r.add(tube(on(A, R0 - 0.30, high - 0.022), lambda t: 0.027 + 0.004 * np.sin(t * 60), 6), "wood", BLEACHED * 0.85)
+    for a in (-2.16, -1.62, -1.08):
+        r.add(stick(rng, on(np.array([a]), R0 + 0.10, high - 0.36)[0], on(np.array([a]), R0 - 0.24, high - 0.04)[0], 0.024, 0.04, 0.9, 3, 6), "wood", wood(rng))
+    for a in np.linspace(A[0], A[-1], 5):
+        r.sub((np.sin(a) * (R0 - 0.08), 0, np.cos(a) * (R0 - 0.08)), a).solid((0, Y + 0.48, 0), (0.55, 0.96, 0.38))
+    spots = [r.sub((np.sin(a) * (R0 - 0.13), high + 0.002, np.cos(a) * (R0 - 0.13)), a + PI) for a in np.linspace(-2.18, -1.06, 6)[::-1]]
+    f = spots[0]                           # a glass float on a ring of rope
+    f.add(tube([(np.cos(a) * 0.055, 0.012, np.sin(a) * 0.055) for a in np.linspace(0, TAU, 17)[:-1]], 0.013, 5, closed=True), "rope", C.cord)
+    T._float(f.sub((0, 0.112, 0)), 0.10, hexcol(0x6FA39B))
+    f.add(sphere(0.1012, 28, 18).move(0, 0.112, 0), "paint", lambda v, y=f.p[1] + 0.112: hexcol(0x6FA39B) * (0.55 + 0.7 * np.clip((v[:, 1:2] - y) * 8 + 0.35, 0, 1)))
+    _hills_in_a_dish(spots[1], rng)
+    T.sand_glass(spots[2], rng, 0.24, wood=DEEP_WOOD)
+    g = At(r.m, spots[3].p, spots[3].yaw, 1.45)
+    paperweight(g)
+    e = spots[4].sub((0, 0, 0.0))          # a painted scroll, open as far as the first mountain
+    for x in (-0.105, 0.105):
+        T.scroll(e, (x, 0.02, -0.02), (x, 0.25, -0.02), 0.017, PAPER, INDIGO, DEEP_WOOD)
+    e.add(sheet([[(-0.10, 0.035, -0.012), (0.10, 0.035, -0.012)], [(-0.10, 0.235, -0.012), (0.10, 0.235, -0.012)]], (0, 0, 1)), "paper", SALT, glow=0.05)
+    for pts, c in (([(-0.095, 0.075), (0.0, 0.075), (-0.028, 0.115), (-0.052, 0.155), (-0.068, 0.125)], 0.50), ([(-0.045, 0.065), (0.095, 0.065), (0.068, 0.115), (0.038, 0.195), (0.022, 0.175), (0.0, 0.115)], 0.22),
+                   ([(-0.095, 0.045), (0.05, 0.045), (0.01, 0.068), (-0.05, 0.075)], 0.11)):
+        e.add(T.flat(pts).move(0, 0, -0.0105 + 0.002 * (0.5 - c)), "paper", V(1, 1, 1.05) * c)
+    e.add(T.disc(0.012, 12, -0.055, 0.205).move(0, 0, -0.010), "paper", hexcol(0xC8705A))
+    q = spots[5]                           # and nothing: a ring in the dust, as wide as the foot of a lantern
+    q.add(lathe([(0.135, 0.001), (0.062, 0.0016)][::1], 26, 3), "plaster", BLEACHED * 1.12)
+    q.add(lathe([(0.050, 0.0016), (0, 0.0016)], 20, 3), "plaster", BLEACHED * 1.12)
+    r.mark("look_1", (np.sin(-1.62) * 1.42, Y, np.cos(-1.62) * 1.42), -1.62)
+    # oil under the shelf, and somebody who lives behind it
+    for a, k, c in ((-2.12, 0.17, hexcol(0x6B5648)), (-1.90, 0.13, hexcol(0x8A7B45)), (-1.36, 0.16, hexcol(0x7C6A58)), (-1.14, 0.12, SHADE)):
+        F.pot(foot(a, 1.72), rng, k, k * 2.0, c, LINEN if k > 0.14 else None)
+    T.mouse_hole(on_wall(r, room, (0, Y + 0.05, 0), (np.sin(-1.63), 0, np.cos(-1.63))).sub((0, -0.05, 0.012)), rng, 0.1, hexcol(0x6F8C78))
+    # hat and robe by the door
+    k = -0.42
+    T.pegs(on_wall(r, room, (0, 1.88, 0), (np.sin(k), 0, np.cos(k))).sub((0, 0, 0.02)), rng, ("hat", "bag"), 0.42, pale, (INDIGO, INDIGO, LINEN))
+    r.mark("look_3", (np.sin(-0.46) * 1.45, Y, np.cos(-0.46) * 1.45), -0.42)
+    # a bed along the right-hand wall
+    b = r.sub((np.sin(1.72) * 1.42, Y, np.cos(1.72) * 1.42), 1.72 - PI / 2)
+    F.bed(b.sub((0, 0, -0.88)), rng, 0.84, 1.72, 0.30, grey, (hexcol(0xA9B6BE), LINEN, INDIGO, hexcol(0xB9AE90)), LINEN)
+    r.mark("bed_1", (np.sin(1.72) * 1.42, Y + 0.38, np.cos(1.72) * 1.42), 1.72 - PI / 2)
+    # behind: a chest, and the ladder to the lookout
+    F.chest(foot(2.62, 1.98), rng, 0.66, 0.40, 0.40, pale, BRASS * 0.7)
+    T.candles(foot(2.62, 1.98).sub((0.05, 0.412, 0.20)), rng, 3, SALT)
+    F.ladder(r.sub((0.52, Y, -0.42), 0.0), rng, 2.75, 0.36, 0.20, pale)
+    r.solid((0.52, Y + 0.6, -0.50), (0.40, 1.2, 0.10))
+    n = 5                                  # boards across the back of the lookout, a cushion on them
+    for i in range(n):
+        z = -1.02 - i * 0.105
+        l = np.sqrt(max(0.90**2 - (z + 0.62) ** 2, 0.02))
+        r.add(box(2 * l, 0.035, 0.098).shift_uv(rng.uniform(0, 5), 0).move(0.35, 3.02 + rng.uniform(-0.003, 0.003), z), "wood", wood(rng))
+    F.pillow(r, 0.42, 0.11, 0.36, 0.02, 3.045, -1.20, INDIGO, 0.3)
+    r.add(sheet([[(x, y, z + 0.012 * np.sin(x * 25)) for x in np.linspace(-0.30, 0.12, 9)] for y, z in ((3.05, -1.22), (3.06, -1.02), (3.04, -0.95), (2.86, -0.945), (2.68, -0.95))], lambda p: V(0, 0.3, -1) * np.ones((len(p), 1))), "cloth", LINEN)
+    # the lamp's rope runs over a hook in the roof to a cleat by the shelf
+    c = on_wall(r, room, (0, 1.45, 0), (np.sin(-2.62), 0, np.cos(-2.62)))
+    end = V(np.sin(-2.62) * 1.88, 1.45, np.cos(-2.62) * 1.88)
+    turn = V(-0.24, 2.44, -1.07)
+    r.add(tube([(-0.05, 3.98, -0.60), turn + V(0.03, 0.06, 0.03), turn, end * [0.98, 0, 0.98] + V(0, 2.16, 0), end], 0.008, 5), "rope", C.cord)
+    r.add(tube([turn + V(np.cos(a) * 0.022, np.sin(a) * 0.022 + 0.018, 0) for a in np.linspace(0, TAU, 9)[:-1]], 0.006, 5, closed=True), "metal", BRASS, wear=0.5)
+    c.add(stick(rng, (-0.10, 0.0, 0.05), (0.10, 0.02, 0.05), 0.018, 0.03, 0.9, 3, 6), "wood", wood(rng))
+    c.add(rod((0, 0.01, -0.03), (0, 0.01, 0.05), 0.014, 6), "metal", BRASS, wear=0.5)
+    for k in range(4):                     # wound round it crosswise
+        q = np.linspace(0, TAU, 21)[:-1]
+        c.add(tube(np.stack([np.sin(q) * (0.066 + 0.004 * k), 0.010 + np.sin(2 * q) * 0.026, 0.060 + 0.007 * k + 0.012 * np.cos(q)], 1), 0.0075, 5, closed=True), "rope", C.cord)
+    r.mark("play_1_lamp_kindle", (np.sin(-2.62) * 1.45, Y, np.cos(-2.62) * 1.45), -2.62)
+    home.daylight(r, (0.35, 3.3, -0.45), 0.9, 4.5)
+    home.daylight(r, (0.35, 1.5, 1.25), 0.9, 4.5)
+    H.room.inside((0, 0.1, 0), (4.3, 4.3, 4.3), round=True)
+
+
+def _hills_in_a_dish(at, rng):
+    """the valley as one keeps it at home: a shallow glazed tray, three stones like mountains, moss, a boat no longer than a nail"""
+    at.add(box(0.27, 0.030, 0.15, 0.012, 2).move(0, 0.022, 0), "paint", C.celadon, wear=0.1)
+    at.add(box(0.245, 0.004, 0.125).move(0, 0.037, 0), "metal", WATER, wear=0.0)
+    for k in (-1, 1):
+        at.add(box(0.03, 0.012, 0.12).move(k * 0.09, 0.005, 0), "paint", C.celadon * 0.7)
+    for x, z, q, t in ((-0.055, -0.02, 0.034, 0.17), (-0.01, 0.015, 0.024, 0.10), (0.075, -0.015, 0.028, 0.13)):
+        p = lathe([(q * 1.2, 0), (q * 0.95, t * 0.25), (q * 0.9, t * 0.7), (q * 0.5, t * 0.94), (0, t)], 9, 0.8)
+        at.add(cp.worn(p, 0.008, 22, int(t * 1000)).move(x, 0.035, z), "stone", lambda v, y=at.p[1] + t * 0.5: np.where(v[:, 1:2] > y + 0.06, hexcol(0x66774A), hexcol(0x8F9489)), wear=0.3)
+    at.add(sphere(1, 6, 3).scale(0.016, 0.004, 0.006).move(0.028, 0.041, 0.042), "wood", DEEP_WOOD)
 
 
 def spyglass(h, rng):
@@ -1500,7 +1831,7 @@ def vessel_ink_box():
     return m.save(ao=False, floor=None)
 
 
-ALL = {f.__name__: f for f in (scroll_stand, salt_house_a, salt_house_b, star_node, keeper_lamp, wick_rail, salt_bridge, float_lantern, moon_boat, chair_small,
+ALL = {f.__name__: f for f in (scroll_stand, salt_house_a, salt_house_b, salt_lanterns, salt_lamp, star_node, keeper_lamp, wick_rail, salt_bridge, float_lantern, moon_boat, chair_small,
                                vessel_bottle, vessel_shell, vessel_teacup, vessel_music_box, vessel_hand_drum, vessel_snow_shaker, vessel_ink_box)}
 
 if __name__ == "__main__":

@@ -58,6 +58,17 @@ func place(name: String) -> Vector3:
 	return places[name].p
 
 
+## No tree of these lists stands within so many metres of these places: x, z, metres.
+func bare(names: Array[String], places: Array[Vector3]) -> void:
+	for list in names:
+		var a: PackedFloat32Array = lists.get(list, PackedFloat32Array())
+		var left := PackedFloat32Array()
+		for k in range(0, a.size(), 8):
+			if not places.any(func(p: Vector3) -> bool: return Vector2(a[k] - p.x, a[k + 2] - p.y).length() < p.z):
+				left.append_array(a.slice(k, k + 8))
+		lists[list] = left
+
+
 ## Transforms of a scatter list, optionally one variant only.
 func transforms(name: String, variant := -1) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []

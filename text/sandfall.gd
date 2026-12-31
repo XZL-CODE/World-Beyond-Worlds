@@ -154,6 +154,16 @@ const LINES := {
 	"vista.d.1": ["日晷只听太阳的，那座钟谁也不听。", "The sundial goes by the sun. The clock up there goes by nobody."],
 	"vista.d.2": ["两边都没说错，就差五分。", "Neither of them is wrong. They are only five minutes apart."],
 
+	"peak.dune": ["登顶 · 铃坡", "Summit · Bell Dune"],
+	"peak.dune.line": ["骆驼走到半坡就不肯了，托人把铃铛带了上来。", "The camel would only go halfway. It sent its bell up with somebody."],
+	"peak.needle": ["登顶 · 针", "Summit · The Needle"],
+	"peak.needle.line": ["站得下一个人、一盏灯。再来一位，得排队。", "Room for one person and one lamp. Anyone else will have to queue."],
+	"peak.table": ["登顶 · 石桌", "Summit · The Stone Table"],
+	"peak.table.line": ["桌子这么大，摆了一只罐子。罐子是空的。", "A table this size, laid with one pot. The pot is empty."],
+	"peak.horn": ["登顶 · 赤角", "Summit · Red Horn"],
+	"peak.horn.line": ["风先到的。它没走峡谷。", "The wind was here first. It didn't take the canyon."],
+	"peak.roof": ["登顶 · 石屋脊", "Summit · Roof of the Rocks"],
+	"peak.roof.line": ["比大沙丘矮六米。沙丘还在长，石头不急。", "Six metres short of the great dune, which is still growing. The rock is in no hurry."],
 
 	"manta.1": ["沙子低下去，又高起来，像有什么在底下翻身。", "The sand sinks and rises, as if something under it were turning over."],
 	"manta.2": ["它们叫它沙鳐。它没有应过。", "They call it the manta. It has never answered to that."],

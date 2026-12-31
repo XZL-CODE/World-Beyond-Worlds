@@ -35,6 +35,13 @@ var _at := 0
 var _fresh := 0.0
 var _was := Vector3.INF
 var _jam := 0.0
+var _under := 0.0                     ## seconds of flying against the underside of something,
+var _under_at := Vector3.ZERO
+var _round: Array[Vector3] = []       ## and the way out from under it and up beside it
+var _round_for := 0.0
+var _drop := 0.0                      ## seconds of falling clear of a wall it has let go of, towards something further down
+var _hung := 0.0                      ## seconds on a wall without getting on, and where
+var _hung_at := Vector3.ZERO
 var _side := 0.0
 var _side_for := 0.0
 var _again := 0                       ## how often in a row it was held up at the same place
@@ -164,7 +171,7 @@ func _think(delta: float) -> void:
 	if Game.waiting > 0 and p.mode == Player.Mode.WALK and p.is_on_floor() and not Ui._in_danger(p):
 		press("boon", 0.05, 0.8)
 		return
-	if _card(p):
+	if _card(p) or _hangs(p, delta):
 		return
 	if _riddle_of != w.id:
 		_riddle_of = w.id
@@ -203,6 +210,8 @@ func _watch(w: World, p: Player, delta: float) -> void:
 		_calm = 0.0
 	if _calm > 15.0 and fmod(_calm, 15.0) < delta:
 		say("  ... %s at %.1v, %.1f m from it, %s%s%s" % [goal, p.global_position, far, Player.STATES[p.mode], ", held" if p.held else "", ", offered " + p.spot.label if p.spot else ""])
+		if _calm > 40.0:
+			say("      " + _state(p))
 		if _riddle and _riddle.has_method("about"):
 			say("      " + _riddle.about(w, p))
 	if _calm > PATIENCE:
@@ -213,6 +222,14 @@ func _watch(w: World, p: Player, delta: float) -> void:
 
 
 ## What may keep the traveller from moving.
+## What a look at the traveller would show, for a place where nothing moves any more.
+func _state(p: Player) -> String:
+	var shades := Shade.all.filter(func(s: Shade) -> bool: return s.global_position.distance_to(p.global_position) < 15.0).map(
+			func(s: Shade) -> String: return "%s at %.1v life %d%s" % [Shade.Does.keys()[s.does], s.global_position, s.life, "" if s.visible else " asleep"])
+	return "keys %.1v %s, jam %.1f, aside %.1f, again %d, path %d of %d, way %.1f; card %s, boons %d, lantern %.1f, climb %.2f, wedged %.2f, out %s; touches %d; shades %s" % [Keys.bot_move, _keys, _jam, _side_for, _again,
+			_at, _path.size(), _fresh, Ui.hud._step_id if Ui.hud.has_step() else "none", Game.waiting, p.lantern, p._climb, p._wedged, p._out, p.get_slide_collision_count(), shades]
+
+
 func _why_still(p: Player) -> Array[String]:
 	var out: Array[String] = []
 	if p.held:
@@ -233,6 +250,18 @@ func _why_still(p: Player) -> Array[String]:
 		if s.busy:
 			out.append("%s is being used" % s.label)
 	return out if out else ["free"] as Array[String]
+
+
+## On a wall and getting nowhere, under a ledge or a wheel: whoever plays leaps off backwards and tries another way.
+func _hangs(p: Player, delta: float) -> bool:
+	_hung = _hung + delta if p.mode == Player.Mode.CLIMB and p.global_position.distance_to(_hung_at) < 0.5 else 0.0
+	if _hung == 0.0:
+		_hung_at = p.global_position
+	if _hung < 2.0:
+		return false
+	Keys.bot_move = Vector2(0, -1)
+	press("jump", 0.1, 0.5)
+	return true
 
 
 ## Shades: stand and let out the light.
@@ -257,7 +286,7 @@ func _card(p: Player) -> bool:
 		return false
 	match Ui.hud._step_id:
 		"look": Keys.bot_look = Vector2(0.03, 0)
-		"jump": press("jump", 0.1, 1.0)
+		"jump": press("jump", 0.12, 0.1)
 		"sprint": press("sprint", 0.5, 0.5)
 		"pulse", "charge": press("pulse", 0.9, 0.5)
 		"guide": press("guide", 0.05, 1.5)
@@ -274,13 +303,25 @@ func go(p: Player, w: World, to: Vector3, delta: float) -> void:
 	if p.mode == Player.Mode.RIDE:
 		_steer(p, w, to)
 		return
-	if p.spot and p.spot.label != "ui.use.rest" and (p.spot.global_position.distance_to(to) < 6.0 or p.spot.label in ["ui.use.kindle", "ui.use.look"]):
+	if p.spot and p.spot.label not in ["ui.use.rest", "ui.use.open", "ui.use.close"] and (p.spot.global_position.distance_to(to) < 6.0 or p.spot.label in ["ui.use.kindle", "ui.use.look"]):
 		press("use", 0.05, 0.6)
 		return
+	if _drop > 0.0:
+		_drop -= delta
+		if p.mode == Player.Mode.AIR and not p.is_on_floor():
+			return
 	var here := p.global_position
 	var over := here.y - maxf(w.way.floor_at(here.x, here.z), 0.0)
 	if over > 8.0 and (here.y > to.y + 4.0 or _flat(to - here).length() > 60.0) and Game.can("glide") and not _stairs(w, here):
 		_leap_off(p, to)
+		return
+	if Game.can("fly") and fmod(_calm, 50.0) > 25.0 and here.distance_to(to) > 14.0:
+		# long enough on foot: whoever has wings goes there through the air
+		if p.mode == Player.Mode.CLIMB:
+			Keys.bot_move = Vector2(0, -1)
+			press("jump")
+		else:
+			_fly_to(p, to + Vector3.UP * (10.0 if _flat(to - here).length() > 10.0 else 0.0))
 		return
 	_fresh -= delta
 	if _fresh <= 0.0 or _path.is_empty():
@@ -377,6 +418,16 @@ func tilt(p: Player, pitch: float, quick := 0.18) -> void:
 func _walk_towards(p: Player, at: Vector3, delta: float) -> void:
 	var way := _flat(at - p.global_position)
 	turn(p, way)
+	if p.mode == Player.Mode.CLIMB and at.y < p.global_position.y + 1.0:
+		# took hold of something beside the way: off it again, and look for the way from down there
+		Keys.bot_move = Vector2.ZERO
+		press("use")
+		_fresh = 0.0
+		_side = 1.0 if randf() < 0.5 else -1.0
+		_side_for = 1.0
+		if at.y < p.global_position.y - 2.5:
+			_drop = 0.9
+		return
 	if _side_for > 0.0:
 		_side_for -= delta
 		# caught at the same place again: a step back first, as out of a corner between two trunks
@@ -387,7 +438,7 @@ func _walk_towards(p: Player, at: Vector3, delta: float) -> void:
 		hold("sprint")
 	# held up: jump, then step aside, then think again
 	if _was.is_finite():
-		_jam = _jam + delta if p.global_position.distance_to(_was) < 0.02 else maxf(0.0, _jam - delta * 2.0)
+		_jam = _jam + delta if _flat(p.global_position - _was).length() < 0.02 else maxf(0.0, _jam - delta * 2.0)
 	_was = p.global_position
 	# up a slope and down again, up and down again: that is not getting on either
 	_beat += delta
@@ -400,11 +451,16 @@ func _walk_towards(p: Player, at: Vector3, delta: float) -> void:
 		press("jump", 0.25, 0.4)
 	if _jam > 1.4:
 		_jam = 0.0
-		_fresh = 0.0
-		_side = 1.0 if randf() < 0.5 else -1.0
-		_again = mini(_again + 1, 3) if p.global_position.distance_to(_stood) < 3.0 else 0
-		_stood = p.global_position
-		_side_for = 0.9 + 0.7 * _again         # caught at the same place once more, one goes round it in a wider bow
+		_aside(p)
+
+
+## A step to the side, and then think again. Caught at the same place once more, one goes round it in a wider bow.
+func _aside(p: Player) -> void:
+	_fresh = 0.0
+	_side = 1.0 if randf() < 0.5 else -1.0
+	_again = mini(_again + 1, 3) if p.global_position.distance_to(_stood) < 3.0 else 0
+	_stood = p.global_position
+	_side_for = 0.9 + 0.7 * _again
 
 
 ## In rising air: leap, open the umbrella, stay in the middle.
@@ -422,9 +478,29 @@ func _rise(p: Player, foot: Vector3) -> void:
 ## With wings: up from the ground, and then where one looks.
 func _fly_to(p: Player, to: Vector3) -> void:
 	if p.is_on_floor():
+		_round.clear()
 		press("jump", 0.3, 0.2)
 		return
-	var d := to + Vector3.UP * 1.6 - p.global_position
+	var secs := get_physics_process_delta_time()
+	var here := p.global_position
+	_under += secs
+	if here.distance_to(_under_at) > 0.6 or to.y < here.y + 1.0:
+		_under = 0.0
+		_under_at = here
+	if _under > 0.8:
+		_under = 0.0
+		_round_for = 6.0
+		var away := _flat(here - to)
+		away = (away if away.length() > 0.3 else Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU)).normalized() * 7.0
+		_round = [here + away - Vector3.UP * 1.6, Vector3(here.x + away.x, to.y + 2.0, here.z + away.z)]
+	_round_for -= secs
+	if _round_for <= 0.0:
+		_round.clear()
+	elif _round.size() and here.distance_to(_round[0] + Vector3.UP * 1.6) < 1.5:
+		_round.remove_at(0)
+	if _round.size():
+		to = _round[0]
+	var d := to + Vector3.UP * 1.6 - here
 	turn(p, _flat(d), 0.15)
 	tilt(p, atan2(d.y, _flat(d).length()), 0.15)
 	if d.length() > 1.2:

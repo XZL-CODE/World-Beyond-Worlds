@@ -34,6 +34,8 @@ var lamps: Dictionary = {}            ## id -> Lamp
 var beacons: Dictionary = {}          ## id -> Beacon
 var people: Dictionary = {}           ## id -> Folk
 var vistas: Dictionary = {}           ## id -> Vista
+var rooms: Dictionary = {}            ## id -> Room, the houses one can enter
+var peaks: Dictionary = {}            ## id -> Peak
 var chosen := ""                       ## the beacon picked on the map: until it burns it is the one to go to
 var bound_for := ""                    ## the one the goal points to when none was picked
 var is_raised := false
@@ -167,6 +169,8 @@ func prepare() -> void:
 	for p in props():
 		if PropData.exists(p):
 			_keep.append(PropData.of(p))
+			for q in Room.parts(p):
+				_keep.append(PropData.of(q))
 		if ResourceLoader.exists("res://creatures/%s.gd" % p):
 			_keep.append(load("res://creatures/%s.gd" % p))     # reading its thousand lines takes a tenth of a second
 
@@ -213,6 +217,7 @@ func raise() -> void:
 	way = Way.new(land, has_sea())
 	await lay()
 	get_tree().call_group("evening", "evening", evening)      # some lamps have been changed since they were put down
+	_bare_floors()
 	_set_down_cradle()
 	life = Life.new()
 	life.world = self
@@ -222,6 +227,9 @@ func raise() -> void:
 	await get_tree().physics_frame
 	await way.probe(get_world_3d().direct_space_state, _solid, breathe)
 	_solid.clear()
+	for r: Room in rooms.values():
+		if r.doors.size():
+			way.keep_out(r)
 	# before the graphics chip's programs, if any are being made: otherwise whoever leaves this world soon would have to wait for those, see below
 	_survey = WorkerThreadPool.add_task(way.survey, true, "survey")
 	Game.noted.connect(_on_noted)
@@ -528,7 +536,7 @@ func _on_noted(kind: String, what: String) -> void:
 		to_stage(14.0)
 		if Game.count("beacon") >= 3:
 			warden()
-	if kind in ["folk", "vista", "keep"]:
+	if kind in ["folk", "vista", "peak", "keep"]:
 		Game.store.call_deferred()     # so that little is lost if the machine goes out
 
 
@@ -558,6 +566,14 @@ func put(prop: String, where: Vector3, yaw := 0.0, size := 1.0, solid := true) -
 	if size != 1.0:
 		p.scale = Vector3.ONE * size
 	add_child(p)
+	if solid and Room.exists(prop):
+		var nth := 1
+		while rooms.has(prop if nth == 1 else "%s_%d" % [prop, nth]):
+			nth += 1
+		var r := Room.new(prop if nth == 1 else "%s_%d" % [prop, nth], p)
+		r.world = self
+		rooms[r.id] = r
+		p.add_child(r)
 	var box := p.data.bounds.size * size
 	if solid and box.y > 1.0 and maxf(box.x, box.z) > 1.8:
 		_solid.append(p)
@@ -598,6 +614,17 @@ func vista(vista_id: String, where: Vector3, toward: Vector3) -> Vista:
 	add_child(v)
 	vistas[vista_id] = v
 	return v
+
+
+## A high place worth the climb: a cairn with a pennant. where: the ground it stands on, so high that nobody comes there by a road.
+func peak(peak_id: String, where: Vector3, yaw := 0.0, size := 1.0) -> Peak:
+	var p := Peak.new(peak_id, size)
+	p.world = self
+	p.position = where
+	p.rotation.y = yaw
+	add_child(p)
+	peaks[peak_id] = p
+	return p
 
 
 func folk(folk_id: String, look: Dictionary, where: Vector3, yaw := 0.0) -> Folk:
@@ -877,6 +904,31 @@ func footing(p: Vector3, floor_body: Object = null) -> String:
 ## ------------------------------------------------------------------ for shaders
 
 static var _height: ImageTexture
+
+
+## No grass grows through the floor of a house one can enter, and no twig through its walls.
+func _bare_floors() -> void:
+	if rooms.is_empty():
+		return
+	var m: Image = land.mask.duplicate()
+	var n := m.get_width()
+	var cell := land.span / n
+	for r: Room in rooms.values():
+		var a := r.house.global_transform * r.inner.data.bounds
+		for j in range(int((a.position.z / land.span + 0.5) * n), int((a.end.z / land.span + 0.5) * n) + 1):
+			for i in range(int((a.position.x / land.span + 0.5) * n), int((a.end.x / land.span + 0.5) * n) + 1):
+				var x := ((i + 0.5) / n - 0.5) * land.span
+				var z := ((j + 0.5) / n - 0.5) * land.span
+				if i >= 0 and j >= 0 and i < n and j < n and r.covers(x, z, cell * 0.6):
+					var c := m.get_pixel(i, j)
+					m.set_pixel(i, j, Color(c.r, 0.0, c.b, c.a))
+	m.generate_mipmaps()
+	_mask.update(m)
+	var n_moved := scatter.make_way(rooms.values(), land)
+	if n_moved and OS.has_feature("editor"):
+		print("%d plants stepped back from the houses" % n_moved)
+
+
 static var _mask: ImageTexture
 static var _hush: ImageTexture
 

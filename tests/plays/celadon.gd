@@ -99,7 +99,7 @@ func _leap(bot: Node, p: Player, to: Vector3, brink: float) -> void:
 	var left := flat.length()
 	var root := p.velocity.y * p.velocity.y - 2.0 * 26.0 * d.y
 	var fall := maxf(0.15, (p.velocity.y + sqrt(maxf(0.0, root))) / 26.0)
-	if not p._leapt and p.velocity.y < 1.5 and (root <= 4.0 or left - 1.2 > 8.0 * fall):
+	if p._leaps < Game.leaps() and p.velocity.y < 1.5 and (root <= 4.0 or left - 1.2 > 8.0 * fall):
 		bot.press("jump", 0.4, 0.05)
 	var v := Vector3(p.velocity.x, 0, p.velocity.z).length()
 	Keys.bot_move = Vector2(0, clampf((left / fall - v) * 0.8 + 0.4, -1.0, 1.0)) if _seen(p, to) else Vector2.ZERO

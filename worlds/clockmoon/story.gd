@@ -7,6 +7,7 @@ const Chimes := preload("res://worlds/clockmoon/chimes.gd")
 const Works := preload("res://worlds/clockmoon/works.gd")
 const Runaway := preload("res://worlds/clockmoon/runaway.gd")
 const Sledge := preload("res://worlds/clockmoon/sledge.gd")
+const Houses := preload("res://worlds/clockmoon/houses.gd")
 const Tortoise := preload("res://worlds/clockmoon/passer.gd")
 const Children := preload("res://worlds/sandfall/passer.gd")
 const Clock := preload("res://worlds/sandfall/clock.gd")
@@ -23,6 +24,7 @@ const PEOPLE := {
 const LAMPS: Array[String] = ["terrace", "stair", "upper", "plum", "roofs", "lower", "shore", "tree", "springs", "works", "tower", "pass"]
 const HANDS: Array[float] = [715.0, 716.6, 718.3, 720.0]    ## what the moon says after so many beacons
 const GLASS := 800.0                 ## the ball this world lies in, round (0, 30, 0)
+const HOMES: Array[String] = ["snow_house_a", "snow_house_a_2", "snow_house_a_3", "snow_house_b", "snow_house_b_2", "snow_house_b_3", "snow_house_c", "snow_house_c_2", "snow_house_c_3", "snow_house_c_4"]
 const HOURGLASS := Clock.HOURGLASS
 const BATH := Vector3(190.6, 0, 117.6)     ## where one sits in the hot water
 const LETTER := Vector3(17, 0, -315)
@@ -60,7 +62,7 @@ func props() -> Array[String]:
 		"gear_axle", "works_drum", "works_top", "sledge", "dog", "dog_run", "dog_head", "dog_tail", "rabbit_lantern", "macaque", "macaque_head", "fox", "fox_head", "fox_tail", "fox_shop", "persimmon",
 		"spring_bath", "letter_ice", "letter", "snowman", "stone_lantern_snow", "rope_line", "snow_shaker", "desk_giant", "desk_long", "scroll_giant",
 		"tortoise_walking", "tortoise_walking_neck", "tortoise_walking_skull", "tortoise_walking_arm", "tortoise_walking_shin", "tortoise_walking_foot", "tortoise_walking_rod", "tortoise_tail",
-		"paper_lantern_ink", "moth_moon", "moth_moon_cocoon"] as Array[String])
+		"paper_lantern_ink", "moth_moon", "moth_moon_cocoon"] as Array[String]) + HOMES.map(func(h: String) -> String: return h + "_own")
 
 
 func cradle() -> Dictionary:
@@ -129,6 +131,9 @@ func _terrace() -> void:
 	var step := _house.at("door").origin if _house.has_mark("door") else at(58.2, 380.2)
 	var out := Vector3(-sin(Clock.FACING), 0, -cos(Clock.FACING))
 	door = _ice_over(Vector3(step.x, place("clock_house").y, step.z) + out * 0.5, Clock.FACING, "chime_ice", 1.12, "door")
+	if rooms.has("clock_house"):
+		(rooms.clock_house as Room).doors[0].spot.enabled = door.gone        # frozen shut until then
+		Houses.furnish(rooms.clock_house)
 	put("stone_lantern_snow", at(51, 373.5), 0.6)
 	put("snowman", at(47, 384), -2.4, 0.8)
 	keepsake("snow_shaker", "snow_shaker", at(66.5, 371.5), 0.8)
@@ -138,10 +143,12 @@ func _terrace() -> void:
 func _village() -> void:
 	for h: Array in [["a", "snow_house_a", -41, 249, 0.0], ["b", "snow_house_b", -27.4, 249, PI * 0.5], ["c", "snow_house_c", -14.5, 249, 0.0],
 			["e", "snow_house_b", 10, 201, PI * 0.5], ["f", "snow_house_a", 24, 201, 0.0], ["g", "snow_house_c", 37.5, 201, 0.0],
-			["h", "snow_house_a", -34, 148, 0.1], ["i", "snow_house_c", 24, 148, -0.1], ["j", "snow_house_b", 38, 146, 0.2], ["k", "snow_house_c", 32, 250, 0.1]]:
+			["h", "snow_house_a", -39, 144.5, 0.1], ["i", "snow_house_c", 24, 148, -0.1], ["j", "snow_house_b", 35.6, 143.4, 0.2], ["k", "snow_house_c", 32, 250, 0.1]]:
 		var p := at(h[2], h[3])
 		p.y = [37.0, 24.0, 11.0][0 if h[3] > 230 else (1 if h[3] > 180 else 2)]
 		_roofs[h[0]] = put(h[1], p, h[4])
+	for h in HOMES:
+		_furnish(h)
 	for x: Array in [[-24, 184.6, 0.0], [-39.2, 195, PI * 0.5], [-9, 195, PI * 0.5]]:
 		var l := put("rope_line", at(x[0], x[1], 4.4), x[2], 1.0, false)
 		for e: float in [-6.0, 6.0]:
@@ -165,6 +172,16 @@ func _village() -> void:
 	rabbit.caught.connect(_on_caught)
 	rabbit.home.connect(_on_home)
 	rabbit.visible = not _done("rabbit.3")
+
+
+## The rooms of a kind of house are alike. What only this household has lies among them, see tools/bake/clockmoon_homes.py.
+func _furnish(home: String) -> void:
+	if not rooms.has(home) or not PropData.exists(home + "_own"):
+		return
+	var p := Prop.make(home + "_own", false)
+	for m in p.meshes:
+		m.set_instance_shader_parameter("i_still", 1.0)
+	(rooms[home] as Room).inner.add_child(p)
 
 
 func _rabbit_times() -> int:
@@ -199,6 +216,8 @@ func _rabbit_way() -> Array[PackedVector3Array]:
 
 func _lake() -> void:
 	_tower = put("bell_tower", place("bell_tower"), -1.845)
+	if rooms.has("bell_tower"):
+		Houses.furnish(rooms.bell_tower)
 	var rope := Spot.new("clockmoon.use.rope", 2.6, _pull_rope)
 	var hangs := _tower.at("rope").origin if _tower.has_mark("rope") else place("bell_tower")
 	rope.position = Vector3(hangs.x, place("bell_tower").y + 0.3, hangs.z)
@@ -275,6 +294,8 @@ func _wilds() -> void:
 	var f := place("fox")
 	if PropData.exists("fox_shop"):
 		put("fox_shop", at(f.x + 1.5, f.z - 3.5), 2.68 + PI * 0.0)
+		if rooms.has("fox_shop"):
+			Houses.furnish(rooms.fox_shop)
 	else:
 		put("shrine", at(f.x + 1.2, f.z - 3.2), PI - 0.4)
 	put("stone_lantern_snow", at(f.x - 5.0, f.z + 1.0), 0.0)
@@ -318,6 +339,12 @@ func _lights() -> void:
 	hush.add("gears", at(168, -28), 19.0, 4, 2)
 	hush.add("fall", at(32, -300), 17.0, 4, 2)
 	hush.add("pass", at(-322, -232), 19.0, 5, 2)
+	# for whoever climbs: two tors in the east and west, the shoulder over the icefall, the north wall, and the one nobody looks at
+	peak("tor", at(391, 180, -0.1), 0.6, 1.2).with("snowman", 1.9, 0.6, -0.4, 0.8)
+	peak("west", at(-418, 149, -0.1), 2.0, 1.4).with("bench", 1.7, 0.8, 0.7)
+	peak("comb", at(-71.8, -382.3, -0.1), 1.0, 1.8).hang("wind_chime", 2.4)
+	peak("wall", at(209.2, -471, -0.1), 0.0, 1.8).with("rabbit_lantern", 1.4, 0.8, 0.5)
+	peak("last", at(-485, -53.6, -0.1), 0.0, 2.0).with("chair_small", 1.4, 0.8, 0.6)
 	vista("terrace", at(26.5, 368.5, 0.1), Vector3(-60, 60, -400))
 	vista("ridge", at(-366, 142), Vector3(0, 0, -40))
 	vista("fall", at(26, -311), Vector3(20, 66, 366))
@@ -594,7 +621,13 @@ func _melted(step: String) -> void:
 			await _pause(0.9)
 			if not is_inside_tree():
 				return
-			Sound.play("door", door.global_position)
+			if rooms.has("clock_house"):
+				var home: Room = rooms.clock_house
+				home.doors[0].spot.enabled = true
+				if not home.doors[0].open:
+					home._turn(home.doors[0], true)      # it gives by itself
+			else:
+				Sound.play("door", door.global_position)
 			people.geng.figure.play("cheer")
 		"runners":
 			await _pause(0.6)
@@ -857,6 +890,8 @@ func _works_goal() -> Dictionary:
 	var g := works.next_ice()
 	if step < 0 and g == 0:
 		return {text = "clockmoon.goal.gears.way", at = works.ice[0].global_position + Vector3.UP}
+	if g >= 0 and Works.LOCK_STEP[g] < step:      # climbed past it over the rock: down again, whatever leads up from here
+		return {text = "clockmoon.goal.gears.ice", at = works.ice[g].global_position + Vector3.UP}
 	if is_instance_valid(works.out):
 		return {text = "clockmoon.goal.gears.out", at = (works.out.global_position if player.global_position.y < works.back_at().y + 1.5 else works.back_at()) + Vector3.UP}
 	if step > 0 and player.global_position.y > works.step_at(mini(step, 5)).y + 3.0:

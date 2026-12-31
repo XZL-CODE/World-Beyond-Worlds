@@ -195,9 +195,10 @@ class Hands:
         return float(self.p(0.0, z / self.run)[1])
 
 
-def gassho(at, hx, hz, eave, ridge, rng, over=0.75, ends=0.85, thick=0.5, snow=0.72, crown=0.34, bare=(), reach=0.86, stairs=None, spill=0.4, cover=True):
+def gassho(at, hx, hz, eave, ridge, rng, over=0.75, ends=0.85, thick=0.5, snow=0.72, crown=0.34, bare=(), reach=0.86, stairs=None, spill=0.4, cover=True, hull=True):
     """the steep thatched roof over walls hx by hz, with its snow. eave: how high the outer edge hangs. bare: (side, x, width, how far up) where snow
-    has slid off. stairs: (side, x) treads set into the snow. Returns the roof; the snow on its ridge is roof.top high"""
+    has slid off. stairs: (side, x) treads set into the snow. hull: False when there is a room under it, which then needs home.under_roof().
+    Returns the roof; the snow on its ridge is roof.top high"""
     seed = int(rng.integers(1000))
     r = Hands(hx + ends, hz + over, ridge, eave)
     s = np.linspace(-1, 1, 27)
@@ -242,6 +243,8 @@ def gassho(at, hx, hz, eave, ridge, rng, over=0.75, ends=0.85, thick=0.5, snow=0
     r.snow = snow
     if cover:
         _snow_on(at, r, rng, seed, snow, bare, reach, stairs, spill)
+    if not hull:
+        return r
     lo = r.p(0, 1.0, -thick)
     at.hull([(sx * r.half(0), ridge, 0) for sx in (-1, 1)] + [(sx * r.long, y, sz * z) for sx in (-1, 1) for sz in (-1, 1) for y, z in ((eave + 0.05, r.run), (lo[1], lo[2] - 0.05))])
     return r
@@ -630,16 +633,38 @@ def boards(at, w, d, y, rng, color=K.grey, along="x", each=0.24, thick=0.05):
         at.add((b if along == "x" else b.rot_y(PI / 2)).move(0 if along == "x" else q, y - thick / 2 + rng.uniform(-0.004, 0.004), q if along == "x" else 0), "wood", tone(rng, color, 0.17))
 
 
+def open_walls(at, hx, hz, foot, top, rng, glass, door, wainscot, posts, post, free=None):
+    """the walls of a house one can enter. glass: {side: windows}, door: (side, x, width, height), free: how much of that width an open door leaves"""
+    import home
+    side, x, w, high = door
+    walls(at, hx, hz, foot, top, rng, wainscot=wainscot, posts=posts, post=post, solid=False,
+          **{k: ([("way", x, w, high, None)] if k == side else []) + glass.get(k, []) for k in ("front", "back", "left", "right")})
+    home.hollow(at, hx, hz, foot, top, [(side, x, free or w, high)])
+    home.way_in(home.sides(at, hx, hz)[side][0], x, w, high, rng, foot, K.timber)
+
+
+def seen(glass):
+    """the same windows for home.lining()"""
+    return [(side, "win", *o[1:5]) for side, all_ in glass.items() for o in all_]
+
+
 def snow_house_a():
     """the long house of the village: its ridge runs along x and is the street of the roofs. A way up over the snow at the back"""
-    m, rng, h = build("snow_house_a", 141)
+    import clockmoon_homes as homes
+    import home
+    H = home.Home("snow_house_a", 141)
+    m, rng, h = H.m, H.rng, H.h
     hx, hz, F, T = 4.6, 3.1, 0.45, 2.75
     plinth(h, hx, hz, F, rng)
-    r = gassho(h, hx, hz, 2.45, 7.7, rng, bare=[(1, -2.3, 3.0, 0.62), (-1, 1.0, 2.0, 0.78)], stairs=(-1, -2.6))
-    walls(h, hx, hz, F, T, rng, wainscot=0.55, posts=1.55, post=0.17,
-          front=[way(0.9, 1.6, 1.95, "screens"), win(-1.1, 0.72, 1.5, 1.1, 1.1), win(-3.3, 0.72, 1.4, 1.1), win(3.2, 0.72, 1.5, 1.1, 1.0)],
-          back=[win(0.25, 0.85, 1.2, 0.9, 0.8), win(-1.6, 0.95, 0.9, 0.7), win(-3.4, 0.95, 0.9, 0.7)],
-          left=[win(-1.3, 0.75, 1.1, 1.05), win(1.2, 0.75, 1.1, 1.05, 0.8)], right=[win(0.0, 0.75, 1.9, 1.05, 0.9)])
+    r = gassho(h, hx, hz, 2.45, 7.7, rng, bare=[(1, -2.3, 3.0, 0.62), (-1, 1.0, 2.0, 0.78)], stairs=(-1, -2.6), hull=False)
+    homes.under(h, r, hx, T)
+    glass = dict(front=[win(-1.1, 0.72, 1.5, 1.1, 1.1), win(-3.3, 0.72, 1.4, 1.1), win(3.2, 0.72, 1.5, 1.1, 1.0)],
+                 back=[win(0.25, 0.85, 1.2, 0.9, 0.8), win(-1.6, 0.95, 0.9, 0.7), win(-3.4, 0.95, 0.9, 0.7)],
+                 left=[win(-1.3, 0.75, 1.1, 1.05), win(1.2, 0.75, 1.1, 1.05, 0.8)], right=[win(0.0, 0.75, 1.9, 1.05, 0.9)])
+    open_walls(h, hx, hz, F, T, rng, glass, ("front", 0.9, 1.6, 1.95), 0.55, 1.55, 0.17, free=1.15)
+    for k in (-1, 1):                          # two sliding screens
+        l = H.leaf(h.sub((0.9 - 0.8 * (k < 0), F + 0.03, hz - 0.075 - 0.045 * (k > 0))), "" if k < 0 else "_b", opens=0.0, slide=(k * 0.56, 0, 0))
+        home.screen(l, 0.82, 1.9, rng)
     for sg in (-1, 1):
         s = h.sub((sg * hx, 0, 0), sg * PI / 2)
         s.add(isles.gable((-hz, hz), T, lambda x: r.y(x) - 0.62), "wood", dapple(K.board, 0.18, 0.7, 2))
@@ -672,20 +697,25 @@ def snow_house_a():
     h.mark("ridge_a", (-r.long + 0.6, r.top + 0.02, 0), PI / 2)
     h.mark("ridge_b", (r.long - 0.6, r.top + 0.02, 0), -PI / 2)
     h.mark("up", (-2.6, 0.05, -r.run - 4.6), PI)
-    return age(m, 0.025, 1.0).save(rays=32)
+    homes.long_room(H, r, hx, hz, F, T, seen(glass), ("front", "door", 0.9, 0, 1.6, 1.95))
+    return H.save((0.025, 1.0), rays=32)
 
 
 def snow_house_b():
     """turned with its gable to the street, four rows of lit paper one above the other: the picture of the village at night"""
-    m, rng, h = build("snow_house_b", 142)
+    import clockmoon_homes as homes
+    import home
+    H = home.Home("snow_house_b", 142)
+    m, rng, h = H.m, H.rng, H.h
     hx, hz, F, T = 3.9, 3.35, 0.45, 2.75       # hx along the ridge, which runs from the front to the back
     g = h.sub((0, 0, 0), -PI / 2)              # x of this frame points to the front
     plinth(g, hx, hz, F, rng)
-    r = gassho(g, hx, hz, 2.45, 8.5, rng, bare=[(-1, 0.8, 2.6, 0.55)], stairs=(-1, -1.7), ends=1.1)
-    walls(g, hx, hz, F, T, rng, wainscot=0.55, posts=1.6, post=0.17,
-          right=[way(-1.75, 1.0, 1.95), win(0.15, 0.7, 1.5, 1.15, 1.2), win(2.1, 0.7, 1.5, 1.15)],
-          left=[win(-1.4, 0.85, 1.2, 0.9, 0.8), win(1.3, 0.85, 1.2, 0.9)],
-          front=[win(-1.5, 0.8, 1.2, 1.0), win(1.5, 0.8, 1.2, 1.0, 0.8)], back=[win(-1.4, 0.8, 1.2, 1.0, 0.8), win(1.5, 0.8, 1.2, 1.0)])
+    r = gassho(g, hx, hz, 2.45, 8.5, rng, bare=[(-1, 0.8, 2.6, 0.55)], stairs=(-1, -1.7), ends=1.1, hull=False)
+    homes.under(g, r, hx, T)
+    glass = dict(right=[win(0.15, 0.7, 1.5, 1.15, 1.2), win(2.1, 0.7, 1.5, 1.15)], left=[win(-1.4, 0.85, 1.2, 0.9, 0.8), win(1.3, 0.85, 1.2, 0.9)],
+                 front=[win(-1.5, 0.8, 1.2, 1.0), win(1.5, 0.8, 1.2, 1.0, 0.8)], back=[win(-1.4, 0.8, 1.2, 1.0, 0.8), win(1.5, 0.8, 1.2, 1.0)])
+    open_walls(g, hx, hz, F, T, rng, glass, ("right", -1.75, 1.0, 1.95), 0.55, 1.6, 0.17)
+    home.planks(H.leaf(h.sub((-2.25, F + 0.03, hx - 0.05)), opens=1.75), 0.99, 1.9, rng, K.board)
     for sg in (-1, 1):
         s = g.sub((sg * hx, 0, 0), sg * PI / 2)
         s.add(isles.gable((-hz, hz), T, lambda x: r.y(x) - 0.62), "wood", dapple(K.board, 0.18, 0.7, 4))
@@ -730,17 +760,24 @@ def snow_house_b():
     h.mark("ridge_a", (0, r.top + 0.02, r.long - 0.6), PI)
     h.mark("ridge_b", (0, r.top + 0.02, -r.long + 0.6), 0)
     h.mark("up", (r.run + 4.6, 0.05, -1.7), PI / 2)
-    return age(m, 0.025, 4.0).save(rays=32)
+    homes.shop_room(H, r, hx, hz, F, T, seen(glass), ("right", "door", -1.75, 0, 1.0, 1.95))
+    return H.save((0.025, 4.0), rays=32)
 
 
 def snow_house_c():
     """a small house for one, with a low shed leaning on it: from the ground to the shed, from the shed to the ridge"""
-    m, rng, h = build("snow_house_c", 143)
+    import clockmoon_homes as homes
+    import home
+    H = home.Home("snow_house_c", 143)
+    m, rng, h = H.m, H.rng, H.h
     hx, hz, F, T = 3.1, 2.6, 0.4, 2.6
     plinth(h, hx, hz, F, rng)
-    r = gassho(h, hx, hz, 2.3, 6.7, rng, bare=[(1, 1.3, 2.0, 0.66)], stairs=(1, -2.2), thick=0.46)
-    walls(h, hx, hz, F, T, rng, wainscot=0.5, posts=1.5, post=0.16, front=[way(0.55, 0.95, 1.9), win(2.0, 0.75, 1.2, 1.0, 1.0), win(-1.55, 0.75, 1.5, 1.0, 0.9)],
-          back=[win(0.0, 0.85, 1.6, 0.9, 0.9)], right=[win(0.0, 0.75, 1.6, 1.0, 0.8)], left=[win(1.4, 0.8, 0.8, 0.9)])
+    r = gassho(h, hx, hz, 2.3, 6.7, rng, bare=[(1, 1.3, 2.0, 0.66)], stairs=(1, -2.2), thick=0.46, hull=False)
+    homes.under(h, r, hx, T, 0.66)
+    glass = dict(front=[win(2.0, 0.75, 1.2, 1.0, 1.0), win(-1.55, 0.75, 1.5, 1.0, 0.9)], back=[win(0.0, 0.85, 1.6, 0.9, 0.9)], right=[win(0.0, 0.75, 1.6, 1.0, 0.8)],
+                 left=[win(1.4, 0.8, 0.8, 0.9)])
+    open_walls(h, hx, hz, F, T, rng, glass, ("front", 0.55, 0.95, 1.9), 0.5, 1.5, 0.16)
+    home.planks(H.leaf(h.sub((0.08, F + 0.03, hz - 0.05)), opens=2.75), 0.94, 1.85, rng, K.board)
     for sg in (-1, 1):
         s = h.sub((sg * hx, 0, 0), sg * PI / 2)
         s.add(isles.gable((-hz, hz), T, lambda x: r.y(x) - 0.58), "wood", dapple(K.board, 0.18, 0.7, 6))
@@ -783,7 +820,8 @@ def snow_house_c():
     h.mark("door", (0.55, 0.27, hz + 0.45))
     h.mark("ridge_a", (-r.long + 0.6, r.top + 0.02, 0), PI / 2)
     h.mark("ridge_b", (r.long - 0.6, r.top + 0.02, 0), -PI / 2)
-    return age(m, 0.025, 7.0).save(rays=32)
+    homes.single_room(H, r, hx, hz, F, T, seen(glass), ("front", "door", 0.55, 0, 0.95, 1.9))
+    return H.save((0.025, 7.0), rays=32)
 
 
 # ---------------------------------------------------------------- the clock-maker
@@ -934,28 +972,35 @@ def vice(at, rng):
 
 def clock_house():
     """Geng's house: a round tower of stone and timber under a hat of thatch, the great dial looking out over his door; the works come out
-    through the wall on the left, the workshop with its bench leans on the right"""
-    m, rng, h = build("clock_house", 151)
+    through the wall on the left, the workshop with its bench leans on the right. All three can be entered: clockmoon_workshops.py"""
+    import clockmoon_workshops as shops
+    import home
+    H = home.Home("clock_house", 151)
+    m, rng, h = H.m, H.rng, H.h
     R0, R1, F, MID, TOP = 3.45, 3.2, 0.4, 3.1, 7.7
     # stone foot, stone storey, timber storey
     m.add(lathe([(R0 + 0.32, -2.0), (R0 + 0.22, F - 0.05), (R0 + 0.05, F)], 40, 0.4), "stone", K.dark_stone, wear=0.6)
-    p, col = rubble(rng, TAU * R0, MID + 0.6, 0.42, K.stone, 0.08)
-    m.add(wrap(p.move(0, -0.5, 0), R0, lambda y: R0 + 0.10 - 0.05 * y), "stone", col)
+    LOFT, THROUGH = 3.64, F + 2.06                 # the floor behind the dial, and how high the way into the workshop is
+    shops.stone_ring(h, rng, R0, -0.5, MID + 0.1, [(0, 0.72, F + 2.05), (PI / 2, 0.68, THROUGH)], 0.42, K.stone, 0.08, lambda y: R0 + 0.10 - 0.05 * y)
     m.add(lathe([(R0 - 0.08, MID - 0.1), (R0 + 0.12, MID - 0.02), (R0 + 0.14, MID + 0.14), (R1, MID + 0.16)], 40, 0.3), "wood", K.timber)
-    m.add(lathe([(R1, MID), (R1, TOP)], 40), "plaster", dapple(K.lime, 0.08, 1.3, 2.0))
-    m.solid_cylinder((0, -2, 0), R0 + 0.15, MID + 2.1)
-    m.solid_cylinder((0, MID, 0), R1 + 0.1, TOP - MID)
+    BAY = 0.70                                     # half the opening towards the dial's house, as an angle
+    h.add(wrap(panel((-PI * R1, PI * R1), (MID, TOP), [(-BAY * R1, MID + 0.2, BAY * R1, 7.5)], bare=[0]), R1), "plaster", dapple(K.lime, 0.08, 1.3, 2.0))
+    m.solid_cylinder((0, -2, 0), R0 + 0.15, F + 2)
+    shops.ring_wall(h, 3.08, R0 + 0.1, F, LOFT, [(0, 0.55 / R0, F + 2.03), (PI / 2, 0.61 / 3.08, THROUGH)])
+    shops.ring_wall(h, 3.06, R1 + 0.1, LOFT, TOP, [(0, BAY - 0.03, 7.5)])
     for i in range(16):
         a = (i + 0.5) * TAU / 16
-        m.add(box(0.17, TOP - MID, 0.14, 0.014).move(0, (TOP + MID) / 2, R1 + 0.02).rot_y(a), "wood", tone(rng, K.timber))
-    for y, w in ((5.35, 0.16), (TOP - 0.1, 0.2)):
-        m.add(lathe([(R1, y - w / 2), (R1 + 0.10, y - w / 2), (R1 + 0.10, y + w / 2), (R1, y + w / 2)], 48, 0.3), "wood", K.timber)
+        if abs((a + 2 * PI) % TAU - PI) > PI - BAY - 0.05:     # these would stand before the dial
+            continue
+        h.add(box(0.17, TOP - MID, 0.14, 0.014).move(0, (TOP + MID) / 2, R1 + 0.02).rot_y(a), "wood", tone(rng, K.timber))
+    for y, w, open_ in ((5.35, 0.16, BAY), (TOP - 0.1, 0.2, 0)):
+        h.add(lathe([(R1, y - w / 2), (R1 + 0.10, y - w / 2), (R1 + 0.10, y + w / 2), (R1, y + w / 2)], 48, 0.3, PI / 2 + open_, PI / 2 + TAU - open_), "wood", K.timber)
     for i in range(16):  # lit lattice in every second field, all round; the front is hidden behind the dial
         a = i * TAU / 16
-        if abs(a - PI) > 0.9 and i % 2 == 0:
+        if abs(a - PI) > 0.9 and i % 2 == 0 and i:
             for y in (3.95, 5.75):
                 window(At(m, (np.sin(a) * (R1 + 0.07), 0, np.cos(a) * (R1 + 0.07)), a), 0, y, 0.82, 1.05, rng, glow=0.4, light=0.8 if y > 5 else 0.0, color=K.timber)
-    for a, y in ((0.0, 1.35), (PI * 0.5 + 0.7, 1.35), (PI + 0.75, 1.3)):
+    for a, y in ((PI * 0.5 + 0.7, 1.35), (PI + 0.75, 1.3)):
         window(At(m, (np.sin(a) * (R0 + 0.10), 0, np.cos(a) * (R0 + 0.10)), a), 0, y, 0.8, 0.95, rng, glow=0.4, light=0.7, color=K.timber)
     round_roof(h, 4.35, 7.0, 12.4, rng, 5)
     # the dial's own house: a gabled box that stands out over the door
@@ -969,7 +1014,7 @@ def clock_house():
     f = D.sub((0, 0, 1.05))
     f.add(panel((-W, W), (B, T)), "wood", dapple(K.board, 0.2, 0.8, 3))
     f.add(isles.gable((-W, W), T, lambda x: r.y(x) - 0.45), "wood", dapple(K.board, 0.2, 0.8, 3))
-    D.add(box(2 * W + 0.1, 0.2, 2.2, 0.02).move(0, B - 0.02, 0), "wood", K.timber)
+    D.add(box(2 * W + 0.1, 0.12, 2.2, 0.02).move(0, B - 0.06, 0), "wood", K.timber)     # well below the loft: out here the wood is white with snow
     for x in (-W, W):
         f.add(box(0.22, T - B + 0.2, 0.22, 0.02).move(x, (T + B) / 2, 0), "wood", tone(rng, K.timber))
     for y in (B + 0.1, T - 0.02):
@@ -981,16 +1026,27 @@ def clock_house():
     s = f.sub((0, T + 1.0, 0.09))
     for i, (x, y, z, mod) in enumerate(((-0.36, 0.0, 16, 0.055), (0.37, 0.13, 12, 0.055), (0.02, 0.63, 9, 0.055))):
         cog(s.sub((x, y, 0.02 + 0.04 * i)), z, 0.055, 0.07, 5, color=[K.brass, K.bronze, K.copper][i], seed=i, stand=True, turn=i * 0.2)
-    D.solid((0, (B + T) / 2, 0), (2 * W, T - B, 2.1))
+    D.solid((0, (B + T) / 2, 0.98), (2 * W, T - B, 0.14))
+    for x in (-1, 1):
+        D.solid((x * (W - 0.08), (B + T) / 2, 0), (0.16, T - B, 2.1))
     # the door under it
     d = h.sub((0, 0, R0 + 0.05))
-    d.add(box(1.7, 2.6, 0.5, 0.03).move(0, 1.2, -0.12), "stone", K.dark_stone)
-    door(d.sub((0, 0, 0.22)), 0, 1.15, 2.0, rng, color=hexcol(0x3E5A5C), y=F)
-    d.add(extrude(arc(0, 0, 0.24, 0, TAU, 16)[:-1], 0.03).move(0, F + 1.5, 0.175), "paper", K.paper, glow=0.5)
+    for x in (-1, 1):
+        d.add(box(0.29, 2.6, 0.72, 0.03).move(x * 0.705, 1.2, -0.23), "stone", K.dark_stone)
+        d.add(box(0.07, 2.05, 0.2, 0.012).move(x * 0.575, F + 1.0, 0.02), "wood", tone(rng, K.timber))
+    d.add(box(1.7, 2.5 - F - 2.0, 0.72, 0.03).move(0, (2.5 + F + 2.0) / 2, -0.23), "stone", K.dark_stone)
+    d.add(box(1.2, 0.07, 0.2, 0.012).move(0, F + 1.985, 0.02), "wood", tone(rng, K.timber))
+    d.add(box(1.14, 0.06, 0.74, 0.012, grain=0).move(0, F - 0.005, -0.22), "stone", K.coping * 0.8)
+    l = H.leaf(d.sub((0.54, F + 0.03, 0.02)), opens=-1.85)
+    home.planks(l, 1.075, 1.91, rng, hexcol(0x3E5A5C), side=-1)
+    for z in (0.024, -0.052):                      # a round pane of paper, seen from both sides
+        l.add(extrude(arc(0, 0, 0.21, 0, TAU, 16)[:-1], 0.028).move(-0.54, 1.33, z), "paper", K.paper, glow=0.4)
+        l.add(tube([V(-0.54 + np.cos(a) * 0.215, 1.33 + np.sin(a) * 0.215, z + 0.014) for a in np.linspace(0, TAU, 19)[:-1]], 0.02, 5, closed=True), "wood", K.timber)
     for i in range(3):
         d.add(box(1.9 + 0.5 * i, 0.16, 0.42, 0.03, grain=0).move(0, F - 0.08 - 0.15 * i, 0.5 + 0.34 * i), "stone", tone(rng, K.coping))
     a = np.arctan2(F, 1.35)
     d.solid((0, F / 2 - 0.1, 0.9), (2.0, 0.2, 1.4), tilt=a)
+    d.solid((0, F / 2 - 0.01, 0.15), (1.5, F, 0.5))
     lamp_at(d.sub((1.05, 2.75, 0.85)), 0.17, 0.42, 1.3)
     d.add(rod((1.05, 2.72, 0.2), (1.05, 2.80, 0.9), 0.025, 6), "metal", K.iron, wear=0.7)
     # the chimney, the sphere and the vane
@@ -1040,14 +1096,19 @@ def clock_house():
     icicles(s, (0.52, 1.62, -0.2), (0.52, 1.62, 0.2), rng, 6, 0.8, 1.4)
     heap(s, loaf(1.6, 0.42, 0.18, 7).rot_z(0.063).move(1.7, 1.78, 0))
     # the workshop on the right
+    before = {k: len(v) for k, v in m.bins.items()}
     w = h.sub((R0 + 1.55, 0, 0.1))
     hx, hz = 1.95, 1.95
     plinth(w, hx, hz, F, rng)
-    r2 = gassho(w, hx, hz, 2.35, 5.3, rng, over=0.7, ends=0.6, thick=0.4, snow=0.55, bare=[(1, 0.3, 1.7, 0.6)], spill=0.0)
-    walls(w, hx, hz, F, 2.6, rng, wainscot=0.5, posts=1.3, post=0.15, front=[win(0.35, 0.72, 2.3, 1.15, 1.3)], back=[win(0.3, 0.85, 1.4, 0.9, 0.7)], right=[win(0.0, 0.8, 1.5, 0.95, 0.8)])
+    r2 = gassho(w, hx, hz, 2.35, 5.3, rng, over=0.7, ends=0.6, thick=0.4, snow=0.55, bare=[(1, 0.3, 1.7, 0.6)], spill=0.0, hull=False)
+    walls(w, hx, hz, F, 2.6, rng, wainscot=0.5, posts=1.3, post=0.15, front=[win(0.35, 0.72, 2.3, 1.15, 1.3)], back=[win(0.3, 0.85, 1.4, 0.9, 0.7)], right=[win(0.0, 0.8, 1.5, 0.95, 0.8)], solid=False)
+    home.hollow(w, hx, hz, F, 2.6, [("left", None)])
+    home.under_roof(w, hx, r2.y, hz + 0.5, hz + 0.5, 2.6, 0.55)
     s = w.sub((hx, 0, 0), PI / 2)
     s.add(isles.gable((-hz, hz), 2.6, lambda x: r2.y(x) - 0.5), "wood", dapple(K.board, 0.18, 0.7, 6))
     gable_front(s, hz, 2.6, r2.y, rng, 0.7)
+    w.sub((-hx, 0, 0), -PI / 2).add(isles.gable((-hz, hz), 2.6, lambda x: r2.y(x) - 0.5), "wood", dapple(K.board, 0.18, 0.7, 6))
+    home.trim(m, lambda p: (np.hypot(p[:, 0], p[:, 2]) < R0 - 0.02) & (p[:, 1] > F - 0.05) & (p[:, 1] < MID + 0.1) | (np.hypot(p[:, 0], p[:, 2]) < R1 - 0.02) & (p[:, 1] > MID), before)
     vice(w.sub((0.55, 0.12, hz + 0.80)), rng)
     boards(w.sub((0.35, 0, hz + 0.95)), 3.4, 1.7, 0.12, rng, K.grey)
     w.solid((0.35, 0.0, hz + 0.95), (3.4, 0.24, 1.7))
@@ -1070,7 +1131,10 @@ def clock_house():
     h.mark("door", (0, F, R0 + 0.75))
     h.mark("bench", (0.35 + R0 + 1.55, 0.13, 0.1 + hz + 1.42), PI)
     h.mark("clock", (0, B + 2.05, 3.55 + 1.05 + 0.3))
-    return age(m, 0.02, 2.0).save(rays=32)
+    home.trim(m, lambda p: (abs(p[:, 0]) < 1.95) & (p[:, 2] < -2.6) & (p[:, 2] > -4.42) & (p[:, 1] > LOFT - 0.05) & (p[:, 1] < 7.6), {k: len(v) for k, v in m.bins.items() if k not in ("clockmoon_ice", "clockmoon_snow")})
+    shops.clock_room(H, R0 + 0.1, F, LOFT, (1.98, 4.47, 7.52, B + 2.05), (((R0 + 1.55, 0, 0.1), 0.0), hx, hz, 2.6), r2)
+    shops.moving_parts()
+    return H.save((0.02, 2.0), rays=32)
 
 
 def clock_terrace():
@@ -1234,8 +1298,11 @@ def great_bell(at, r=0.52, h=1.15):
 
 
 def bell_tower():
-    """four leaning posts, a stair that goes round once, a deck 6.4 m up, a bell under steep thatch. The rope comes down the middle"""
-    m, rng, h = build("bell_tower", 153)
+    """four leaning posts, a stair that goes round once, a deck 6.4 m up, a bell under steep thatch. The rope comes down the middle.
+    Behind it, its door towards the rope, the hut of whoever has to ring: clockmoon_workshops.py"""
+    import home
+    H = home.Home("bell_tower", 153)
+    m, rng, h = H.m, H.rng, H.h
     DECK, EAVE, L, W = 6.4, 9.0, 1.60, 0.95      # L: middle of the flights from the axis
     post = lambda y: 2.62 - 0.05 * y
     m.add(box(6.0, 0.35 - DEEP, 6.0, 0.05).move(0, (0.35 + DEEP) / 2, 0), "stone", K.dark_stone, wear=0.6)
@@ -1361,10 +1428,43 @@ def bell_tower():
     h.mark("rope", (0.03, 0.39, 0.62), PI)
     h.mark("top", (1.0, DECK + 0.01, 1.7))
     h.mark("door", (-L, 0.05, 4.1), PI)
-    return age(m, 0.015, 3.0).save(rays=32)
+    _ringers_hut(H)
+    return H.save((0.015, 3.0), rays=32)
+
+
+def _ringers_hut(H):
+    """its ridge points at the tower, so nobody has to stoop under the eaves"""
+    import clockmoon_homes as homes
+    import clockmoon_workshops as shops
+    import home
+    h, rng = H.h, np.random.default_rng(1532)
+    where, hx, hz, F, T = ((0, 0, -4.72), -PI / 2), 1.52, 1.95, 0.38, 2.5     # hx: half its depth, hz: half its width
+    g = h.sub(*where)
+    plinth(g, hx, hz, F, rng)
+    r = gassho(g, hx, hz, 2.15, 4.95, rng, over=0.5, ends=0.36, thick=0.4, snow=0.5, crown=0.24, spill=0.0, hull=False)
+    homes.under(g, r, hx, T, 0.5)
+    glass = dict(right=[win(-1.18, 0.8, 0.7, 0.85)], left=[win(0.0, 1.0, 0.9, 0.75, 0.8)])
+    open_walls(g, hx, hz, F, T, rng, glass, ("right", 0.45, 1.0, 1.95), 0.5, 1.4, 0.15)
+    home.planks(H.leaf(h.sub((0.45 + 0.47, F + 0.03, where[0][2] + hx - 0.05)), opens=-1.72), 0.94, 1.9, rng, hexcol(0x6B4A3A), side=-1)
+    e = g.sub((hx, 0, 0), PI / 2)
+    gable_front(e, hz, T, r.y, rng, 0.0)
+    gable_front(g.sub((-hx, 0, 0), -PI / 2), hz, T, r.y, rng, 0.0)
+    for s in (e, g.sub((-hx, 0, 0), -PI / 2)):
+        s.add(isles.gable((-hz, hz), T, lambda x: r.y(x) - 0.36), "wood", dapple(K.board, 0.18, 0.7, 6))
+        window(s.sub((0, 0, 0.05)), 0, T + 0.55, 0.6, 0.6, rng, glow=0.4, color=K.timber)
+    e.lamp("window", (-0.3, 1.9, 0.6), energy=0.6, reach=4.0)
+    h.add(box(1.3, 0.05, 0.4).move(0.45, F - 0.01, where[0][2] + hx + 0.16), "wood", tone(rng, K.grey))
+    h.solid((0.45, F - 0.1, where[0][2] + hx + 0.16), (1.4, 0.2, 0.44))
+    c = g.sub((-0.65, 0, -1.33))
+    c.add(rod((0, r.y(-1.33) - 0.3, 0), (0, r.y(-1.33) + 1.15, 0), 0.085, 9), "metal", K.iron, wear=0.8)
+    c.add(lathe([(0.0, 0.14), (0.17, 0.0), (0.18, 0.02), (0, 0.17)], 12).move(0, r.y(-1.33) + 1.22, 0), "metal", K.iron, wear=0.8)
+    drift(g, hx + 0.1, hz + 0.1, 0.45, 0.75, 31, [(hx + 0.8, 0.0, 2.1)])
+    firewood(g.sub((-0.2, 0.05, hz + 0.12)), 1.3, 0.8, rng, 0.35)
+    shops.ringer_room(H, where, r, hx, hz, F, T, seen(glass), ("right", "door", 0.45, 0, 1.0, 1.95))
 
 
 # ---------------------------------------------------------------- the chimes
+
 
 
 def chime():
@@ -2415,8 +2515,13 @@ def kit_box(*a):
 
 
 def fox_shop():
-    """a hollow old tree, 3.6 m across at the foot, broken off at 6 m: a round door, a counter window, a sign with a persimmon, shelves of odd things"""
-    m, rng, h = build("fox_shop", 181)
+    """a hollow old tree, 3.6 m across at the foot, broken off at 6 m: a round door, a counter window, a sign with a persimmon, shelves of odd things.
+    The door opens in two halves; behind it a passage goes through the tree to the shop, which lies under a heap of snow: clockmoon_workshops.py"""
+    import clockmoon_workshops as shops
+    import home
+    H = home.Home("fox_shop", 181)
+    m, rng, h = H.m, H.rng, H.h
+    F, C0, RM, RO = 0.38, V(0, 0, -3.8), 2.5, 3.45        # its floor, its middle, how wide it is inside and outside
     n, rows = 64, 30
     a = np.linspace(0, TAU, n + 1)
     roots = [(0.75, 1.0), (1.9, 0.75), (2.75, 1.1), (3.9, 0.8), (4.75, 1.05), (5.75, 0.8)]
@@ -2442,7 +2547,16 @@ def fox_shop():
     mid = lean(6.0) + V(0, 0, 0)
     inner = mid + (rim - mid) * [0.80, 1, 0.80] + V(0, 0.02, 0)
     h.add(smooth_normals(sheet(np.stack([rim, inner, mid + (rim - mid) * [0.7, 1, 0.7] - V(0, 1.4, 0)]), lambda q: V(0, 1, 0) - q * [0.6, 0, 0.6])), "wood", K.old_straw)
-    solid(h, sheet(P[[0, 5, 11, 16, 22, -1]][:, ::4], lambda q: q * [1, 0, 1]))
+    # what one bumps into: the trunk without the passage, and the sides and the roof of that
+    low, coarse = P[[0, 5, 11, 16]][:, ::4], P[[16, 22, -1]][:, ::4]
+    solid(h, sheet(coarse, lambda q: q * [1, 0, 1]))
+    for c0, c1 in ((2, 6), (10, 14)):
+        solid(h, sheet(low[:, c0:c1 + 1], lambda q: q * [1, 0, 1]))
+    for x in (-1, 1):
+        h.solid((x * 1.02, 0.95, 0.0), (0.56, 2.5, 3.0))
+    h.solid((0, 2.2, 0.0), (1.6, 0.24, 3.0))
+    h.solid((0, F / 2 - 0.3, -0.35), (1.6, F + 0.6, 3.6))
+    home.trim(m, lambda p: (np.hypot(p[:, 0], p[:, 1] - 1.05) < 1.03) & (abs(p[:, 2]) < 2.4), {})
     # snow on the broken rim, in a hollow of the trunk and on the roots
     inside = mid + (rim - mid) * [0.35, 1, 0.35] - V(0, 0.2, 0)
     heap(h, quilt(np.stack([mid + V(0, 5.65, 0) + 0 * rim, inside, inner, rim * [0.98, 1, 0.98]]), np.repeat(np.repeat(V(0, 1, 0)[None, None], 4, 0), n + 1, 1), 0.30, None, 3, 0.03))
@@ -2456,36 +2570,41 @@ def fox_shop():
         c = np.stack([np.interp(i, np.arange(len(q)), q[:, j]) for j in range(3)], 1)
         rr = r0 * (1 - 0.82 * k)
         heap(h, tube(c + np.stack([0 * k, rr * 0.75, 0 * k], 1), rr * 0.9 * np.sin(np.linspace(0.12, PI - 0.05, 12)) ** 0.5 + 0.01, 8, oval=(0.75, 1.0)))
-    for x, z, w, d, k in ((1.75, 1.75, 1.2, 0.8, 0.8), (-1.9, 1.2, 1.1, 0.7, -0.9), (2.3, -0.3, 1.0, 0.8, 0.1), (-1.5, -1.9, 1.2, 0.8, 2.4), (0.8, -2.3, 1.2, 0.8, -0.3)):
+    for x, z, w, d, k in ((1.75, 1.75, 1.2, 0.8, 0.8), (-1.9, 1.2, 1.1, 0.7, -0.9), (2.3, -0.3, 1.0, 0.8, 0.1)):
         heap(h, loaf(w, d, 0.34, int(x * 7) + 30, 16, 2.2).rot_y(k).move(x, 0.12, z))
     # the round door, a little too small for its frame
     d = h.sub((0.0, 0.0, 1.50))
     R = 0.92
     ring = [V(np.cos(q) * (R + 0.07), 1.0 + np.sin(q) * (R + 0.07), 0.10) for q in np.linspace(0, TAU, 33)[:-1]]
     d.add(tube(ring, 0.13, 8, closed=True, oval=(1, 1.3)), "wood", dapple(K.board, 0.25, 0.5))
-    d.add(cylinder(R + 0.03, 0.12, 36).rot_x(PI / 2).move(0, 1.0, -0.06), "wood", K.dark * 2)
-    for i in range(7):
-        x = (i - 3) * 0.255
-        l = 2 * np.sqrt(max(0.02, (R - 0.02) ** 2 - (abs(x) + 0.05) ** 2))
-        d.add(box(0.245, l, 0.06, 0.013, div=(1, 7, 1)).shift_uv(rng.uniform(0, 4), i * 0.4).move(x, 1.0, 0.10), "wood", tone(rng, hexcol(0x4F6E63), 0.12))
-    for yy in (0.55, 1.5):
-        d.add(box(1.35, 0.09, 0.03).move(0, yy, 0.145), "metal", K.iron, wear=0.7)
-    d.add(cylinder(0.22, 0.05, 20).rot_x(PI / 2).move(0, 1.18, 0.125), "paper", K.paper, glow=0.6)
-    d.add(tube([V(np.cos(q) * 0.23, 1.18 + np.sin(q) * 0.23, 0.17) for q in np.linspace(0, TAU, 21)[:-1]], 0.026, 6, closed=True), "metal", K.brass, wear=0.4)
-    for r in (0, PI / 2):
-        d.add(box(0.44, 0.022, 0.02).rot_z(r).move(0, 1.18, 0.18), "metal", K.brass, wear=0.4)
-    d.add(sphere(0.05, 10, 7).move(0.60, 0.95, 0.18), "metal", K.brass, wear=0.3)
+    for sg in (-1, 1):                             # two halves, each with half of the round window; they swing out, for in the tree there is no room
+        l = H.leaf(d.sub((sg * (R + 0.01), 0.07, 0.10)), "" if sg < 0 else "_b", opens=sg * 1.95).sub((-sg * (R + 0.01), -0.07, 0))
+        for i in range(4):
+            x = 0.115 + i * 0.227
+            y = np.sqrt(max(0.02, (R - 0.02) ** 2 - (x + 0.05) ** 2))
+            l.add(box(0.219, 2 * y, 0.06, 0.013, div=(1, 7, 1)).shift_uv(rng.uniform(0, 4), i * 0.4).move(sg * x, 1.0, 0.0), "wood", tone(rng, hexcol(0x4F6E63), 0.12))
+        q = np.linspace(-PI / 2, PI / 2, 15)
+        half = [(0.02, 0.0)] + [(np.cos(k) * (R - 0.05), np.sin(k) * (R - 0.05)) for k in q]
+        l.add(extrude([(sg * a_, b_) for a_, b_ in half][::sg], 0.012).move(0, 1.0, -0.006), "wood", hexcol(0x4F6E63) * 0.4)
+        for z in (-1, 1):
+            for yy in (0.55, 1.5):
+                l.add(box(0.66, 0.09, 0.03).move(sg * 0.35, yy, z * 0.045), "metal", K.iron, wear=0.7)
+            half = [(0.012 + np.cos(k) * 0.21, np.sin(k) * 0.21) for k in q]
+            l.add(extrude([(sg * a_, b_) for a_, b_ in half][::sg], 0.01).move(0, 1.18, z * 0.045 - 0.005), "paper", K.paper, glow=0.6)
+            l.add(tube([V(sg * (0.012 + np.cos(k) * 0.22), 1.18 + np.sin(k) * 0.22, z * 0.062) for k in q], 0.024, 6), "metal", K.brass, wear=0.4)
+            l.add(box(0.2, 0.022, 0.02).move(sg * 0.115, 1.18, z * 0.06), "metal", K.brass, wear=0.4)
+            l.add(sphere(0.042, 9, 6).move(sg * 0.10, 0.86, z * 0.07), "metal", K.brass, wear=0.3)
     d.lamp("window", (0, 1.2, 0.8), energy=0.8, reach=5.0)
     for i, (w, dd) in enumerate(((1.9, 0.75), (2.5, 0.7))):
-        d.add(box(w, 0.2, dd, 0.04, grain=0).move(0, 0.06 - 0.13 * i, 0.5 + 0.45 * i), "stone", tone(rng, K.stone))
-    d.solid((0, 0.04, 0.55), (1.9, 0.16, 0.8))
-    d.solid((0, 1.0, 0.0), (1.9, 2.0, 0.3))
+        d.add(box(w, 0.2, dd, 0.04, grain=0).move(0, 0.13 - 0.15 * i, 0.5 + 0.45 * i), "stone", tone(rng, K.stone))
+    d.solid((0, 0.05, 0.42), (1.9, 0.36, 0.9))
+    d.solid((0, -0.06, 0.97), (2.4, 0.28, 0.7))
     # a hood of thatch over it, with snow
     hood = [V(np.cos(q) * (R + 0.28), 1.0 + np.sin(q) * (R + 0.28), 0) for q in np.linspace(0.35, PI - 0.35, 15)]
     for i, z in enumerate((-0.25, 0.1, 0.45)):
         d.add(tube(np.array(hood) + V(0, 0.02 * i, z), 0.17, 8, oval=(0.8, 1.35)), "wood", dapple((K.thatch, K.straw, K.old_straw)[i] * 1.0, 0.3, 0.4, i))
     heap(d, tube(np.array(hood)[2:-2] * [1.0, 1, 1] + V(0, 0.18, 0.10), 0.20 * np.sin(np.linspace(0.35, PI - 0.35, 11)) ** 0.6, 9, oval=(0.8, 2.2)))
-    icicles(d, (-0.95, 1.95, 0.55), (0.95, 1.95, 0.55), rng, 10, 0.35) 
+    icicles(d, (-0.8, 2.12, 0.55), (0.8, 2.12, 0.55), rng, 9, 0.14) 
     # the counter: a hatch in the trunk to the right, its flap down on two chains, wares on it
     s = h.sub((np.sin(0.98) * 1.66, 0, np.cos(0.98) * 1.66), 0.98)
     s.add(box(1.0, 0.85, 0.1, 0.02).move(0, 1.62, 0.02), "wood", K.board)
@@ -2539,11 +2658,52 @@ def fox_shop():
     h.add(lathe([(0.0, 0.16), (0.2, 0.0), (0.21, 0.02), (0, 0.2)], 12).move(-1.72, 5.74, -1.27), "metal", K.iron, wear=0.8)
     basket(h.sub((1.45, 0.05, 2.25)), 0.24, 0.3, rng, K.persimmon * 0.6)
     stool(h.sub((2.55, 0.05, 1.75)), 0.17, 0.36)
-    h.mark("door", (0, 0.13, 2.05))
+    h.mark("door", (0, 0.23, 2.05))
     m.mark("sign", b.point((0, 0, 0.1)), b.yaw - PI)
     h.mark("persimmon", (-1.22, 2.60, 1.88))
     h.mark("counter", (np.sin(0.98) * 2.75, 0.05, np.cos(0.98) * 2.75), 0.98 + PI)
-    return m.save(rays=32)
+    # behind the tree the snow lies higher than it should: the shop is under it, with one round window and a chimney
+    before = {k: len(v) for k, v in m.bins.items()}
+    q = np.linspace(0, TAU, 45)
+    rows = []                                      # its shoulders stay clear of the vault below, or the snow stands in the shop
+    for t in (1.12, 1.0, 0.95, 0.88, 0.79, 0.68, 0.55, 0.4, 0.24, 0.1, 0.004):
+        p = shops.rim(t * RO, 0, q)
+        p = p * (1 + 0.16 * np.maximum(cloud(p + 9, 2.2, 77) - 0.5, -0.1))[:, None] if t > 0.3 else p
+        rows.append(p + V(0, 1, 0) * (3.4 * (1 - min(t, 1.0) ** 5) - 0.1 - 1.6 * max(0, t - 1.0) + 0.16 * (cloud(p, 1.1, 78) - 0.5) * min(1, 3 * t))[:, None])
+        rows[-1][-1] = rows[-1][0]
+    heap(h, smooth_normals(sheet(np.stack(rows), (0, 1, 0))).move(*C0))
+    for b, t, w, d, y, k in ((1.35, 1.02, 1.9, 1.1, 0.7, 0.2), (2.75, 1.0, 2.3, 1.2, 0.8, -0.3), (-1.2, 1.03, 1.7, 1.0, 0.6, 0.3), (-2.2, 1.0, 2.0, 1.2, 0.85, 0.0)):
+        heap(h, loaf(w, d, y, int(b * 9) + 40, 18, 2.2).rot_y(b + k).move(np.sin(b) * RO * t, 0.02, C0[2] + np.cos(b) * RO * t))
+    for b, c, e in ((0.75, 1.15, 0.92), (-0.7, -1.2, 0.86), (0.2, 0.35, 0.55)):           # roots of the tree go over it and in
+        top_ = lambda t: 3.4 * (1 - t ** 5) - 0.06
+        pts = [(np.sin(b) * 1.0, 3.0, -1.0)] + [(np.sin(c) * RO * t * k, top_(t) + 0.03, C0[2] + np.cos(c) * RO * t * k) for t, k in ((0.55, 1), (0.75, 1))] + [(np.sin(c * 1.25) * RO * e, top_(e) - 0.25, C0[2] + np.cos(c * 1.25) * RO * e)]
+        h.add(tube(curve(pts, 6), lambda u: 0.17 - 0.12 * u, 8), "bark", bark)
+    home.trim(m, lambda p: (np.hypot(p[:, 0], p[:, 1] - 1.06) < 1.05) & (p[:, 2] < 2.0), before)            # the model looks to -z
+    den = h.sub(C0)
+    shops.ring_wall(den, RM, RO - 0.35, -1.0, 2.1, [(0, 0.68 / RM, 2.1)])
+    q = np.linspace(0, TAU, 25)
+    for prof in (((RO - 0.02, -0.6), (RO - 0.25, 1.0), (RM + 0.2, 2.3), (1.7, 3.12), (0.8, 3.3), (0.02, 3.35)), ((RM, 2.1), (2.1, 2.55), (1.2, 2.85), (0.02, 3.0))):
+        part = sheet(np.stack([shops.rim(a_, b_, q) for a_, b_ in prof]), lambda p: p)
+        if prof[0][1] < 0:                          # nothing across the passage
+            t = part.pos[part.idx].mean(1)
+            part.idx = part.idx[~((abs(t[:, 0]) < 0.8) & (t[:, 2] > 0) & (t[:, 1] < 2.3))]
+        solid(den, part, both=True)
+    den.post((0, -1.0, 0), RM + 0.1, F + 1.0)
+    w = den.sub((2.86 * np.sin(1.98), 1.42, 2.86 * np.cos(1.98)), 1.98)
+    w.add(cylinder(0.46, 0.6, 24).rot_x(PI / 2).move(0, 0, -0.28), "wood", dapple(K.board, 0.2, 0.4))
+    w.add(cylinder(0.36, 0.02, 24).rot_x(PI / 2).move(0, 0, 0.33), "paper", K.paper, glow=0.6)
+    w.add(tube([V(np.cos(k) * 0.40, np.sin(k) * 0.40, 0.34) for k in np.linspace(0, TAU, 25)[:-1]], 0.07, 7, closed=True), "wood", tone(rng, K.board))
+    for k in (0, PI / 2):
+        w.add(box(0.74, 0.03, 0.03).rot_z(k).move(0, 0, 0.35), "wood", K.timber)
+    heap(w, loaf(1.15, 0.5, 0.2, 9, 14).move(0, 0.42, 0.12))
+    w.lamp("window", (0, 0.1, 0.9), energy=0.5, reach=4.0)
+    c = den.sub((1.92 * np.sin(2.42), 0, 1.92 * np.cos(2.42)))
+    c.add(tube([(0, 2.2, 0), (0, 3.3, 0), (0.05, 3.75, 0.02)], 0.09, 9), "metal", K.iron, wear=0.8)
+    c.add(lathe([(0.0, 0.14), (0.18, 0.0), (0.19, 0.02), (0, 0.18)], 12).move(0.05, 3.80, 0.02), "metal", K.iron, wear=0.8)
+    far = lambda p: (p[:, 0] ** 2 + (p[:, 2] + C0[2]) ** 2) / (RM + 0.04) ** 2
+    home.trim(m, lambda p: (far(p) < 1) & (p[:, 1] > F - 0.1) & (p[:, 1] < 2.12 + 0.93 * np.sqrt(np.clip(1 - far(p), 0, 1))), {"clockmoon_snow": len(m.bins["clockmoon_snow"])})
+    shops.fox_den(H, C0, RM, F, (1.0, 1.06, 1.58))
+    return H.save(rays=32)
 
 
 def wares(s, rng):

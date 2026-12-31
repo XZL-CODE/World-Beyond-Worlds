@@ -41,7 +41,7 @@ func _run() -> void:
 	for k: String in world.lamps: to.append(["lamp " + k, world.lamps[k].global_position])
 	for k: String in world.people: to.append(["person " + k, world.people[k].global_position])
 	for s: Spot in world.find_children("*", "Spot", true, false):
-		if s.rank >= 0:
+		if s.rank >= 0 and not (s.get_parent() is Room and s in s.get_parent().spots.values()):      # what is in a house has a test of its own, rooms.gd
 			to.append(["spot " + s.label, s.global_position])
 	for l: Array in world.way._lifts: to.append(["rising air", l[0]])
 	var there := 0

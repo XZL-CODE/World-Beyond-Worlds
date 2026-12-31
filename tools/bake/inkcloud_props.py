@@ -85,9 +85,11 @@ def seal(at, x, y, z, s=0.2, turn=0.04):
             at.add(f(w), "inkpaper", PAPER)
 
 
-def inked(m, wash=0.45):
+def inked(m, wash=0.45, kinds=("wood", "rope", "paint", "stone", "metal", "plaster", "tile")):
     """things borrowed from the isles, drawn over again with this world's brush: hardly any colour, no grain of wood"""
-    for kind in ("wood", "rope", "paint", "stone", "metal", "plaster", "tile"):
+    if "paper" in m.bins:
+        m.bins.setdefault("inkpaper", []).extend(m.bins.pop("paper"))
+    for kind in kinds:
         for p, col, aux, shade in m.bins.pop(kind, []):
             grey = (col @ [0.21, 0.72, 0.07])[:, None] * V(0.98, 1.0, 1.02)
             aux = aux.copy()
@@ -268,18 +270,6 @@ def enso(at, c, r, w, a0=2.0, over=0.10, color=INK, deep=0.5, seg=8, n=56):
     P = np.stack([c[0] + np.cos(a) * q, c[1] + np.sin(a) * q, np.full(n, c[2]) + w * 0.35 * np.clip((t - 0.9) * 9, 0, 1)], 1)
     how = lambda t: np.interp(t, [0, 0.012, 0.06, 0.3, 0.55, 0.8, 0.95, 1], [0.15, 0.8, 1.35, 0.95, 1.15, 0.75, 0.5, 0.12])
     stroke(at, P, w, how, color, 0.55, flat=(1, deep) if deep != 1 else (1, 1), up=(0, 0, 1), seg=seg, per=1)
-
-
-def ink_door(s, x, w, h, rng, y=0.0):
-    """two dark leaves, one not quite closed"""
-    s.add(sheet([[(x - w / 2, y, -0.1), (x + w / 2, y, -0.1)], [(x - w / 2, y + h, -0.1), (x + w / 2, y + h, -0.1)]], (0, 0, 1)), "inkbrush", INK * 0.5)
-    for k in (-1, 1):
-        l = box(w / 2 - 0.02, h, 0.05, 0.012, grain=1).move(-k * w / 4, 0, 0).rot_y(-0.32 if k > 0 else 0.03).move(x + k * w / 2, y + h / 2, -0.04)
-        s.add(l, "inkbrush", tone(rng, SOOT, 0.1), wear=0.55, phase=0.2 + 0.3 * k)
-        stroke(s, [(x + k * (w / 2 + 0.03), y - 0.02, 0.0), (x + k * (w / 2 + 0.05), y + h * 0.5, 0.01), (x + k * (w / 2 + 0.03), y + h + 0.05, 0.0)], 0.055, bone, INK, 0.35, seg=7)
-    stroke(s, [(x - w / 2 - 0.22, y + h + 0.05, 0.01), (x, y + h + 0.035, 0.02), (x + w / 2 + 0.25, y + h + 0.10, 0.01)], 0.07, bone, INK, 0.35, seg=7)
-    s.add(box(w + 0.16, 0.08, 0.24, 0.015).move(x, y + 0.02, 0), "inkbrush", MIST)
-    s.add(tube([(x - 0.12 + np.cos(a) * 0.05, y + h * 0.5 + np.sin(a) * 0.05, 0.0) for a in np.linspace(0, TAU, 9)[:-1]], 0.009, 5, closed=True), "inkbrush", OCHRE)
 
 
 def rock_foot(at, rx, rz, top, seed, deep=-2.4, jut=0.12, n=72, solid=True):
@@ -814,8 +804,11 @@ def ink_pavilion():
 
 
 def ink_house():
-    """a white house under one black stroke. Its left gable grows into a wave, a small yard wall runs out of it"""
-    m, rng, h = build("ink_house", 531)
+    """a white house under one black stroke. Its left gable grows into a wave, a small yard wall runs out of it. Shiju lives here, with all the words
+    she has picked up: see _ink_room()"""
+    import home
+    H = home.Home("ink_house", 531)
+    m, rng, h = H.m, H.rng, H.h
     hx, hz, F, T = 2.75, 1.95, 0.32, 2.62
     rock_foot(h, 4.2, 3.0, 0.14, 14, jut=0.09)
     h.add(box(2 * hx + 0.3, F + 0.6, 2 * hz + 0.3, 0.05, grain=0).move(0, F / 2 - 0.3, 0), "inkbrush", MIST * 0.8, wear=0.3)
@@ -824,15 +817,18 @@ def ink_house():
     swept_roof(h, roof, rng)
     front, back = h.sub((0, 0, hz)), h.sub((0, 0, -hz), PI)
     right = h.sub((hx, 0, 0), PI / 2)
-    dx, dw, dh = -1.1, 1.05, 1.92
+    dx, dw, dh = -1.1, 1.05, 1.95
     white_wall(front, hx, F, T, [(dx - dw / 2, F, dx + dw / 2, F + dh)], lambda x: roof.y(x, hz) - 0.08)
     white_wall(back, hx, F, T, [(-0.9, F + 0.95, 0.1, F + 1.7)], lambda x: roof.y(-x, hz) - 0.08)
     white_wall(right, hz, F, T, [(-0.45, F + 1.0, 0.45, F + 1.65)], lambda x: roof.y(hx, x) - 0.08)
-    ink_door(front, dx, dw, dh, rng, F)
+    ink_doorway(front, dx, dw, dh, F)
+    ink_leaf(H.leaf(front.sub((dx - dw / 2 + 0.015, F + 0.055, -0.05)), "", opens=1.75), dw / 2 - 0.02, dh - 0.07, rng)
+    ink_leaf(H.leaf(front.sub((dx + dw / 2 - 0.015, F + 0.055, -0.05)), "_b", opens=-1.68), dw / 2 - 0.02, dh - 0.07, rng, -1)
     moon_window(front, 1.25, F + 1.22, 0.62, rng, light=1.1)
     ink_window(back, -0.4, F + 0.95, 1.0, 0.75, rng, light=0.6)
     ink_window(right, 0, F + 1.0, 0.9, 0.65, rng, light=0.6)
-    h.solid((0, (F + T + 0.3) / 2, 0), (2 * hx, T + 0.3 - F, 2 * hz))
+    home.hollow(h, hx, hz, F, T + 0.3, [("front", dx, dw, dh)])
+    h.solid((hx - 0.1, (T + 4.2) / 2, 0), (0.2, 4.2 - T, 1.9))
     for x, z in ((hx, hz), (hx, -hz)):
         bent_post(h, x + 0.01, z, F, roof.y(x, z) - 0.1, 0.075, foot=False, solid=False)
     # the wave on the left, higher than the roof
@@ -875,7 +871,230 @@ def ink_house():
     seal(front, 2.42, F + 0.42, 0.02, 0.15)
     ink_lantern(h.sub((dx + 1.0, 2.52, hz + 0.45)), 0.15, 0.36, light=1.1)
     h.mark("door", (dx, F, hz + 0.75))
-    return age(inked(m), 0.02, 3.0).save(rays=32)
+    _ink_room(H, roof, hx - 0.2, hz - 0.2, F, T, dx, dw, dh)
+    for q in [m, H.room] + [l[0] for l in H.leaves]:
+        inked(q, kinds=("wood", "rope", "paint", "stone", "metal", "plaster", "tile", "cloth"))
+    return H.save(age_by=(0.02, 3.0), rays=32)
+
+
+WORDS = "山水月日木火人中大春米川"
+
+
+def word(at, s, size=0.15, paper=PAPER, lie=False, curl_=0.0, ink=INK):
+    """a loose word: one character on a slip of its own. It hangs from the frame's origin, or lies on it"""
+    import trifles as T
+    x, v = np.meshgrid(np.linspace(-0.5, 0.5, 4), np.linspace(0.5, -0.5, 4))
+    bend_ = lambda q: q + np.stack([0 * q[:, 0], 0 * q[:, 0], curl_ * size * (4 * (q[:, 0] / size) ** 2 - 0.5 * q[:, 1] / size)], 1)
+    P = np.stack([x * size, v * size * 1.12, 0 * x], -1)
+    parts = [(sheet(P, (0, 0, 1)), paper, "inkpaper"), (T.sign(s, 0, 0, size * 0.72, 0.13).move(0, 0, 0.003), ink, "inkbrush")]
+    if not lie:
+        parts.insert(1, (sheet(P * [1, 1, 0] - V(0, 0, 0.002), (0, 0, -1)), paper * 0.95, "inkpaper"))
+        parts.append((T.sign(s, 0, 0, size * 0.72, 0.13).rot_y(PI).move(0, 0, -0.005), ink, "inkbrush"))      # whoever wrote it pressed hard
+    for p, c, kind in parts:
+        p.bend(bend_)
+        at.add(p.rot_x(-PI / 2).move(0, 0.004, 0) if lie else p.move(0, -size * 0.56, 0), kind, c, **({} if kind == "inkpaper" else dict(wear=0.35)))
+
+
+def word_drawers(at, rng, w=1.3, h=0.82, d=0.38, cols=6, rows=4):
+    """WALL. the cabinet of a herbalist, but for words: a character on every drawer, one of them left open. Returns its top"""
+    at.add(box(w, h - 0.08, d - 0.02, 0.0, grain=0).move(0, h / 2 + 0.02, d / 2), "inkbrush", SOOT, wear=0.3)
+    at.add(box(w + 0.1, 0.045, d + 0.05, 0.013).move(0, h, d / 2 + 0.01), "inkbrush", tone(rng, SOOT, 0.1), wear=0.4)
+    for k in (-1, 1):
+        for z in (0.05, d - 0.05):
+            stroke(at, [(k * (w / 2 - 0.05), 0.12, z), (k * (w / 2 - 0.03), 0.06, z), (k * (w / 2 - 0.05), 0, z)], 0.032, bone, INK, 0.3, seg=6, per=3)
+    cw, ch = (w - 0.08) / cols, (h - 0.17) / rows
+    for i in range(cols):
+        for j in range(rows):
+            x, y = -w / 2 + 0.04 + cw * (i + 0.5), 0.10 + ch * (j + 0.5)
+            out = 0.17 if (i, j) == (4, 2) else 0.03 if rng.uniform() < 0.16 else 0.0
+            at.add(box(cw - 0.012, ch - 0.012, 0.016, 0.0).shift_uv(rng.uniform(0, 5), 0).move(x, y, d + out), "inkbrush", tone(rng, OLD, 0.14), wear=0.3)
+            if out > 0.1:
+                for k in (-1, 1):
+                    at.add(box(0.01, ch - 0.03, out).move(x + k * (cw / 2 - 0.015), y - 0.006, d + out / 2), "inkbrush", OLD * 0.8)
+                at.add(box(cw - 0.03, 0.01, out).move(x, y - ch / 2 + 0.02, d + out / 2), "inkbrush", OLD * 0.7)
+                for n, c in enumerate("川日米"):
+                    word(at.sub((x + 0.01 * (n - 1), y + 0.03, d + 0.05 + 0.04 * n), 0.15 * (n - 1)), c, 0.105)
+            s = at.sub((x, y + 0.008, d + out + 0.009))
+            s.add(sheet([[(-0.04, -0.045, 0), (0.04, -0.045, 0)], [(-0.04, 0.045, 0), (0.04, 0.045, 0)]], (0, 0, 1)), "inkpaper", PAPER)
+            import trifles as T
+            s.add(T.sign(WORDS[rng.integers(len(WORDS))], 0, 0, 0.058, 0.14).move(0, 0, 0.002), "inkbrush", INK, wear=0.3)
+            at.add(sphere(0.011, 6, 4).move(x, y - ch * 0.40, d + out + 0.012), "inkbrush", OCHRE)
+    at.solid((0, h / 2, d / 2), (w, h, d))
+    return at.sub((0, h + 0.023, d / 2))
+
+
+def paperweight(at):
+    """a ball of glass on a dark foot, no larger than a fist: a white ridge in it, and it is snowing"""
+    R = 0.075
+    at.add(lathe([(0, 0), (0.058, 0), (0.064, 0.012), (0.05, 0.028), (0.044, 0.034), (0, 0.034)], 18, 0.7), "inkbrush", INK, glow=0.6)
+    y = 0.034 + R * 0.86
+    at.add(sphere(R, 24, 16).move(0, y, 0), "glass", hexcol(0xC4D3D6))
+    q = np.sqrt(R**2 - (R * 0.3) ** 2) * 0.96
+    a = np.linspace(-1.45, -0.32, 6)
+    at.add(lathe([(np.cos(k) * R * 0.96, y + np.sin(k) * R * 0.96) for k in a] + [(0, y - R * 0.3)], 20, 0.9), "inkpaper", PAPER)
+    for x, z, k in ((-0.02, -0.01, 0.055), (0.018, -0.02, 0.075), (0.03, 0.01, 0.04)):
+        at.add(lathe([(k * 0.55, 0), (k * 0.3, k * 0.45), (0.003, k), (0, k)], 7, 0.3).move(x, y - R * 0.32, z), "inkbrush", AZURITE * 0.8, wear=0.3)
+        at.add(lathe([(k * 0.27, k * 0.53), (0.004, k * 1.05), (0, k * 1.05)], 7, 0.3).move(x, y - R * 0.32, z), "inkpaper", PAPER)
+    g = np.random.default_rng(8)
+    for _ in range(16):
+        d = norm(g.normal(size=3)) * R * 0.85 * g.uniform(0.2, 1) ** 0.5
+        if d[1] > -0.01:
+            at.add(icosphere(0).scale(0.0016).move(d[0], y + d[1], d[2]), "inkpaper", PAPER)
+
+
+def ink_doorway(s, x, w, h, y=0.0, thick=0.2):
+    """the strokes round an open doorway, seen from both sides of the wall"""
+    for z, d in ((0.0, 0.01), (-thick, -0.01)):
+        for k in (-1, 1):
+            stroke(s, [(x + k * (w / 2 + 0.035), y - 0.02, z), (x + k * (w / 2 + 0.055), y + h * 0.5, z + d), (x + k * (w / 2 + 0.035), y + h + 0.05, z)], 0.055, bone, INK, 0.35, seg=7)
+        stroke(s, [(x - w / 2 - 0.22, y + h + 0.05, z + d), (x, y + h + 0.035, z + 2 * d), (x + w / 2 + 0.25, y + h + 0.10, z + d)], 0.07, bone, INK, 0.35, seg=7)
+    s.add(box(w + 0.16, 0.08, thick + 0.16, 0.015).move(x, y + 0.012, -thick / 2 + 0.02), "inkbrush", MIST)
+
+
+def ink_leaf(l, w, h, rng, side=1):
+    """one dark leaf, from the hinge at x = 0 towards +x or -x: three boards of wash, two bars, a ring"""
+    for i in range(3):
+        l.add(box(w / 3 - 0.004, h, 0.042).shift_uv(rng.uniform(0, 5), i * 0.3).move(side * w * (i + 0.5) / 3, h / 2, 0), "inkbrush", tone(rng, SOOT, 0.14), wear=0.55, phase=rng.uniform())
+    l.add(box(w - 0.02, h - 0.02, 0.012, grain=0).move(side * w / 2, h / 2, 0), "inkbrush", INK)
+    for z in (-1, 1):
+        for y in (0.2, 0.8):
+            stroke(l, [(side * 0.02, h * y, z * 0.024), (side * w / 2, h * y + 0.008, z * 0.026), (side * (w - 0.02), h * y, z * 0.024)], 0.03, bone, INK, 0.35, flat=(1, 0.5), up=(0, 0, 1), seg=6)
+        l.add(tube([(side * (w - 0.09) + np.cos(a) * 0.045, h * 0.5 + np.sin(a) * 0.045, z * 0.032) for a in np.linspace(0, TAU, 11)[:-1]], 0.008, 5, closed=True), "inkbrush", OCHRE)
+
+
+def _ink_room(H, roof, hx, hz, F, T, dx, dw, dh):
+    """Shiju's room: words drying on two lines, words in a hundred drawers, and one line of a poem on the table that will not close. hx, hz: its half size within the walls"""
+    import furniture as Fu
+    import home
+    import trifles as Tr
+    r, rng = H.r, H.rng
+    wall = {"front": r.sub((0, 0, hz), PI), "back": r.sub((0, 0, -hz)), "right": r.sub((hx, 0, 0), -PI / 2), "left": r.sub((-hx, 0, 0), PI / 2)}
+    white_wall(wall["front"], hx, F, T, [(-dx - dw / 2, F, -dx + dw / 2, F + dh)], lambda x: roof.y(-x, hz) - 0.1, damp=0.4)
+    white_wall(wall["back"], hx, F, T, [(-0.1, F + 0.95, 0.9, F + 1.7)], lambda x: roof.y(x, hz) - 0.1, damp=0.4)
+    white_wall(wall["right"], hz, F, T, [(-0.45, F + 1.0, 0.45, F + 1.65)], lambda x: roof.y(hx, x) - 0.1, damp=0.4)
+    white_wall(wall["left"], hz, F, T, [], lambda x: roof.y(-hx, x) - 0.1, damp=0.4)
+    ink_window(wall["back"], 0.4, F + 0.95, 1.0, 0.75, rng, glow=0.6)
+    ink_window(wall["right"], 0, F + 1.0, 0.9, 0.65, rng, glow=0.6)
+    moon_window(wall["front"], -1.25, F + 1.22, 0.62, rng, glow=0.6)
+    boards(r, -hx, hx, -hz, hz, F + 0.03, rng, 0.3)
+    Y = F + 0.03
+    # posts and beams, each one stroke
+    for x in (-hx + 0.03, hx - 0.03):
+        for z in (-hz + 0.03, hz - 0.03):
+            bent_post(r, x, z, Y, roof.y(x, z) - 0.05, 0.06, foot=False, solid=False)
+    for x in (-0.42, 1.62):
+        bent_post(r, x, -hz + 0.02, Y, T + 0.55, 0.05, foot=False, solid=False)
+    for name, l in (("front", hx), ("back", hx), ("left", hz), ("right", hz)):
+        stroke(wall[name], [(-l, T - 0.02, 0.02), (0, T + 0.02, 0.02), (l, T - 0.01, 0.02)], 0.055, bone, INK, 0.4)
+    stroke(r, [(-hx, 3.02, 0), (0, 3.07, 0), (hx, 3.03, 0)], 0.085, bone, INK, 0.45, per=8)
+    for x in (-1.45, 1.3):
+        stroke(r, [(x, T + 0.12, -hz), (x + 0.02, T + 0.17, 0), (x, T + 0.12, hz)], 0.07, bone, INK, 0.45)
+    # hills somebody began on the plaster, over the bed, and went to sleep
+    w = wall["left"]
+    pic = lambda pts: [(x, F + y, 0.022) for x, y in pts]
+    for pts, ww, how, col, dry in (([(0.1, 1.1), (0.55, 1.66), (0.85, 2.02), (1.12, 1.5), (1.5, 1.12)], 0.17, leaf, SOOT, 0.7), ([(-0.55, 1.12), (-0.1, 1.4), (0.2, 1.62), (0.5, 1.3), (0.8, 1.1)], 0.12, leaf, WASH, 0.7),
+                                 ([(-1.5, 1.05), (-0.9, 1.22), (-0.5, 1.3), (-0.1, 1.06)], 0.10, leaf, MIST * 0.8, 0.6), ([(-1.6, 0.96), (0.0, 0.93), (1.55, 0.98)], 0.045, lift, WASH, 0.6)):
+        lick(w, pic(pts), ww, (0, 0, 1), how, col, dry, per=8)
+    # the table: one long sheet, a line laid out on it word by word, and a gap
+    tx, tz = 0.62, 0.05
+    t = r.sub((tx, Y, tz))
+    Fu.low_table(t, rng, 1.75, 0.82, 0.34, SOOT * 1.6)
+    top = t.sub((0, 0.348, 0))
+    q = np.array([[(x, 0.004 + (0.03 * max(0, abs(x) - 0.7) ** 1.0), z) for x in np.linspace(-0.78, 0.78, 12)] for z in (-0.17, 0.17)])
+    top.add(sheet(q, (0, 1, 0)), "inkpaper", PAPER)
+    for i, c in enumerate("人中火大月 春"):
+        x = -0.63 + i * 0.21
+        if c == " ":
+            enso(Lying(top, (x, 0.008, 0)), (0, 0, 0), 0.075, 0.009, a0=1.0, color=WASH, seg=4, n=30)
+        else:
+            word(top.sub((x, 0.008, rng.uniform(-0.012, 0.012)), rng.uniform(-0.09, 0.09)), c, 0.17, SILK * 1.1, True)
+    for i, (x, z, a) in enumerate(((-0.66, -0.30, 0.5), (-0.44, -0.28, -0.7), (-0.52, 0.31, 0.3), (0.44, 0.29, 0.9), (0.66, 0.29, -0.3), (0.60, 0.33, 1.6))):
+        word(top.sub((x, 0.002 + 0.003 * i, z), a), WORDS[i * 5 % 12], 0.12, OLD * 1.1 if i % 2 else PAPER, True, 0.06)
+    slab_of_ink(top.sub((-0.12, 0, 0.30), 0.1), 0.22, 0.16, 0.045)
+    cup(top.sub((0.16, 0, -0.29)))
+    for i, z in enumerate((0.27, 0.32)):
+        top.add(tube([(0.05, 0.012, z), (0.32, 0.010, z + 0.03)], 0.006, 5), "inkbrush", OLD)
+        top.add(tube([(0.05, 0.012, z), (0.02, 0.012, z - 0.003), (-0.01, 0.010, z - 0.007)], [0.010, 0.008, 0.001], 6), "inkbrush", INK)
+    Tr.cushion(r.sub((tx + 0.12, Y, tz - 0.68)), rng, 0.26, 0.09, AZURITE)
+    r.mark("seat_1", (tx + 0.12, Y + 0.08, tz - 0.64), 0)
+    r.mark("look_1", (tx, Y, tz + 0.62), PI)
+    for i in range(7):                     # what did not fit lies about
+        a = i * 2.4 + 0.6
+        word(r.sub((tx - 0.1 + np.cos(a) * (1.05 + 0.12 * (i % 3)), Y + 0.002, tz + np.sin(a) * (0.62 + 0.13 * (i % 2))), a * 1.7), WORDS[(i * 7 + 2) % 12], 0.13, tone(rng, PAPER, 0.08), True, 0.09)
+    # drawers under the window
+    c = word_drawers(r.sub((0.42, Y, -hz)), rng)
+    Tr.papers(c.sub((-0.38, 0, 0.0), 0.15), rng, 4, weight=False)
+    paperweight(c.sub((-0.36, 0.008, 0.02), 0.5))
+    r.mark("look_2", (0.1, Y, -hz + 0.72), PI)
+    Tr.brush_pot(c.sub((0.12, 0, -0.03)), rng, 6, PAPER)
+    Tr.oil_lamp(c.sub((0.46, 0, 0.0)), rng, OCHRE)
+    # the line she has been saying for seven years
+    s = wall["back"].sub((1.98, F + 2.02, 0.03))
+    s.add(sheet([[(-0.2, -1.42, 0), (0.2, -1.42, 0)], [(-0.2, 0, 0), (0.2, 0, 0)]], (0, 0, 1)), "inkpaper", SILK)
+    s.add(sheet([[(-0.155, -1.32, 0.003), (0.155, -1.32, 0.003)], [(-0.155, -0.12, 0.003), (0.155, -0.12, 0.003)]], (0, 0, 1)), "inkpaper", PAPER)
+    for y in (0.0, -1.42):
+        stroke(s, [(-0.25, y, 0.01), (0, y + 0.004, 0.012), (0.25, y, 0.01)], 0.017, bone, INK, 0.2, seg=6)
+    for i, k in enumerate("人中火 大"):
+        y = -0.25 - i * 0.235
+        if k == " ":
+            s.add(sheet([[(-0.1, y - 0.1, 0.005), (0.1, y - 0.1, 0.005)], [(-0.1, y + 0.1, 0.005), (0.1, y + 0.1, 0.005)]], (0, 0, 1)), "inkpaper", OLD * 1.08)
+        else:
+            s.add(Tr.sign(k, 0, y, 0.19, 0.13).move(0, 0, 0.006), "inkbrush", INK, wear=0.4)
+    r.mark("look_3", (1.9, Y, -hz + 0.62), PI)
+    # rolls and books along the right wall, a stove in the corner
+    Fu.shelf(r.sub((hx, Y, -0.98), -PI / 2), rng, 0.86, 1.35, 4, ("boxes", "scrolls", "books", "scrolls"), 0.3, OLD * 0.75)
+    Fu.round_stove(r.sub((hx - 0.42, Y, hz - 0.42), -PI / 2 - 0.35), rng, 0.2, 0.7, 1.95, 0.55, light=0.55)
+    Tr.scroll_jar(r.sub((hx - 0.28, Y, 0.35)), rng, 8, 0.13, 0.36, PAPER * 0.9)
+    # her bed at the back on the left, a jar with a lid beside it
+    Fu.bed(r.sub((-hx + 0.52, Y, -hz)), rng, 0.92, 1.8, 0.34, SOOT * 1.5, (AZURITE, SILK, MIST, OCHRE), PAPER)
+    r.mark("bed_1", (-hx + 0.52, Y + 0.42, -hz + 0.92), 0)
+    j = r.sub((-0.86, Y, -hz + 0.34))
+    j.add(lathe([(0, 0), (0.17, 0), (0.25, 0.14), (0.26, 0.30), (0.19, 0.44), (0.17, 0.47), (0.19, 0.50), (0, 0.50)], 22, 0.8), "inkbrush", MALACHITE * 0.55, wear=0.2, glow=0.4)
+    j.add(lathe([(0, 0.495), (0.215, 0.495), (0.22, 0.52), (0.08, 0.55), (0.045, 0.60), (0, 0.61)], 18, 0.7), "inkbrush", OLD * 0.8, wear=0.3)
+    for k in (-1, 1):                      # strips of paper over the lid: it stays shut
+        lick(j, [(k * 0.10, 0.553, 0.10), (k * 0.12, 0.525, 0.20), (k * 0.125, 0.48, 0.228), (k * 0.13, 0.36, 0.255)], 0.05, [(0, 1, 0.3), (0, 0.6, 1), (0, 0, 1), (0, 0.3, 1)], even, PAPER, 0.0, per=1, kind="inkpaper")
+    s = j.sub((0, 0.26, 0.262))
+    s.add(sheet([[(-0.07, -0.09, 0.0), (0.07, -0.09, 0.0)], [(-0.07, 0.09, 0.0), (0.07, 0.09, 0.0)]], (0, 0, 1)), "inkpaper", PAPER)
+    for q in ([(-0.04, 0.05), (0.04, -0.05)], [(0.045, 0.055), (-0.04, -0.05)]):      # a cross: wrong ones
+        lick(s, [(a, b, 0.002) for a, b in q], 0.02, (0, 0, 1), bone, INK, 0.3)
+    j.post((0, 0, 0), 0.24, 0.55)
+    r.mark("play_1_paper", (-0.72, Y, -hz + 0.80), PI)
+    # by the door: hat, bag, the basket she goes out with
+    Tr.pegs(wall["front"].sub((2.06, F + 1.62, 0.0)), rng, ("hat", "bag"), 0.42, SOOT, (AZURITE, MIST, SOOT))
+    b = r.sub((-2.12, Y, hz - 0.30))
+    basket(b, 0.21, 0.34, rng)
+    for i in range(6):
+        a = i * 2.4
+        word(Lying(b, (np.sin(a) * 0.09, 0.30 + 0.022 * i, np.cos(a) * 0.09), a, 0.3), WORDS[(i * 5 + 1) % 12], 0.14, PAPER, True, 0.1)
+    Tr.shoes(r.sub((-1.88, Y, hz - 0.62), PI / 2), rng, ("clogs",))
+    # words on two lines, drying
+    for z, y0, y1, n, k0 in ((-0.80, 2.50, 2.44, 14, 0), (0.86, 2.42, 2.49, 13, 5)):
+        t_ = np.linspace(0, 1, 25)[:, None]
+        a, b = V(-hx, y0, z), V(hx, y1, z)
+        cord = a + (b - a) * t_ - V(0, 0.13, 0) * 4 * t_ * (1 - t_)
+        r.add(tube(cord, 0.005, 4), "inkbrush", SOOT)
+        for i in range(n):
+            u = (i + 0.5 + rng.uniform(-0.2, 0.2)) / n
+            if rng.uniform() < 0.12:
+                continue
+            p = V(*[np.interp(u, t_[:, 0], cord[:, d]) for d in range(3)])
+            e = r.sub(p, (0.0 if z < 0 else PI) + rng.uniform(-0.3, 0.3))
+            word(e.sub((0, -0.012, 0)), WORDS[(i * 7 + k0) % 12], rng.uniform(0.14, 0.2), tone(rng, PAPER if i % 4 else OLD, 0.06), curl_=0.05)
+            e.add(box(0.014, 0.05, 0.018).move(0, -0.012, 0), "inkbrush", OLD * 0.8)
+    ink_lantern(r.sub((tx - 0.35, 3.02, 0)), 0.19, 0.44, light=1.0, hook=0.16)
+    home.daylight(r, (-0.7, F + 1.5, 0.95), 1.0, 5.5)
+    H.room.inside((0, F - 0.2, 0), (2 * hx, 4.3, 2 * hz))
+
+
+class Lying(At):
+    """a frame on its back: what is drawn upright in it lies, its face up. dip: tipped back up by this much"""
+
+    def __init__(self, at, p, yaw=0.0, dip=0.0):
+        super().__init__(at.m, at.point(p), at.yaw + yaw, at.size)
+        self.dip = dip
+
+    def add(self, part, kind, color=C.stone, **k):
+        return super().add(part.rot_x((self.dip if self.dip else -PI / 2)), kind, color, **k)
 
 
 def robe(at, rng, w, l, color, trim):

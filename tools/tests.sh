@@ -25,12 +25,17 @@ all() {
 	echo "mote.clumsy 900 mote play 24 as=isles clumsy=1"
 	for w in $WORLDS; do for s in 21 22; do echo "$w.careless$s 500 careless $w 3 $s"; done; done
 	for w in isles celadon sandfall clockmoon inkcloud; do echo "$w.passage 500 passage $w"; done
+	for w in isles celadon sandfall clockmoon inkcloud; do echo "$w.back 400 back $w"; done
 	echo "homecoming 500 homecoming"
 	echo "mote.way 500 mote way isles"
 	echo "mote.lands 400 mote lands 120"
 	for a in translating programs building faster size; do echo "kiln.$a 400 kiln new $a celadon"; done
 	for a in travel ahead long; do echo "kiln.$a 400 kiln $a"; done
 	for w in $WORLDS; do echo "$w.ways 300 ways $w"; done
+	for w in $WORLDS; do echo "$w.rooms 400 rooms $w"; done
+	for w in $WORLDS; do echo "$w.climb 400 climb $w 24"; done
+	for w in $WORLDS; do echo "$w.peaks 600 climb $w peaks"; done
+	echo "climb.hands 200 climb hands"
 	for a in keys pad; do echo "controls.$a 400 hands controls $a"; done
 	for a in keys pad mouse; do echo "pages.$a 400 hands pages $a"; done
 	echo "size 400 size"
@@ -55,13 +60,16 @@ one() {
 	echo "$(date +%H:%M)  exit $c  $name  $(grep -E "of play|inished|FINISHED|STUCK|HEARD|HANGS|WRONG|in order|has begun|reached" "$OUT/$name.txt" | tail -1 | cut -c1-150)" | tee -a "$OUT/summary.txt"
 }
 
-if [ "${1:-}" = list ]; then all | grep -E "${2:-.}"; exit; fi
-if [ "${1:-}" = --one ]; then shift; one "$@"; exit 0; fi
+case "${1:-}" in
+	list) all | grep -E -e "${2:-.}"; exit;;
+	--one) shift; one "$@"; exit 0;;
+	-*) sed -n '2,8s/^# \{0,1\}//p' tools/tests.sh; exit;;
+esac
 export GODOT=${GODOT:-godot} OUT=${OUT:-$(mktemp -d)}
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
-all | grep -E "${1:-.}" > "$OUT/list"
+all | grep -E -e "${1:-.}" > "$OUT/list" || { echo "no test has that in its name; tools/tests.sh list shows them all"; exit 2; }
 echo "$(wc -l < "$OUT/list" | tr -d ' ') runs, reports in $OUT"
-xargs -P "${N:-3}" -L 1 "$0" --one < "$OUT/list"
+xargs -P "${N:-3}" -L 1 tools/tests.sh --one < "$OUT/list"
 bad=0
 while read -r name _; do grep -q "^exit 0" "$OUT/$name.txt" 2>/dev/null || { echo "NOT WELL: $name"; bad=1; }; done < "$OUT/list"
 [ $bad = 0 ] && echo "all is well"

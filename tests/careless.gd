@@ -237,7 +237,7 @@ func _go_somewhere(p: Player) -> void:
 	for s in Spot.all:
 		if s.enabled and s.is_visible_in_tree():
 			all.append(s.global_position)
-	for g: Array in [w.lamps.values(), w.beacons.values(), w.people.values(), w.vistas.values()]:
+	for g: Array in [w.lamps.values(), w.beacons.values(), w.people.values(), w.vistas.values(), w.peaks.values()]:
 		all.append(g.pick_random().global_position if g.size() else w.arrival().origin)
 	var goal := w.goal_place(w.current_goal()) if not w.current_goal().is_empty() else Vector3.INF
 	if goal.is_finite():

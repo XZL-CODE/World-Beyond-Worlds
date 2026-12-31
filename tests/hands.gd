@@ -548,13 +548,22 @@ func _pages() -> void:
 	await _back()
 	check("the title again", _where(), "title")
 	await _pick("new", Ui.page._doing, Ui.page._list)
-	check("a new journey", _where(), "")
+	check("a new journey, the first: the guide", [_where(), Ui.setting_out], ["guide", true])
+	await until(func() -> bool: return main.player != null and not main.travelling, 90.0)
+	await seconds(3.0)
+	check("it stays until it has been read", [_where(), main.player.pose if main.player else ""], ["guide", "sleep"])
+	if device == "mouse":
+		await click(Vector2(800, 500))
+	else:
+		await go("yes")
+	await seconds(0.45)
+	check("and goes on", [_where(), get_tree().paused, Ui.setting_out], ["", false, false])
 	await until(func() -> bool: return main.player != null and not main.travelling and Keys.playing(), 90.0)
 	await until(func() -> bool: return not main.player.held and not Ui._quiet, 90.0)
 	p = main.player
 	await seconds(1.0)
 	var here := p.global_position
-	for what: String in ["resume", "map", "help", "settings", "picture"]:
+	for what: String in ["resume", "map", "guide", "help", "settings", "picture"]:
 		await _by_way_of_the_menu(what)
 	if device != "mouse":
 		await _by_their_own_keys()
@@ -580,6 +589,15 @@ func _pages() -> void:
 	check("asks before it covers a journey", title._sure)
 	await _pick("unsure", title._doing, title._list)
 	check("no harm done", [title._sure, _where()], [false, "title"])
+	await _pick("guide", title._doing, title._list)
+	check("how to play, from the title", _where(), "title/guide")
+	if device != "mouse":
+		await tap("guide")
+		await seconds(0.45)
+		check("the wisp's key, which stands on it, does not close it", _where(), "title/guide")
+	await _back()
+	title = Ui.page
+	check("and back", _where(), "title")
 	await _pick("continue", title._doing, title._list)
 	check("the journey goes on", await until(func() -> bool: return main.player != null and Keys.playing(), 30.0))
 	await seconds(4.0)

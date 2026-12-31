@@ -27,6 +27,14 @@ func _init() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/sandfall_clock.gdshader")
 	material_override = m
+	# its door is a model of its own, for one can go in there
+	var leaf := MeshInstance3D.new()
+	leaf.mesh = PropData.of("clock_house_door").levels[0]
+	leaf.transform = PropData.of("clock_house").marks.hinge
+	leaf.material_override = m
+	leaf.cast_shadow = cast_shadow
+	leaf.custom_aabb = custom_aabb
+	add_child(leaf)
 	var face := transform * DIAL
 	var out := (transform.basis * Vector3.FORWARD).normalized()
 	var to := (transform * Vector3(0, 6.6, 0)).normalized()

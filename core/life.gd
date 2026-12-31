@@ -32,6 +32,7 @@ const AIR := {
 	pollen = {kind = 6, n = 360, box = Vector3(16, 7, 16), fall = Vector3(0, -0.04, 0), wind = 0.5, stir = 0.6, grain = Vector2(0.010, 0.022), color = Color(1.0, 0.95, 0.78)},
 }
 
+const FALLING: Array[String] = ["rain", "splashes", "snow", "petals", "leaves", "sand", "ash", "snow_up"]     ## nothing of this in a room
 var world: World
 
 var _what: Dictionary
@@ -137,12 +138,15 @@ func _decide(k: float) -> void:
 			"sand": want = _share(kind) * smoothstep(0.05, 0.6, n.wind as float) * dry
 			"ash", "snow_up": want = _share(kind)
 		var is_now: float = move_toward(_out[kind], want, k)
+		if kind in FALLING:
+			for node: Node3D in _nodes[kind]:
+				node.visible = is_now > 0.004 and Room.within == null
 		if is_now == _out[kind] and k < 1.0:
 			continue
 		_out[kind] = is_now
 		_mats[kind].set_shader_parameter("u_out", is_now)
 		for node: Node3D in _nodes[kind]:
-			node.visible = is_now > 0.004
+			node.visible = is_now > 0.004 and not (Room.within and kind in FALLING)
 
 
 ## ------------------------------------------------------------------ making crowds

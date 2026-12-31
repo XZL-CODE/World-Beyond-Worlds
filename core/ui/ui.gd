@@ -12,7 +12,7 @@ signal steps_skipped                  ## no more step cards are wanted; Game.ste
 const PAGES := {
 	title = preload("res://core/ui/pages/title.gd"), menu = preload("res://core/ui/pages/menu.gd"), map = preload("res://core/ui/pages/map.gd"),
 	help = preload("res://core/ui/pages/help.gd"), settings = preload("res://core/ui/pages/settings.gd"),
-	picture = preload("res://core/ui/pages/picture.gd"),
+	picture = preload("res://core/ui/pages/picture.gd"), guide = preload("res://core/ui/pages/guide.gd"),
 }
 const HANDS: Array[String] = ["use", "jump", "pulse", "menu", "map", "help", "boon", "picture", "ui_accept", "ui_cancel"]
 
@@ -24,6 +24,7 @@ var slips: Slips
 var gift: Gift
 var page: Page                        ## the open page, or null
 var elsewhere := false                ## another window has the keys
+var setting_out := false              ## the guide lies between the title and the first picture of a journey
 
 var _readout: Readout
 var _waiting: Waiting
@@ -138,7 +139,7 @@ func step_done(id: String) -> void:
 	hud.step_done(id)
 
 
-## title menu map picture help settings. The world stands still behind all but the title.
+## title menu map picture help guide settings. The world stands still behind all but the title.
 func open(which: String) -> void:
 	if not PAGES.has(which) or (page and _stack[-1] == which):
 		return
@@ -152,9 +153,25 @@ func open(which: String) -> void:
 			Prefs.fullscreen(get_tree().root)
 		_filled = true
 	_stack.append(which)
+	if which == "guide" and not Save.prefs.guided:
+		Save.prefs.guided = true
+		Save.write_prefs()
 	Sound.play("ui_open" if which != "map" else "ui_page")
 	_show_page()
 	opened.emit(which)
+
+
+## Somebody sets out: whoever has never seen the guide finds it now, while the world is got ready. Nothing stands still behind it.
+func before_setting_out() -> void:
+	if Save.prefs.guided or Keys.bot or not _stack.is_empty():
+		return
+	setting_out = true
+	_stack.append("guide")
+	Save.prefs.guided = true
+	Save.write_prefs()
+	Sound.play("ui_page")
+	_show_page()
+	opened.emit("guide")
 
 
 ## Closes the open page and shows the one it was opened from.
@@ -163,6 +180,7 @@ func close() -> void:
 		return
 	elsewhere = false                    # whoever closes a page is here
 	var was: String = _stack.pop_back()
+	setting_out = false
 	_show_page()
 	closed.emit(was)
 
@@ -195,13 +213,14 @@ func _show_page() -> void:
 
 
 func _close_all() -> void:
+	setting_out = false
 	while _stack.size():
 		closed.emit(_stack.pop_back())
 	_show_page()
 
 
 func _stands_still() -> bool:
-	return slips.open or (_stack.size() > 0 and _stack[0] != "title")
+	return slips.open or (_stack.size() > 0 and _stack[0] != "title" and not setting_out)
 
 
 func _on_asked(what: String, about: String) -> void:
@@ -364,7 +383,8 @@ func _hands(to: Control, delta: float) -> void:
 		return
 	if to is Page:
 		var open_one := _stack[-1]
-		if Keys.struck("menu") or Keys.struck("ui_cancel") or (InputMap.has_action(open_one) and Keys.struck(open_one)):
+		# a page goes with the key it came with; the guide has none, the action of that name is the wisp's
+		if Keys.struck("menu") or Keys.struck("ui_cancel") or (open_one != "guide" and InputMap.has_action(open_one) and Keys.struck(open_one)):
 			to.back()
 			return
 		if open_one == "map" and ((not Keys.pad and Keys.struck("guide")) or Keys.struck("sprint") or (Keys.pad and Keys.struck("pulse"))):

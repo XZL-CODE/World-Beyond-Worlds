@@ -111,6 +111,17 @@ const LINES := {
 	"vista.c.1": ["盐，是海站起来的样子。", "Salt is what the sea looks like standing up."],
 	"vista.c.2": ["它站着，看自己躺着的那一半。", "It stands and looks at the half that is lying down."],
 
+	"peak.drop": ["登顶 · 一滴", "Summit · One Drop"],
+	"peak.drop.line": ["一滴盐水，站了很久。", "One drop of salt water that has been standing for a long time."],
+	"peak.candle": ["登顶 · 盐烛", "Summit · The Salt Candle"],
+	"peak.candle.line": ["有人当它是蜡烛，挂了一盏灯。", "Somebody took it for a candle and hung a light on it."],
+	"peak.ladder": ["登顶 · 鹤阶", "Summit · Crane Steps"],
+	"peak.ladder.line": ["纸鹤飞上来的，歇着，等人夸。", "The paper crane flew up here. It is resting, and waiting to be told so."],
+	"peak.mast": ["登顶 · 盐桅", "Summit · The Mast"],
+	"peak.mast.line": ["有绳子，有桅杆，差一条船。", "There is a rope and there is a mast. All it lacks is a ship."],
+	"peak.long": ["登顶 · 长盐", "Summit · Long Salt"],
+	"peak.long.line": ["海每一千年加它一粒，从不催。", "Every thousand years the sea adds a grain. It has never been hurried."],
+
 	"lamp.shore": ["灯岸", "The Lantern Shore"],
 	"lamp.home": ["归人街", "The Street of Homes"],
 	"lamp.garden": ["晶树园", "The Crystal Garden"],

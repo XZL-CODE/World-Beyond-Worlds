@@ -49,6 +49,7 @@ var _patience := 60.0                 ## seconds before a step up; longer when t
 var _risen := INF                     ## seconds since the last step up
 var _heard := 0.0                     ## seconds of _chip
 var _chip := PackedFloat32Array()     ## milliseconds the graphics chip took for each picture lately
+var _told := false                    ## that the size chosen is too much, see _mention()
 var _shaded := 0                      ## how many points wide the map of the sun's shadows is
 
 
@@ -261,7 +262,10 @@ func _try(many: float) -> Vector2:
 
 
 func _process(delta: float) -> void:
-	if PIXELS.has(Save.prefs.quality) or _fitting or not _played():
+	if PIXELS.has(Save.prefs.quality):
+		_mention(delta)
+		return
+	if _fitting or not _played():
 		_late = 0.0
 		return
 	_took = lerpf(_took, minf(delta * 1000.0, _goal * 6.0), 0.05)
@@ -290,6 +294,19 @@ func _process(delta: float) -> void:
 		_down()
 	elif _late < 1.0:
 		_listen(delta)
+
+
+## A size somebody has chosen is never changed. But who chose one that is too much for this machine is told so, once.
+func _mention(delta: float) -> void:
+	if _told or Save.prefs.quality == "low" or not _played():
+		_late = 0.0
+		return
+	_took = lerpf(_took, minf(delta * 1000.0, _goal * 6.0), 0.05)
+	_late = _late + delta if _took > _goal * 1.3 else 0.0
+	if _late > 20.0:
+		_told = true
+		_late = 0.0
+		Ui.toast("ui.slow")
 
 
 ## No step was made a moment ago that might be to blame.

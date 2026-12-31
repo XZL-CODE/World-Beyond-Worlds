@@ -72,9 +72,9 @@ func _hop(bot: Node, w: World, p: Player, to: Vector3) -> void:
 		var hole := w.get_world_3d().direct_space_state.intersect_ray(ask).is_empty()
 		if (hole and d.length() > 1.5) or (to.y > p.global_position.y + 0.5 and d.length() < 4.6):
 			bot.press("jump", 0.34, 0.06)
-	elif p.velocity.y < 1.5 and to.y > p.global_position.y - 1.0 and not p._leapt:
+	elif p.velocity.y < 1.5 and to.y > p.global_position.y - 1.0 and p._leaps == 0:
 		bot.press("jump", 0.34, 0.06)
-	elif p.velocity.y < 0.0 and d.length() > (1.2 if p._leapt else 4.0) or d.length() > 9.0:
+	elif p.velocity.y < 0.0 and d.length() > (1.2 if p._leaps else 4.0) or d.length() > 9.0:
 		bot.hold("jump")
 
 

@@ -221,7 +221,7 @@ func _physics_process(delta: float) -> void:
 	elif reached == SUMMIT:
 		if p.is_on_floor() and feet.y < at[SUMMIT].y - 7.0:
 			_leave(p)
-	elif reached >= 0 and _missed(p):
+	elif reached >= 0 and p.mode != Player.Mode.CLIMB and _missed(p):      # whoever holds on to the rock has not fallen
 		if Game.can("fly"):
 			_leave(p)
 		else:
@@ -238,10 +238,10 @@ func _help_up(p: Player, delta: float) -> void:
 	_fling = maxf(0.0, _fling - Player.RISE * delta)
 	if p.mode != Player.Mode.AIR or p._climb >= 0.0:
 		return
-	if _fling > 8.0 and p._leapt:
+	if _fling > 8.0 and p._leaps > 0:
 		p.velocity.y = maxf(p.velocity.y, _fling)
 		p._own_jump = false
-		p._leapt = false
+		p._leaps = 0
 	var k := next()
 	if pads[k] == null or p.velocity.y > 0.5 or Keys.move().length() < 0.3:
 		return

@@ -108,7 +108,7 @@ const ALL := {
 			birch = {props = ["clockmoon_birch_0", "clockmoon_birch_1", "clockmoon_birch_2"], n = 14, size = Vector2(0.7, 1.0), apart = 4.0, solid = 0.16, off = 2.0},
 			crag = {props = SNOW_CRAGS, n = 12, on = "steep", size = Vector2(1.6, 3.2), apart = 7.0},
 			boulder = {props = SNOW_ROCKS, n = 24, size = Vector2(0.6, 1.8), apart = 5.0, sink = 0.2}},
-		marks = [["clockmoon_great_plum", 1.05, 0.1], ["clock_house", 0.8, 0.0], ["clockmoon_fir_2", 1.7, 0.2]],
+		marks = [["clockmoon_great_plum", 1.05, 0.1], ["clock_house", 0.9, 0.0], ["clockmoon_fir_2", 1.7, 0.2]],
 		living = {snow_up = 0.05}, air = {wind = 0.4, wind_high = 0.4}, lamp = "stone_lamp", stone = "clockmoon_rock"},
 	plum = {
 		from = ["clockmoon"], look = "clockmoon", ground = "clockmoon_ground", around = "land", lush = 0.1, worn = 0.9, rough = 0.35,

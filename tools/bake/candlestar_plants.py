@@ -188,6 +188,39 @@ def spire(name, seed, tall=4.0, wide=0.8):
     save(models, (45, 150), ao=True)
 
 
+def needle(name, seed, tall, wide, shelves=()):
+    """a spire that has been growing for much longer: the same drops upon drops, a flat top to stand on, and shelves to rest on on the way.
+    tall, wide: metres. shelves: (height, how broad)"""
+    rows = max(int(tall * 1.6), 22)
+    y = np.linspace(-1.6, tall, rows)
+    for at, _ in shelves:
+        y = np.sort(np.append(y[np.abs(y - at) > 0.35], [at - 0.45, at, at + 0.06]))
+    u = np.clip(y / tall, 0, 1)
+    r = 1.75 + (wide - 1.75) * (1 - u) ** 1.25 + wide * 0.45 * np.exp(-np.maximum(y, 0) / 1.6)
+    r *= 1 + 0.05 * np.sin(y * 1.9 + seed) + 0.03 * np.sin(y * 4.7 + seed * 2)
+    for at, broad in shelves:
+        r += broad * (y <= at) * np.exp(-np.maximum(at - y, 0) / 5.0)
+    r[-1] *= 0.93
+    models = []
+    for lv, seg in enumerate((44, 22, 11)):
+        k = np.arange(len(y))[::(1, 1, 3)[lv]]
+        k = np.union1d(k, [len(y) - 1])
+        p = lathe([(0, y[0])] + [(a, b) for a, b in zip(r[k], y[k])] + [(0, tall + 0.10)], seg, crease=3)
+        a = np.arctan2(p.pos[:, 2], p.pos[:, 0])
+        hang = np.array([fbm(np.cos(q) * 2.2 + seed, np.sin(q) * 2.2 + h * 0.05, 3, seed) + 0.35 * fbm(np.cos(q) * 7 + seed, np.sin(q) * 7 + h * 0.10, 2, seed + 5) for q, h in zip(a, p.pos[:, 1])])
+        v = np.clip(p.pos[:, 1] / tall, 0, 1)
+        p.pos[:, [0, 2]] *= (1 + (0.62 - 0.34 * v) * hang)[:, None]
+        p.pos[:, 1] += np.minimum(4 * v * (1 - v), 1) * 0.11 * tall * np.array([fbm(np.cos(q) * 0.9 + seed * 3, np.sin(q) * 0.9, 2, seed + 9) for q in a])       # no shelf is level all around
+        p.pos[:, 0] += 0.05 * tall * (v ** 2 - v) * np.cos(seed)
+        p.pos[:, 2] += 0.05 * tall * (v ** 2 - v) * np.sin(seed)
+        p = smooth_normals(p)
+        m = Model(level_name(name, lv))
+        m.add(p, "crystal", lambda q: SALT * (0.74 + 0.26 * np.clip(q[:, 1:2] / tall, 0, 1)), wear=1.0, glow=0.0)
+        models.append(m)
+    models[0].solid_mesh()
+    save(models, (90, 260), ao=True)
+
+
 def lantern(name="candlestar_lantern"):
     """a square paper lantern on a little raft, let go on the water. The waterline is at y 0"""
     rng = np.random.default_rng(4)
@@ -250,6 +283,8 @@ ALL = {
     "flower": lambda: [flower("candlestar_flower_0", 81, 7, ICE), flower("candlestar_flower_1", 82, 5, LILAC), flower("candlestar_flower_2", 83, 9, hexcol(0xEFE6BE))],
     "salt": lambda: [salt(f"candlestar_salt_{i}", 91 + i, (9, 6, 12, 7)[i]) for i in range(4)],
     "spire": lambda: [spire(f"candlestar_spire_{i}", 95 + i, (4.2, 2.6, 6.0, 3.2)[i], (0.8, 0.7, 1.0, 0.95)[i]) for i in range(4)],
+    "needle": lambda: [needle("candlestar_needle_0", 201, 11.0, 4.2), needle("candlestar_needle_1", 202, 18.0, 5.0, [(9.5, 1.5)]),
+                       needle("candlestar_needle_2", 203, 25.0, 5.6, [(10.0, 1.3), (18.0, 1.4)]), needle("candlestar_needle_3", 206, 41.0, 6.8, [(17.0, 1.5), (31.0, 1.5)])],
     "lantern": lantern,
 }
 

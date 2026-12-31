@@ -15,6 +15,7 @@ const PEOPLE := {
 }
 const FIGURES: Array[String] = ["whale", "crane", "dragon"]
 const STRAY := Vector3(-9, 15.0, 440)          ## where the lantern hangs that went up
+const LAMP_HOOK := Vector3(0.05, 3.98, 0.60)   ## in the roof of the lookout of a salt house
 const STAND := Vector3(-5.6, 0, 478.6)         ## the low table with the painting
 const BIG := 1.5                               ## of the table
 const DEEP := Vector3(-150, 0, 78)             ## the one place where this sea is a sea
@@ -55,7 +56,7 @@ class AirWay extends Way:
 
 
 func props() -> Array[String]:
-	return super() + (["scroll_stand", "salt_house_a", "salt_house_b", "star_node", "keeper_lamp", "wick_rail", "salt_bridge", "float_lantern", "moon_boat", "chair_small", "hand_lantern", "beacon", "stone_lamp", "whale", "peng"] as Array[String])
+	return super() + (["scroll_stand", "salt_house_a", "salt_house_b", "salt_lanterns", "salt_lamp", "star_node", "keeper_lamp", "wick_rail", "salt_bridge", "float_lantern", "moon_boat", "chair_small", "hand_lantern", "beacon", "stone_lamp", "whale", "peng"] as Array[String])
 
 
 ## The flame leans close only at the end; before it there is an hour in which the river of stars grows warm.
@@ -133,6 +134,32 @@ func _home_shore() -> void:
 			out = (Vector3(-1, 0, 0) if h[0] == "home_a" else Vector3(-0.8, 0, -0.6) if h[0] == "home_d" else Vector3(0.4, 0, 1.0))
 		var stand := road + out.normalized() * maxf(out.length(), 8.6)
 		put(h[1], at(stand.x, stand.z, -0.08), toward(stand, road) + PI, 1.0)
+	for id: String in rooms:
+		_lights_in(rooms[id])
+
+
+## The lanterns over the bench, or the large one under the lookout: dark until somebody lights them, and out again when asked.
+func _lights_in(home: Room) -> void:
+	var row := home.id.begins_with("salt_house_a")
+	var light := Prop.make("salt_lanterns" if row else "salt_lamp", false, false)
+	light.set_lit(0.0)
+	light.position = Vector3.ZERO if row else LAMP_HOOK
+	home.inner.add_child(light)
+	var spot: Spot = home.spots.play_1_lamp_kindle
+	spot.label = "ui.use.kindle"
+	home.does("play_1_lamp_kindle", func() -> void:
+		var on := spot.label == "ui.use.kindle"
+		spot.label = "ui.use.dark" if on else "ui.use.kindle"
+		if on:
+			await home._play("lamp_kindle", spot)
+		else:
+			home._face(player, spot.global_position)
+			player.figure.play("pulse")
+		var t := light.create_tween().set_parallel()
+		t.tween_method(light.set_lit, 0.0 if on else 1.0, 1.0 if on else 0.0, 1.4)
+		if not row:      # the rope runs over a hook: whoever lights it pulls it up
+			t.tween_property(light, "position:y", LAMP_HOOK.y + (0.32 if on else 0.0), 2.2).set_trans(Tween.TRANS_SINE)
+		await t.finished)
 
 
 func _nearest_on_street(p: Vector3) -> Vector3:
@@ -250,12 +277,24 @@ func _lights() -> void:
 	for i in names.size():
 		var p := place("lamp_%d" % (i + 1))
 		lamp(names[i], Vector3(p.x, maxf(p.y, -0.06), p.z), land.places["lamp_%d" % (i + 1)].yaw)
+	# for whoever climbs: spires of salt out in the shallows, the last of them the tallest
+	_needle("drop", 0, Vector2(-83, -166), 0.5, 1.2).with("shell", 0.95, 0.5, 0.6, 0.6)
+	_needle("candle", 1, Vector2(334, 322), 2.1, 1.3).hang("hand_lantern", 2.0)
+	_needle("ladder", 2, Vector2(-252, -288), 4.0, 1.4).with("paper_crane", 0.8, 0.8, 0.4, 1.3)
+	_needle("mast", 2, Vector2(454, -141), 1.2, 1.4).with("rope_coil", 0.9, 0.7, 0.4, 0.7)
+	_needle("long", 3, Vector2(-473, 57), 3.0, 1.7).with("bottle", 0.9, 0.7, 0.4, 0.7)
 	vista("a", place("vista_a"), Vector3(-100, 6, 30))
 	vista("b", place("vista_b"), Vector3(0, 60, 0))
 	vista("c", place("vista_c"), Vector3(-118, 5, -462))
 	for u: Array in [[-24, 432, 34.0], [-90, 330, 40.0], [150, 214, 38.0], [-262, -40, 56.0], [120, -236, 90.0], [292, 92, 70.0], [-30, -330, 40.0]]:
 		var air := updraft(at(u[0], u[1]), 4.2, u[2], 9.0)
 		air.tint = Color(1.0, 0.84, 0.52)
+
+
+func _needle(id: String, which: int, where: Vector2, yaw: float, size: float) -> Peak:
+	var foot := Vector3(where.x, minf(land.y_at(where.x, where.y), 0.0), where.y)
+	var rock := put("candlestar_needle_%d" % which, foot, yaw)
+	return peak(id, foot + Vector3.UP * (rock.data.bounds.end.y - 0.12), yaw, size)
 
 
 func _glimmers() -> void:

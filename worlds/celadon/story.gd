@@ -4,6 +4,7 @@ extends "res://worlds/celadon/world.gd"
 
 const Ferry := preload("res://worlds/celadon/ferry.gd")
 const Mill := preload("res://worlds/celadon/mill.gd")
+const Homes := preload("res://worlds/celadon/homes.gd")
 const Bells := preload("res://worlds/celadon/bells.gd")
 const Cloud := preload("res://worlds/celadon/cloud.gd")
 
@@ -18,7 +19,8 @@ const PEOPLE := {
 const DAFU := {beast = "buffalo", size = 1.5}
 const THINGS: Array[String] = ["float_post", "glass_float", "landing", "ferry", "ferry_oar", "pier_small", "lake_step", "bamboo_house_a", "bamboo_house_b", "mill", "mill_wheel", "sluice", "sluice_gate",
 	"sluice_wheel", "flume", "temple", "bronze_bell", "moon_gate", "tea_pavilion", "mender_house", "buffalo", "buffalo_up", "buffalo_head", "buffalo_tail", "lotus", "glaze_shard", "cloud_pad",
-	"cloud_terrace", "scarecrow", "fish_trap", "stone_lamp", "beacon", "bell", "lantern_post", "bench", "basket", "signpost", "sampan", "crane", "teacup", "shell", "bottle", "music_box"]
+	"cloud_terrace", "scarecrow", "fish_trap", "stone_lamp", "beacon", "bell", "lantern_post", "bench", "basket", "signpost", "sampan", "crane", "teacup", "shell", "bottle", "music_box",
+	"mill_gear", "mill_stone", "dye_cloth"]
 
 const LOTUS_AT: Array[Vector2] = [Vector2(-299, -190), Vector2(-291.5, -200.5), Vector2(-301, -203)]
 const SHARDS := {falls = Vector2(-106, -309), pine = Vector2(151, -33), tea = Vector2(361, 290), ridge = Vector2(-184, -352), rim = Vector2(-519, -168)}
@@ -119,6 +121,9 @@ func _village() -> void:
 	workshop = put("mender_house", place("mender"), land.places.mender.yaw)
 	pavilion = put("tea_pavilion", place("tea"), land.places.tea.yaw)
 	put("basket", at(271, 224.5))
+	var homes := Homes.new()
+	add_child(homes)
+	homes.setup(self)
 
 
 func _mill() -> void:
@@ -185,6 +190,12 @@ func _lights() -> void:
 	hush.add("tea", at(300, 197), 20.0, 4)
 	hush.add("falls", at(-103, -290), 17.0, 4, 1)
 
+	# for whoever climbs: the islet before the shore, the green hump in the west, the lake's tooth, a pillar in the south, the tallest in the east
+	peak("islet", at(-36, 269, -0.1), 0.6).with("teacup", 1.0, 0.6, 0.4)
+	peak("hump", at(-330, 92, -0.1), 2.0, 1.2).with("bench", 1.6, 0.8, 0.7)
+	peak("tooth", Vector3(55.5, 32.1, 70.5), 1.0, 1.2).hang("wind_chime", 2.4)
+	peak("pillar", at(222, 437.8, -0.1), 0.0, 2.0).with("pot_tall", 1.1, 0.6)
+	peak("east", at(448, -48, -0.1), 0.0, 2.3).with("songbird", 0.9, 0.8, 1.2)
 	vista("tea", place("vista_a"), Vector3(40, 4, 60))
 	vista("fields", place("vista_b"), Vector3(-100, 10, -180))
 	vista("falls", place("vista_c"), Vector3(-60, 10, 0))
@@ -209,7 +220,7 @@ func _glimmers() -> void:
 	# along the shore to the ferrywoman
 	glimmers_along("quay", [Vector3(6.0, 2.1, 357), Vector3(7.5, 2.4, 364), at(13, 370, 1.2)] as Array[Vector3], 3)
 	glimmers_on("tea", 7, 0.08, 0.34)
-	# over the stones: the second leap
+	# over the stones: leap upon leap
 	glimmers_along("stones", [Vector3(77.5, 2.3, 318), Vector3(73.3, 4.4, 318), Vector3(69.6, 2.6, 318), Vector3(65.5, 4.5, 318), Vector3(61.4, 2.6, 318), Vector3(57.4, 4.4, 318), Vector3(53, 2.3, 318)] as Array[Vector3], 7)
 	glimmers_along("north_shore", [at(26, -4, 1.2), at(46, -17, 1.2), at(66, -28, 1.2)] as Array[Vector3], 4)
 	# up the pinnacle: one over every gap
@@ -565,10 +576,10 @@ func _flowers_open() -> void:
 	Sound.play("favour", place("terrace_3"))
 
 
-## The second leap: at the stones, or below the first cushion for those who came round the lake on foot.
+## The third leap: at the stones, or below the first cushion for those who came round the lake on foot.
 func _teach() -> void:
 	await until(func() -> bool: return Game.can("leap2") and not player.held and (near(Vector3(78, 1, 318), 9.0) or near(cloud.at[0], 12.0)))
-	await lesson("leap2", "jump", func() -> bool: return player._leapt)
+	await lesson("leap2", "jump", func() -> bool: return player._leaps > 1)
 
 
 func _on_landed(which: int) -> void:

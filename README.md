@@ -4,8 +4,8 @@
 
 <p align="center">
 <b>An open-world game of six worlds, each one inside a small object in the next.</b><br>
-Made entirely by AI. All its landscapes, models, sounds and music come out of about 89,000 lines of code.<br>
-For Macs with Apple silicon, in English and Chinese.
+Made entirely by AI. All its landscapes, models, sounds and music come out of about 102,000 lines of code.<br>
+For Macs with Apple silicon and PCs with Windows, in English and Chinese.
 </p>
 
 <p align="center"><img src="docs/pictures/isles_two_boats.jpg" alt="Sunset at sea. The traveller rows a small boat with a lantern at its bow. Behind, outside the glass sky, a woman in a straw hat rows a boat as large as a mountain." width="100%"><br>
@@ -134,6 +134,21 @@ inside a lantern, and you know that lantern. You have been carrying it since the
 <p align="center"><img src="docs/pictures/candlestar_bearer.jpg" alt="Dusk among the stars. On the paper sky stands a colossal shadow with a straw hat, a scarf and a lantern. In front of it, in the shallow water, stands the traveller: the same hat, the same scarf, the same lantern." width="100%"><br>
 <sub><i>Somebody carries this world in a lantern. The hat looks familiar.</i></sub></p>
 
+## Go anywhere, open any door
+
+No mountain in the game is only scenery. Walk against a cliff and the traveller takes hold and climbs, up the face, round the corner and over the
+top. A small ring shows how much strength is left in the hands; a rest on a ledge brings it back. You can jump twice from the first minute,
+and three times once the second world has taught you how. On twenty-nine summits somebody has left a small thing beside a pennant.
+
+<p align="center"><img src="docs/pictures/climb.jpg" alt="Late sun on a rocky peak in the desert. The traveller, seen from below with a red scarf, clings to the rock a few metres under the top, where a long blue pennant blows. Behind the peak a turned wooden post, part of a gigantic hourglass, rises into the clouds." width="100%"><br>
+<sub><i>Nearly there. The post in the clouds belongs to the hourglass this desert lies in.</i></sub></p>
+
+The houses are lived in. Thirty-four of them have doors that open and a room behind: a workshop full of mended bottles, a mill that grinds when the
+water runs, a loft behind the face of a great clock. You may sit down, lie down, light the lamp, ring the bell and read what is lying about.
+
+<p align="center"><img src="docs/pictures/room.jpg" alt="A small whitewashed workshop in warm light. Mended bottles of every colour hang from a beam and fill the shelves, a white cat sleeps on a patchwork quilt, and the traveller in straw hat and red scarf looks out through the open door at the sea." width="100%"><br>
+<sub><i>Every bottle on the shelf has a label. The last one says: Not broken, only homesick.</i></sub></p>
+
 ## Somebody is out there
 
 <p align="center"><img src="docs/pictures/giant_tortoise.jpg" alt="A tortoise as large as a mountain range, carved like an inkstone, carries a paper lantern on a pole and looks in through the starry sky. Behind its head hangs a painted scroll, taller than the mountains. On a snowy ridge below stands the traveller with a small lantern." width="100%"><br>
@@ -163,9 +178,17 @@ bottle. There is no last one.
 <p align="center"><img src="docs/pictures/mote_teacup.jpg" alt="The inside of a huge porcelain cup, painted with a blue plum branch and a swallow. In the tea lies an island with pines, a beach and a pavilion on a rock, and above the rim is the sky. The traveller stands on the beach, very small." width="100%"><br>
 <sub><i>An island in a teacup. The rim is the horizon.</i></sub></p>
 
+## How to play
+
+| <img src="docs/pictures/guide_1.jpg" alt="The traveller, small lantern in hand, stands before a great iron basket full of flames, high over the sea." width="100%"> | <img src="docs/pictures/guide_2.jpg" alt="Seen from behind and above: the traveller rides on the back of a huge whale through the clouds. A small garden with a lamp grows on it." width="100%"> | <img src="docs/pictures/guide_3.jpg" alt="A glass float in a net hangs beside a jetty, with a whole sea and its islands inside. The traveller stands next to it and looks in." width="100%"> |
+|:-:|:-:|:-:|
+| Each world has three beacons. Go and light them. | With all three lit, a great creature wakes and carries you out through the sky. | Outside is a larger world. The one you left is in this glass ball. |
+
+Six worlds, one inside another. Gather lights to grow stronger. When lost, **Q** shows the way.
+
 ## Play
 
-You need a Mac with Apple silicon (M1 or later). The whole game is in English and in Chinese. It starts in the language of your system, and you can
+You need a Mac with Apple silicon (M1 or later); for a PC, see [On Windows](#on-windows) below. The whole game is in English and in Chinese. It starts in the language of your system, and you can
 change that on the title page.
 
 1. Get the game: press the green **Code** button at the top of this page, then **Download ZIP**, and unzip it (Safari usually does that by itself).
@@ -175,7 +198,7 @@ change that on the title page.
    git clone --depth 1 https://github.com/XZL-CODE/World-Beyond-Worlds.git
    ```
 
-   Either way it is about 215 MB.
+   Either way it is about 240 MB.
 
 2. Install Godot 4.8 or newer, the free engine it runs on, from [godotengine.org](https://godotengine.org/download/macos): the plain version, not
    the .NET one. Unzip it and drag Godot into Applications. If you already use Homebrew, this does the same:
@@ -193,6 +216,13 @@ title page opens and counts up to 100 per cent while your graphics chip does its
 
 When you don’t know what to do: the next thing is always written at the top right. Press **Q**, and a small light flies ahead to show you the way.
 
+### On Windows
+
+You need 64-bit Windows 10 or 11 and a graphics card whose driver knows Vulkan, which those of the last ten years or so do. The steps are the same
+three: get the game, install [Godot for Windows](https://godotengine.org/download/windows) (the plain version, not the .NET one), then open Godot,
+import the `project.godot` of the folder, wait until it has got everything ready, and press F5. Or make one program file out of it that needs nothing
+else, `World Beyond Worlds.exe`: see “Turn it into an app” below. The program file has been tried under Wine, on Linux, but not yet on a real PC.
+
 <details>
 <summary><b>Controls</b></summary>
 <br>
@@ -201,7 +231,8 @@ When you don’t know what to do: the next thing is always written at the top ri
 |---|---|---|
 | Walk | W A S D | Left stick |
 | Look | Mouse, trackpad, arrow keys | Right stick |
-| Jump; hold in the air to glide | Space | A |
+| Jump, and again in the air; hold in the air to glide | Space | A |
+| Climb: keep walking into anything too steep to stand on. Jump leaps up the wall, E lets go | W A S D | Left stick |
 | Run | Hold Shift | Hold LB, or click the left stick once |
 | Talk, kindle, take | E | X |
 | Pulse of light, hold for more | F or click | RB |
@@ -217,7 +248,7 @@ When you don’t know what to do: the next thing is always written at the top ri
 </details>
 
 <details>
-<summary><b>Turn it into a Mac app</b></summary>
+<summary><b>Turn it into an app</b></summary>
 <br>
 
 First install the export templates: open Godot, import the `project.godot` of this folder, and choose Editor → Manage Export Templates →
@@ -233,6 +264,15 @@ If Godot did not come from Homebrew, write `/Applications/Godot.app/Contents/Mac
 This makes `export/World Beyond Worlds.zip` with the app for Apple silicon. An app you made yourself simply opens. It is not notarised by Apple, so
 a copy that was downloaded is stopped the first time: double-click it once, then go to System Settings → Privacy & Security and choose Open Anyway
 at the bottom. The app, too, prepares itself on the title page the first time.
+
+For Windows, use this line instead; it works on a Mac as well:
+
+```bash
+mkdir -p export && godot --headless --path . --export-release Windows
+```
+
+This makes `export/World Beyond Worlds.exe`, one file with everything in it. It is not signed, so Windows may show a blue notice the first time:
+click “More info”, then “Run anyway”.
 
 </details>
 
@@ -267,14 +307,15 @@ open -a "World Beyond Worlds" --args --rendering-driver vulkan
 ```
 
 The game keeps its logs in `~/Library/Application Support/Godot/app_userdata/World Beyond Worlds` (in Finder, choose Go → Go to Folder and paste that
-path): errors are in `logs/godot.log`, and `start.txt` says how long each step of the last start took.
+path): errors are in `logs/godot.log`, and `start.txt` says how long each step of the last start took. On Windows the same files are in
+`%APPDATA%\Godot\app_userdata\World Beyond Worlds`.
 
 </details>
 
 ## How it was made
 
 One person made a wish: a universe of worlds within worlds, where you can go on climbing outwards. Everything after that was done by AI.
-It thought up the six worlds and the people in them, and it wrote about **89,000 lines of code**, including **153 shaders**. The code
+It thought up the six worlds and the people in them, and it wrote about **102,000 lines of code**, including **153 shaders**. The code
 makes all the rest: the land, the skies, **425 models** and **182 sounds and pieces of music**. None of the art and none of the sound was downloaded,
 only the typefaces; even the wind is computed. It took less than two days from the first commit to a game that can be played from beginning to end.
 
@@ -283,7 +324,7 @@ compute the sounds and the music; the game packs what they make. Clouds, water, 
 
 The machine it was made on has no graphics card. Every picture on this page was drawn by the processor, with the game’s own renderer on its highest
 setting, and that is also how the AI looked at its own work. Robot players test the game. They see only what a newcomer sees, and get help only with the
-puzzles. They play every world from the first lamp to the last beacon, some of them clumsy on purpose. A complete round of tests, `tools/tests.sh`, is 82 runs.
+puzzles. They play every world from the first lamp to the last beacon, some of them clumsy on purpose. A complete round of tests, `tools/tests.sh`, is 106 runs.
 
 - [docs/DESIGN.md](docs/DESIGN.md): the idea, the rules, the six worlds
 - [docs/STORY.md](docs/STORY.md): the people and what happens, from the second world on

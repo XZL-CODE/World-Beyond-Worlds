@@ -149,6 +149,7 @@ func lay() -> void:
 	passer = Caravan.new(self, SANDS, [sands, sky._sky_mat] as Array[ShaderMaterial])
 	beyond.add_child(passer)
 	await breathe()
+	land.bare(["tree", "pine"], [Vector3(-36, 269, 4), Vector3(-330, 92, 9), Vector3(222, 437.8, 11), Vector3(448, -48, 13)])      # where pennants fly, see Peak
 	scatter.add(land, "pillar", PILLARS, 1300.0, 0.0)
 	scatter.add(land, "blossom", BLOSSOMS, 700.0, 0.15)
 	await breathe()

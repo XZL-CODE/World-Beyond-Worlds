@@ -28,7 +28,7 @@ hold bottles of their own.
 
 ## What you do
 
-Explore → gather **glimmers 微光**, kindle **lamps 灯**, stand at **vistas 景**, help **folk 人**, clear the **Hush 寂** → every
+Explore → gather **glimmers 微光**, kindle **lamps 灯**, stand at **vistas 景**, climb **peaks 峰**, help **folk 人**, clear the **Hush 寂** → every
 one of these gives **Light 光** → levels, each a choice of one boon in three → kindle the world's three **beacons 烽** →
 its **warden 灵** wakes → ride it through the sky → a new world, a new ability.
 
@@ -38,9 +38,15 @@ its **warden 灵** wakes → ride it through the sky → a new world, a new abil
 | shade cleared | 10 |
 | lamp kindled | 15 |
 | vista | 30 |
+| peak | 30 |
 | folk helped | 60 |
 | mote world | 80 × depth |
 | beacon | 100 |
+
+**Peaks 峰** (`core/play/peak.gd`): four or five in every world, away from the roads, one of them hard: a heap of stones, a pole with a pennant that
+can be made out from far below, and one small thing somebody left up there. Whoever stands beside it gets a ring of light, the name of the place
+with one dry sentence, and the pennant takes the traveller's own vermilion, threads of gold and all. No story ever needs one. Each can be climbed from
+the ground beneath it with the grip of level 1, and `tests/climb` proves it.
 
 That is World 1. The higher the world, the brighter: everywhere else each of these is multiplied by `1 + 0.9 k + 0.12 k²`, where `k` counts
 the worlds below this one through all rounds (1 in Celadon, 6 when the Isles come round again).
@@ -50,8 +56,16 @@ twice as many to those who explore, in the first round as in the tenth. Nothing 
 **Boons** (each can be taken again and again): 步 Stride (speed) · 翼 Wing (glide longer, sink slower; once you fly, fly faster) · 跃 Leap (jump higher) ·
 焰 Flame (one more flame) · 心 Heart (stronger, wider pulse) · 引 Draw (glimmers come to you from further).
 
-**Abilities**, one per world: 伞 umbrella (glide) · 跃 second leap · 疾 dash · 融 melting pulse · 风 call an updraft · 星步 fly.
+**Abilities**, one per world: 伞 umbrella (glide) · 跃 third leap · 疾 dash · 融 melting pulse · 风 call an updraft · 星步 fly.
 Each is woven into the end of the scarf as a golden thread, and so is each time round: what one has become can be seen from behind.
+
+**Legs and hands.** Everyone can leap once more in the air from the first minute; the crane feather adds the third (`Game.leaps()`). Whoever pushes
+against something too steep to stand on takes hold of it (`Player.Mode.CLIMB`, `core/player/player_wall.gd`): at once in the air, after 0.2 s
+on foot, from the water too. Land, rocks and walls hold, also hanging over by 20°; people, animals, trunks, moving things and what carries the
+meta `smooth` do not. 1.7 m/s up, a little faster aside and down, half as fast again with the run key. Jump leaps 2 m along the wall, with the
+stick pulled down it pushes off backwards; E lets go. The hands last for `Game.grip()` metres, 22 and 1.5 more per level, and rest wherever one can
+stand, in 1.5 s; a pale ring beside the traveller shows it. Tired hands slip, softly, and hold again three metres lower. So a cliff is a question of
+finding the next ledge, and no story may take for granted that a place cannot be reached.
 
 **The Hush 寂** is not evil, only silence: places that have lost their colour, where ink-blot **shades 影** drift. They see you
 at 14 m, come at 3.5 m/s and lunge from 3 m; a touch costs one of your five flames. Your pulse (F or click) reaches 6 m,
@@ -75,7 +89,7 @@ white, pale yellow, violet or blue.
   flies where one looks. What one missed or fell from is close by, never at the bottom again; nothing needs a perfect leap.
   A bot with a person's hands plays every world to prove it.
 - Everything can be skipped. Nothing punishes.
-- Controls: WASD move · mouse or trackpad (or arrow keys) look · Space jump, hold to glide (to fly later) · Shift run (dash later) ·
+- Controls: WASD move · mouse or trackpad (or arrow keys) look · Space jump, again in the air, hold to glide (to fly later) · walk into a cliff to climb, E lets go · Shift run (dash later) ·
   E use · F or click pulse · R call an updraft (once learned) · Q guide · B boon · M or Tab map · P picture · H controls · Esc menu.
   Gamepads work.
 
@@ -130,9 +144,9 @@ Hours: mist → rain → clear afternoon → dusk with fireflies → moonlight.
 - **Folk:** the ferrywoman 苇娘 Weiniang · a tea-grower 茶伯 · 阿牛 Aniu and his water buffalo · the bell monk 一声 Yisheng · the
   porcelain-mender 素 Su, who says the hills ring when you tap them.
 - **Beacons:** the water mill (open sluices so water steps down the terraces and turns the wheel) · the bamboo temple (bells:
-  play back the phrase the wind plays) · the Cloud Terrace on the tallest pinnacle (a climb with the second leap over
+  play back the phrase the wind plays) · the Cloud Terrace on the tallest pinnacle (a climb with leaps in the air over
   cloud-pads and rising mist; whoever falls is caught by mist and set down where they fell).
-- **Warden:** the red-crowned crane 鹤. New ability: second leap.
+- **Warden:** the red-crowned crane 鹤. New ability: third leap.
 
 ### W3 `sandfall` 坠沙原 The Sandfall, in an hourglass
 

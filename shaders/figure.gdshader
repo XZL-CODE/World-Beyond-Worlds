@@ -105,12 +105,12 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	AO = ao;
 	AO_LIGHT_AFFECT = 0.25;
-	v_irr = sky_light(n);
+	v_irr = sky_light(n) * roofed(p);
 	vec3 r = reflect(rd, n);
 	vec3 env = rough > 0.6 ? sky_light(r) * PI * 0.55 : mix(g_amb_down * 0.3, sky_seen(r, rough), smoothstep(-0.3, 0.15, r.y));
-	v_rad = env;
+	v_rad = env * roofed(p);
 	vec3 em = glow;
-	if (kind == 0 || kind == 5) em += fuzz(c, n, rd) * ao;
+	if (kind == 0 || kind == 5) em += fuzz(c, n, rd) * ao * roofed(p);
 	em += c * (wave_glow(p) + water_light(p, n) * ao / PI);
 	EMISSION = em;
 	FOG = haze_at(eye, p, 0.0);

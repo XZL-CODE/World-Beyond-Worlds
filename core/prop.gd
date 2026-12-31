@@ -8,10 +8,11 @@ class Glow extends OmniLight3D:
 	var full := 1.0
 	var lit := 1.0
 	var by_day := 0.08                   ## what is left of it in broad daylight
+	var daylight := false                ## it is the day itself, that comes in at a window
 	func _ready() -> void:
 		evening(World.evening)
 	func evening(k: float) -> void:
-		light_energy = full * lit * maxf(by_day, lerpf(0.08, 1.0, k) * smoothstep(0.0, 0.1, k))
+		light_energy = full * (1.0 - 0.93 * k) if daylight else full * lit * maxf(by_day, lerpf(0.08, 1.0, k) * smoothstep(0.0, 0.1, k))
 		visible = light_energy > 0.01
 
 const SHARED := 2.6                  ## metres within which the windows of a house share one light
@@ -52,6 +53,7 @@ static func make(prop: String, solid := true, shadows := true) -> Prop:
 	for l in _lamps(p.data):
 		var g := Glow.new()
 		g.by_day = 1.0 if l.kind == "always" else 0.0      # nobody would see it, and it costs as much as at night
+		g.daylight = l.kind == "day"
 		g.position = l.at
 		g.light_color = l.color
 		g.omni_range = l.reach * (1.0 if l.kind != "window" else 0.85 if l.at.y < 4.0 else 0.65)      # from up there none falls on the ground

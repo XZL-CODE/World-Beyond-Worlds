@@ -64,6 +64,9 @@ func _find_way(p: Player) -> PackedVector3Array:
 		var sea := world.way.sail(p.global_position, shore)
 		if sea.size() and sea[sea.size() - 1].distance_to(shore) < 60.0:
 			return sea
+	if Room.within and Room.within.doors.size():
+		var out := Room.within.way_out(p.global_position)
+		return out + world.way.find(out[-1], _to)
 	return world.way.find(p.global_position, _to)
 
 

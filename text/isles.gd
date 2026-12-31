@@ -140,6 +140,15 @@ const LINES := {
 	"vista.pines.1": ["松针落了一地，没有一根走错。", "Pine needles all over the ground, and not one out of place."],
 	"vista.pines.2": ["雾来了，松树先退半步。", "The mist comes in. The pines step back half a pace."],
 
+	"peak.skerry": ["登顶 · 看船礁", "Summit · Boatwatch Skerry"],
+	"peak.skerry.line": ["有人搬来一把椅子，坐着看船进港。船还没来。", "Somebody brought a chair, to watch the boats come in. None has yet."],
+	"peak.shoulder": ["登顶 · 山肩", "Summit · The Shoulder"],
+	"peak.shoulder.line": ["山用这只肩膀扛天，没换过边。", "The mountain carries the sky on this shoulder and has never once changed sides."],
+	"peak.gulls": ["登顶 · 鸥柱", "Summit · Gull Needle"],
+	"peak.gulls.line": ["四面是水，路只有鸥认得。鸥不说。", "Water on every side. The gulls know a way across and keep it to themselves."],
+	"peak.crown": ["登顶 · 孤柱冠", "Summit · Crown of the Stack"],
+	"peak.crown.line": ["石头到这里为止，再往上归绳子管。", "The stone stops here. Anything further up is the ropes' business."],
+
 	"whale.1": ["海湾里，有一座岛睁开了眼睛。", "Down in the bay, an island has opened its eyes."],
 	"whale.2": ["很久以前，它叫鲲。", "A long time ago its name was Kun."],
 	"up.1": ["越往上，海越圆。", "The higher we go, the rounder the sea."],

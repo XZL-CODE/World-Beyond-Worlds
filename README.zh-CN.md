@@ -4,8 +4,8 @@
 
 <p align="center">
 <b>一个开放世界游戏：六个世界，每一个都只是下一个世界里的一件小东西。</b><br>
-全部由 AI 制作：约 8.9 万行代码，风景、模型、声音和音乐都由这些代码生成。<br>
-需要 Apple 芯片的 Mac，有中文和英文。
+全部由 AI 制作：约 10.2 万行代码，风景、模型、声音和音乐都由这些代码生成。<br>
+Apple 芯片的 Mac 和 Windows 电脑都能玩，有中文和英文。
 </p>
 
 <p align="center"><img src="docs/pictures/isles_two_boats.jpg" alt="日落的海上，旅人摇着小船，船头挂着灯。玻璃天外，一位戴斗笠的女子摇着一条山一样大的船。" width="100%"><br>
@@ -120,6 +120,18 @@
 <p align="center"><img src="docs/pictures/candlestar_bearer.jpg" alt="星光里的黄昏，纸做的天上立着一个巨大的影子，戴斗笠，飘着围巾，提着灯。影子前面的浅水里站着旅人，一样的斗笠，一样的围巾，一样的灯。" width="100%"><br>
 <sub>有人在外头提着这盏灯，那顶斗笠很眼熟。</sub></p>
 
+## 山能爬，门能开
+
+这里的山不是布景。朝着崖壁走过去，旅人就会抓住石头往上爬，能横着挪，能绕过转角，能翻上崖顶。身边的小圆环是手上还剩的力气，找块站得住的地方歇一歇就回来了。一开始就能连跳两下，到第二个世界学会跳第三下。二十九座山头上插着小旗，旗子边上总有人留下点东西。
+
+<p align="center"><img src="docs/pictures/climb.jpg" alt="沙漠里的一座石峰，斜阳照着。从下往上看，系红围巾的旅人贴在石壁上，再爬几米就到顶了，顶上飘着一面长长的蓝旗。石峰后面，一根巨大沙漏的木柱伸进云里。" width="100%"><br>
+<sub>快到顶了。云里那根柱子是沙漏的架子，整片沙漠都装在这个沙漏里。</sub></p>
+
+屋子里都住着人。三十四座房子的门能打开，进去各有各的样子：修瓶子的作坊，来了水就转的磨坊，大钟钟面后面的阁楼。可以坐，可以躺，可以点灯、敲钟，也可以看看主人桌上写了什么。
+
+<p align="center"><img src="docs/pictures/room.jpg" alt="一间暖洋洋的白墙小作坊。补好的瓶子五颜六色，有的吊在梁上，有的摆满架子，床上的拼布被子上睡着一只白猫。戴斗笠、系红围巾的旅人站在屋里，门开着，外面是海。" width="100%"><br>
+<sub>架子上每只瓶子都贴着签。最后一只写着：没坏，就是想家。</sub></p>
+
 ## 天外有人
 
 <p align="center"><img src="docs/pictures/giant_tortoise.jpg" alt="一只山脉那么大的乌龟，身上刻着砚台的纹样，挑着纸灯笼，从星空外面往里看，脑袋后面挂着一幅比山还高的画卷。底下的雪脊上站着旅人，手里提着一盏小灯。" width="100%"><br>
@@ -145,9 +157,17 @@
 <p align="center"><img src="docs/pictures/mote_teacup.jpg" alt="一只巨大的青花茶碗的里面，碗壁上画着梅枝和燕子。茶里有座岛，长着松树，石峰顶上有座亭子，碗沿上面就是天。旅人小小的，站在沙滩上。" width="100%"><br>
 <sub>茶碗里的一座岛，碗沿就是天边。</sub></p>
 
+## 怎么玩
+
+| <img src="docs/pictures/guide_1.jpg" alt="高高的海面上，一只大铁篮里烧着熊熊的火，旅人提着小灯站在火前。" width="100%"> | <img src="docs/pictures/guide_2.jpg" alt="从后上方看：旅人骑在一头巨鲸的背上，穿过云层。鲸背上有座小花园，亮着一盏灯。" width="100%"> | <img src="docs/pictures/guide_3.jpg" alt="码头边挂着一只网兜着的玻璃浮球，里面装着整片海和海上的岛。旅人站在旁边往里看。" width="100%"> |
+|:-:|:-:|:-:|
+| 每个世界有三处烽火，去把它们点着。 | 三处都亮了，沉睡的巨兽就会醒来，载你飞出这片天。 | 外面是更大的世界。你离开的那个，就在这玻璃球里。 |
+
+六个世界，一个套着一个。收集光点就会升级，迷路了有 **Q** 带路。
+
 ## 开始玩
 
-需要一台 Apple 芯片（M1 或更新）的 Mac。中文、英文都有，跟着系统走，标题页上随时能换。
+需要一台 Apple 芯片（M1 或更新）的 Mac；用 Windows 的话，看下面的[在 Windows 上玩](#在-windows-上玩)。中文、英文都有，跟着系统走，标题页上随时能换。
 
 1. 把游戏下载到电脑上：点页面上方绿色的 **Code** 按钮，再点 **Download ZIP**。下载好了双击解压（Safari 通常会自动解压），得到一个名字以 `World-Beyond-Worlds` 开头的文件夹。会用终端的话，也可以改用这条命令，不会就跳过：
 
@@ -155,7 +175,7 @@
    git clone --depth 1 https://github.com/XZL-CODE/World-Beyond-Worlds.git
    ```
 
-   两种办法都要下载约 215 MB。
+   两种办法都要下载约 240 MB。
 
 2. 装 Godot 4.8 或更新的版本，这是游戏用的免费引擎：到 [godotengine.org](https://godotengine.org/download/macos) 下载（普通版，不用 .NET 版），解压后把 Godot 拖进“应用程序”。已经在用 Homebrew 的话，一行就行：
 
@@ -169,6 +189,10 @@
 
 不知道该做什么的时候：屏幕右上角永远写着下一件事，按 **Q** 会放出一点光，飞在前面给你带路。
 
+### 在 Windows 上玩
+
+要 64 位的 Windows 10 或 11，显卡驱动要支持 Vulkan，近十年的显卡基本都行。步骤还是那三步：下载游戏；装 [Windows 版的 Godot](https://godotengine.org/download/windows)（普通版，不用 .NET 版）；打开 Godot，导入文件夹里的 `project.godot`，等它把东西准备好，按 F5。也可以打包成一个单独的 `World Beyond Worlds.exe`，双击就能玩，不用再装别的，做法见下面的“打包成应用”。这个 exe 在 Linux 上用 Wine 试过，还没有在真正的 Windows 电脑上试过。
+
 <details>
 <summary><b>操作</b></summary>
 <br>
@@ -177,7 +201,8 @@
 |---|---|---|
 | 走动 | W A S D | 左摇杆 |
 | 四下看 | 鼠标、触控板、方向键 | 右摇杆 |
-| 跳；空中按住滑翔 | 空格 | A |
+| 跳，空中可以再跳；空中按住滑翔 | 空格 | A |
+| 攀爬：朝站不住的陡坡一直走。按跳往上蹿，按 E 放手 | W A S D | 左摇杆 |
 | 跑 | 按住 Shift | 按住 LB，或按一下左摇杆 |
 | 说话、点灯、拾起 | E | X |
 | 放光，按久些更远 | F 或左键 | RB |
@@ -193,7 +218,7 @@
 </details>
 
 <details>
-<summary><b>打包成 Mac 应用</b></summary>
+<summary><b>打包成应用</b></summary>
 <br>
 
 先装导出模板：打开 Godot，导入这个文件夹里的 `project.godot`，在菜单“编辑器 → 管理导出模板”里点“下载并安装”。然后打开终端（按 ⌘ 和空格，输入“终端”，按回车），输入 `cd `（后面有个空格），把这个文件夹拖进终端窗口，按回车，再运行：
@@ -205,6 +230,14 @@ mkdir -p export && godot --headless --path . --export-release macOS
 不是用 Homebrew 装的，就把 `godot` 换成 `/Applications/Godot.app/Contents/MacOS/Godot`。
 
 得到 `export/World Beyond Worlds.zip`，解压出来就是应用（Apple 芯片）。自己打包的，在自己电脑上可以直接打开。它没有经过 Apple 公证，所以别人从网上下载了你打包的应用，第一次打开会被拦下：先双击一次，再到“系统设置 → 隐私与安全性”最下面点“仍要打开”。应用头一次打开，也会在标题页上准备一会儿。
+
+要 Windows 版就换成这一行，在 Mac 上也能打包：
+
+```bash
+mkdir -p export && godot --headless --path . --export-release Windows
+```
+
+得到 `export/World Beyond Worlds.exe`，所有东西都在这一个文件里。它没有签名，第一次打开时 Windows 可能弹出蓝色的提示：点“更多信息”，再点“仍要运行”。
 
 </details>
 
@@ -232,17 +265,17 @@ Godot 4.8 在 Apple 芯片上画灯光偏慢（[引擎的已知问题](https://g
 open -a "World Beyond Worlds" --args --rendering-driver vulkan
 ```
 
-运行记录在 `~/Library/Application Support/Godot/app_userdata/World Beyond Worlds` 这个文件夹里（在访达里按 ⇧⌘G，把这串路径贴进去，按回车）：`logs/godot.log` 是报错，`start.txt` 是上次启动时每一步花了多久。
+运行记录在 `~/Library/Application Support/Godot/app_userdata/World Beyond Worlds` 这个文件夹里（在访达里按 ⇧⌘G，把这串路径贴进去，按回车）：`logs/godot.log` 是报错，`start.txt` 是上次启动时每一步花了多久。Windows 上这些文件在 `%APPDATA%\Godot\app_userdata\World Beyond Worlds`。
 
 </details>
 
 ## 怎么做出来的
 
-人只提了一个愿望：世界外面套着世界，可以一直往外走。后面的事都是 AI 做的。六个世界和里面的人是它想出来的，约 **8.9 万行代码**是它写的，其中有 **153 个着色器**（在显卡上计算画面的小程序）。山川、天空、**425 个模型**、**182 段声音和音乐**，都由这些代码生成。除了字体，没有用任何下载来的素材，连风声都是算出来的。从提交第一份代码到游戏能从头玩到尾，不到两天。
+人只提了一个愿望：世界外面套着世界，可以一直往外走。后面的事都是 AI 做的。六个世界和里面的人是它想出来的，约 **10.2 万行代码**是它写的，其中有 **153 个着色器**（在显卡上计算画面的小程序）。山川、天空、**425 个模型**、**182 段声音和音乐**，都由这些代码生成。除了字体，没有用任何下载来的素材，连风声都是算出来的。从提交第一份代码到游戏能从头玩到尾，不到两天。
 
 引擎是 [Godot](https://godotengine.org) 4.8。`tools/bake/` 里的 Python 脚本生成地形，生成石头、树木、房屋和动物的模型，还有声音和音乐，游戏再把这些成品装进去。云、水、墨和雪都是着色器画的。
 
-做这个游戏的机器没有显卡。这一页的每张图都是处理器一点点画出来的，用的是游戏自己的渲染器，开在最精细的一档；AI 也是看着这样画出来的图检查自己的成果。测试时由机器人来玩：它们只看得到新手能看到的东西，碰到谜题才告诉它们怎么解。每个世界，它们都从第一盏灯玩到最后一处烽火，有几个还故意玩得笨手笨脚。整套测试（`tools/tests.sh`）一共要跑 82 次。
+做这个游戏的机器没有显卡。这一页的每张图都是处理器一点点画出来的，用的是游戏自己的渲染器，开在最精细的一档；AI 也是看着这样画出来的图检查自己的成果。测试时由机器人来玩：它们只看得到新手能看到的东西，碰到谜题才告诉它们怎么解。每个世界，它们都从第一盏灯玩到最后一处烽火，有几个还故意玩得笨手笨脚。整套测试（`tools/tests.sh`）一共要跑 106 次。
 
 - [docs/DESIGN.md](docs/DESIGN.md)：想法、规则、六个世界
 - [docs/STORY.md](docs/STORY.md)：从第二个世界起，每个世界里的人和事

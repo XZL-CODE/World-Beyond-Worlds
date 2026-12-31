@@ -12,6 +12,7 @@ const VERSION := 1
 var prefs := {
 	lang = "", music = 0.8, effects = 0.9, sensitivity = 1.0, invert = false, quality = "auto", fps = 60, fullscreen = true,
 	readout = false, calm = false, text_size = 1.0,
+	guided = false,                      # the page "How to play" has been open
 }
 
 var _apart := false                  # a test or a tool is running

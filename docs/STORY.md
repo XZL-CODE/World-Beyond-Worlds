@@ -62,10 +62,11 @@ English are both originals. The strange size of things slips in sideways. A few 
   bell and using it, or by a pulse beside it. Three rounds: 3, 4, 5 notes. A wrong note: the wind sighs and plays the phrase again. It can
   be heard and seen, so nobody needs a musical ear. Hush in the bamboo below the temple.
 - `cloud` **The Cloud Terrace.** From `cloud_foot` to `cloud_top` up the tallest pinnacle: ledges, cloud-pads (`cloud_pad`, bounces) and
-  rising mist, all asking for the second leap. Falling only costs the last part: glide back to the ledge, or take the mist up again.
+  rising mist, laid out for leap upon leap in the air. (Whoever climbs the rock itself with their hands gets there, too.) Falling only costs the last part: glide back to the ledge, or take the mist up again.
 
 **Vistas** `vista_a` tea hill to the lake; `vista_b` terraces; `vista_c` behind the falls. **Keepsakes** teacup (tea), shell (north shore),
 bottle (mender's shelf), music_box (temple loft).
+**Peaks** islet, hump, tooth (the lake's tooth), pillar, east (the hard one, 105 m).
 
 **Warden** `Crane` 鹤, red-crowned, wings 26 m across. When the third beacon burns, all bells ring at once and she comes down out of the
 mist onto the lake shore at `ferry_b`, walks two steps, folds. Up along the lake, through the pinnacles, round the Cloud Terrace, then over
@@ -116,6 +117,7 @@ of the standing models, and `outer_sand()` lays their shadows on the sand. The y
 
 **Vistas** a (oasis), b (canyon rim), c (north slope), d (before the sundial: it and the clock in the sky side by side). **Keepsakes** bottle (Liu), hand_drum (dune top), shell (basin), teacup (hall).
 **The top of the dune** is not needed for anything: it has the best view, a bell and a keepsake, because everyone will climb it.
+**Peaks** dune, needle, table, horn, roof.
 
 **Warden** `Manta` 沙鳐, 24 m across, swims in sand as in water. It rises in `manta_basin` in a fountain of sand and lies there with its wing
 tips breathing. Twice round the great dune through the crests, a leap over the arch, then up along the falling thread of sand, spiralling,
@@ -159,6 +161,7 @@ sand that really falls; the desert inside.
   walls, washing lines). Touch it three times; each time it runs further, and waits when you fall behind.
 
 **Vistas** a (ridge), b (icefall), c (east). **Keepsakes** snow_shaker (Geng), music_box (bell tower), teacup (spring), bottle (icefall).
+**Peaks** tor, west, comb, wall, last (the hard one).
 
 **Warden** `Moth` 月蛾, wings 20 m, pale as the moon with ink eyes on the wings. All the while a cocoon has hung in the red plum at
 `moth_tree`; at the stroke of twelve it opens, slowly. Over the lit village, over the lake with its reflection beneath, up towards the
@@ -201,6 +204,7 @@ lamp at night: the world to come). On the long side walks 砚龟 Yangui of World
 - `cloud` **云 the climb.** From `cloud_foot` to `cloud_top` with no stair at all: only your own rising air, and small clouds to rest on.
 
 **Vistas** a, b, c. **Keepsakes** ink_box (studio), bottle (poem), shell (blank), music_box (cloud top).
+**Peaks** knob, brow, pines, stairless, nib (the hard one).
 
 **Warden** `Dragon` 墨龙, 70 m long, all brush: painted flat on the cliff at `dragon_face` without eyes. When the three beacons burn, bring the
 vermilion and dot them: once, twice. The painting takes a breath, peels off the rock and is a dragon. Through the gate, round the pillars
@@ -232,6 +236,7 @@ star rings a note, the figure draws itself behind you, and at the last star it m
 the horn below burns: `whale` (`whale_foot` → `whale_star`), `crane`, `dragon`. Hush over each foot.
 
 **Vistas** a, b, c. **Keepsakes** one, and it is the lantern in your hand: looking into it at `wick_top` shows the first world.
+**Peaks** five spires of salt in the shallows: drop, candle, ladder, mast, long (41 m).
 
 **Warden** 鲲 → 鹏. The `Whale` of the first world rises in `kun_deep`: it knows you. It runs the length of the sea, leaps, and in the air its fins
 open into wings: `Peng` 鹏, 60 m across. Round the flame, close enough to feel it, and up out of the lantern's mouth, onto the first jetty on
