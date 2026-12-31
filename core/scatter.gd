@@ -7,6 +7,7 @@ const SHADE := Vector2(200.0, 80.0)   ## metres after which trees and rocks thro
 var big: Array[Array] = []           ## rocks one has to walk round: [the room it takes up, hollow to the physics]
 
 var _rids: Array[RID] = []
+var _stand: Array[Array] = []        ## all that stands: [PropData, Transform3D, its first of _rids, the one after its last, its body, its row of `big`]
 var _keep: Array[Resource] = []
 var _bodies: Array[RID] = []
 
@@ -23,6 +24,7 @@ func clear() -> void:
 	_rids.clear()
 	_bodies.clear()
 	big.clear()
+	_stand.clear()
 	_keep.clear()
 
 
@@ -55,6 +57,8 @@ func put(d: PropData, t: Transform3D, reach := 1200.0, solid := -1.0, shadows :=
 	var size := t.basis.get_scale().x
 	var last := d.levels.size() - 1
 	var shade := (SHADE.y if solid < 0.0 else SHADE.x) if shadows else 0.0
+	var row := [d, t, _rids.size(), 0, RID(), []]
+	_stand.append(row)
 	for i in d.levels.size():
 		var far := d.from[i + 1] * size if i < last else reach
 		var r := _show(d, i, t, d.from[i] * size, far, solid)
@@ -68,6 +72,7 @@ func put(d: PropData, t: Transform3D, reach := 1200.0, solid := -1.0, shadows :=
 			RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 			if last == 0:
 				RenderingServer.instance_geometry_set_lod_bias(r, 0.35)
+	row[3] = _rids.size()
 	if solid < 0.0:
 		return
 	var b := PhysicsServer3D.body_create()
@@ -88,5 +93,48 @@ func put(d: PropData, t: Transform3D, reach := 1200.0, solid := -1.0, shadows :=
 		PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM, t)
 		var room := t * d.bounds
 		if maxf(room.size.x, room.size.z) > 2.8:
-			big.append([room, not d.shapes[0] is ConvexPolygonShape3D])
+			row[5] = [room, not d.shapes[0] is ConvexPolygonShape3D]
+			big.append(row[5])
 	_bodies.append(b)
+	row[4] = b
+
+
+## No twig grows into a house one can enter: what does so steps back from it, as far as it must. Says how many had to.
+func make_way(rooms: Array, land: LandData) -> int:
+	var moved := 0
+	for r: Room in rooms:
+		var all := r.inner.global_transform * r.inner.data.bounds
+		for row in _stand:
+			var d: PropData = row[0]
+			var t: Transform3D = row[1]
+			if not all.intersects(t * d.bounds) or not _pokes(r, d, t):
+				continue
+			var off := (t.origin - all.get_center()) * Vector3(1, 0, 1)
+			off = off.normalized() if off.length() > 0.1 else Vector3.RIGHT
+			var to := t
+			for i in 24:
+				to.origin += off * 0.25
+				if not _pokes(r, d, to):
+					break
+			to.origin.y += land.y_at(to.origin.x, to.origin.z) - land.y_at(t.origin.x, t.origin.z)
+			row[1] = to
+			var by := Transform3D(Basis(), to.origin - t.origin)
+			for i in range(row[2], row[3]):
+				RenderingServer.instance_set_transform(_rids[i], by * (t if i < row[2] + d.levels.size() or d.levels.size() > 1 else t.scaled_local(Vector3.ONE * 0.985)))
+			if (row[4] as RID).is_valid():
+				PhysicsServer3D.body_set_state(row[4], PhysicsServer3D.BODY_STATE_TRANSFORM, by * (PhysicsServer3D.body_get_state(row[4], PhysicsServer3D.BODY_STATE_TRANSFORM) as Transform3D))
+			if not row[5].is_empty():
+				row[5][0] = by * (row[5][0] as AABB)
+			moved += 1
+	_stand.clear()
+	return moved
+
+
+func _pokes(r: Room, d: PropData, t: Transform3D) -> bool:
+	var all := r.inner.global_transform * r.inner.data.bounds
+	for k in d.levels[0].get_surface_count():
+		for v: Vector3 in d.levels[0].surface_get_arrays(k)[Mesh.ARRAY_VERTEX]:
+			var p := t * v
+			if all.has_point(p) and r.contains(p):
+				return true
+	return false

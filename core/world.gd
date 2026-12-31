@@ -891,7 +891,7 @@ func footing(p: Vector3, floor_body: Object = null) -> String:
 static var _height: ImageTexture
 
 
-## No grass grows through the floor of a house one can enter.
+## No grass grows through the floor of a house one can enter, and no twig through its walls.
 func _bare_floors() -> void:
 	if rooms.is_empty():
 		return
@@ -909,6 +909,9 @@ func _bare_floors() -> void:
 					m.set_pixel(i, j, Color(c.r, 0.0, c.b, c.a))
 	m.generate_mipmaps()
 	_mask.update(m)
+	var n_moved := scatter.make_way(rooms.values(), land)
+	if n_moved and OS.has_feature("editor"):
+		print("%d plants stepped back from the houses" % n_moved)
 
 
 static var _mask: ImageTexture
