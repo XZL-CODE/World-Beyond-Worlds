@@ -198,7 +198,7 @@ change that on the title page.
    git clone --depth 1 https://github.com/XZL-CODE/World-Beyond-Worlds.git
    ```
 
-   Either way it is about 215 MB.
+   Either way it is about 240 MB.
 
 2. Install Godot 4.8 or newer, the free engine it runs on, from [godotengine.org](https://godotengine.org/download/macos): the plain version, not
    the .NET one. Unzip it and drag Godot into Applications. If you already use Homebrew, this does the same:

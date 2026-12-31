@@ -175,7 +175,7 @@
    git clone --depth 1 https://github.com/XZL-CODE/World-Beyond-Worlds.git
    ```
 
-   两种办法都要下载约 215 MB。
+   两种办法都要下载约 240 MB。
 
 2. 装 Godot 4.8 或更新的版本，这是游戏用的免费引擎：到 [godotengine.org](https://godotengine.org/download/macos) 下载（普通版，不用 .NET 版），解压后把 Godot 拖进“应用程序”。已经在用 Homebrew 的话，一行就行：
 
