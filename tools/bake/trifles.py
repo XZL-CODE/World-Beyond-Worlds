@@ -1,4 +1,5 @@
 """The small things that tell who lives in a house: books, tea, lamps, pictures, toys, a cat. For the rooms of all six worlds.
+Leaves are of cloth here: the kind "leaf" opens before a lens nearer than 3 m, which indoors is everywhere.
 
 Every function is name(at, rng, ...): `at` is a frame (see At in isles_buildings.py) whose origin lies on the floor or table, or at the spot
 on the wall (z = 0) or ceiling the thing hangs from; +z looks at whoever stands before it. `floor=True` where offered: it stands on the floor,
@@ -8,7 +9,8 @@ import sys
 import numpy as np
 
 from common_props import surface
-from isles_buildings import At, K, basket, beam, box, build, dapple, hang, pebble, sheet, tone
+from isles_buildings import At, K, basket, beam, box, build, dapple, hang, pebble, tone
+from isles_buildings import sheet as _sheet
 from kit import C, TAU, V, Part, _ear_clip, curve, hexcol, icosphere, lathe, norm, rod, rot, smooth_normals, sphere, tube
 
 PI = np.pi
@@ -49,6 +51,21 @@ class Tilt(At):
 def lying(at, p=(0, 0, 0), yaw=0.0):
     """a frame for things drawn upright that lie on their back: their y runs away from the viewer, their z up"""
     return Tilt(at, p, -PI / 2, yaw)
+
+
+def sheet(P, toward, uv=None):
+    """as in isles_buildings.py, but rows may run together in a point"""
+    p = _sheet(P, toward, uv)
+    bad = np.linalg.norm(p.nrm, axis=1) < 0.5
+    if bad.any():
+        t = p.pos[p.idx]
+        n, m = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), 0 * p.pos
+        for k in range(3):
+            np.add.at(m, p.idx[:, k], n * np.sign((n * p.nrm[p.idx].sum(1)).sum(1) + 1e-18)[:, None])
+        m = norm(m)
+        w = p.nrm.sum(0) if np.linalg.norm(p.nrm.sum(0)) > 1e-6 else V(0, 1, 0)
+        p.nrm[bad] = np.where(np.linalg.norm(m[bad], axis=1, keepdims=True) > 0.5, m[bad], norm(w))
+    return p
 
 
 def flat(pts):
@@ -210,11 +227,6 @@ def loft(rings, out=None):
     return smooth_normals(sheet(P, lambda p: p - mid))
 
 
-def both(p):
-    """leaves are seen from two sides"""
-    return p.merge(p.clone().invert())
-
-
 def cord(at, pts, r=0.004, color=C.cord, seg=4):
     at.add(tube(pts, r, seg, caps=False), "rope", color)
 
@@ -236,7 +248,7 @@ def flame(at, p, s=1.0, light=0.0, reach=3.5):
 
 
 def book(at, rng, w=0.17, d=0.24, t=0.03, color=None):
-    """one thread-bound book lying down, its back to the left. 60 triangles"""
+    """one thread-bound book lying down, its back to the left. 80 triangles"""
     color = tone(rng, T.books[rng.integers(len(T.books))] if color is None else color)
     at.add(box(w - 0.008, t, d - 0.008, skip="-y+y").shift_uv(rng.uniform(0, 3), 0).move(0.002, t / 2, 0), "paper", tone(rng, K.paper * 0.85))
     at.add(box(w, 0.004, d).move(0, 0.002, 0), "cloth", color)
@@ -249,7 +261,7 @@ def book(at, rng, w=0.17, d=0.24, t=0.03, color=None):
 
 
 def books(at, rng, n=5, w=0.17, d=0.24, colors=None, floor=False):
-    """a pile of thread-bound books, none quite above the other. 60 triangles each, about 3 cm each"""
+    """a pile of thread-bound books, none quite above the other. 70 triangles each, about 3 cm each"""
     y = 0.0
     for i in range(n):
         k = 1 - 0.05 * i * rng.uniform(0, 1)
@@ -279,7 +291,7 @@ def book_row(at, rng, w=0.6, h=0.25, d=0.17, colors=None):
 
 
 def open_book(at, rng, w=0.19, d=0.25, picture="star"):
-    """an open book, a page of writing and a page with a picture. picture: star, fish, leaf, or None. 420 triangles"""
+    """an open book, a page of writing and a page with a picture. picture: star, fish, leaf, or None. 590-710 triangles"""
     rise = lambda x: 0.006 + 0.022 * np.sin(np.clip(np.abs(x) / w, 0, 1) ** 0.6 * PI) * (1 - np.abs(x) / w * 0.4)
     at.add(box(2 * w + 0.014, 0.005, d + 0.012, skip="-y").move(0, 0.0025, 0), "cloth", tone(rng, T.books[rng.integers(4)]))
     x = np.concatenate([-w * np.linspace(1, 0, 7) ** 1.4, w * np.linspace(0, 1, 7)[1:] ** 1.4])
@@ -306,7 +318,7 @@ def open_book(at, rng, w=0.19, d=0.25, picture="star"):
 
 
 def papers(at, rng, n=4, spread=0.12, weight=True):
-    """loose leaves with handwriting, corners curling, a pebble on top so they stay. 130 triangles each"""
+    """loose leaves with handwriting, corners curling, a pebble on top so they stay. 240-400 triangles each"""
     for i in range(n):
         w, d = rng.uniform(0.17, 0.2), rng.uniform(0.24, 0.29)
         a, r = rng.uniform(0, TAU), spread * np.sqrt(i / max(n, 1))
@@ -327,7 +339,7 @@ def papers(at, rng, n=4, spread=0.12, weight=True):
 
 
 def scroll(at, a, b, r=0.02, color=K.paper, tie=T.madder, knob=K.timber):
-    """a rolled scroll from a to b, tied with a ribbon. 90 triangles"""
+    """a rolled scroll from a to b, tied with a ribbon. 80 triangles"""
     a, b = V(*a), V(*b)
     at.add(tube([a, b], r, 9), "paper", color)
     d = norm(b - a)
@@ -337,7 +349,7 @@ def scroll(at, a, b, r=0.02, color=K.paper, tie=T.madder, knob=K.timber):
 
 
 def scroll_jar(at, rng, n=7, r=0.12, h=0.34, color=T.white, band=T.cobalt, floor=True):
-    """rolled scrolls standing in a tall glazed jar, 0.7 m over all. 800 triangles"""
+    """rolled scrolls standing in a tall glazed jar, 0.7 m over all. 850 triangles"""
     p = lathe([(0, 0), (r * 0.8, 0), (r * 0.98, h * 0.12), (r, h * 0.5), (r * 0.9, h * 0.82), (r * 1.02, h * 0.98), (r * 0.98, h), (r * 0.86, h * 0.97), (r * 0.8, h * 0.8), (0, h * 0.78)], 16, 0.9)
     y = p.pos[:, 1] / h
     k = ((np.abs(y - 0.98) < 0.03) | (np.abs(y - 0.12) < 0.02)) & (np.hypot(p.pos[:, 0], p.pos[:, 2]) > r * 0.88)
@@ -371,7 +383,7 @@ def brush(at, a, b, r=0.005, hair=T.ink, stem=K.bamboo, loop=False):
 
 
 def ink_stone(at, rng, stone=T.soot, color=K.paper):
-    """an ink stone with its pool, the stick, two brushes on a little mountain of porcelain, a water drop pot. 0.4 m wide, 420 triangles"""
+    """an ink stone with its pool, the stick, two brushes on a little mountain of porcelain, a water drop pot. 0.4 m wide, 470 triangles"""
     at.add(box(0.13, 0.024, 0.18, 0.013).move(-0.07, 0.012, 0), "stone", stone * 0.9)
     f = lying(at, (-0.07, 0.0245, 0))
     f.add(disc(0.05, 16, 0, -0.018), "stone", stone * 1.7)
@@ -387,7 +399,7 @@ def ink_stone(at, rng, stone=T.soot, color=K.paper):
 
 
 def brush_rack(at, rng, n=5, w=0.28, h=0.3, color=T.lacquer):
-    """brushes hanging in a row from a little gate of wood, the biggest in the middle. 550 triangles"""
+    """brushes hanging in a row from a little gate of wood, the biggest in the middle. 460 triangles"""
     for k in (-1, 1):
         at.add(box(0.016, 0.018, 0.1).move(k * w / 2, 0.009, 0), "wood", color)
         at.add(beam([(k * w / 2, 0.015, 0), (k * w / 2, h, 0)], 0.013, 0.013, (0, 0, 1)), "wood", color)
@@ -401,7 +413,7 @@ def brush_rack(at, rng, n=5, w=0.28, h=0.3, color=T.lacquer):
 
 
 def brush_pot(at, rng, n=6, color=T.white, r=0.045, h=0.12):
-    """a pot full of brushes, tips up. 450 triangles"""
+    """a pot full of brushes, tips up. 530 triangles"""
     at.add(lathe([(0, 0), (r * 0.9, 0), (r, h), (r * 0.88, h), (r * 0.8, h * 0.8), (0, h * 0.75)], 12, 0.6), "paint", color)
     at.add(lathe([(r * 0.965, h * 0.62), (r * 1.01, h * 0.63), (r * 1.015, h * 0.72), (r * 0.98, h * 0.73)], 12), "paint", T.cobalt)
     for i in range(n):
@@ -434,14 +446,14 @@ def ink_sticks(at, rng, w=0.4, rows=3, n=9):
 
 
 def cup(at, r=0.03, h=0.042, color=C.celadon, fill=None, seg=10):
-    """a small bowl or cup, with something in it if `fill` is a colour. 100 triangles"""
+    """a small bowl or cup, with something in it if `fill` is a colour. 110 triangles"""
     at.add(lathe([(r * 0.5, 0), (r * 0.52, h * 0.12), (r * 0.86, h * 0.45), (r, h), (r * 0.92, h), (r * 0.75, h * 0.45), (0, h * 0.25)], seg, 0.9), "paint", color)
     if fill is not None:
         at.add(disc(r * 0.88, seg).rot_x(-PI / 2).move(0, h * 0.8, 0), "paint", fill)
 
 
 def teapot(at, r=0.062, color=C.celadon, trim=K.bamboo):
-    """a round pot with a spout to the right and a cane handle over the lid. 330 triangles"""
+    """a round pot with a spout to the right and a cane handle over the lid. 410 triangles"""
     at.add(lathe([(r * 0.6, 0), (r * 0.65, r * 0.08), (r, r * 0.65), (r * 0.94, r * 1.05), (r * 0.5, r * 1.42), (r * 0.46, r * 1.5), (r * 0.2, r * 1.62), (0, r * 1.64)], 14, 1.1), "paint", color)
     at.add(sphere(r * 0.13, 6, 4).move(0, r * 1.72, 0), "paint", color * 0.8)
     at.add(tube(curve([(r * 0.8, r * 0.55, 0), (r * 1.3, r * 0.75, 0), (r * 1.5, r * 1.15, 0), (r * 1.75, r * 1.35, 0)], 2), [r * 0.26, r * 0.22, r * 0.17, r * 0.14, r * 0.12, r * 0.11, r * 0.12], 7), "paint", color)
@@ -456,7 +468,7 @@ def tray(at, w=0.4, d=0.27, color=T.lacquer, h=0.022):
 
 
 def tea_set(at, rng, cups=4, color=C.celadon, wood=T.lacquer):
-    """a pot, cups with tea in them and a little caddy on a tray, 0.42 x 0.28 m. 900 triangles"""
+    """a pot, cups with tea in them and a little caddy on a tray, 0.42 x 0.28 m. 60 triangles"""
     tray(at, color=wood)
     teapot(at.sub((-0.08, 0.009, -0.03), rng.uniform(-0.5, 0.3)), color=color)
     for i in range(cups):
@@ -465,7 +477,7 @@ def tea_set(at, rng, cups=4, color=C.celadon, wood=T.lacquer):
 
 
 def bowls(at, rng, n=5, r=0.07, color=T.white, band=T.cobalt, sticks=True):
-    """a stack of rice bowls with a blue band, chopsticks beside them. 90 triangles each"""
+    """a stack of rice bowls with a blue band, chopsticks beside them. 110 triangles each"""
     y = 0.0
     for i in range(n):
         q = r * rng.uniform(0.96, 1.02)
@@ -486,7 +498,7 @@ def _wok(f, r, color):
 
 
 def pans(at, rng, w=1.0, what=("wok", "ladle", "sieve", "pan", "knife", "turner"), wood=K.timber):
-    """kitchen things on iron hooks under a board; the origin is the middle of the board, on the wall. Hangs 0.5 m down. 750 triangles.
+    """kitchen things on iron hooks under a board; the origin is the middle of the board, on the wall. Hangs 0.5 m down. 900 triangles.
     what: wok, pan, ladle, sieve, turner, knife, in this order from the left"""
     at.add(box(w, 0.055, 0.022).move(0, 0, 0.011), "wood", wood)
     wide = {"wok": 0.4, "pan": 0.28, "sieve": 0.24, "ladle": 0.13, "turner": 0.12, "knife": 0.12}
@@ -519,7 +531,7 @@ def pans(at, rng, w=1.0, what=("wok", "ladle", "sieve", "pan", "knife", "turner"
 
 
 def rice_pot(at, rng, r=0.16, color=K.iron, rice=T.white, floor=False):
-    """a black pot full of white rice, the wooden lid pushed aside, the paddle stuck in it. 0.4 m wide, 420 triangles"""
+    """a black pot full of white rice, the wooden lid pushed aside, the paddle stuck in it. 0.4 m wide, 500 triangles"""
     h = r * 1.15
     at.add(lathe([(r * 0.5, 0), (r * 0.85, h * 0.2), (r, h * 0.55), (r * 0.98, h * 0.7), (r * 1.2, h * 0.72), (r * 1.2, h * 0.76), (r * 0.96, h * 0.78), (r * 0.9, h), (r * 0.82, h), (r * 0.82, h * 0.85)], 18, 0.6), "metal", color * 1.5, wear=0.8)
     p = lathe([(r * 0.84, h * 0.86), (r * 0.6, h * 1.0), (r * 0.3, h * 1.08), (0, h * 1.1)], 14, 2)
@@ -545,7 +557,7 @@ def _bun(at, r, color, rng, dot=None):
 
 
 def fruit(at, rng, what="peach", r=0.035):
-    """one fruit: peach, pear, orange, apple, persimmon. 70 triangles"""
+    """one fruit: peach, pear, orange, apple, persimmon. 80-100 triangles"""
     color = {"peach": hexcol(0xEAB08A), "pear": hexcol(0xC9B45A), "orange": hexcol(0xDE8A34), "apple": hexcol(0xA8443A), "persimmon": T.persimmon}[what]
     prof = {"pear": [(0, 0), (0.7, 0.1), (1, 0.7), (0.75, 1.35), (0.42, 1.8), (0.2, 2.1), (0, 2.1)], "persimmon": [(0, 0), (0.7, 0.05), (1.1, 0.6), (0.9, 1.15), (0.3, 1.3), (0, 1.25)]}.get(
         what, [(0, 0), (0.65, 0.12), (1, 0.85), (0.75, 1.65), (0.3, 1.88), (0, 1.75)])
@@ -559,11 +571,11 @@ def fruit(at, rng, what="peach", r=0.035):
     else:
         f.add(rod((0, top - 0.003, 0), (r * 0.15, top + r * 0.45, 0), r * 0.06, 3), "wood", K.timber)
         if what != "orange" or rng.uniform() < 0.6:
-            f.add(flat([(0, 0), (r * 0.45, r * 0.25), (r * 1.1, 0), (r * 0.45, -r * 0.25)]).rot_x(-1.2).move(r * 0.1, top + r * 0.2, 0), "leaf", T.herb, glow=0.3)
+            f.add(flat([(0, 0), (r * 0.45, r * 0.25), (r * 1.1, 0), (r * 0.45, -r * 0.25)]).rot_x(-1.2).move(r * 0.1, top + r * 0.2, 0), "cloth", T.herb)
 
 
 def plate(at, rng, food="buns", r=0.13, color=T.white, band=T.cobalt):
-    """something to eat on a plate 0.26 m wide. food: buns, fish, fruit, dumplings, mooncakes, greens, skewers, or None. 250-700 triangles"""
+    """something to eat on a plate 0.26 m wide. food: buns, fish, fruit, dumplings, mooncakes, greens, skewers, or None. 260-1440 triangles"""
     p = lathe([(r * 0.55, 0), (r * 0.58, 0.007), (r * 0.9, 0.018), (r, 0.024), (r * 0.99, 0.028), (r * 0.88, 0.022), (r * 0.58, 0.012), (0, 0.011)], 20, 0.9)
     q = np.hypot(p.pos[:, 0], p.pos[:, 2]) / r
     at.add(p, "paint", np.where((np.abs(q - 0.88) < 0.012)[:, None], band, color))
@@ -600,8 +612,10 @@ def plate(at, rng, food="buns", r=0.13, color=T.white, band=T.cobalt):
             t = np.linspace(-1, 1, 6)
             q = np.stack([t * 0.027, 0.011 + 0.004 * t * t, 0.012 * t * t], 1)
             b = at.sub((np.sin(a) * d, y, np.cos(a) * d), a + 0.4)
-            b.add(tube(q, 0.0135 * np.sqrt(np.maximum(1 - (t * 0.97) ** 2, 0)) + 0.001, 6), "plaster", tone(rng, T.bun, 0.05))
-            b.add(beam(np.stack([t * 0.026, 0.024 - 0.008 * t * t, 0.012 * t * t + 0.003 * np.sin(t * 9)], 1), 0.003, 0.009, ends=False), "plaster", T.bun * 0.95)
+            b.add(tube(q, 0.015 * np.sqrt(np.maximum(1 - (t * 0.97) ** 2, 0)) + 0.001, 7), "plaster", tone(rng, T.bun, 0.05))
+            t = np.linspace(-1, 1, 13)
+            q = np.stack([t * 0.03, 0.019 - 0.008 * t * t, 0.012 * t * t + 0.004 * (np.arange(13) % 2 - 0.5)], 1)
+            b.add(sheet([q, q + np.stack([0 * t, 0.012 * np.sqrt(1.02 - t * t), 0.003 + 0 * t], 1)], (0, 0.3, 1)), "paper", T.bun)
     elif food == "mooncakes":
         for i in range(5):
             a, d = i * TAU / 4 + 0.6, 0 if i == 4 else r * 0.46
@@ -615,8 +629,8 @@ def plate(at, rng, food="buns", r=0.13, color=T.white, band=T.cobalt):
         for i in range(20):
             a, l = i * 2.4, rng.uniform(0.045, 0.075)
             f = Tilt(at, (rng.uniform(-0.03, 0.03), y + 0.002 + 0.0016 * i, rng.uniform(-0.03, 0.03)), -rng.uniform(0.9, 1.3), a, 0)
-            f.add(stroke([(0, -l * 0.6), (0.004, 0), (0, l * 0.5)], 0.007, "even"), "leaf", hexcol(0xC9D39A), glow=0.2)
-            f.add(flat([(0, l * 0.1), (0.017, l * 0.45), (0.01, l), (-0.012, l * 0.95), (-0.016, l * 0.4)]).move(0, 0, 0.001), "leaf", tone(rng, hexcol(0x47703A), 0.25), glow=0.2)
+            f.add(stroke([(0, -l * 0.6), (0.004, 0), (0, l * 0.5)], 0.007, "even"), "cloth", hexcol(0xC9D39A))
+            f.add(flat([(0, l * 0.1), (0.017, l * 0.45), (0.01, l), (-0.012, l * 0.95), (-0.016, l * 0.4)]).move(0, 0, 0.001), "cloth", tone(rng, hexcol(0x47703A), 0.25))
     elif food == "skewers":  # candied haws
         for i in range(4):
             f = at.sub((0, y + 0.012, (i - 1.5) * 0.036), rng.uniform(-0.08, 0.08))
@@ -630,7 +644,7 @@ BOTTLES = {"gourd": [(0, 0), (.55, 0), (1, .22), (.95, .4), (.36, .56), (.62, .7
 
 
 def bottle(at, rng, shape="gourd", h=0.26, color=T.jade, label="酒", stop=T.madder):
-    """one bottle with a cloth stopper and a paper label. shape: gourd, tall, round, square. 220 triangles"""
+    """one bottle with a cloth stopper and a paper label. shape: gourd, tall, round, square. 240-290 triangles"""
     prof = np.array(BOTTLES[shape]) * [h * {"tall": 0.24, "square": 0.26}.get(shape, 0.29), h]
     at.add(lathe(prof, 14, 1), "paint", dapple(tone(rng, color), 0.15, 0.1), wear=0.15)
     at.add(lathe([(prof[-1][0] * 1.25, h * 0.955), (prof[-1][0] * 1.4, h * 1.0), (prof[-1][0] * 0.9, h * 1.06), (0, h * 1.07)], 8, 2), "cloth", stop)
@@ -671,7 +685,7 @@ def spice_jars(at, rng, n=5, step=0.105, labels="茶米山木水", color=T.white
 
 
 def oil_lamp(at, rng, color=K.brass, light=0.0, kind="metal", h=0.17):
-    """an oil dish on a stem with a burning wick. light: energy of a real light (0.5 is enough for a table). 230 triangles"""
+    """an oil dish on a stem with a burning wick. light: energy of a real light (0.5 is enough for a table). 400 triangles"""
     at.add(lathe([(0, 0), (0.05, 0), (0.054, 0.012), (0.045, 0.014), (0.012, 0.022), (0.009, h * 0.45), (0.016, h * 0.5), (0.009, h * 0.56), (0.011, h * 0.8), (0.04, h * 0.88), (0.052, h), (0.047, h), (0.02, h * 0.92), (0, h * 0.91)], 12, 0.8), kind, color, wear=0.35)
     at.add(disc(0.044, 10).rot_x(-PI / 2).move(0, h * 0.965, 0), "paint", hexcol(0x6A4A1C))
     at.add(tube([V(-0.05 - np.sin(a) * 0.022, h * 0.86 + np.cos(a) * 0.022, 0) for a in np.linspace(0, PI, 6)], 0.004, 4), kind, color, wear=0.35)
@@ -680,7 +694,7 @@ def oil_lamp(at, rng, color=K.brass, light=0.0, kind="metal", h=0.17):
 
 
 def candle(at, rng, h=0.13, r=0.017, color=T.cream, dish=True, light=0.0):
-    """a burning candle, wax down its sides, in a dish with a ring to carry it by. 190 triangles"""
+    """a burning candle, wax down its sides, in a dish with a ring to carry it by. 290 triangles"""
     y = 0.0
     if dish:
         at.add(lathe([(0, 0), (0.045, 0), (0.06, 0.016), (0.055, 0.017), (0.03, 0.006), (0, 0.006)], 12, 0.8), "metal", K.brass, wear=0.4)
@@ -695,7 +709,7 @@ def candle(at, rng, h=0.13, r=0.017, color=T.cream, dish=True, light=0.0):
 
 
 def candles(at, rng, n=4, color=T.cream, light=0.0):
-    """candles of different age crowded on a plate, 0.24 m wide. 150 triangles each"""
+    """candles of different age crowded on a plate, 0.24 m wide. 165 triangles each"""
     at.add(lathe([(0, 0), (0.09, 0), (0.12, 0.014), (0.112, 0.016), (0.085, 0.007), (0, 0.007)], 18, 0.8), "paint", K.clay * 0.7, wear=0.6)
     for i in range(n):
         a = i * 2.4
@@ -706,7 +720,7 @@ def candles(at, rng, n=4, color=T.cream, light=0.0):
 
 
 def ceiling_lamp(at, rng, style="palace", drop=0.45, light=1.0, glow=0.4, wood=T.lacquer, color=K.paper, reach=6.0):
-    """a lamp hanging from the ceiling, its foot `drop` + 0.5 m under the origin. 400-600 triangles.
+    """a lamp hanging from the ceiling, its foot `drop` + 0.5 m under the origin. 500-950 triangles.
     style: palace (six painted panes in a frame), drum (a wide paper drum), fish (a paper carp that glows)"""
     cord(at, [(0, 0, 0), (0, -drop, 0)], 0.006, C.tarred)
     at.add(lathe([(0, 0), (0.035, 0), (0.05, 0.03), (0, 0.03)][::-1], 8).move(0, -0.028, 0), "wood", wood)
@@ -773,7 +787,7 @@ def ceiling_lamp(at, rng, style="palace", drop=0.45, light=1.0, glow=0.4, wood=T
 
 
 def small_lantern(at, r=0.075, h=0.13, color=K.paper, glow=0.42, sign_of=None, hook=0.06):
-    """a little paper lantern hanging from its origin. 180 triangles"""
+    """a little paper lantern hanging from its origin. 290 triangles"""
     n = 4
     at.add(lathe([(r * (0.6 + 0.4 * np.sin(PI * i / (2 * n)) ** 0.7) * (1 if i % 2 else 0.95), -hook - h + h * i / (2 * n)) for i in range(2 * n + 1)], 10, 3), "paper", color, glow=glow, phase=0.3)
     for y in (-hook, -hook - h):
@@ -785,7 +799,7 @@ def small_lantern(at, r=0.075, h=0.13, color=K.paper, glow=0.42, sign_of=None, h
 
 
 def lantern_row(at, a, b, rng, n=5, sag=0.12, r=0.075, colors=(K.paper, hexcol(0xE8B58A), hexcol(0xC9D6B8)), signs="", glow=0.42, light=0.0):
-    """small paper lanterns on a string from a to b (points of the frame). signs: characters written on them. 190 triangles each"""
+    """small paper lanterns on a string from a to b (points of the frame). signs: characters written on them. 300 triangles each"""
     q = hang(a, b, sag, 2 * n)
     cord(at, q, 0.004)
     d = V(*b) - V(*a)
@@ -995,7 +1009,7 @@ MOTIFS = ("mountains", "bamboo", "boat", "moon", "blossom", "crane", "carp", "ca
 
 
 def scroll_painting(at, rng, motif="mountains", w=0.42, h=1.0, silk=K.sky, paper=K.paper, knob=T.lacquer, words=True):
-    """a hanging scroll; the origin is its nail, the scroll reaches h + 0.13 m down and is w wide. 300-900 triangles.
+    """a hanging scroll; the origin is its nail, the scroll reaches h + 0.13 m down and is w wide. 340-970 triangles.
     motif: one of MOTIFS (mountains bamboo boat moon blossom crane carp cat lotus)"""
     at.add(rod((0, 0, -0.01), (0, 0.004, 0.03), 0.005, 5), "metal", K.iron)
     cord(at, [(-w * 0.32, -0.1, 0.012), (0, 0, 0.018), (w * 0.32, -0.1, 0.012)], 0.0025, T.madder, 3)
@@ -1018,7 +1032,7 @@ def scroll_painting(at, rng, motif="mountains", w=0.42, h=1.0, silk=K.sky, paper
 
 
 def framed(at, rng, motif="boat", w=0.5, h=0.36, wood=K.timber, paper=K.paper):
-    """a picture in a wooden frame; the origin is its middle on the wall, w x h with the frame. 300-800 triangles. motif: one of MOTIFS"""
+    """a picture in a wooden frame; the origin is its middle on the wall, w x h with the frame. 200-770 triangles. motif: one of MOTIFS"""
     s = Tilt(at, (0, 0, 0), 0.03, 0, rng.uniform(-0.025, 0.025))
     for k in (-1, 1):
         s.add(box(w, 0.035, 0.026).move(0, k * (h / 2 - 0.0175), 0.014), "wood", tone(rng, wood))
@@ -1039,7 +1053,7 @@ STARS = {  # figures on a unit square: the plough, the hunter, a fish, a crane, 
 
 
 def star_chart(at, rng, w=1.0, h=0.95, cloth=T.night, gold=T.gold, glow=0.12):
-    """the sky on dark blue cloth, circles and constellations in gold, hanging from a rod; the origin is the nail, h + 0.1 m down. 900 triangles"""
+    """the sky on dark blue cloth, circles and constellations in gold, hanging from a rod; the origin is the nail, h + 0.1 m down. 1100 triangles"""
     cord(at, [(-w * 0.38, -0.09, 0.012), (0, 0, 0.02), (w * 0.38, -0.09, 0.012)], 0.003)
     at.add(rod((-w / 2 - 0.05, -0.09, 0.014), (w / 2 + 0.05, -0.09, 0.014), 0.011, 7), "wood", K.timber)
     for k in (-1, 1):
@@ -1115,7 +1129,7 @@ def _chart(pg, rng):
 
 
 def sea_chart(at, rng, w=0.95, h=0.65, wall=True, paper=hexcol(0xDCC898)):
-    """a chart of islands with a dotted way, a wind rose and a sea serpent. 700 triangles.
+    """a chart of islands with a dotted way, a wind rose and a sea serpent. 660 triangles.
     wall=True: pinned to the wall, the origin is the middle. wall=False: unrolled on a table, its ends curling, two stones on it"""
     up = lambda x, y: (0.004 + 0.02 * np.clip((np.abs(x) / w - 0.38) / 0.12, 0, 1) ** 2) if wall else 0.002 + 0 * x
     f = at.sub((0, -h / 2, 0)) if wall else lying(at).sub((0, -h / 2, 0))
@@ -1137,7 +1151,7 @@ def sea_chart(at, rng, w=0.95, h=0.65, wall=True, paper=hexcol(0xDCC898)):
 
 
 def calendar(at, rng, w=0.26, h=0.46, day="十二", board=T.madder):
-    """a tear-off calendar with the phases of the moon; the origin is its nail, 0.5 m down. 450 triangles"""
+    """a tear-off calendar with the phases of the moon; the origin is its nail, 0.5 m down. 300 triangles"""
     cord(at, [(-w * 0.3, -0.045, 0.008), (0, 0, 0.012), (w * 0.3, -0.045, 0.008)], 0.002, C.cord, 3)
     s = Tilt(at, (0, -0.04, 0), 0, 0, rng.uniform(-0.03, 0.03))
     s.add(box(w, h, 0.01, skip="-z").move(0, -h / 2, 0.006), "wood", board)
@@ -1159,7 +1173,7 @@ def calendar(at, rng, w=0.26, h=0.46, day="十二", board=T.madder):
 
 
 def herbs(at, rng, l=0.34, color=None, bloom=None):
-    """a bunch of herbs drying head down from its string. 200 triangles. bloom: colour of the flowers, or None"""
+    """a bunch of herbs drying head down from its string. 290 triangles. bloom: colour of the flowers, or None"""
     color = [T.herb, T.sage, hexcol(0x8C8450)][rng.integers(3)] if color is None else color
     cord(at, [(0, 0, 0), (0, -0.09, 0)], 0.0028, seg=3)
     at.add(lathe([(0.013, -0.018), (0.019, 0), (0.013, 0.018)], 7).move(0, -0.1, 0), "rope", C.cord)
@@ -1175,13 +1189,13 @@ def herbs(at, rng, l=0.34, color=None, bloom=None):
             b, yaw = q[0] + (q[2] - q[0]) * t, rng.uniform(0, 6)
             lv.append(flat([(0, 0), (0.013, -z * 0.4), (0, -z), (-0.013, -z * 0.4)]).rot_x(-rng.uniform(0.4, 1.0)).rot_y(yaw).at(b))
         if bloom is not None:
-            at.add(icosphere(0).scale(0.011, 0.016, 0.011).at(q[2]), "leaf", tone(rng, bloom, 0.2), glow=0.2)
+            at.add(icosphere(0).scale(0.011, 0.016, 0.011).at(q[2]), "cloth", tone(rng, bloom, 0.2))
     at.add(group(st), "rope", color * 0.7)
-    at.add(group(lv), "leaf", dapple(color, 0.35, 0.06, rng.uniform(0, 9)), glow=0.3)
+    at.add(group(lv), "cloth", dapple(color, 0.35, 0.06, rng.uniform(0, 9)))
 
 
 def garlic(at, rng, n=11):
-    """a plait of garlic, 0.5 m. 600 triangles"""
+    """a plait of garlic, 0.5 m. 970 triangles"""
     l = 0.09 + 0.036 * n
     y = np.linspace(0, -l, 9)
     for k in (0, 1):
@@ -1197,8 +1211,8 @@ def garlic(at, rng, n=11):
         at.add(smooth_normals(p).rot_x(0.35).rot_y(a).at((np.sin(a) * 0.036, -0.1 - 0.036 * i, 0.012 + np.cos(a) * 0.024)), "plaster", c)
 
 
-def chillies(at, rng, n=44, l=0.5, color=T.chilli):
-    """a string thick with dried chillies. 18 triangles each"""
+def chillies(at, rng, n=40, l=0.5, color=T.chilli):
+    """a string thick with dried chillies. 22 triangles each"""
     cord(at, [(0, 0, 0.012), (0, -l, 0.012)], 0.004)
     for i in range(n):
         a, t = i * 2.4 + rng.uniform(-0.3, 0.3), (i + 0.5) / n
@@ -1211,7 +1225,7 @@ def chillies(at, rng, n=44, l=0.5, color=T.chilli):
 
 
 def corn(at, rng, n=7):
-    """cobs tied by their husks, 0.45 m. 70 triangles each"""
+    """cobs tied by their husks, 0.45 m. 80 triangles each"""
     cord(at, [(0, 0, 0.01), (0, -0.1, 0.01)], 0.005)
     for i in range(n):
         a, y = [-1.0, 1.0, 0.0][i % 3] + rng.uniform(-0.2, 0.2), -0.09 - 0.07 * (i // 3) - 0.02 * (i % 3)
@@ -1263,7 +1277,7 @@ def drying(at, a, b, rng, what=("herbs", "garlic", "chillies", "corn", "persimmo
 
 
 def robe(at, rng, color=K.blue, trim=K.linen, sash=T.madder, l=1.0, w=0.4):
-    """a long robe with crossed collar and wide sleeves hanging from a peg (the origin); 0.8 m wide, l + 0.05 down. 420 triangles"""
+    """a long robe with crossed collar and wide sleeves hanging from a peg (the origin); 0.8 m wide, l + 0.05 down. 460 triangles"""
     f = rng.uniform(0, 6)
     X = lambda u, v: u * (w * 0.42 + w * 0.2 * v + 0.02 * np.clip(0.5 - np.abs(v - 0.48) * 4, 0, 1) * -1.6)
     Y = lambda u, v: -0.045 - 0.07 * np.abs(u) ** 1.3 * (1 - v) - l * v
@@ -1300,7 +1314,7 @@ def robe(at, rng, color=K.blue, trim=K.linen, sash=T.madder, l=1.0, w=0.4):
 
 
 def straw_hat(at, rng, r=0.23, color=K.straw, wall=True, band=T.madder):
-    """a pointed straw hat. wall=True: hangs by its string, the origin is the peg. wall=False: lies on the table or floor. 260 triangles"""
+    """a pointed straw hat. wall=True: hangs by its string, the origin is the peg. wall=False: lies on the table or floor. 280 triangles"""
     n = 6
     prof = [(r * (1 - i / n) + 0.004, r * 0.55 * (i / n) ** 0.9 + (0.006 if i % 2 else 0)) for i in range(n)] + [(0, r * 0.56)]
     p = lathe([(r * 0.985, -0.004)] + prof, 18, 1.2)
@@ -1319,7 +1333,7 @@ def straw_hat(at, rng, r=0.23, color=K.straw, wall=True, band=T.madder):
 
 
 def straw_cape(at, rng, w=0.5, l=0.75, color=K.thatch):
-    """a fisherman's rain cape of straw, shaggy, hanging from its peg. 520 triangles"""
+    """a fisherman's rain cape of straw, shaggy, hanging from its peg. 730 triangles"""
     for j, (y0, ll, r) in enumerate(((-0.3, 0.45, 1.0), (-0.12, 0.38, 0.92), (0.0, 0.26, 0.72))):
         n = 34
         a = np.linspace(-1, 1, n)
@@ -1340,7 +1354,7 @@ def straw_cape(at, rng, w=0.5, l=0.75, color=K.thatch):
 
 
 def bag(at, rng, color=T.jade, trim=K.ochre):
-    """a cloth shoulder bag on its strap, 0.65 m down. 120 triangles"""
+    """a cloth shoulder bag on its strap, 0.65 m down. 140 triangles"""
     y, w, h = -0.36, 0.13, 0.27
     for k in (-1, 1):
         q = np.array([(0, 0.0, 0.05), (k * w * 0.55, y * 0.5, 0.04), (k * w * 0.9, y, 0.035)])
@@ -1354,7 +1368,7 @@ def bag(at, rng, color=T.jade, trim=K.ochre):
 
 
 def pegs(at, rng, what=("robe", "hat", "cape", "bag"), step=0.52, wood=K.timber, colors=(K.blue, T.jade, T.madder)):
-    """a board with pegs and what hangs on them; the origin is its middle on the wall (put it 1.5 to 1.7 m up). 1500 triangles with all four.
+    """a board with pegs and what hangs on them; the origin is its middle on the wall (put it 1.5 to 1.7 m up). 110-1710 triangles with all four.
     what: robe hat cape bag scarf, or None for an empty peg"""
     n = len(what)
     at.add(box(step * n, 0.075, 0.022).move(0, 0, 0.011), "wood", wood)
@@ -1395,7 +1409,7 @@ def _shoe(at, l, w, color, inside, sole, tall=0.0):
 
 
 def shoes(at, rng, what=("cloth", "clogs"), step=0.24, l=0.2, colors=(T.cobalt, T.madder, T.soot)):
-    """pairs of shoes side by side, toes to the viewer, one never quite straight. what: cloth, small, boots, clogs, sandals. 150-330 triangles a pair"""
+    """pairs of shoes side by side, toes to the viewer, one never quite straight. what: cloth, small, boots, clogs, sandals. 260-430 triangles a pair"""
     for i, q in enumerate(what):
         c = tone(rng, colors[i % len(colors)])
         for k in (-1, 1):
@@ -1426,7 +1440,7 @@ def shoes(at, rng, what=("cloth", "clogs"), step=0.24, l=0.2, colors=(T.cobalt, 
 
 
 def cushion(at, rng, r=0.24, h=0.09, color=T.madder, square=False, trim=K.ochre):
-    """a seat cushion with a dent and a button, round or square, 2 r wide. 250 triangles"""
+    """a seat cushion with a dent and a button, round or square, 2 r wide. 440 triangles"""
     p = lathe([(0, 0), (r * 0.86, 0), (r * 0.98, h * 0.3), (r, h * 0.5), (r * 0.95, h * 0.75), (r * 0.6, h * 1.02), (r * 0.25, h * 0.98), (0, h * 0.72)], 20, 3)
     a = np.arctan2(p.pos[:, 0], p.pos[:, 2])
     k = (np.abs(np.cos(a)) ** 7 + np.abs(np.sin(a)) ** 7) ** (-1 / 7) if square else 1 + 0.012 * np.cos(a * 10)
@@ -1470,7 +1484,7 @@ def _fold(at, w, t, d, color, lining, rng, layers=3):
 
 
 def quilt(at, rng, w=0.8, d=0.5, colors=(T.cobalt, T.madder, K.linen), pillow=True, flowers=True):
-    """two quilts folded one on the other and a pillow, 0.8 x 0.5 m and 0.42 m high. 700 triangles. colors: lower, upper, lining"""
+    """two quilts folded one on the other and a pillow, 0.8 x 0.5 m and 0.42 m high. 770 triangles. colors: lower, upper, lining"""
     _fold(at, w, 0.16, d, colors[0], colors[2], rng)
     _fold(at.sub((0.01, 0.158, -0.01), 0.03), w * 0.95, 0.13, d * 0.94, colors[1], colors[2], rng)
     if flowers:
@@ -1488,9 +1502,10 @@ def quilt(at, rng, w=0.8, d=0.5, colors=(T.cobalt, T.madder, K.linen), pillow=Tr
 COATS = ("ginger", "tabby", "black", "calico", "white", "siamese")
 
 
-def cat(at, rng, coat="ginger", size=1.0, cell=0.0145):
-    """a cat curled up asleep, its face and tail to the viewer, 0.36 m wide and 0.15 m high. 1700 triangles. coat: one of COATS"""
-    flip = -1 if rng.uniform() < 0.5 else 1
+def cat(at, rng, coat="ginger", size=1.0, side=0, cell=0.0185):
+    """a cat curled up asleep, its face and tail to the viewer, 0.36 m wide and 0.15 m high. 1890 triangles. coat: one of COATS.
+    side: 1 looks to the right, -1 to the left, 0 leaves it to the cat"""
+    flip = side or (-1 if rng.uniform() < 0.5 else 1)
     ball = lambda p, c, r, sq=(1, 1, 1): (np.linalg.norm((p - c) / sq, axis=1) - r) * min(sq)
     def mix(a, b, k):
         h = np.clip(0.5 + 0.5 * (b - a) / k, 0, 1)
@@ -1511,7 +1526,7 @@ def cat(at, rng, coat="ginger", size=1.0, cell=0.0145):
             best = np.minimum(best, np.linalg.norm(p - a - t[:, None] * (b - a), axis=1) - ra - (rb - ra) * t)
         return best
     def body(p):
-        d = pipe(p, spine, W)
+        d = mix(pipe(p, spine, W), ball(p, V(0, 0.035, 0.0), 0.05), 0.02)
         d = mix(d, ball(p, V(0.094, 0.055, 0.066), 0.05, (1, 1.05, 1)), 0.03)  # haunch
         q = (p - head) @ Rh
         h = ball(q, V(0, 0, 0), 0.055, (1.08, 0.9, 0.95))
@@ -1565,12 +1580,12 @@ def cat(at, rng, coat="ginger", size=1.0, cell=0.0145):
         e = [V(k * 0.008, 0.04, 0.012), V(k * 0.054, 0.018, 0.006), V(k * 0.032, 0.026, -0.02), V(k * 0.046, 0.094, 0.004)]
         ear = Part(np.array([e[0], e[1], e[3], e[1], e[2], e[3], e[2], e[0], e[3]]), np.zeros((9, 3)), np.zeros((9, 2)), np.arange(9).reshape(3, 3) if k > 0 else np.arange(9).reshape(3, 3)[:, ::-1])
         t = ear.pos[ear.idx]
-        ear.nrm[ear.idx.ravel()] = np.repeat(norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])), 3, 0)
+        ear.nrm[ear.idx.ravel()] = np.repeat(norm(norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])) + (0, 0.9, 0)), 3, 0)  # ears are thin and lit through
         f.add(on(ear), "plaster", cc)
         n = norm(np.cross(e[1] - e[0], e[3] - e[0])) * k
         m = (e[0] + e[1] + e[3]) / 3
         inn = np.array([m + (x - m) * 0.62 + n * 0.0012 for x in (e[0], e[1], e[3])])
-        f.add(on(Part(inn, np.tile(n, (3, 1)), np.zeros((3, 2)), [[0, 1, 2] if k > 0 else [0, 2, 1]])), "plaster", T.pink * 0.85)
+        f.add(on(Part(inn, np.tile(norm(norm(n) + (0, 0.9, 0)), (3, 1)), np.zeros((3, 2)), [[0, 1, 2] if k > 0 else [0, 2, 1]])), "plaster", T.pink * 0.85)
         x = np.linspace(-1, 1, 5)  # shut eyes, content
         ex = k * 0.024 + x * 0.0135
         ey = 0.0035 - 0.0055 * (1 - x * x)
@@ -1584,7 +1599,7 @@ def cat(at, rng, coat="ginger", size=1.0, cell=0.0145):
 
 
 def bird(at, rng, color=hexcol(0xD9B04A), size=1.0):
-    """a small round songbird on its perch, looking to the right. 150 triangles"""
+    """a small round songbird on its perch, looking to the right. 200 triangles"""
     f = Tilt(at, size=size)
     p = tube([(-0.034, 0.018, 0), (-0.024, 0.02, 0), (-0.004, 0.028, 0), (0.014, 0.04, 0), (0.026, 0.056, 0), (0.034, 0.062, 0)], [0.006, 0.016, 0.0235, 0.022, 0.0165, 0.006], 9)
     k = np.clip((0.03 - p.pos[:, 1:2] + p.pos[:, :1] * 0.8) / 0.02, 0, 1)
@@ -1598,7 +1613,7 @@ def bird(at, rng, color=hexcol(0xD9B04A), size=1.0):
 
 
 def bird_cage(at, rng, drop=0.35, r=0.13, h=0.26, wood=K.bamboo, color=hexcol(0xD9B04A), guest=True):
-    """a round bamboo cage hanging from its origin, a songbird inside; its floor is drop + 0.37 m down. drop=0: stands on a table instead. 900 triangles"""
+    """a round bamboo cage hanging from its origin, a songbird inside; its floor is drop + 0.37 m down. drop=0: stands on a table instead. 1300 triangles"""
     y0 = -drop - 0.11 - h if drop else 0.0
     dome = r * 0.62
     at.add(lathe([(0, 0), (r * 1.04, 0), (r * 1.06, 0.028), (r * 0.98, 0.03), (0, 0.022)], 18, 0.6).move(0, y0, 0), "wood", wood * 0.7)
@@ -1622,7 +1637,7 @@ def bird_cage(at, rng, drop=0.35, r=0.13, h=0.26, wood=K.bamboo, color=hexcol(0x
 
 
 def fish_bowl(at, rng, r=0.17, color=T.white, band=T.cobalt, n=2, floor=False):
-    """a wide glazed bowl with water, goldfish and a lotus leaf, 0.36 m wide, 0.2 high. 600 triangles"""
+    """a wide glazed bowl with water, goldfish and a lotus leaf, 0.36 m wide, 0.2 high. 890 triangles"""
     h = r * 1.05
     at.add(lathe([(r * 0.55, 0), (r * 0.6, h * 0.05), (r * 0.9, h * 0.35), (r, h * 0.68), (r * 0.93, h * 0.92), (r * 1.02, h * 0.98), (r * 1.0, h * 1.02), (r * 0.9, h * 0.97), (r * 0.9, h * 0.8)], 22, 0.8), "paint", color)
     prof = lambda y: np.interp(y, np.array([0.35, 0.68, 0.92]) * h, np.array([0.9, 1.0, 0.93]) * r) + 0.0012
@@ -1646,8 +1661,8 @@ def fish_bowl(at, rng, r=0.17, color=T.white, band=T.cobalt, n=2, floor=False):
         for k in (-1, 1):
             g.add(sphere(0.0035, 5, 3).move(0.037, 0.006, k * 0.007), "paint", T.ink)
     a = np.linspace(0.3, TAU - 0.3, 13)
-    f.sub((-r * 0.42, r * 0.36, 0.002), 0).add(flat([(0, 0)] + [(np.cos(t) * r * 0.36, np.sin(t) * r * 0.36) for t in a]), "leaf", hexcol(0x4F7A44), glow=0.2)
-    f.sub((-r * 0.02, r * 0.66, 0.003), 0).add(flat([(0, 0)] + [(np.cos(t) * r * 0.2, np.sin(t) * r * 0.2) for t in a]), "leaf", hexcol(0x6A8F50), glow=0.2)
+    f.sub((-r * 0.42, r * 0.36, 0.002), 0).add(flat([(0, 0)] + [(np.cos(t) * r * 0.36, np.sin(t) * r * 0.36) for t in a]), "cloth", hexcol(0x4F7A44))
+    f.sub((-r * 0.02, r * 0.66, 0.003), 0).add(flat([(0, 0)] + [(np.cos(t) * r * 0.2, np.sin(t) * r * 0.2) for t in a]), "cloth", hexcol(0x6A8F50))
     if floor:
         at.post((0, 0, 0), r, h)
 
@@ -1665,7 +1680,7 @@ def _lay_on(part, r, y0=0.0, tall=1.0):
 
 
 def tumbler(at, rng, r=0.06, color=T.madder, trim=T.corn):
-    """a roly-poly old man who always gets up again, leaning a little, 0.15 m tall. 380 triangles"""
+    """a roly-poly old man who always gets up again, leaning a little, 0.15 m tall. 610 triangles"""
     f = Tilt(at, (0, 0, 0), rng.uniform(-0.06, 0.1), rng.uniform(-0.3, 0.3), rng.choice([-1, 1]) * rng.uniform(0.12, 0.2))
     f.add(lathe([(0, 0), (r * 0.6, r * 0.14), (r * 0.98, r * 0.62), (r, r * 1.0), (r * 0.8, r * 1.45), (r * 0.62, r * 1.62)], 16, 2), "paint", color, wear=0.15)
     f.add(lathe([(r * 1.0, r * 0.86), (r * 1.015, r * 0.88), (r * 1.015, r * 1.02), (r * 0.99, r * 1.04)], 16), "paint", trim, wear=0.15)
@@ -1681,7 +1696,7 @@ def tumbler(at, rng, r=0.06, color=T.madder, trim=T.corn):
 
 
 def kite(at, rng, w=0.8, color=T.cobalt, second=T.persimmon):
-    """a paper swallow kite; the origin is its middle on the wall, 0.8 x 0.7 m. 260 triangles"""
+    """a paper swallow kite; the origin is its middle on the wall, 0.8 x 0.7 m. 240 triangles"""
     s = Tilt(at, (0, 0, 0.02), 0, 0, rng.uniform(-0.12, 0.12), size=w / 0.8)
     pg = Page(s.sub((0, -0.5, 0)), 1.2, 1.0, 0.0)
     q = lambda *a: [(k * x, y + 0.5) for x, y in a]
@@ -1703,7 +1718,7 @@ def kite(at, rng, w=0.8, color=T.cobalt, second=T.persimmon):
 
 
 def top(at, rng, r=0.035, colors=(T.madder, T.corn, T.jade), spinning=False):
-    """a wooden spinning top lying on its side with its whip, or spinning. 220 triangles"""
+    """a wooden spinning top lying on its side with its whip, or spinning. 360 triangles"""
     f = at if spinning else Tilt(at, (0, r * 0.84, 0), 0.0, rng.uniform(0, 6), 1.92)
     p = lathe([(0, 0), (r * 0.1, r * 0.1), (r * 0.5, r * 0.55), (r, r * 1.05), (r * 0.98, r * 1.25), (r * 0.65, r * 1.32), (r * 0.32, r * 1.36), (r * 0.12, r * 1.4), (r * 0.12, r * 1.9), (0, r * 1.92)], 14, 0.8)
     q = np.hypot(p.pos[:, 0], p.pos[:, 2]) / r
@@ -1715,7 +1730,7 @@ def top(at, rng, r=0.035, colors=(T.madder, T.corn, T.jade), spinning=False):
 
 
 def toy_boat(at, rng, l=0.2, hull=T.madder, sail=K.paper, stand=True):
-    """a carved boat with a ribbed sail, 0.2 m long and as tall. 200 triangles"""
+    """a carved boat with a ribbed sail, 0.2 m long and as tall. 140 triangles"""
     y0 = 0.02 if stand else 0.0
     t = np.linspace(-1, 1, 9)
     wide, up = l * 0.16 * (1 - np.abs(t) ** 2.6), 0.045 * (1 + 0.5 * t * t) * l / 0.2
@@ -1733,7 +1748,7 @@ def toy_boat(at, rng, l=0.2, hull=T.madder, sail=K.paper, stand=True):
 
 
 def paper_boat(at, rng, l=0.13, color=K.paper):
-    """a folded paper boat. 14 triangles"""
+    """a folded paper boat. 10 triangles"""
     f = at.sub((0, 0, 0), rng.uniform(-0.5, 0.5))
     for k in (-1, 1):
         n = V(0, 0.2, k)
@@ -1752,7 +1767,7 @@ def toy_boats(at, rng, n=3, colors=(T.madder, T.cobalt, K.ochre)):
 
 
 def pinwheel(at, rng, r=0.115, h=0.36, colors=(T.persimmon, T.corn, T.jade, T.cobalt), pot=True):
-    """a paper windmill on its stick, 0.45 m tall, standing in a cup (pot=False: only the stick, from the origin up). 130 triangles"""
+    """a paper windmill on its stick, 0.45 m tall, standing in a cup (pot=False: only the stick, from the origin up). 200 triangles"""
     f = Tilt(at, (0, 0.0, 0), -0.05, rng.uniform(-0.3, 0.3), rng.uniform(-0.12, 0.12))
     f.add(rod((0, 0.004, 0), (0, h, 0), 0.004, 5), "wood", K.bamboo)
     w = Tilt(f, (0, h - 0.01, 0.012), 0, 0, rng.uniform(0, 1.5))
@@ -1767,7 +1782,7 @@ def pinwheel(at, rng, r=0.115, h=0.36, colors=(T.persimmon, T.corn, T.jade, T.co
 
 
 def go_board(at, rng, w=0.42, h=0.24, moves=46, wood=C.beech * 0.8, bowls_too=True):
-    """a go board on four short feet, a game under way, two bowls of stones; 0.42 x 0.45 m, for the floor (h=0.05 for a table). 900 triangles"""
+    """a go board on four short feet, a game under way, two bowls of stones; 0.42 x 0.45 m, for the floor (h=0.05 for a table). 1680 triangles"""
     d, t = w * 1.07, min(h * 0.55, 0.13)
     at.add(box(w, t, d, 0.004).move(0, h - t / 2, 0), "wood", wood)
     if h > 0.1:
@@ -1789,7 +1804,7 @@ def go_board(at, rng, w=0.42, h=0.24, moves=46, wood=C.beech * 0.8, bowls_too=Tr
             continue
         spots.add(c)
         last.append(c if i % 9 else (int(rng.integers(2, 11)), int(rng.integers(2, 11))))
-        at.add(lathe([(g * 0.32, 0.0012), (g * 0.47, 0.004), (g * 0.3, 0.0078), (0, 0.009)], 8, 2).move(q[c[0]] + rng.uniform(-0.001, 0.001), h, q[c[1]] * 1.07), "paint", T.white * 0.97 if i % 2 else T.ink * 0.7, wear=0.2)
+        at.add(lathe([(g * 0.46, 0.0), (g * 0.36, 0.0068), (0, 0.0088)], 7, 2).move(q[c[0]] + rng.uniform(-0.001, 0.001), h, q[c[1]] * 1.07), "paint", T.white * 0.97 if i % 2 else T.ink * 0.7, wear=0.2)
     if bowls_too:
         for k, c in ((-1, T.ink * 0.7), (1, T.white * 0.97)):
             b = at.sub((k * (w / 2 + 0.1), 0, 0.06 * k))
@@ -1802,7 +1817,7 @@ def go_board(at, rng, w=0.42, h=0.24, moves=46, wood=C.beech * 0.8, bowls_too=Tr
 
 
 def abacus(at, rng, w=0.34, h=0.17, rods=9, wood=T.lacquer, bead=hexcol(0x8A5A36), up=False):
-    """an abacus with some sum still on it, lying down (up=True: leaning against the wall behind it). 1000 triangles"""
+    """an abacus with some sum still on it, lying down (up=True: leaning against the wall behind it). 1420 triangles"""
     f = Tilt(at, (0, 0.002, 0.05), -0.32) if up else lying(at, (0, 0.012, 0)).sub((0, -h / 2, 0))
     for y in (0.006, h * 0.68, h - 0.006):
         f.add(box(w, 0.013, 0.024, skip="-z").move(0, y, 0), "wood", wood)
@@ -1819,7 +1834,7 @@ def abacus(at, rng, w=0.34, h=0.17, rods=9, wood=T.lacquer, bead=hexcol(0x8A5A36
 
 
 def scales(at, rng, h=0.36, metal=K.brass, goods=T.herb):
-    """a balance on its post, herbs in one pan, weights in the other and beside it; 0.42 m wide. 750 triangles"""
+    """a balance on its post, herbs in one pan, weights in the other and beside it; 0.42 m wide. 850 triangles"""
     at.add(box(0.2, 0.022, 0.11, 0.004).move(0, 0.011, 0), "wood", T.lacquer)
     at.add(lathe([(0.02, 0.022), (0.013, 0.05), (0.008, 0.08), (0.008, h * 0.9), (0.014, h * 0.92), (0.014, h), (0, h * 1.05)], 8, 0.8), "metal", metal, wear=0.35)
     a = -0.1
@@ -1836,7 +1851,7 @@ def scales(at, rng, h=0.36, metal=K.brass, goods=T.herb):
         f.add(lathe([(0, 0), (0.035, 0.002), (0.062, 0.014), (0.058, 0.014), (0, 0.005)], 14, 1), "metal", metal, wear=0.3)
         if k < 0:
             for j in range(12):
-                f.add(flat([(0, 0), (0.009, 0.014), (0, 0.032), (-0.009, 0.014)]).rot_x(rng.uniform(-1.4, -0.6)).rot_y(j * 2.4).move(rng.uniform(-0.02, 0.02), 0.008, rng.uniform(-0.02, 0.02)), "leaf", tone(rng, goods, 0.3), glow=0.2)
+                f.add(flat([(0, 0), (0.009, 0.014), (0, 0.032), (-0.009, 0.014)]).rot_x(rng.uniform(-1.4, -0.6)).rot_y(j * 2.4).move(rng.uniform(-0.02, 0.02), 0.008, rng.uniform(-0.02, 0.02)), "cloth", tone(rng, goods, 0.3))
         else:
             f.add(_weight(0.013).move(0.01, 0.005, 0.008), "metal", metal * 0.8, wear=0.3)
             f.add(_weight(0.009).move(-0.018, 0.005, -0.005), "metal", metal * 0.8, wear=0.3)
@@ -1849,7 +1864,7 @@ def _weight(r):
 
 
 def sand_glass(at, rng, h=0.2, sand=hexcol(0xE0A860), wood=T.lacquer, full=0.45):
-    """a sand glass between two boards on three little columns. full: how much sand is still above. 420 triangles"""
+    """a sand glass between two boards on three little columns. full: how much sand is still above. 560 triangles"""
     r = h * 0.24
     for y in (0.0, h - 0.014):
         at.add(lathe([(0, 0), (r * 1.25, 0), (r * 1.25, 0.014), (0, 0.014)], 14, 0.6).move(0, y, 0), "wood", wood)
@@ -1883,10 +1898,10 @@ def gear(r, teeth=14, t=0.008, spokes=5, bite=0.14):
     lift = lambda p, z: np.column_stack([p, np.full(len(p), z)])
     out = sheet([lift(i, t), lift(o, t)], (0, 0, 1))
     out.merge(flat_sides(o, t, 1))
-    out.merge(lathe([(r * 0.66, t), (r * 0.66, t * 0.2)], 16).rot_x(PI / 2).invert())
+    out.merge(lathe([(r * 0.66, t), (r * 0.66, t * 0.2)], 12).rot_x(PI / 2).invert())
     for j in range(spokes):
         out.merge(box(r * 0.5, r * 0.11, t * 0.7, skip="-z-x+x").move(r * 0.42, 0, t * 0.4).rot_z(j * TAU / spokes))
-    return out.merge(lathe([(r * 0.2, 0), (r * 0.2, t * 1.3), (r * 0.08, t * 1.35), (r * 0.08, t * 1.8), (0, t * 1.8)], 10).rot_x(PI / 2))
+    return out.merge(lathe([(r * 0.2, 0), (r * 0.2, t * 1.3), (r * 0.08, t * 1.35), (r * 0.08, t * 1.8), (0, t * 1.8)], 7).rot_x(PI / 2))
 
 
 def flat_sides(o, t, s):
@@ -1898,7 +1913,7 @@ def flat_sides(o, t, s):
 
 
 def gears(at, rng, n=5, metals=(K.brass, hexcol(0xC07A4A), T.steel, K.bronze)):
-    """a handful of small cog wheels and a coil spring lying about, 0.25 m wide. 150-200 triangles each"""
+    """a handful of small cog wheels and a coil spring lying about, 0.25 m wide. 330-380 triangles each"""
     for i in range(n):
         r = rng.uniform(0.022, 0.045)
         a, d = i * 2.4, 0.055 * np.sqrt(i)
@@ -1909,7 +1924,7 @@ def gears(at, rng, n=5, metals=(K.brass, hexcol(0xC07A4A), T.steel, K.bronze)):
 
 
 def clockwork(at, rng, w=0.28, h=0.42, d=0.15, wood=K.timber, metal=K.brass):
-    """a table clock with its face taken off: wheels, spring and pendulum show, the face leans beside it. 0.5 m wide, 1500 triangles"""
+    """a table clock with its face taken off: wheels, spring and pendulum show, the face leans beside it. 0.5 m wide, 2120 triangles"""
     at.add(box(w + 0.05, 0.035, d + 0.04, 0.005).move(0, 0.018, 0), "wood", wood)
     for k in (-1, 1):
         at.add(box(0.018, h, d).move(k * (w / 2 - 0.009), 0.035 + h / 2, 0), "wood", wood)
@@ -1952,7 +1967,7 @@ def _hoop(r, w, t=0.004, seg=30):
 
 
 def celestial_globe(at, rng, r=0.2, h=0.95, ball=T.night, gold=T.gold, wood=T.lacquer, floor=True):
-    """the sky as a ball, dark blue with gold stars, turning in brass rings on a four-legged stand; h is its whole height, 0.55 m wide. 1700 triangles.
+    """the sky as a ball, dark blue with gold stars, turning in brass rings on a four-legged stand; h is its whole height, 0.55 m wide. 2400 triangles.
     r=0.11, h=0.34, floor=False makes one for a table"""
     y = h - r * 1.12
     f = Tilt(at, (0, y, 0), 0, 0, -0.41)
@@ -1982,7 +1997,7 @@ def celestial_globe(at, rng, r=0.2, h=0.95, ball=T.night, gold=T.gold, wood=T.la
 
 
 def telescope(at, rng, h=1.15, l=0.72, pitch=0.5, wood=T.lacquer, metal=K.brass, floor=True):
-    """a small telescope on a wooden tripod: the eyepiece towards the viewer at about h - 0.15 m, the glass up and away (-z). 700 triangles"""
+    """a small telescope on a wooden tripod: the eyepiece towards the viewer at about h - 0.15 m, the glass up and away (-z). 840 triangles"""
     for i in range(3):
         a = i * TAU / 3 + PI
         d = V(np.sin(a), 0, np.cos(a))
@@ -2007,7 +2022,7 @@ def telescope(at, rng, h=1.15, l=0.72, pitch=0.5, wood=T.lacquer, metal=K.brass,
 
 
 def armillary(at, rng, r=0.13, metal=K.brass, wood=T.lacquer):
-    """rings of brass, one in the other, round a small earth; r + 0.12 m to its middle, 2.2 r wide. 1000 triangles"""
+    """rings of brass, one in the other, round a small earth; r + 0.12 m to its middle, 2.2 r wide. 1220 triangles"""
     y = r * 1.05 + 0.12
     at.add(lathe([(0, 0), (r * 0.62, 0), (r * 0.6, 0.016), (r * 0.3, 0.024), (r * 0.14, 0.04), (0.009, 0.06), (0.014, 0.085), (0.008, 0.105), (0.012, y - r * 1.06), (0, y - r * 1.02)], 12, 0.7), "wood", wood)
     o = V(0, y, 0)
@@ -2020,7 +2035,7 @@ def armillary(at, rng, r=0.13, metal=K.brass, wood=T.lacquer):
 
 
 def magnifier(at, rng, r=0.042, metal=K.brass, wood=T.lacquer):
-    """a reading glass lying down, 0.18 m long. 160 triangles"""
+    """a reading glass lying down, 0.18 m long. 260 triangles"""
     f = lying(at, (0, 0.006, 0), rng.uniform(-0.8, 0.8))
     f.add(tube([(np.cos(a) * r, np.sin(a) * r, 0) for a in np.linspace(0, TAU, 17)[:-1]], 0.005, 5, closed=True), "metal", metal, wear=0.15)
     f.add(disc(r * 0.98, 16).move(0, 0, 0.0005), "paint", hexcol(0xC9DAD6))
@@ -2033,7 +2048,7 @@ def magnifier(at, rng, r=0.042, metal=K.brass, wood=T.lacquer):
 
 
 def zither(at, rng, l=1.15, h=0.36, body=T.lacquer, silk=T.cobalt, stand=True):
-    """a seven-stringed zither on a low stand to kneel at, 1.15 m long, 0.42 m high. stand=False: only the zither, 5 cm high. 700 triangles"""
+    """a seven-stringed zither on a low stand to kneel at, 1.15 m long, 0.42 m high. stand=False: only the zither, 5 cm high. 1170 triangles"""
     y0 = h if stand else 0.012
     if stand:
         for k in (-1, 1):
@@ -2067,7 +2082,7 @@ def zither(at, rng, l=1.15, h=0.36, body=T.lacquer, silk=T.cobalt, stand=True):
 
 
 def flute(at, rng, l=0.52, color=K.bamboo, silk=T.madder):
-    """a bamboo flute with its tassel, lying from left to right. 160 triangles"""
+    """a bamboo flute with its tassel, lying from left to right. 310 triangles"""
     f = at.sub((0, 0.011, 0), rng.uniform(-0.15, 0.15))
     x = np.linspace(-l / 2, l / 2, 7)
     f.add(tube(np.stack([x, 0 * x, 0 * x], 1), 0.0105, 9), "wood", color)
@@ -2080,7 +2095,7 @@ def flute(at, rng, l=0.52, color=K.bamboo, silk=T.madder):
 
 
 def drum(at, rng, r=0.2, h=0.52, color=T.madder, skin=T.cream):
-    """a round-bellied drum on a three-legged stand, its sticks on top, 0.45 m wide. 560 triangles"""
+    """a round-bellied drum on a three-legged stand, its sticks on top, 0.45 m wide. 820 triangles"""
     t = r * 1.05
     y = h - t
     f = Tilt(at, (0, y, 0), 0.0)
@@ -2105,7 +2120,7 @@ def drum(at, rng, r=0.2, h=0.52, color=T.madder, skin=T.cream):
 
 
 def wind_bells(at, rng, kind="tubes", drop=0.1, metal=K.brass, slip=K.paper):
-    """what rings when the wind comes in, hanging from its origin. kind: tubes (0.5 m down, 260 triangles) or bell (0.4 m, 220)"""
+    """what rings when the wind comes in, hanging from its origin. kind: tubes (0.5 m down, 310 triangles) or bell (0.4 m, 220)"""
     cord(at, [(0, 0, 0), (0, -drop, 0)], 0.0025, seg=3)
     if kind == "tubes":
         at.add(lathe([(0, -0.014), (0.055, -0.014), (0.05, 0), (0, 0.012)], 12, 0.6).move(0, -drop, 0), "wood", K.timber)
@@ -2135,7 +2150,7 @@ def wind_bells(at, rng, kind="tubes", drop=0.1, metal=K.brass, slip=K.paper):
 
 
 def shell(at, rng, kind="scallop", s=0.05, color=None):
-    """one shell, s: half its width. kind: scallop, whelk, star, urchin, cowrie. 60-200 triangles"""
+    """one shell, s: half its width. kind: scallop, whelk, star, urchin, cowrie. 70-380 triangles"""
     color = {"scallop": hexcol(0xE3A184), "whelk": hexcol(0xD9BE98), "star": hexcol(0xD0793F), "urchin": hexcol(0x9A86AE), "cowrie": hexcol(0xD7BC96)}[kind] if color is None else color
     f = at.sub((0, 0, 0), rng.uniform(-0.6, 0.6))
     if kind == "scallop":
@@ -2147,11 +2162,11 @@ def shell(at, rng, kind="scallop", s=0.05, color=None):
         f.add(sheet(P, (0, 1, 0)), "paint", c.reshape(-1, 3), wear=0.5)
         f.add(flat([(-s * 0.42, 0), (s * 0.42, 0), (s * 0.3, s * 0.3), (-s * 0.3, s * 0.3)]).rot_x(-PI / 2 + 0.5).move(0, 0.012, s * 0.85), "paint", color * 0.85, wear=0.5)
     elif kind == "whelk":
-        t = np.linspace(0, 1, 40)
-        a = t * TAU * 4.2
+        t = np.linspace(0, 1, 28)
+        a = t * TAU * 3.4
         R = s * 0.62 * t**1.35 + 0.0005
         g = Tilt(f, (0, s * 0.52, 0), PI / 2 - 0.18, 0.7)
-        g.add(tube(np.stack([np.sin(a) * R * 0.62, s * 1.5 - t**0.9 * s * 2.0, np.cos(a) * R * 0.62], 1), R * 0.74 + 0.001, 7), "paint", color, wear=0.55)
+        g.add(tube(np.stack([np.sin(a) * R * 0.62, s * 1.5 - t**0.9 * s * 2.0, np.cos(a) * R * 0.62], 1), R * 0.74 + 0.001, 6), "paint", color, wear=0.55)
         g.add(tube([(0, -s * 0.2, 0), (0, -s * 1.35, 0)], [s * 0.5, s * 0.08], 8), "paint", color * 0.95, wear=0.55)
         g.add(disc(s * 0.3, 10, 0, 0, 1.7).move(0, -s * 0.62, s * 0.62), "paint", T.pink, wear=0.2)
     elif kind == "star":
@@ -2180,7 +2195,7 @@ def face_up(p):
 
 
 def shells(at, rng, n=5, w=0.36):
-    """shells brought home from the beach, in a loose row w long. 60-200 triangles each"""
+    """shells brought home from the beach, in a loose row w long. 70-380 triangles each"""
     kinds = ["scallop", "whelk", "star", "urchin", "cowrie"]
     for i in range(n):
         shell(at.sub(((i - (n - 1) / 2) * w / max(n - 1, 1), 0, rng.uniform(-0.03, 0.03))), rng, kinds[i % 5], rng.uniform(0.032, 0.05) * (0.7 if i % 5 == 4 else 1))
@@ -2188,10 +2203,10 @@ def shells(at, rng, n=5, w=0.36):
 
 def _float(at, r, color):
     """a ball of thick glass in a net of thin cord"""
-    p = sphere(r, 14, 9)
+    p = sphere(r, 12, 8)
     k = np.clip((p.pos[:, 1:2] / r + 0.35) * 0.8, 0, 1)
     at.add(p, "paint", color * (0.45 + 0.75 * k), wear=0.0)
-    t = np.linspace(-1.5, 1.5, 9)
+    t = np.linspace(-1.5, 1.5, 7)
     for i in range(4):
         for s in (-1, 1):
             a = i * TAU / 4 + s * t * 0.8
@@ -2201,7 +2216,7 @@ def _float(at, r, color):
 
 
 def floats(at, rng, n=3, r=0.1, colors=(T.glass, hexcol(0x7FB0C0), hexcol(0x86A860)), floor=False):
-    """glass fishing floats in their nets, heaped together. 420 triangles each. For hanging ones use hung_floats"""
+    """glass fishing floats in their nets, heaped together. 510 triangles each. For hanging ones use hung_floats"""
     p = [(0, 1.0, 0), (1.55, 0.8, -0.35), (0.72, 0.68, 1.3), (-1.3, 0.75, 0.6)][:n]
     for i, (x, q, z) in enumerate(p):
         _float(at.sub((x * r - r * 0.4, q * r, z * r - r * 0.2), rng.uniform(0, 3)), q * r, tone(rng, colors[i % len(colors)]))
@@ -2210,7 +2225,7 @@ def floats(at, rng, n=3, r=0.1, colors=(T.glass, hexcol(0x7FB0C0), hexcol(0x86A8
 
 
 def hung_floats(at, rng, n=3, r=0.08, l=0.3, colors=(T.glass, hexcol(0x7FB0C0), hexcol(0x86A860))):
-    """glass floats on one string, hanging from the origin; l + n * 1.9 r down. 430 triangles each"""
+    """glass floats on one string, hanging from the origin; l + n * 1.9 r down. 510 triangles each"""
     y = -l
     for i in range(n):
         q = r * rng.uniform(0.75, 1.1)
@@ -2224,7 +2239,7 @@ def hung_floats(at, rng, n=3, r=0.08, l=0.3, colors=(T.glass, hexcol(0x7FB0C0), 
 
 
 def mask(at, rng, who="fox", s=1.0):
-    """a painted mask on the wall, the origin is its middle; 0.2 m wide, 0.26 to 0.36 high. who: fox, rabbit, elder, ogre, hero, moon, sun. 420 triangles"""
+    """a painted mask on the wall, the origin is its middle; 0.2 m wide, 0.26 to 0.36 high. who: fox, rabbit, elder, ogre, hero, moon, sun. 460-820 triangles"""
     f = Tilt(at, (0, 0, 0.004), 0.06, 0, rng.uniform(-0.05, 0.05), size=s)
     g = lambda x, y, cx, cy, a, b=None: np.exp(-(((x - cx) / a) ** 2) - ((y - cy) / (b or a)) ** 2)
     W, H, deep = {"fox": (0.092, 0.115, 0.05), "rabbit": (0.09, 0.105, 0.055), "elder": (0.092, 0.125, 0.055), "ogre": (0.108, 0.12, 0.06), "hero": (0.096, 0.13, 0.055), "moon": (0.115, 0.115, 0.05), "sun": (0.115, 0.115, 0.05)}[who]
@@ -2327,7 +2342,7 @@ def mask(at, rng, who="fox", s=1.0):
 
 
 def masks(at, rng, who=("fox", "hero", "rabbit"), step=0.3):
-    """masks in a row on the wall, the origin is the middle. 420 triangles each"""
+    """masks in a row on the wall, the origin is the middle. 460-820 triangles each"""
     for i, q in enumerate(who):
         mask(at.sub(((i - (len(who) - 1) / 2) * step, rng.uniform(-0.03, 0.03), 0)), rng, q)
 
@@ -2336,7 +2351,7 @@ def masks(at, rng, who=("fox", "hero", "rabbit"), step=0.3):
 
 
 def spinning_wheel(at, rng, r=0.28, wood=K.weathered, wool=T.cream):
-    """a spinning wheel seen from its side: the wheel left, the spindle with its wool right; 0.95 m wide, 0.8 high, 0.4 deep. 1100 triangles"""
+    """a spinning wheel seen from its side: the wheel left, the spindle with its wool right; 0.95 m wide, 0.8 high, 0.4 deep. 1450 triangles"""
     y = r + 0.2
     x0 = -0.2
     at.add(beam([(-0.44, 0.2, 0), (0.46, 0.27, 0)], 0.11, 0.04), "wood", tone(rng, wood))
@@ -2372,16 +2387,15 @@ def spinning_wheel(at, rng, r=0.28, wood=K.weathered, wool=T.cream):
 
 
 def wool_ball(at, rng, r=0.05, color=T.madder):
-    """a ball of wool, its thread wound criss-cross. 200 triangles"""
-    p = sphere(r, 12, 7)
-    at.add(p, "rope", color)
+    """a ball of wool, its thread wound criss-cross. 290 triangles"""
+    at.add(sphere(r, 10, 6), "rope", color)
     for i in range(4):
-        q = tube([V(np.cos(a), np.sin(a), 0) * r * 1.005 + V(0, 0, r * 0.12 * np.sin(2 * a)) for a in np.linspace(0, TAU, 11)[:-1]], r * 0.055, 3, closed=True)
+        q = tube([V(np.cos(a), np.sin(a), 0) * r * 1.005 + V(0, 0, r * 0.12 * np.sin(2 * a)) for a in np.linspace(0, TAU, 9)[:-1]], r * 0.055, 3, closed=True)
         at.add(q.rot_x(rng.uniform(0, 3)).rot_y(i * 0.8 + rng.uniform(0, 0.5)), "rope", tone(rng, color * 1.25, 0.15))
 
 
 def wool_basket(at, rng, r=0.18, h=0.17, colors=(T.madder, T.cobalt, K.ochre, T.cream, T.sage), escaped=True):
-    """a basket of wool balls with needles in it; one ball has rolled away. 0.36 m wide, 1300 triangles"""
+    """a basket of wool balls with needles in it; one ball has rolled away. 0.36 m wide, 2110 triangles"""
     basket(at, r, h, rng)
     for i in range(5):
         a, d = i * TAU / 4, 0 if i == 4 else r * 0.5
@@ -2398,7 +2412,7 @@ def wool_basket(at, rng, r=0.18, h=0.17, colors=(T.madder, T.cobalt, K.ochre, T.
 
 
 def embroidery(at, rng, motif="blossom", w=0.6, h=0.72, silk=hexcol(0xE6DDC6), wood=T.lacquer):
-    """an embroidery frame on two feet, slanting towards who sits before it, with a half-finished picture; 0.7 x 0.45 m, 0.95 high. 700 triangles.
+    """an embroidery frame on two feet, slanting towards who sits before it, with a half-finished picture; 0.7 x 0.45 m, 0.95 high. 740-1330 triangles.
     motif: one of MOTIFS"""
     ph = w * 0.62
     for k in (-1, 1):
@@ -2425,7 +2439,7 @@ def embroidery(at, rng, motif="blossom", w=0.6, h=0.72, silk=hexcol(0xE6DDC6), w
 
 
 def dipping_rack(at, rng, w=0.66, h=0.86, rows=3, n=6, colors=(T.cream, hexcol(0xE7C98A), hexcol(0xD99A86)), pot=True):
-    """candles in pairs over the rods of a rack, drying, thinner above; a pot of wax stands before it. 0.7 x 0.5 m, 0.9 high. 1300 triangles"""
+    """candles in pairs over the rods of a rack, drying, thinner above; a pot of wax stands before it. 0.7 x 0.5 m, 0.9 high. 2040-2370 triangles"""
     for k in (-1, 1):
         at.add(beam([(k * w / 2, 0.0, -0.12), (k * w / 2, h, -0.12)], 0.035, 0.035, (0, 0, 1)), "wood", tone(rng, K.timber))
         at.add(beam([(k * w / 2, 0.018, -0.25), (k * w / 2, 0.018, 0.06)], 0.04, 0.035), "wood", tone(rng, K.timber))
@@ -2442,7 +2456,7 @@ def dipping_rack(at, rng, w=0.66, h=0.86, rows=3, n=6, colors=(T.cream, hexcol(0
             cord(at, [(x, y - 0.035, -0.135 - r), (x, y + 0.01, -0.12), (x, y - 0.035, -0.105 + r)], 0.0013, C.canvas, 3)
             for z in (-0.137 - r, -0.103 + r):
                 ll = l * rng.uniform(0.92, 1.03)
-                at.add(lathe([(0, -ll), (r * 0.8, -ll * 0.99), (r * 1.1, -ll * 0.93), (r, -ll * 0.4), (r * 0.6, -0.03), (0, -0.022)], 7, 1.2).move(x, y, z), "paint", c, wear=0.45)
+                at.add(lathe([(0, -ll), (r * 0.8, -ll * 0.99), (r * 1.1, -ll * 0.93), (r, -ll * 0.4), (r * 0.6, -0.03), (0, -0.022)], 6, 1.2).move(x, y, z), "paint", c, wear=0.45)
     if pot:
         f = at.sub((0.02, 0, 0.12))
         f.add(lathe([(0.07, 0), (0.12, 0.05), (0.13, 0.12), (0.12, 0.17), (0.135, 0.185), (0.112, 0.185), (0.11, 0.15)], 16, 0.9), "metal", K.copper, wear=0.5)
@@ -2457,7 +2471,7 @@ def dipping_rack(at, rng, w=0.66, h=0.86, rows=3, n=6, colors=(T.cream, hexcol(0
 
 
 def blossom(at, rng, h=0.6, bloom=T.pink, vase=C.celadon, bark=T.soot, n=36):
-    """a sprig of plum in a slender vase, h m tall over all. bloom: pink, white (T.white) or yellow (T.corn). 750 triangles"""
+    """a sprig of plum in a slender vase, h m tall over all. bloom: pink, white (T.white) or yellow (T.corn). 1420 triangles"""
     v = h * 0.36
     prof = np.array([(0, 0), (0.42, 0), (0.6, 0.12), (1, 0.55), (0.9, 0.72), (0.34, 0.86), (0.28, 0.95), (0.42, 1.0), (0.33, 1.0), (0.2, 0.92)]) * [v * 0.33, v]
     at.add(lathe(prof, 14, 1.1), "paint", vase, wear=0.05)
@@ -2486,17 +2500,17 @@ def blossom(at, rng, h=0.6, bloom=T.pink, vase=C.celadon, bark=T.soot, n=36):
         rim = np.column_stack([np.cos(a) * k * s, np.sin(a) * k * s, 0.28 * s * k])
         five.merge(Part(np.vstack([[0, 0, 0], rim]), np.vstack([[0, 0, 1.0], norm(rim * [-0.4, -0.4, 0] + (0, 0, s))]), np.zeros((11, 2)), [(0, 1 + j, 1 + (j + 1) % 10) for j in range(10)]).aim(d).at(q + d * s * 0.15))
         hearts.merge(disc(s * 0.2, 5).move(0, 0, s * 0.1).aim(d).at(q + d * s * 0.17))
-    at.add(five, "leaf", dapple(bloom, 0.25, 0.05), glow=0.35)
-    at.add(buds, "leaf", bloom * 0.75, glow=0.2)
+    at.add(five, "cloth", dapple(bloom, 0.25, 0.05))
+    at.add(buds, "cloth", bloom * 0.75)
     at.add(hearts, "paint", T.corn, wear=1)
     if rng.uniform() < 0.8:  # some have fallen
         for i in range(4):
-            at.add(disc(h * 0.011, 5, turn=i).rot_x(-PI / 2 + 0.1).move(rng.uniform(-0.12, 0.16), 0.003, rng.uniform(0.02, 0.1)), "leaf", bloom, glow=0.3)
+            at.add(disc(h * 0.011, 5, turn=i).rot_x(-PI / 2 + 0.1).move(rng.uniform(-0.12, 0.16), 0.003, rng.uniform(0.02, 0.1)), "cloth", bloom)
 
 
 def mouse_hole(at, rng, h=0.1, door=T.jade, light=True):
     """a mouse lives here: a round-topped hole in the foot of a wall (z = 0) with a tiny door ajar, a lit room behind, a step, a mat, a lantern and
-    washing on a line. 0.3 m wide, 0.16 high, comes 5 cm out of the wall. 330 triangles. Put it where wall and floor meet, somewhere one finds late"""
+    washing on a line. 0.3 m wide, 0.16 high, comes 5 cm out of the wall. 460 triangles. Put it where wall and floor meet, somewhere one finds late"""
     w = h * 0.62
     arch = lambda k, z=0.0: [(-w / 2 * k, 0), (w / 2 * k, 0)] + [(np.cos(a) * w / 2 * k, h - w / 2 + np.sin(a) * w / 2 * k) for a in np.linspace(0, PI, 9)]
     at.add(flat(arch(1.0)).move(0, 0, 0.0015), "paper", hexcol(0xE8A860), glow=0.35 if light else 0.0)
@@ -2620,12 +2634,10 @@ def science(at, rng):
 
 @trial
 def close(at, rng):
-    mask(at.sub((0.9, 0.2, 0)), rng, "elder")
-    blossom(at.sub((1.2, 0, 0)), rng)
-    sand_glass(at.sub((0.65, 0, 0)), rng)
-    for i, q in enumerate(("buns", "dumplings", "greens")):
-        plate(at.sub((0.65 + 0.3 * i, 0.55, 0)), rng, q)
-    stage(at, rng, [(0.0, [(0.42, lambda a: cat(a, rng, "ginger")), (0.42, lambda a: cat(a, rng, "calico"))]), (0.45, [(0.6, lambda a: shoes(a, rng, ("cloth", "clogs", "sandals"), 0.2)), (0.25, lambda a: plate(a, rng, "fish"))])])
+    for i, q in enumerate(("ginger", "tabby", "white", "siamese")):
+        cat(at.sub(((i - 1.5) * 0.42, 0, 0)), rng, q)
+    for i, q in enumerate(("dumplings", "buns", "greens", "fish")):
+        plate(at.sub(((i - 1.5) * 0.32, 0.3, 0)), rng, q)
 
 
 @trial
@@ -2635,12 +2647,15 @@ def craft(at, rng):
 
 @trial
 def music(at, rng):
-    stage(at, rng, [(-0.0001, [(1.3, lambda a: zither(a, rng)), (0.6, lambda a: drum(a, rng)), (0.65, lambda a: flute(a, rng)), (0.4, lambda a: blossom(a, rng))]), (-1.35, [(0.3, lambda a: wind_bells(a, rng)), (0.3, lambda a: wind_bells(a, rng, "bell")), (0.3, lambda a: hung_floats(a, rng))])])
+    stage(at, rng, [(-0.0001, [(1.3, lambda a: zither(a, rng)), (0.6, lambda a: drum(a, rng)), (0.65, lambda a: flute(a, rng)), (0.4, lambda a: blossom(a, rng))]),
+                    (-1.35, [(0.3, lambda a: wind_bells(a, rng)), (0.3, lambda a: wind_bells(a, rng, "bell")), (0.3, lambda a: hung_floats(a, rng)), (0.4, lambda a: bird_cage(a, rng))])])
 
 
 @trial
 def sea(at, rng):
-    stage(at, rng, [(0.0, [(0.45, lambda a: floats(a, rng)), (0.45, lambda a: shells(a, rng))]), (-0.45, [(0.3, lambda a, q=q: mask(a.sub((0, 0, -0.18)), rng, q)) for q in ("fox", "rabbit", "elder")]), (-0.9, [(0.3, lambda a, q=q: mask(a.sub((0, 0, -0.18)), rng, q)) for q in ("ogre", "hero", "moon")])])
+    stage(at, rng, [(0.0, [(0.5, lambda a: floats(a, rng)), (0.5, lambda a: shells(a, rng))]),
+                    (-0.45, [(0.3, lambda a, q=q: mask(a.sub((0, 0, -0.18)), rng, q)) for q in ("fox", "rabbit", "elder", "sun")]),
+                    (-0.9, [(0.3, lambda a, q=q: mask(a.sub((0, 0, -0.18)), rng, q)) for q in ("ogre", "hero", "moon")])], 1.3)
 
 
 @trial
