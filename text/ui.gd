@@ -125,6 +125,7 @@ const LINES := {
 	"set.quality.medium": ["适中", "Medium"],
 	"set.quality.high": ["精细", "High"],
 	"set.quality.note": ["只改世界的精细程度，字永远清楚。", "Changes how finely the world is drawn. Text always stays sharp."],
+	"slow": ["画面有点慢。在设置里把「画面」改成「自动」，会流畅些。", "The picture is a little slow. Setting picture quality to Automatic should make it smoother."],
 	"set.fps": ["帧数上限", "Frame limit"],
 	"set.fps.60": ["60", "60"],
 	"set.fps.120": ["120", "120"],

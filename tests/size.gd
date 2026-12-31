@@ -88,8 +88,31 @@ func _run() -> void:
 					continue
 				_hour(c, beat, tells)
 				await get_tree().process_frame
+	_chosen()
 	print("all in order" if _wrong == 0 else "WRONG: %d" % _wrong)
 	get_tree().quit(1 if _wrong else 0)
+
+
+## Whoever has chosen a size that is too much is told so once, after a while; nobody else is.
+func _chosen() -> void:
+	for c: Array in [["high", 1.0, 34.0, 0.0, true], ["high", 1.0, 17.0, 0.0, false], ["high", 1.0, 17.0, 4.0, false], ["medium", 1.0, 25.0, 0.0, true], ["low", 1.0, 34.0, 0.0, false], ["auto", 1.0, 34.0, 0.0, false]]:
+		var q := Machine.new()
+		add_child(q)
+		q.set_process(false)
+		Save.prefs.quality = c[0]
+		var t := 0.0
+		var when := -1.0
+		while t < 300.0:
+			var d: float = (34.0 if fmod(t, 30.0) < c[3] else c[2]) / 1000.0
+			q._process(d)
+			t += d
+			if q._told and when < 0.0:
+				when = t
+		var good := (when > 15.0 and when < 60.0) if c[4] else when < 0.0
+		print("%s %s, %d ms a picture, slow for %d s of every 30: %s" % ["ok   " if good else "WRONG", c[0], c[2], c[3], "told after %d s" % when if when > 0.0 else "nothing said"])
+		_wrong += int(not good)
+		q.free()
+	Save.prefs.quality = "auto"
 
 
 ## Another program that has the computer for a few seconds, seldom for a minute, every few minutes.
