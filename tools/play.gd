@@ -13,7 +13,7 @@ extends Node
 ##   to:ex,ey,ez,tx,ty,tz,fov,secs             that camera sets off for there and gets there in so many seconds: for a film
 ##   round:name[,up]                           all round from the traveller's eyes, or so many metres above the feet: six pictures in one,
 ##                                             without words, with the levels of detail a MacBook draws: for finding what looks wrong far away
-##   rounds:vistas  (or beacons, lamps)        the same from every one of them
+##   rounds:vistas  (or beacons, lamps, peaks) the same from every one of them
 ##   film:name,secs[,fps]                      that many seconds from now on as <name>.mp4 (use a small RES; needs ffmpeg)
 ##   cost:name                                 how many triangles and draw calls this view takes on a MacBook's screen
 ##   survey                                    the same from every lamp, beacon and vista, both ways (use a small RES)
@@ -392,7 +392,7 @@ func _beside(at: Vector3, way: int) -> void:
 func _places() -> Dictionary:
 	var w := main.world
 	var from := {arrival = w.arrival().origin}
-	for of: Dictionary in [w.lamps, w.beacons, w.vistas]:
+	for of: Dictionary in [w.lamps, w.beacons, w.vistas, w.peaks]:
 		for id: String in of:
 			from[id] = of[id].global_position
 	return from

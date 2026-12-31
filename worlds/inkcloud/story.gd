@@ -272,6 +272,13 @@ func _lights() -> void:
 		var q: Dictionary = land.places["vista_" + v]
 		vista(v, at(q.p.x, q.p.z), place({a = "cloud_top", b = "mountain_b", c = "dragon_face"}[v]) + Vector3.UP * 8.0)
 
+	# for whoever climbs: the tops of five hills nobody painted a way to, the last of them a nib
+	peak("knob", Vector3(208, 74.9, 208.2), 0.6).with("teacup", 1.0, 0.6, 0.5)
+	peak("brow", Vector3(-109.7, 111.3, -12.2), 1.6, 1.2).with("ink_stone", 2.0, 0.8, 0.4, 0.5)
+	peak("pines", Vector3(-123.2, 72.5, 291.7), 0.0, 1.2).with("songbird", 0.9, 0.7, 1.0, 1.3)
+	peak("stairless", Vector3(91.2, 69.1, 341), 2.0, 1.2).hang("wind_chime", 2.4)
+	peak("nib", Vector3(164.6, 90.6, 288.9), 0.0, 1.4).hang("hand_lantern", 2.0)
+
 	keepsake("ink_box", "ink_box", at(127, 254.5), 0.4)
 	keepsake("bottle", "bottle", at(-138, 6), 0.4)
 	keepsake("shell", "shell", place("blank") + Vector3(2, 0, -5.5), 0.4)

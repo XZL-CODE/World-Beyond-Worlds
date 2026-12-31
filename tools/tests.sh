@@ -33,6 +33,7 @@ all() {
 	for w in $WORLDS; do echo "$w.ways 300 ways $w"; done
 	for w in $WORLDS; do echo "$w.rooms 400 rooms $w"; done
 	for w in $WORLDS; do echo "$w.climb 400 climb $w 24"; done
+	for w in $WORLDS; do echo "$w.peaks 600 climb $w peaks"; done
 	echo "climb.hands 200 climb hands"
 	for a in keys pad; do echo "controls.$a 400 hands controls $a"; done
 	for a in keys pad mouse; do echo "pages.$a 400 hands pages $a"; done

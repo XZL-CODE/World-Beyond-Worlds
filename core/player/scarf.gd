@@ -46,6 +46,10 @@ func _init(len_ := 1.0, width := 0.12, color := 0xC8321E, phase := 0.0, splay_ :
 	_old.resize(N)
 
 
+func dye(c: Color) -> void:
+	_mat.set_shader_parameter("u_color", c)
+
+
 func _weave(n: float) -> void:
 	threads = clampf(n, 0.0, 18.0)
 	length = _bare + GROWS * threads

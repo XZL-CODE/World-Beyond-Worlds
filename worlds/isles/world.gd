@@ -95,6 +95,7 @@ func lay() -> void:
 	sky.apply()
 	passer = Ferrywoman.new(self, -LAKE)
 	beyond.add_child(passer)
+	land.bare(["pine"], [Vector3(462.6, -256.6, 6)])      # where a pennant flies, see Peak
 	scatter.add(land, "pine", TREES, 1300.0, 0.2)
 	await breathe()
 	scatter.add(land, "bush", BUSHES, 260.0)
@@ -419,6 +420,14 @@ func _lights() -> void:
 	vista("stack", at(230, -341), Vector3(0, 40, 0))
 	vista("wreck", at(276, 330), Vector3(298, 5, 312))
 	vista("pines", at(344, -112), Vector3(60, 60, -40))
+
+	# for whoever climbs: a skerry off the jetty, the shoulder of the mountain, the needle out at sea, the crown of the tall stack
+	peak("skerry", Vector3(-54.4, 7.7, 266.2), 2.0).with("chair_small", -1.3, 0.9, -0.9)
+	peak("shoulder", Vector3(6.3, 56.2, -67.6), 2.2, 1.3).hang("wind_chime", 2.6)
+	var gulls := peak("gulls", Vector3(462.6, 12.2, -256.6), 0.0, 1.2)
+	gulls.with("gull_stand", 1.2, 0.5, 0.8)
+	gulls.with("gull_stand", -0.7, 1.1, -1.9)
+	peak("crown", Vector3(249, 64.7, -346.4), 1.4, 1.5).with("rope_coil", 1.1, 0.3, 0.4, 0.8)
 
 	keepsake("bottle", "bottle", at(-170, -23), 0.4)
 	keepsake("shell", "shell", at(-300, -228), 0.4)

@@ -172,6 +172,17 @@ const LINES := {
 	"vista.lake.1": ["湖把山又画了一遍，画得软一些。", "The lake has drawn the hills again, more softly."],
 	"vista.lake.2": ["风一来，全改了。", "Then a breath of wind, and it starts over."],
 
+	"peak.islet": ["登顶 · 小屿", "Summit · The Islet"],
+	"peak.islet.line": ["有人划船来喝了一杯茶，杯子留下，人划回去了。", "Somebody rowed out, had one cup of tea, left the cup and rowed home."],
+	"peak.hump": ["登顶 · 驼背岭", "Summit · Hunchback Hill"],
+	"peak.hump.line": ["山驼着背，好让人坐。", "The hill stoops so that people can sit on it."],
+	"peak.tooth": ["登顶 · 湖牙", "Summit · The Lake's Tooth"],
+	"peak.tooth.line": ["湖只长了这一颗，用了几万年，没坏。", "The lake only ever grew the one. It's thousands of years old and perfectly sound."],
+	"peak.pillar": ["登顶 · 雨罐峰", "Summit · Rain Jar Peak"],
+	"peak.pillar.line": ["罐子接雨。满了就倒掉，重新接。", "The jar catches rain. When it's full it is emptied, and starts again."],
+	"peak.east": ["登顶 · 第一缕", "Summit · First Light"],
+	"peak.east.line": ["太阳每天先到这里，再考虑别处。", "The sun comes here first every morning and then considers the rest."],
+
 	"crane.1": ["钟全响了。没有人敲。", "All the bells rang. Nobody had touched them."],
 	"crane.2": ["雾里，有一双很大的翅膀在收拢。", "In the mist, something was folding very large wings."],
 	"up.1": ["湖越来越小，像半盏放凉的茶。", "The lake grows small. Half a cup of tea, left to cool."],

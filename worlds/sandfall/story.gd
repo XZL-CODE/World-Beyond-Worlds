@@ -458,6 +458,12 @@ func _corners() -> void:
 	keepsake("bottle", "bottle", at(219.5, 151.5), 0.4)
 	keepsake("shell", "shell", at(-98, -318), 0.4)
 	keepsake("teacup", "teacup", hall.at("altar").origin, hall.rotation.y)
+	# for whoever climbs: the dune behind the oasis, a needle, a table of stone, the horn over the canyon, the roof of the rocks
+	peak("dune", at(-265, 129, -0.1), 0.8, 1.2).with("camel_bell", 1.0, 0.7, 0.5)
+	peak("needle", Vector3(345.6, 39.3, 317.0), 0.0, 1.2).hang("hand_lantern", 2.2)
+	peak("table", Vector3(-389.6, 43.0, 352.2), 2.4, 1.3).with("pot", 1.2, 0.5)
+	peak("horn", Vector3(426.3, 83.4, -304.5), 1.0, 1.4).hang("wind_chime", 2.6)
+	peak("roof", at(448.5, -46.5, -0.1), 0.4, 1.4).with("bench", 1.8, 0.6, 1.2)
 	vista("a", place("vista_a"), at(-298, 228, 4))
 	vista("b", place("vista_b"), Vector3(350, 30, -110))
 	vista("c", place("vista_c"), Vector3(180, 90, -900))

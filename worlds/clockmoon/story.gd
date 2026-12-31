@@ -339,6 +339,12 @@ func _lights() -> void:
 	hush.add("gears", at(168, -28), 19.0, 4, 2)
 	hush.add("fall", at(32, -300), 17.0, 4, 2)
 	hush.add("pass", at(-322, -232), 19.0, 5, 2)
+	# for whoever climbs: two tors in the east and west, the shoulder over the icefall, the north wall, and the one nobody looks at
+	peak("tor", at(391, 180, -0.1), 0.6, 1.2).with("snowman", 1.9, 0.6, -0.4, 0.8)
+	peak("west", at(-418, 149, -0.1), 2.0, 1.4).with("bench", 1.7, 0.8, 0.7)
+	peak("comb", at(-71.8, -382.3, -0.1), 1.0, 1.8).hang("wind_chime", 2.4)
+	peak("wall", at(209.2, -471, -0.1), 0.0, 1.8).with("rabbit_lantern", 1.4, 0.8, 0.5)
+	peak("last", at(-485, -53.6, -0.1), 0.0, 2.0).with("chair_small", 1.4, 0.8, 0.6)
 	vista("terrace", at(26.5, 368.5, 0.1), Vector3(-60, 60, -400))
 	vista("ridge", at(-366, 142), Vector3(0, 0, -40))
 	vista("fall", at(26, -311), Vector3(20, 66, 366))

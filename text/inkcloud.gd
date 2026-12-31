@@ -181,6 +181,17 @@ const LINES := {
 	"vista.c.1": ["龙在石头里，没有眼睛，", "The dragon is in the rock and has no eyes."],
 	"vista.c.2": ["它听着云。", "It listens to the cloud."],
 
+	"peak.knob": ["登顶 · 墨疙瘩", "Summit · The Blot's Knob"],
+	"peak.knob.line": ["笔在这里顿了一下，顿出一座山头。", "The brush paused here for a moment, and the pause became a hilltop."],
+	"peak.brow": ["登顶 · 石眉", "Summit · Stone Brow"],
+	"peak.brow.line": ["画的人给山添了一道眉毛，山就一直皱着。", "The painter gave the hill an eyebrow. It has been frowning ever since."],
+	"peak.pines": ["登顶 · 松下留白", "Summit · Room by the Pine"],
+	"peak.pines.line": ["这儿本来要再画一棵松，后来留给了站着的人。", "Another pine was planned for this spot. It was left empty, for somebody to stand in."],
+	"peak.stairless": ["登顶 · 无梯峰", "Summit · No Stairs"],
+	"peak.stairless.line": ["画山的时候忘了画路。没人提醒他。", "The path up was left out of the painting. Nobody liked to mention it."],
+	"peak.nib": ["登顶 · 笔尖", "Summit · The Nib"],
+	"peak.nib.line": ["最后一笔往上提，提到这里，墨刚好用完。", "The last stroke was drawn upwards. The ink ran out exactly here."],
+
 	"dragon.1": ["画了一百年，今天才干。", "A hundred years on the rock, and only now the ink is dry."],
 	"dragon.2": ["它抖了抖，把石头留在原处。", "It gives a shake, and leaves the cliff where it was."],
 	"up.1": ["那轮太阳，走近了是一方印。", "From close to, the sun is a seal."],

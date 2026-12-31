@@ -173,6 +173,7 @@ const LINES := {
 	"map.lamp": ["灯", "Lamps"],
 	"map.beacon": ["烽火", "Beacons"],
 	"map.vista": ["风景", "Vistas"],
+	"map.peak": ["山头", "Summits"],
 	"map.folk": ["帮过的人", "Folk helped"],
 	"map.home": ["进过的屋", "Homes visited"],
 	"map.lamp_nth": ["第 {n} 盏灯", "Lamp {n}"],

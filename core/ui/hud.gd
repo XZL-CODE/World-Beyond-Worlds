@@ -428,7 +428,7 @@ func place(key: String, under: String) -> void:
 	t.parallel().tween_property(_place, "position:y", home, 1.2)
 	t.parallel().tween_property(rule, "drawn", 1.0, 1.1).set_delay(0.3)
 	t.parallel().tween_property(small, "modulate:a", 1.0, 0.8).set_delay(0.8)
-	t.tween_interval(3.0 if big else 2.0)
+	t.tween_interval(3.0 if big else 2.0 + small.text.length() * (0.10 if Text.lang == "zh" else 0.035))     # until the line below it can have been read, too
 	t.tween_property(_place, "modulate:a", 0.0, 1.2)
 	t.tween_callback(_place.queue_free)
 	_naming = t if big else null

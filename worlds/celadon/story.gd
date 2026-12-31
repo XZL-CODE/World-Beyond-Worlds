@@ -190,6 +190,12 @@ func _lights() -> void:
 	hush.add("tea", at(300, 197), 20.0, 4)
 	hush.add("falls", at(-103, -290), 17.0, 4, 1)
 
+	# for whoever climbs: the islet before the shore, the green hump in the west, the lake's tooth, a pillar in the south, the tallest in the east
+	peak("islet", at(-36, 269, -0.1), 0.6).with("teacup", 1.0, 0.6, 0.4)
+	peak("hump", at(-330, 92, -0.1), 2.0, 1.2).with("bench", 1.6, 0.8, 0.7)
+	peak("tooth", Vector3(55.5, 32.1, 70.5), 1.0, 1.2).hang("wind_chime", 2.4)
+	peak("pillar", at(222, 437.8, -0.1), 0.0, 2.0).with("pot_tall", 1.1, 0.6)
+	peak("east", at(448, -48, -0.1), 0.0, 2.3).with("songbird", 0.9, 0.8, 1.2)
 	vista("tea", place("vista_a"), Vector3(40, 4, 60))
 	vista("fields", place("vista_b"), Vector3(-100, 10, -180))
 	vista("falls", place("vista_c"), Vector3(-60, 10, 0))

@@ -277,12 +277,24 @@ func _lights() -> void:
 	for i in names.size():
 		var p := place("lamp_%d" % (i + 1))
 		lamp(names[i], Vector3(p.x, maxf(p.y, -0.06), p.z), land.places["lamp_%d" % (i + 1)].yaw)
+	# for whoever climbs: spires of salt out in the shallows, the last of them the tallest
+	_needle("drop", 0, Vector2(-83, -166), 0.5, 1.2).with("shell", 0.95, 0.5, 0.6, 0.6)
+	_needle("candle", 1, Vector2(334, 322), 2.1, 1.3).hang("hand_lantern", 2.0)
+	_needle("ladder", 2, Vector2(-252, -288), 4.0, 1.4).with("paper_crane", 0.8, 0.8, 0.4, 1.3)
+	_needle("mast", 2, Vector2(454, -141), 1.2, 1.4).with("rope_coil", 0.9, 0.7, 0.4, 0.7)
+	_needle("long", 3, Vector2(-473, 57), 3.0, 1.7).with("bottle", 0.9, 0.7, 0.4, 0.7)
 	vista("a", place("vista_a"), Vector3(-100, 6, 30))
 	vista("b", place("vista_b"), Vector3(0, 60, 0))
 	vista("c", place("vista_c"), Vector3(-118, 5, -462))
 	for u: Array in [[-24, 432, 34.0], [-90, 330, 40.0], [150, 214, 38.0], [-262, -40, 56.0], [120, -236, 90.0], [292, 92, 70.0], [-30, -330, 40.0]]:
 		var air := updraft(at(u[0], u[1]), 4.2, u[2], 9.0)
 		air.tint = Color(1.0, 0.84, 0.52)
+
+
+func _needle(id: String, which: int, where: Vector2, yaw: float, size: float) -> Peak:
+	var foot := Vector3(where.x, minf(land.y_at(where.x, where.y), 0.0), where.y)
+	var rock := put("candlestar_needle_%d" % which, foot, yaw)
+	return peak(id, foot + Vector3.UP * (rock.data.bounds.end.y - 0.12), yaw, size)
 
 
 func _glimmers() -> void:

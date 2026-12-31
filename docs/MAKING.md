@@ -9,7 +9,7 @@ resources. No downloaded models, textures or sounds: everything is generated her
 |---|---|
 | `core/` | the engine of the game: `main` (journey), `world` (base of every world), `sky`, `terrain`, `sea`, `scatter`, `grass`, `prop`, `mats` |
 | `core/player/` | traveller, camera, figure (all people) |
-| `core/play/` | things to do: lamps, beacons, vistas, folk, glimmers, hush, shades, updrafts, rings, boats … |
+| `core/play/` | things to do: lamps, beacons, vistas, peaks, folk, glimmers, hush, shades, updrafts, rings, boats … |
 | `core/ui/` | everything drawn over the world |
 | `worlds/<id>/` | `world.gd` (the place), `story.gd` (the people and what happens there, extends the place), `land.res` (its ground) |
 | `creatures/` | wardens and animals |
@@ -38,7 +38,7 @@ python3 -m venv .venv && source .venv/bin/activate && pip install numpy scipy nu
 ```bash
 tools/dev.sh import                                 # after adding a class_name script, texture or sound
 tools/dev.sh check                                  # every script and shader loads, and no shader does what a Mac cannot
-tools/tests.sh                                      # all tests that need no screen, 89 runs; tools/tests.sh sandfall: those of one world
+tools/tests.sh                                      # all tests that need no screen, 95 runs; tools/tests.sh sandfall: those of one world
 python3 tools/bake/rocks.py                         # models  -> build/mesh/<name>.mesh
 tools/dev.sh view out.png lighthouse --marks        # a look at build/mesh in two seconds, without the engine and without a queue
 tools/dev.sh pack lighthouse mirror                 #         -> props/<name>.res
@@ -55,7 +55,7 @@ tools/needs.sh                                      # what the worlds are drawn 
 RES=2560x1280 tools/dev.sh run --fixed-fps 60 res://tools/bake/title.tscn -- isles      # the picture that hangs on the title page at first
 ```
 
-`tools/tests.sh` runs everything below that needs no screen, three at a time; on four cores all 89 runs take an hour and a half to two hours.
+`tools/tests.sh` runs everything below that needs no screen, three at a time; on four cores all 95 runs take an hour and a half to two hours.
 `tools/tests.sh list` tells what they are. The two that need a screen, `start` and `gaps`, are run by hand.
 
 One by one, without a screen unless it says otherwise: `godot --headless --path . --fixed-fps 60 <scene> -- <arguments>`, exit code 0 when all is well:
@@ -66,6 +66,7 @@ One by one, without a screen unless it says otherwise: `godot --headless --path 
 | … `-- isles 40 clumsy` | the same with a person's hands instead of a machine's: 0.2 s late, a mouse with a pace of its own that never rests quite on the mark, keys that are only down or up; with `keyboard`, no mouse at all. **Run this whenever something has to be hit, caught, ridden or landed on**: what only a perfect player can do passes every other test |
 | … `-- isles 14 seed7 "do:…" "after:8:…"` | another roll of the dice: without it every run has nearly the same luck. **After a change to ways, goals or riddles play the world with ten of them**: what holds up one traveller in thirty shows in no other way. An expression before the first step (`world`, `player`, `game` …), or when the bot has played for eight seconds: puts it into a corner to see it get out |
 | `res://tests/climb.tscn -- isles 24 2` | on the real land, to 24 steep places 6 to 40 m high (the last number throws the dice): walks up, pushes and has to reach the top or a good rest, never in the rock and never through the ground |
+| `… -- isles peaks` | every peak of a world, by hand from the ground beneath it and from up to twelve sides, with a grip of level 1 and what one can do when that world opens: rests where one can stand, and has to be greeted at the top. With places (`peaks 249,-347`) it tries those instead, for finding new ones |
 | `… -- hands` | what the hands can do, in an empty yard: air leaps, taking hold, leaps along the wall and off it, letting go, tired hands, overhangs, corners, edges, out of the water, and what must not be climbed (people, trunks, moving things) |
 | `res://tests/ways.tscn -- isles` | the wisp's way: from the arrival to every beacon, lamp, person, thing and rising air, back, and from each to the next. It has to come near, take no step that nobody can take, and go through no wall. Then from 250 places at random, hollows and ledges too, back to the arrival and to a beacon, and never up a wall; and from the edges of bridges and the ground below them, beginning underfoot |
 | `res://tests/passage.tscn -- isles` | the warden and the ride out of the world, until the next one is entered |

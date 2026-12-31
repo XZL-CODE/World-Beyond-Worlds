@@ -251,7 +251,7 @@ func _peak(id: String, top: Vector3, real: bool) -> void:
 		if foot == Vector3.INF:
 			continue
 		tried += 1
-		var o := await _up_to(foot, top, real and good == 0)
+		var o := await _up_to(foot, top)
 		nearest = minf(nearest, o.short)
 		if o.there:
 			good += 1
@@ -286,7 +286,7 @@ func _foot(top: Vector3, out: Vector3) -> Vector3:
 
 
 ## Climbs towards a place above, resting before the hands are tired: {there, secs, rests, least, short}.
-func _up_to(foot: Vector3, top: Vector3, _real: bool) -> Dictionary:
+func _up_to(foot: Vector3, top: Vector3) -> Dictionary:
 	Keys.bot_move = Vector2.ZERO
 	for again in 4:
 		await _wait(func() -> bool: return not p.held, 30.0)

@@ -153,8 +153,8 @@ func _make_land() -> void:
 	_marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_marks.draw.connect(_draw_marks)
 	_land_leaf.add_child(_marks)
-	for kind: String in ["lamp", "beacon", "vista", "folk", "home"]:
-		var most: int = {lamp = w.lamps, beacon = w.beacons, vista = w.vistas, folk = w.people, home = w.rooms}[kind].size()
+	for kind: String in ["lamp", "beacon", "vista", "peak", "folk", "home"]:
+		var most: int = {lamp = w.lamps, beacon = w.beacons, vista = w.vistas, peak = w.peaks, folk = w.people, home = w.rooms}[kind].size()
 		if most > 0:
 			side.add_child(_count(kind, Game.count(kind, Game.world), most))
 	var g := w.current_goal() if w.player else {}
@@ -250,6 +250,11 @@ func _mark(at: Control, kind: String, p: Vector2, on: bool) -> void:
 		"vista":
 			Ink.fill(at, PackedVector2Array([p + Vector2(-10, 7), p + Vector2(-3, -7), p + Vector2(1, 0), p + Vector2(4, -4), p + Vector2(11, 7)]), Ink.PAPER)
 			Ink.stroke(at, PackedVector2Array([p + Vector2(-10, 7), p + Vector2(-3, -7), p + Vector2(1, 0), p + Vector2(4, -4), p + Vector2(11, 7)]), 2.0, Ink.INK)
+		"peak":
+			Ink.stroke(at, PackedVector2Array([p + Vector2(-9, 9), p + Vector2(-1, -1), p + Vector2(8, 9)]), 5.0, Ink.PAPER)
+			Ink.fill(at, PackedVector2Array([p + Vector2(-9, 9), p + Vector2(-1, -1), p + Vector2(8, 9)]), Ink.INK)
+			Ink.line(at, p + Vector2(-1, 0), p + Vector2(-1, -13), 1.6, Ink.INK)
+			Ink.fill(at, PackedVector2Array([p + Vector2(0, -13), p + Vector2(11, -10), p + Vector2(0, -6)]), Ink.SEAL)
 		"folk":
 			Ink.disc(at, p, 12.0, Color(Ink.PAPER, 0.85))
 			Ink.disc(at, p + Vector2(0, -5), 3.8, Ink.INK)
@@ -270,6 +275,9 @@ func _draw_marks() -> void:
 	for v: Vista in w.vistas.values():
 		if Game.has("vista", v.id):
 			_mark(_marks, "vista", _on_map(v.global_position), true)
+	for k: Peak in w.peaks.values():
+		if k.found:
+			_mark(_marks, "peak", _on_map(k.global_position), true)
 	for l: Lamp in w.lamps.values():
 		_mark(_marks, "lamp", _on_map(l.global_position), l.lit)
 	for b: Beacon in w.beacons.values():

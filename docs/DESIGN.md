@@ -28,7 +28,7 @@ hold bottles of their own.
 
 ## What you do
 
-Explore → gather **glimmers 微光**, kindle **lamps 灯**, stand at **vistas 景**, help **folk 人**, clear the **Hush 寂** → every
+Explore → gather **glimmers 微光**, kindle **lamps 灯**, stand at **vistas 景**, climb **peaks 峰**, help **folk 人**, clear the **Hush 寂** → every
 one of these gives **Light 光** → levels, each a choice of one boon in three → kindle the world's three **beacons 烽** →
 its **warden 灵** wakes → ride it through the sky → a new world, a new ability.
 
@@ -38,9 +38,15 @@ its **warden 灵** wakes → ride it through the sky → a new world, a new abil
 | shade cleared | 10 |
 | lamp kindled | 15 |
 | vista | 30 |
+| peak | 30 |
 | folk helped | 60 |
 | mote world | 80 × depth |
 | beacon | 100 |
+
+**Peaks 峰** (`core/play/peak.gd`): four or five in every world, away from the roads, one of them hard: a heap of stones, a pole with a pennant that
+can be made out from far below, and one small thing somebody left up there. Whoever stands beside it gets a ring of light, the name of the place
+with one dry sentence, and the pennant takes the traveller's own vermilion, threads of gold and all. No story ever needs one. Each can be climbed from
+the ground beneath it with the grip of level 1, and `tests/climb` proves it.
 
 That is World 1. The higher the world, the brighter: everywhere else each of these is multiplied by `1 + 0.9 k + 0.12 k²`, where `k` counts
 the worlds below this one through all rounds (1 in Celadon, 6 when the Isles come round again).
