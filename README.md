@@ -134,6 +134,15 @@ inside a lantern, and you know that lantern. You have been carrying it since the
 <p align="center"><img src="docs/pictures/candlestar_bearer.jpg" alt="Dusk among the stars. On the paper sky stands a colossal shadow with a straw hat, a scarf and a lantern. In front of it, in the shallow water, stands the traveller: the same hat, the same scarf, the same lantern." width="100%"><br>
 <sub><i>Somebody carries this world in a lantern. The hat looks familiar.</i></sub></p>
 
+## Go anywhere, open any door
+
+No mountain in the game is only scenery. Walk against a cliff and the traveller takes hold and climbs, up the face, round the corner and over the
+top. A small ring shows how much strength is left in the hands; a rest on a ledge brings it back. You can jump twice from the first minute,
+and three times once the second world has taught you how.
+
+The houses are lived in. Thirty-four of them have doors that open and a room behind: a workshop full of mended bottles, a mill that grinds when the
+water runs, a loft behind the face of a great clock. You may sit down, lie down, light the lamp, ring the bell and read what is lying about.
+
 ## Somebody is out there
 
 <p align="center"><img src="docs/pictures/giant_tortoise.jpg" alt="A tortoise as large as a mountain range, carved like an inkstone, carries a paper lantern on a pole and looks in through the starry sky. Behind its head hangs a painted scroll, taller than the mountains. On a snowy ridge below stands the traveller with a small lantern." width="100%"><br>

@@ -205,6 +205,8 @@ func _watch(w: World, p: Player, delta: float) -> void:
 		_calm = 0.0
 	if _calm > 15.0 and fmod(_calm, 15.0) < delta:
 		say("  ... %s at %.1v, %.1f m from it, %s%s%s" % [goal, p.global_position, far, Player.STATES[p.mode], ", held" if p.held else "", ", offered " + p.spot.label if p.spot else ""])
+		if _calm > 40.0:
+			say("      " + _state(p))
 		if _riddle and _riddle.has_method("about"):
 			say("      " + _riddle.about(w, p))
 	if _calm > PATIENCE:
@@ -215,6 +217,14 @@ func _watch(w: World, p: Player, delta: float) -> void:
 
 
 ## What may keep the traveller from moving.
+## What a look at the traveller would show, for a place where nothing moves any more.
+func _state(p: Player) -> String:
+	var shades := Shade.all.filter(func(s: Shade) -> bool: return s.global_position.distance_to(p.global_position) < 15.0).map(
+			func(s: Shade) -> String: return "%s at %.1v life %d%s" % [Shade.Does.keys()[s.does], s.global_position, s.life, "" if s.visible else " asleep"])
+	return "keys %.1v %s, jam %.1f, aside %.1f, again %d, path %d of %d, way %.1f; card %s, boons %d, lantern %.1f, climb %.2f, wedged %.2f, out %s; touches %d; shades %s" % [Keys.bot_move, _keys, _jam, _side_for, _again,
+			_at, _path.size(), _fresh, Ui.hud._step_id if Ui.hud.has_step() else "none", Game.waiting, p.lantern, p._climb, p._wedged, p._out, p.get_slide_collision_count(), shades]
+
+
 func _why_still(p: Player) -> Array[String]:
 	var out: Array[String] = []
 	if p.held:
@@ -422,11 +432,16 @@ func _walk_towards(p: Player, at: Vector3, delta: float) -> void:
 		press("jump", 0.25, 0.4)
 	if _jam > 1.4:
 		_jam = 0.0
-		_fresh = 0.0
-		_side = 1.0 if randf() < 0.5 else -1.0
-		_again = mini(_again + 1, 3) if p.global_position.distance_to(_stood) < 3.0 else 0
-		_stood = p.global_position
-		_side_for = 0.9 + 0.7 * _again         # caught at the same place once more, one goes round it in a wider bow
+		_aside(p)
+
+
+## A step to the side, and then think again. Caught at the same place once more, one goes round it in a wider bow.
+func _aside(p: Player) -> void:
+	_fresh = 0.0
+	_side = 1.0 if randf() < 0.5 else -1.0
+	_again = mini(_again + 1, 3) if p.global_position.distance_to(_stood) < 3.0 else 0
+	_stood = p.global_position
+	_side_for = 0.9 + 0.7 * _again
 
 
 ## In rising air: leap, open the umbrella, stay in the middle.

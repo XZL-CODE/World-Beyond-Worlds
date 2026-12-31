@@ -250,6 +250,22 @@ is Metal: no `#extension`, no arrays of samplers.
 | `world.way` | where one can walk: the wisp's way and the bot's. It knows the ground, the paths and what stands about; tell it what one walks on above the land with `way.bridge(from, to, half_width, cliff)`. Where its map knows no way out of a cleft, it searches the land itself, a metre at a time |
 | `Beast` | an animal as a person: `folk("laotuo", {beast = "camel_lying", size = 1.4}, at, yaw)`, a puppet of `<name>`, `<name>_head`, `<name>_tail` |
 
+## Houses one can enter
+
+A house is several models: `<name>` from outside (hollow, with a real opening), `<name>_door`, `_door_b`, `_door_2` … its leaves, and `<name>_in`,
+the room. `tools/bake/home.py` makes them together, `furniture.py` and `trifles.py` hold what stands about in them. `World.put` makes a `Room`
+(`core/play/room.gd`) by itself where a `<name>_in` exists. The room is drawn only while a door is open or somebody is inside, so it costs nothing
+from afar.
+
+| mark in the room | does |
+|---|---|
+| `look_1`, `look_2` … | says `home.<name>.1` … from `text/home.gd` |
+| `seat_1`, `bed_1` | sit, sleep |
+| `play_1_bell` | plays that sound |
+
+A world adds more with `rooms.<id>.does("look_5", callable)`. Doors are marked `smooth`: nobody climbs what is marked so, and nobody climbs anything
+indoors. Keep a room below 60 000 triangles, and try it with `tests/rooms.tscn`, which walks to every mark, through every door and along every wall.
+
 ## Models and marks others rely on
 
 | prop | marks | notes |
