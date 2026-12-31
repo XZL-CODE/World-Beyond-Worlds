@@ -77,7 +77,7 @@ static func on(cloud: Vector3, p: Vector3) -> bool:
 ## Fallen past the last cloud, be it onto some ledge of the peak, and not sailing away on purpose: the place to be brought back to,
 ## INF otherwise.
 func missed(p: Player) -> Vector3:
-	if wanted == 0 or p.velocity.y > (0.1 if p.is_on_floor() else -1.0):
+	if wanted == 0 or p.mode == Player.Mode.CLIMB or p.velocity.y > (0.1 if p.is_on_floor() else -1.0):
 		return Vector3.INF
 	var last := top_of(wanted - 1)
 	var d := p.global_position - last

@@ -21,11 +21,14 @@ var speed := 0.0                     ## metres per second over the ground: the g
 var climb := 0.0                     ## metres per second upward
 var grounded := true
 var bowl := 0.0                      ## how steeply the boat rises round whoever sits in it, for the scarf to lie inside
-var state := "walk"                  ## walk air glide swim dash fly ride sit sleep kneel row
+var state := "walk"                  ## walk air glide swim dash fly ride climb sit sleep kneel row
 var lean := Vector2.ZERO             ## x turning, y speeding up: -1..1
 var gaze := Vector3.INF              ## a point to look at, or INF
 var perch := 0.0                     ## height of the seat above the origin for sit, ride and row; 0 is the ground itself
 var holds: Array[Vector3] = [Vector3.INF, Vector3.INF]     ## what the left and the right hand hold on to, seen from the origin. INF: nothing
+var crawl := Vector2.ZERO            ## for climb: metres per second along the wall, x to the right, y up
+var slope := 0.0                     ## how far that wall leans back, in radians; below 0 it hangs over
+var bumps := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])       ## how far it stands out under the left hand, the right hand and the feet
 
 var look: Dictionary                 ## what it was made from
 var build: FigureBuild
@@ -35,12 +38,17 @@ var tip := Vector2.ZERO              ## lean, smoothed
 var rise := 0.0                      ## climb, smoothed
 var phase := 0.0                     ## of the left foot's step
 var stroke := 0.0                    ## of swimming and rowing
+var hold := 0.0                      ## of the hands' way from hold to hold
+var along := Vector2(0, 1)       ## the way they go, smoothed
+var dart := 0.0                      ## how much of a leap along the wall it is, 0..1
+var lie := 0.0                       ## slope and bumps, smoothed
+var knobs := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var sway := 0.0                      ## the foot that carries the weight when standing, -1..1
 var old := 0.0                       ## 0 upright, 1 bent with age
 
 static var wind := Vector3(2.0, 0, 0.7)     ## when no world is open
 
-const EASE := {walk = 7.0, air = 9.0, glide = 5.0, dash = 14.0, swim = 5.0, fly = 4.0}
+const EASE := {climb = 8.0, walk = 7.0, air = 9.0, glide = 5.0, dash = 14.0, swim = 5.0, fly = 4.0}
 const BLINK := 0.16
 
 var _rig: Node3D
@@ -265,7 +273,27 @@ func _tick_gait(delta: float) -> void:
 			if floorf(phase + 0.5) > floorf(was + 0.5):
 				stepped.emit(false)
 		phase = fposmod(phase, 1.0)
+	if state == "climb":
+		_tick_holds(delta)
 	stroke = fposmod(stroke + delta * (2.5 if state == "row" else lerpf(1.6, 4.4, smoothstep(0.2, 3.0, pace))), TAU)
+
+
+## From hold to hold: left hand and right foot, then the other two.
+func _tick_holds(delta: float) -> void:
+	var fast := crawl.length()
+	if fast > 0.2:
+		along = along.lerp(crawl / fast, 1.0 - exp(-delta * 12.0)).limit_length(1.0)
+	var quick := smoothstep(4.0, 7.0, fast)
+	dart = lerpf(dart, quick, 1.0 - exp(-delta * (22.0 if quick > dart else 7.0)))
+	var was := hold
+	hold += delta * minf(fast, 3.2) / FigurePose.span(along)
+	if floorf(hold + FigurePose.CAUGHT) > floorf(was + FigurePose.CAUGHT):
+		stepped.emit(true)
+	if floorf(hold + 0.5 + FigurePose.CAUGHT) > floorf(was + 0.5 + FigurePose.CAUGHT):
+		stepped.emit(false)
+	lie = lerpf(lie, slope, 1.0 - exp(-delta * 10.0))
+	for i in 4:
+		knobs[i] = lerpf(knobs[i], bumps[i], 1.0 - exp(-delta * 14.0))
 
 
 func _tick_moods(delta: float) -> void:
@@ -277,7 +305,7 @@ func _tick_moods(delta: float) -> void:
 	_glance_in -= delta
 	if _glance_in <= 0.0:
 		_glance_in = _rng.randf_range(1.6, 4.5)
-		var still := 1.0 - smoothstep(0.5, 3.0, pace)
+		var still := 1.0 - smoothstep(0.5, 3.0, pace) if state != "climb" else 0.0
 		_glance = Vector2(_rng.randf_range(-0.55, 0.55), _rng.randf_range(-0.16, 0.14)) * still * (1.0 if _rng.randf() > 0.35 else 0.0)
 	_blink_in -= delta
 	if _blink_in < -BLINK:
@@ -324,7 +352,7 @@ func holding() -> int:
 
 ## How the arm with something in it is held.
 func _carry(p: FigurePose, s: StringName) -> void:
-	if holding() == 0 or s in [&"glide", &"swim", &"row", &"sleep"]:
+	if holding() == 0 or s in [&"glide", &"swim", &"row", &"sleep", &"climb"]:
 		return
 	var calm := 0.35 if s == &"walk" else 0.55
 	if s in [&"fly", &"dash"]:
@@ -509,6 +537,11 @@ func _things_in_hand(chest: Transform3D, world: Transform3D, delta: float) -> vo
 		if look.hold in ["staff", "broom"] and (grounded or _pose.fold > 0.5):
 			# long things stand on the ground and slide through the hand
 			fist.y = maxf(fist.y, 0.80 * upright.y.y)
+		if look.hold == "lantern" and _weight.has(&"climb"):
+			# both hands are needed: its stick is put through the belt
+			var k := smoothstep(0.0, 1.0, _weight[&"climb"])
+			fist = fist.lerp(_bones[B.HIPS] * Vector3(-0.20, 0.17, 0.07), k)
+			upright = upright.slerp(_bones[B.HIPS].basis.orthonormalized() * Basis(Vector3.UP, 1.9), k)
 		_bones[B.HOLD] = Transform3D(upright, fist)
 		_bones[B.SWING] = _hang(world, _bones[B.HOLD] * (B.TIP if look.hold == "lantern" else Vector3(0, 0.0, 0)), upright, delta)
 	if _glow:

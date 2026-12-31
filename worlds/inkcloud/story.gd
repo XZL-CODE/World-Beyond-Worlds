@@ -53,6 +53,7 @@ var _heading := ""                    ## the beacon one is on the way to
 var _awake := false
 var _hung_at := Vector3.ZERO
 var _aloft := Vector3.INF             ## where one last stood on something that hangs in the air, INF after firm ground
+var _climbed := false                ## on the way up or down a flank with one's own hands
 var _hung := 0.0                      ## seconds on a flank too steep to climb
 var _missteps: Dictionary = {}        ## how often one has fallen from each chain of stones
 var _dotted: Array[bool] = [false, false]
@@ -795,7 +796,8 @@ func _look_down(delta: float) -> void:
 		player.cam.pitch = lerpf(player.cam.pitch, -0.36, 1.0 - exp(-delta * 2.2))
 
 
-## Somebody who hangs on a steep flank half way down has fallen too: the cloud comes up for them.
+## Somebody who slides about on a steep flank half way down has fallen too: the cloud comes up for them. Not for whoever
+## climbs there, nor while they rest on a ledge.
 func _watch(delta: float) -> void:
 	var p := player.global_position
 	var way := _carry - p
@@ -809,13 +811,17 @@ func _watch(delta: float) -> void:
 		return
 	super(delta)
 	p = player.global_position
+	if player.mode == Player.Mode.CLIMB:
+		_climbed = true
+	elif _climbed and player.is_on_floor() and _is_firm(p):
+		_climbed = false
 	if player.is_on_floor() and Engine.get_physics_frames() % 10 == 0:
 		_aloft = _hangs_under(p)
 	if _carry == Vector3.INF:
 		var back := _missed()
 		if back != Vector3.INF:
 			_fetch(back)
-	if _carry != Vector3.INF or player.is_on_floor() and _aloft != Vector3.INF or p.y > _stood.y - 4.0 or p.y < 1.0 or p.distance_to(_hung_at) > 3.0 or _is_firm(p):
+	if _carry != Vector3.INF or _climbed or player.is_on_floor() and _aloft != Vector3.INF or p.y > _stood.y - 4.0 or p.y < 1.0 or p.distance_to(_hung_at) > 3.0 or _is_firm(p):
 		_hung = 0.0
 		_hung_at = p
 		return

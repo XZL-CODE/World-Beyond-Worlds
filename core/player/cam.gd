@@ -98,6 +98,7 @@ func _wanted() -> float:
 	match player.mode:
 		Player.Mode.GLIDE: return distance + 2.4
 		Player.Mode.FLY: return distance + 3.4
+		Player.Mode.CLIMB: return distance + 1.6
 		Player.Mode.RIDE: return ride_distance
 	return minf(distance, INDOORS) if Room.within else distance
 
@@ -132,7 +133,9 @@ func _follow(delta: float) -> void:
 	_wide = lerpf(_wide, widen * (0.25 if calm else 1.0), 1.0 - exp(-delta * 4.0))
 	_shake = maxf(0.0, _shake - delta * _shake_fade)
 	_clock += delta
-	if flat.length() > 1.2:
+	if player.mode == Player.Mode.CLIMB:
+		_face_the_wall(delta)
+	elif flat.length() > 1.2:
 		_heading = atan2(-v.x, -v.z)
 		_come_round(delta)
 
@@ -154,6 +157,17 @@ func _come_round(delta: float) -> void:
 	yaw = wrapf(yaw + sin(off) * (1.3 if gliding else 0.85) * ease_in * delta, -PI, PI)
 	if _idle > 2.5:
 		pitch = lerpf(pitch, REST - (0.06 if gliding else 0.0), 1.0 - exp(-delta * 0.7 * ease_in))
+
+
+## Hands off the look control while climbing: comes round behind the climber and looks where the way goes, up most of all.
+func _face_the_wall(delta: float) -> void:
+	if _facing or player.held or _idle < 0.8:
+		return
+	var soft := smoothstep(0.8, 1.8, _idle)
+	var off := angle_difference(yaw, player.rotation.y)
+	yaw = wrapf(yaw + clampf(off, -0.9, 0.9) * 1.5 * soft * delta, -PI, PI)
+	var up := clampf(player.wall.pace.y, -1.5, 1.5)
+	pitch = lerpf(pitch, 0.02 + up * (0.16 if up > 0.0 else 0.22), 1.0 - exp(-delta * 1.1 * soft))
 
 
 ## Puts the lens where it belongs this frame.

@@ -214,7 +214,7 @@ func _glimmers() -> void:
 	# along the shore to the ferrywoman
 	glimmers_along("quay", [Vector3(6.0, 2.1, 357), Vector3(7.5, 2.4, 364), at(13, 370, 1.2)] as Array[Vector3], 3)
 	glimmers_on("tea", 7, 0.08, 0.34)
-	# over the stones: the second leap
+	# over the stones: leap upon leap
 	glimmers_along("stones", [Vector3(77.5, 2.3, 318), Vector3(73.3, 4.4, 318), Vector3(69.6, 2.6, 318), Vector3(65.5, 4.5, 318), Vector3(61.4, 2.6, 318), Vector3(57.4, 4.4, 318), Vector3(53, 2.3, 318)] as Array[Vector3], 7)
 	glimmers_along("north_shore", [at(26, -4, 1.2), at(46, -17, 1.2), at(66, -28, 1.2)] as Array[Vector3], 4)
 	# up the pinnacle: one over every gap
@@ -570,10 +570,10 @@ func _flowers_open() -> void:
 	Sound.play("favour", place("terrace_3"))
 
 
-## The second leap: at the stones, or below the first cushion for those who came round the lake on foot.
+## The third leap: at the stones, or below the first cushion for those who came round the lake on foot.
 func _teach() -> void:
 	await until(func() -> bool: return Game.can("leap2") and not player.held and (near(Vector3(78, 1, 318), 9.0) or near(cloud.at[0], 12.0)))
-	await lesson("leap2", "jump", func() -> bool: return player._leapt)
+	await lesson("leap2", "jump", func() -> bool: return player._leaps > 1)
 
 
 func _on_landed(which: int) -> void:

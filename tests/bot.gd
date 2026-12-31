@@ -35,6 +35,8 @@ var _at := 0
 var _fresh := 0.0
 var _was := Vector3.INF
 var _jam := 0.0
+var _hung := 0.0                      ## seconds on a wall without getting on, and where
+var _hung_at := Vector3.ZERO
 var _side := 0.0
 var _side_for := 0.0
 var _again := 0                       ## how often in a row it was held up at the same place
@@ -164,7 +166,7 @@ func _think(delta: float) -> void:
 	if Game.waiting > 0 and p.mode == Player.Mode.WALK and p.is_on_floor() and not Ui._in_danger(p):
 		press("boon", 0.05, 0.8)
 		return
-	if _card(p):
+	if _card(p) or _hangs(p, delta):
 		return
 	if _riddle_of != w.id:
 		_riddle_of = w.id
@@ -235,6 +237,18 @@ func _why_still(p: Player) -> Array[String]:
 	return out if out else ["free"] as Array[String]
 
 
+## On a wall and getting nowhere, under a ledge or a wheel: whoever plays leaps off backwards and tries another way.
+func _hangs(p: Player, delta: float) -> bool:
+	_hung = _hung + delta if p.mode == Player.Mode.CLIMB and p.global_position.distance_to(_hung_at) < 0.5 else 0.0
+	if _hung == 0.0:
+		_hung_at = p.global_position
+	if _hung < 2.0:
+		return false
+	Keys.bot_move = Vector2(0, -1)
+	press("jump", 0.1, 0.5)
+	return true
+
+
 ## Shades: stand and let out the light.
 func _danger(p: Player) -> bool:
 	var near := 0
@@ -257,7 +271,7 @@ func _card(p: Player) -> bool:
 		return false
 	match Ui.hud._step_id:
 		"look": Keys.bot_look = Vector2(0.03, 0)
-		"jump": press("jump", 0.1, 1.0)
+		"jump": press("jump", 0.12, 0.1)
 		"sprint": press("sprint", 0.5, 0.5)
 		"pulse", "charge": press("pulse", 0.9, 0.5)
 		"guide": press("guide", 0.05, 1.5)
@@ -377,6 +391,14 @@ func tilt(p: Player, pitch: float, quick := 0.18) -> void:
 func _walk_towards(p: Player, at: Vector3, delta: float) -> void:
 	var way := _flat(at - p.global_position)
 	turn(p, way)
+	if p.mode == Player.Mode.CLIMB and at.y < p.global_position.y + 1.0:
+		# took hold of something beside the way: off it again, and look for the way from down there
+		Keys.bot_move = Vector2.ZERO
+		press("use")
+		_fresh = 0.0
+		_side = 1.0 if randf() < 0.5 else -1.0
+		_side_for = 1.0
+		return
 	if _side_for > 0.0:
 		_side_for -= delta
 		# caught at the same place again: a step back first, as out of a corner between two trunks

@@ -35,6 +35,7 @@ var beacons: Dictionary = {}          ## id -> Beacon
 var people: Dictionary = {}           ## id -> Folk
 var vistas: Dictionary = {}           ## id -> Vista
 var rooms: Dictionary = {}            ## id -> Room, the houses one can enter
+var peaks: Dictionary = {}            ## id -> Peak
 var chosen := ""                       ## the beacon picked on the map: until it burns it is the one to go to
 var bound_for := ""                    ## the one the goal points to when none was picked
 var is_raised := false
@@ -535,7 +536,7 @@ func _on_noted(kind: String, what: String) -> void:
 		to_stage(14.0)
 		if Game.count("beacon") >= 3:
 			warden()
-	if kind in ["folk", "vista", "keep"]:
+	if kind in ["folk", "vista", "peak", "keep"]:
 		Game.store.call_deferred()     # so that little is lost if the machine goes out
 
 
@@ -613,6 +614,17 @@ func vista(vista_id: String, where: Vector3, toward: Vector3) -> Vista:
 	add_child(v)
 	vistas[vista_id] = v
 	return v
+
+
+## A high place worth the climb: a cairn with a pennant. where: the ground it stands on, so high that nobody comes there by a road.
+func peak(peak_id: String, where: Vector3, yaw := 0.0, size := 1.0) -> Peak:
+	var p := Peak.new(peak_id, size)
+	p.world = self
+	p.position = where
+	p.rotation.y = yaw
+	add_child(p)
+	peaks[peak_id] = p
+	return p
 
 
 func folk(folk_id: String, look: Dictionary, where: Vector3, yaw := 0.0) -> Folk:

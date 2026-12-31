@@ -60,6 +60,7 @@ func _init() -> void:
 func _ready() -> void:
 	marker = Marker.new()
 	add_child(marker)
+	add_child(Grip.new())
 	_make_flame()
 	_make_goal()
 	_make_hint()

@@ -135,6 +135,7 @@ func _hang(kind: String, tags: Array) -> Door:
 		d.leaves.append(leaf)
 		d.ways.append(leaf.data.marks.get("open", Transform3D()))
 		if leaf.body:
+			leaf.body.set_meta("smooth", true)           # to be opened, not climbed
 			for c in leaf.body.get_children():
 				d.walls.append(c)
 		var box := leaf.data.bounds

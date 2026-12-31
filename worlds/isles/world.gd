@@ -668,6 +668,7 @@ func begin(first: bool) -> void:
 		Trace.record(player)
 	if not _home:
 		_teach()
+		_teach_hands()
 	if Game.count("beacon") >= 3 and not Game.finished():
 		warden()
 
@@ -762,9 +763,46 @@ func _teach_legs() -> void:
 	if not _shades_near():
 		await lesson("glimmer", "move", func() -> bool: return Game.count("glimmer") >= had + 3 or _shades_near())
 	if not _shades_near():
-		await lesson("jump", "jump", func() -> bool: return Keys.hit("jump") or _shades_near())
+		var tries := [0]
+		await lesson("jump", "jump", func() -> bool:
+			tries[0] += 1 if Keys.hit("jump") else 0
+			return player._leaps > 0 or tries[0] > 6 or _shades_near())      # whoever will not may go on
 	if not _shades_near():
 		await lesson("sprint", "sprint", func() -> bool: return Keys.down("sprint") or _shades_near())
+
+
+## Climbing, where one first comes to a slope that is too steep to walk up. Whoever goes on elsewhere sees the card once more, later.
+func _teach_hands() -> void:
+	if Game.steps.has("climb"):
+		return
+	for again in 2:
+		await until(func() -> bool: return Game.steps.has("all") or _climbs() or Game.steps.has("jump") and not player.held and player.mode == Player.Mode.WALK and _cliff_ahead() and not _shades_near())
+		if Game.steps.has("all") or _climbs():
+			Game.steps.climb = true              # found out without being told, or not to be told
+			return
+		var from := player.global_position
+		var climbed := [false]
+		await lesson("climb", "move", func() -> bool:
+			climbed[0] = _climbs()
+			return climbed[0] or player.global_position.distance_to(from) > 25.0 or _shades_near())
+		if climbed[0] or again == 1 or Game.steps.has("all"):
+			return
+		Game.steps.erase("climb")
+		await until(func() -> bool: return player.global_position.distance_to(from) > 60.0)
+
+
+func _climbs() -> bool:
+	return player.mode == Player.Mode.CLIMB and player.wall.used > 1.0
+
+
+## Does the land rise like a wall, higher than one can jump, some steps ahead?
+func _cliff_ahead() -> bool:
+	var here := player.global_position
+	for far: float in [2.0, 3.5]:
+		var q := here + player.facing() * far
+		if land.normal_at(q.x, q.z, 1.0).y < 0.6 and land.y_at(q.x + player.facing().x * 2.5, q.z + player.facing().z * 2.5) > here.y + 3.5:
+			return true
+	return false
 
 
 func _shades_near() -> bool:

@@ -12,8 +12,8 @@ signal bag_changed
 
 const WORLDS: Array[String] = ["isles", "celadon", "sandfall", "clockmoon", "inkcloud", "candlestar"]
 const BOONS: Array[String] = ["stride", "wing", "leap", "flame", "heart", "draw"]
-const ABILITIES: Array[String] = ["glide", "leap2", "dash", "melt", "gale", "fly"]     ## the one each world gives
-const LIGHT := {glimmer = 5, shade = 10, home = 10, lamp = 15, vista = 30, folk = 60, mote = 80, beacon = 100}
+const ABILITIES: Array[String] = ["glide", "leap2", "dash", "melt", "gale", "fly"]     ## the one each world gives. "leap2" is the second leap in the air, the third in all
+const LIGHT := {glimmer = 5, shade = 10, home = 10, lamp = 15, vista = 30, peak = 30, folk = 60, mote = 80, beacon = 100}
 const DAY_LENGTH := 0.0
 
 var world := "isles"
@@ -176,6 +176,8 @@ func _worth_of(id: String) -> float:
 func walk_speed() -> float: return 4.2 * (1.0 + 0.05 * _worth_of("stride"))
 func run_speed() -> float: return 7.5 * (1.0 + 0.07 * _worth_of("stride"))
 func jump_height() -> float: return 1.4 + 0.22 * _worth_of("leap")
+func leaps() -> int: return 2 if can("leap2") else 1                      ## in the air, after the jump itself
+func grip() -> float: return 22.0 + 1.5 * (level - 1)                    ## metres one can climb without a rest
 func sink_speed() -> float: return 2.1 / (1.0 + 0.16 * _worth_of("wing"))
 func glide_speed() -> float: return 10.0 + 0.7 * _worth_of("wing")
 func fly_speed() -> float: return 1.4 * glide_speed()
@@ -197,7 +199,7 @@ func heal(n := 1) -> void:
 	flame_changed.emit(flame, most_flame())
 
 
-## ---- the book. Kinds: glimmer lamp vista folk beacon keep warden, or anything a world needs.
+## ---- the book. Kinds: glimmer lamp vista peak folk beacon keep warden, or anything a world needs.
 
 func book(kind: String, w := world) -> Dictionary:
 	var b: Dictionary = books.get_or_add(w, {})

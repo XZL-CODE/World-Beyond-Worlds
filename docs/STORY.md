@@ -62,7 +62,7 @@ English are both originals. The strange size of things slips in sideways. A few 
   bell and using it, or by a pulse beside it. Three rounds: 3, 4, 5 notes. A wrong note: the wind sighs and plays the phrase again. It can
   be heard and seen, so nobody needs a musical ear. Hush in the bamboo below the temple.
 - `cloud` **The Cloud Terrace.** From `cloud_foot` to `cloud_top` up the tallest pinnacle: ledges, cloud-pads (`cloud_pad`, bounces) and
-  rising mist, all asking for the second leap. Falling only costs the last part: glide back to the ledge, or take the mist up again.
+  rising mist, laid out for leap upon leap in the air. (Whoever climbs the rock itself with their hands gets there, too.) Falling only costs the last part: glide back to the ledge, or take the mist up again.
 
 **Vistas** `vista_a` tea hill to the lake; `vista_b` terraces; `vista_c` behind the falls. **Keepsakes** teacup (tea), shell (north shore),
 bottle (mender's shelf), music_box (temple loft).

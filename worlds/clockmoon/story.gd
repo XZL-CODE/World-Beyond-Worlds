@@ -884,6 +884,8 @@ func _works_goal() -> Dictionary:
 	var g := works.next_ice()
 	if step < 0 and g == 0:
 		return {text = "clockmoon.goal.gears.way", at = works.ice[0].global_position + Vector3.UP}
+	if g >= 0 and Works.LOCK_STEP[g] < step:      # climbed past it over the rock: down again, whatever leads up from here
+		return {text = "clockmoon.goal.gears.ice", at = works.ice[g].global_position + Vector3.UP}
 	if is_instance_valid(works.out):
 		return {text = "clockmoon.goal.gears.out", at = (works.out.global_position if player.global_position.y < works.back_at().y + 1.5 else works.back_at()) + Vector3.UP}
 	if step > 0 and player.global_position.y > works.step_at(mini(step, 5)).y + 3.0:

@@ -3,7 +3,7 @@ extends Page
 
 ## action, the note of how it is pressed ("" for plain), text
 const ROWS: Array[Array] = [
-	["move", "move"], ["look", "look"], ["jump", "jump"], ["jump", "glide"], ["sprint", "sprint"], ["use", "use"], ["pulse", "pulse"],
+	["move", "move"], ["look", "look"], ["jump", "jump"], ["jump", "glide"], ["move", "climb"], ["sprint", "sprint"], ["use", "use"], ["pulse", "pulse"],
 	["ability", "ability"], ["guide", "guide"], ["map", "map"], ["boon", "boon"], ["picture", "picture"], ["help", "help"], ["menu", "menu"],
 ]
 
@@ -23,7 +23,7 @@ func _ready() -> void:
 		h.position = Vector2([640, 1090][k] - 180, 186)
 		leaf.add_child(h)
 	for i in ROWS.size():
-		var y := 224.0 + i * 48.0
+		var y := 222.0 + i * 45.5
 		var action: String = ROWS[i][0]
 		var w := Words.make(_line("ui.help." + ROWS[i][1]), 25)
 		w.position = Vector2(152, y)
@@ -31,14 +31,14 @@ func _ready() -> void:
 		_caps(action, "keys", Vector2(640, y + 19))
 		_caps(action, "pad", Vector2(1090, y + 19))
 		var r := Rule.make(1300, 0.8, Color(Ink.INK, 0.14))
-		r.position = Vector2(150, y + 38)
+		r.position = Vector2(150, y + 37)
 		leaf.add_child(r)
 	foot([["menu", "ui.foot.back"]])
 
 
 ## What a key does changes with what has been learned.
 func _line(key: String) -> String:
-	for a: String in ["dash", "gale"]:
+	for a: String in ["leap2", "dash", "gale"]:
 		if Game.can(a) and Text.has(key + "." + a):
 			return key + "." + a
 	return World.winged(key)

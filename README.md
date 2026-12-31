@@ -209,7 +209,8 @@ When you don’t know what to do: the next thing is always written at the top ri
 |---|---|---|
 | Walk | W A S D | Left stick |
 | Look | Mouse, trackpad, arrow keys | Right stick |
-| Jump; hold in the air to glide | Space | A |
+| Jump, and again in the air; hold in the air to glide | Space | A |
+| Climb: keep walking into anything too steep to stand on. Jump leaps up the wall, E lets go | W A S D | Left stick |
 | Run | Hold Shift | Hold LB, or click the left stick once |
 | Talk, kindle, take | E | X |
 | Pulse of light, hold for more | F or click | RB |
@@ -291,7 +292,7 @@ compute the sounds and the music; the game packs what they make. Clouds, water, 
 
 The machine it was made on has no graphics card. Every picture on this page was drawn by the processor, with the game’s own renderer on its highest
 setting, and that is also how the AI looked at its own work. Robot players test the game. They see only what a newcomer sees, and get help only with the
-puzzles. They play every world from the first lamp to the last beacon, some of them clumsy on purpose. A complete round of tests, `tools/tests.sh`, is 82 runs.
+puzzles. They play every world from the first lamp to the last beacon, some of them clumsy on purpose. A complete round of tests, `tools/tests.sh`, is 89 runs.
 
 - [docs/DESIGN.md](docs/DESIGN.md): the idea, the rules, the six worlds
 - [docs/STORY.md](docs/STORY.md): the people and what happens, from the second world on
