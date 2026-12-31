@@ -419,7 +419,7 @@ func _walk_towards(p: Player, at: Vector3, delta: float) -> void:
 		hold("sprint")
 	# held up: jump, then step aside, then think again
 	if _was.is_finite():
-		_jam = _jam + delta if p.global_position.distance_to(_was) < 0.02 else maxf(0.0, _jam - delta * 2.0)
+		_jam = _jam + delta if _flat(p.global_position - _was).length() < 0.02 else maxf(0.0, _jam - delta * 2.0)
 	_was = p.global_position
 	# up a slope and down again, up and down again: that is not getting on either
 	_beat += delta
