@@ -44,6 +44,7 @@ def fisher_things(r, rng, F, T, kitchen):
     U.bed(r.sub((-2.48, Y, -1.78)), rng, 0.92, 1.8, 0.36, quilt=(K.blue, K.sky, K.linen, hexcol(0x5E6B62)))
     r.mark("bed_1", (-2.48, Y + 0.44, -0.88), 0)
     net(r, (-1.75, T - 0.1, -1.75), (-1.75, T - 0.1, 0.0), 0.8, rng, 0.08, 0.17)
+    r.solid((-2.42, (F + 2.05 + T) / 2, -0.88), (1.2, T - F - 2.05, 1.9))                # no eye behind the curtain
     U.chest(r.sub((-2.5, Y, 0.12)), rng, 0.8, 0.44, 0.42, color=K.plank)
     # the net he is mending
     net(r, (-2.96, F + 1.75, 1.15), (-2.35, F + 1.75, 1.76), 1.55, rng, 0.12, 0.12, color=hexcol(0x7E8A78), spread=0.12)

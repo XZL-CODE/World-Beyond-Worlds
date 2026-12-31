@@ -304,13 +304,22 @@ func _free(from: Vector3, back: Vector3, trunks := true) -> float:
 	var space := get_world_3d().direct_space_state
 	var skip: Array[RID] = []
 	var stooped := false
+	var most := 1.0
 	_cast.motion = back
+	_cast.exclude = skip
+	_cast.transform = Transform3D(Basis(), from)
+	if back.length() > ROOM and not space.get_rest_info(_cast).is_empty():
+		# under a low vault or the slope of a tent the ball touches it from the start, and what it touches does not stop it: a thin ray does
+		var ray := PhysicsRayQueryParameters3D.create(from, from + back, 2)
+		var wall := space.intersect_ray(ray)
+		if wall and not (trunks and _thin(wall.rid)):
+			most = maxf((from.distance_to(wall.position) - ROOM) / back.length(), 0.08)
 	for i in 6:
 		_cast.exclude = skip
 		_cast.transform = Transform3D(Basis(), from)
 		var free := space.cast_motion(_cast)
 		if free[0] >= 1.0:
-			return 1.0
+			return most
 		if not stooped and free[0] * back.length() < 0.8:
 			# something hangs close over the head: a little lower the ball lies within the traveller, where nothing else can be
 			stooped = true
@@ -319,9 +328,9 @@ func _free(from: Vector3, back: Vector3, trunks := true) -> float:
 		_cast.transform.origin = from + back * free[1]
 		var hit := space.get_rest_info(_cast)
 		if hit.is_empty() or not (trunks and _thin(hit.rid)):
-			return maxf(free[0], 0.08)
+			return minf(most, maxf(free[0], 0.08))
 		skip.append(hit.rid)
-	return 1.0
+	return most
 
 
 ## Can the lens fly from here to there? A scene may end close to a wall, so the last half metre does not count.

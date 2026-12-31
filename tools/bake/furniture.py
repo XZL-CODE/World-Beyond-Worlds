@@ -1056,6 +1056,8 @@ def cook_stove(at, rng, w=1.15, d=0.72, h=0.62, color=K.plaster, brick=hexcol(0x
                 q.merge(sheet([[(s * a[0], a[2], 0), (s * a[0], a[2], a[1])], [(s * b[0], b[2], 0), (s * b[0], b[2], b[1])]], (s, 0, 0)))
             at.add(q, "plaster", dapple(color, 0.1, 0.5) if a[2] > y0 + 0.01 or b[2] > y0 + 0.1 else color)
         at.add(sheet([[(-w / 2, y0 + 0.001, 0), (w / 2, y0 + 0.001, 0)], [(-w / 2, y0 + 0.001, d * 0.9), (w / 2, y0 + 0.001, d * 0.9)]], (0, -1, 0)), "plaster", soot)
+        at.solid((0, (y0 + y1) / 2, d * 0.40), (w * 0.9, y1 - y0, d * 0.8))          # or the camera looks out of it
+        at.solid((0, (y1 + up) / 2, d * 0.23), (w * 0.5, up - y1, d * 0.46))
         bd(at, rng, w + 0.09, 0.05, 0.04, 0, y0 + 0.0, d * 0.92, K.timber)
         for s in (-1, 1):
             bd(at, rng, 0.04, 0.05, d * 0.92, s * (w / 2 + 0.03), y0 + 0.0, d * 0.46, K.timber)
