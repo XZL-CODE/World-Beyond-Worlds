@@ -75,7 +75,7 @@ void fragment() {
 	ROUGHNESS = mix(0.9, 0.42, gold);
 	SPECULAR = mix(0.4, 0.8, gold);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	v_irr = sky_light(n);
+	v_irr = sky_light(n) * roofed(p);
 	v_rad = sky_light(reflect(rd, n)) * PI * 0.4;
 	EMISSION = fuzz(c, n, rd) + c * wave_glow(p) + vec3(0.90, 0.60, 0.22) * gold * 0.10;
 	FOG = haze_at(eye, p, 0.0);

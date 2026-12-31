@@ -31,6 +31,7 @@ all() {
 	for a in translating programs building faster size; do echo "kiln.$a 400 kiln new $a celadon"; done
 	for a in travel ahead long; do echo "kiln.$a 400 kiln $a"; done
 	for w in $WORLDS; do echo "$w.ways 300 ways $w"; done
+	for w in $WORLDS; do echo "$w.rooms 400 rooms $w"; done
 	for a in keys pad; do echo "controls.$a 400 hands controls $a"; done
 	for a in keys pad mouse; do echo "pages.$a 400 hands pages $a"; done
 	echo "size 400 size"

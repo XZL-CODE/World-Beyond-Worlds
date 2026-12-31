@@ -84,6 +84,8 @@ var _song_path := ""                     ## being loaded
 var _song_fade := 3.0
 var _ear := Vector3.INF                  ## where the camera is
 var _hush := 0.0
+var _indoors := 0.0
+var _roof := 0.0                      ## the same, eased
 var _dip := 0.0
 var _dip_to := 0.0
 var _dip_left := 0.0
@@ -181,6 +183,11 @@ func loop(name: String, amount: float, node: Node3D = null) -> void:
 	_aim(beds[id], amount, LOOP_FADE)
 
 
+## Under a roof the wind and the sea are quieter and duller: 0 or 1.
+func indoors(amount: float) -> void:
+	_indoors = amount
+
+
 ## Lets the music step back for a while: decibels, seconds.
 func dip(db: float, seconds: float) -> void:
 	if db >= _dip_to or _dip_left <= 0.0:
@@ -192,6 +199,7 @@ func dip(db: float, seconds: float) -> void:
 func still(seconds := 0.6) -> void:
 	ambience({}, seconds)
 	_hush = 0.0
+	_indoors = 0.0
 	for beds: Dictionary in _loops.values():
 		for b: Bed in beds.values():
 			_aim(b, 0.0, seconds)
@@ -459,9 +467,12 @@ func _muffle(delta: float) -> void:
 	var cut := lerpf(_music_low.cutoff_hz, want, 1.0 - exp(-delta * 3.0))
 	var on := cut < OPEN * 0.95
 	_music_low.cutoff_hz = cut
-	_air_low.cutoff_hz = cut
+	_roof = lerpf(_roof, _indoors, 1.0 - exp(-delta * 4.0))
+	var air := cut * lerpf(1.0, 0.055, _roof)
+	_air_low.cutoff_hz = air
+	AudioServer.set_bus_volume_db(_air_bus, -5.0 * _roof)
 	AudioServer.set_bus_effect_enabled(_music_bus, 0, on)
-	AudioServer.set_bus_effect_enabled(_air_bus, 0, on)
+	AudioServer.set_bus_effect_enabled(_air_bus, 0, air < OPEN * 0.95)
 
 
 ## ---------------------------------------------------------------- files

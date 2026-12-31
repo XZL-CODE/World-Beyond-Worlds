@@ -153,8 +153,8 @@ func _make_land() -> void:
 	_marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_marks.draw.connect(_draw_marks)
 	_land_leaf.add_child(_marks)
-	for kind: String in ["lamp", "beacon", "vista", "folk"]:
-		var most: int = {lamp = w.lamps, beacon = w.beacons, vista = w.vistas, folk = w.people}[kind].size()
+	for kind: String in ["lamp", "beacon", "vista", "folk", "home"]:
+		var most: int = {lamp = w.lamps, beacon = w.beacons, vista = w.vistas, folk = w.people, home = w.rooms}[kind].size()
 		if most > 0:
 			side.add_child(_count(kind, Game.count(kind, Game.world), most))
 	var g := w.current_goal() if w.player else {}
@@ -254,6 +254,9 @@ func _mark(at: Control, kind: String, p: Vector2, on: bool) -> void:
 			Ink.disc(at, p, 12.0, Color(Ink.PAPER, 0.85))
 			Ink.disc(at, p + Vector2(0, -5), 3.8, Ink.INK)
 			Ink.fill(at, PackedVector2Array([p + Vector2(-2, 0), p + Vector2(2, 0), p + Vector2(7, 9), p + Vector2(-7, 9)]), Ink.INK)
+		"home":
+			Ink.fill(at, PackedVector2Array([p + Vector2(-11, -1), p + Vector2(0, -10), p + Vector2(11, -1), p + Vector2(7, -1), p + Vector2(7, 9), p + Vector2(-7, 9), p + Vector2(-7, -1)]), Ink.INK)
+			Ink.fill(at, PackedVector2Array([p + Vector2(-2.5, 2), p + Vector2(2.5, 2), p + Vector2(2.5, 9), p + Vector2(-2.5, 9)]), Ink.PAPER)
 		"goal":
 			Ink.fill(at, Ink.diamond(p, 11.0), Ink.PAPER)
 			Ink.fill(at, Ink.diamond(p, 8.0), Ink.SEAL)

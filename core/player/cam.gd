@@ -10,6 +10,7 @@ const ROOM := 0.24                   ## the ball that must fit between things
 const STOOP := 0.13                  ## so much lower it has room wherever the traveller has
 const ALONG := 7                     ## places tried between traveller and camera
 const LIFT := 0.5                    ## the most it is lifted off its line from one frame to the next
+const INDOORS := 2.7                 ## how far away it stays in a room
 const SOON := 0.25                   ## seconds it thinks ahead: a cliff about to come between is met softly
 
 var player: Player
@@ -98,7 +99,7 @@ func _wanted() -> float:
 		Player.Mode.GLIDE: return distance + 2.4
 		Player.Mode.FLY: return distance + 3.4
 		Player.Mode.RIDE: return ride_distance
-	return distance
+	return minf(distance, INDOORS) if Room.within else distance
 
 
 ## Everything that eases: where it looks, from how far, how wide.
@@ -127,7 +128,7 @@ func _follow(delta: float) -> void:
 	_ahead = _ahead.lerp(lead, 1.0 - exp(-delta * 1.8))
 	_far = lerpf(_far, _wanted(), 1.0 - exp(-delta * 1.8))
 	_kick *= exp(-delta * 5.0)
-	var widen := clampf((_speed - 3.5) / 9.0, 0.0, 1.0) * 6.0 + _kick * 5.0
+	var widen := clampf((_speed - 3.5) / 9.0, 0.0, 1.0) * 6.0 + _kick * 5.0 + (7.0 if Room.within else 0.0)
 	_wide = lerpf(_wide, widen * (0.25 if calm else 1.0), 1.0 - exp(-delta * 4.0))
 	_shake = maxf(0.0, _shake - delta * _shake_fade)
 	_clock += delta

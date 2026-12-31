@@ -208,8 +208,26 @@ static func _stair() -> PackedVector3Array:
 	return out
 
 
+## Heng's telescope: the rope above the summit, so near that one sees how it is laid.
+func _telescope() -> void:
+	player.hold(true)
+	Ui.quiet(true)
+	var rope := Vector3(-60, 330, -260)
+	var from: Vector3 = (rooms.observatory as Room).global_position + Vector3.UP * 9.5
+	from += (rope - from).normalized() * 6.0
+	var a := Transform3D(Basis(), from).looking_at(rope + Vector3(24, -14, 0))
+	var b := Transform3D(Basis(), from).looking_at(rope)
+	player.cam.shot(a, b, 5.0, 11.0)
+	await get_tree().create_timer(2.5, false).timeout
+	Ui.quiet(false)
+	await Ui.talk(null, ["home.observatory.5"] as Array[String])
+	player.cam.release(0.0)
+	player.hold(false)
+
+
 func _observatory() -> void:
 	put("observatory", at(161, 33), PI)
+	(rooms.observatory as Room).does("look_5", _telescope)
 	terrace = put("obs_terrace", at(154, 56))
 	mirrors = Mirrors.new()
 	add_child(mirrors)

@@ -65,6 +65,10 @@ occlusion_culling/use_occlusion_culling=false
 
 [shader_globals]
 
+g_indoors={
+"type": "float",
+"value": 0.0
+}
 g_sun_dir={
 "type": "vec3",
 "value": Vector3(0.6, 0.6, 0.5)

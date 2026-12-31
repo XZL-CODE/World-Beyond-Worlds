@@ -13,7 +13,7 @@ signal bag_changed
 const WORLDS: Array[String] = ["isles", "celadon", "sandfall", "clockmoon", "inkcloud", "candlestar"]
 const BOONS: Array[String] = ["stride", "wing", "leap", "flame", "heart", "draw"]
 const ABILITIES: Array[String] = ["glide", "leap2", "dash", "melt", "gale", "fly"]     ## the one each world gives
-const LIGHT := {glimmer = 5, shade = 10, lamp = 15, vista = 30, folk = 60, mote = 80, beacon = 100}
+const LIGHT := {glimmer = 5, shade = 10, home = 10, lamp = 15, vista = 30, folk = 60, mote = 80, beacon = 100}
 const DAY_LENGTH := 0.0
 
 var world := "isles"

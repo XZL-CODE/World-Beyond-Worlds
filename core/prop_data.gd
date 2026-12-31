@@ -10,6 +10,7 @@ extends Resource
 @export var lamps: Array[Dictionary] = []            ## {kind, at, color, energy, reach}
 @export var marks: Dictionary = {}                   ## name -> Transform3D
 @export var bounds := AABB()
+@export var rooms: Array[Dictionary] = []            ## where one is indoors: {at, size, round}, standing on their origin
 
 var _firm := false
 
