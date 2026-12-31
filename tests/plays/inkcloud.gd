@@ -182,6 +182,9 @@ func _rise_to(bot: Node, w: World, p: Player, to: Vector3, from: Vector3) -> boo
 		bot.turn(p, want, 1.0)
 		Keys.bot_move = Vector2(0, clampf(want.length() * 0.5, 0.0, 1.0))
 		return true
+	if p.mode == Player.Mode.FLY and d.y > -0.4:
+		bot._fly_to(p, to)           # wings do not wait for the wind, and who only holds on rises against the belly of the cloud
+		return true
 	bot.hold("jump")
 	bot.turn(p, flat, 0.3)
 	if p.global_position.y > to.y + 1.2:

@@ -36,6 +36,7 @@ var _fresh := 0.0
 var _was := Vector3.INF
 var _jam := 0.0
 var _under := 0.0                     ## seconds of flying against the underside of something,
+var _under_at := Vector3.ZERO
 var _round: Array[Vector3] = []       ## and the way out from under it and up beside it
 var _round_for := 0.0
 var _drop := 0.0                      ## seconds of falling clear of a wall it has let go of, towards something further down
@@ -474,8 +475,11 @@ func _fly_to(p: Player, to: Vector3) -> void:
 		return
 	var secs := get_physics_process_delta_time()
 	var here := p.global_position
-	_under = _under + secs if p.velocity.length() < 0.3 and to.y > here.y + 1.0 else 0.0
-	if _under > 0.6:
+	_under += secs
+	if here.distance_to(_under_at) > 0.6 or to.y < here.y + 1.0:
+		_under = 0.0
+		_under_at = here
+	if _under > 0.8:
 		_under = 0.0
 		_round_for = 6.0
 		var away := _flat(here - to)
