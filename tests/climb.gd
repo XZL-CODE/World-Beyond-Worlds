@@ -552,6 +552,22 @@ func _hands() -> void:
 	t = await _wait(func() -> bool: return p.wall.used <= 0.0, 4.0)
 	check("rested in a second and a half", t > 0.5 and t < 1.7, "%.2f s" % t)
 
+	# with fresh hands: let go, leap twice in the air, take hold, and once more
+	Keys.bot_move = Vector2(0, 1)
+	p.warp(YARD + Vector3(0, 0, 0.32))
+	await _wait(_climbs, 3.0)
+	await seconds(2.0)
+	tops = _y()
+	for k in 40:
+		await _tap("use")
+		for i in 2:
+			await _tap("jump", 0.33)
+			await seconds(0.02)
+		await _wait(_climbs, 1.5)
+		tops = maxf(tops, _y())
+	check("letting go and leaping up is not for nothing", tops < 8.0, "%.1f m up" % tops)
+	await _wait(p.is_on_floor, 30.0)
+
 	print("shapes")
 	await _over_it("a wall leaning out by 10 degrees", 6.0, func() -> void: _block(Vector3(0, 0, -3), Vector3(8, 6, 4), Vector3(deg_to_rad(10), 0, 0)))
 	await _over_it("a wall leaning out by 18 degrees", 5.0, func() -> void: _block(Vector3(0, 0, -3), Vector3(8, 6, 4), Vector3(deg_to_rad(18), 0, 0)))

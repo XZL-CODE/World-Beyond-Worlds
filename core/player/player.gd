@@ -455,6 +455,7 @@ func _spring(height: float) -> float:
 ## Once more in the air. Every further one sounds higher and opens a wider ring.
 func _leap(aim: Vector3) -> void:
 	_leaps += 1
+	wall.leapt()
 	_jump_early = INF
 	var up := _spring(Game.jump_height() * 1.1)
 	_own_jump = up > velocity.y            # whatever throws one up faster than that goes on throwing

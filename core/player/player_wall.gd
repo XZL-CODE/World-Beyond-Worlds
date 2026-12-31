@@ -31,6 +31,7 @@ var _p: Player
 var _feet: Feet
 var _held := Vector3.BACK             ## the same as n, at once
 var _lost_at := INF                   ## the height at which the hands gave way
+var _last := INF                      ## where tired hands last took hold again: until they have rested they never do so any higher
 var _dart := 0.0                      ## seconds left of a leap along the wall
 var _dart_to := Vector2.UP
 var _push := Vector2.ZERO             ## the stick as it was when one took hold: that way is up until it moves
@@ -54,12 +55,31 @@ func left() -> float:
 func rest(delta: float) -> void:
 	used = maxf(0.0, used - Game.grip() * delta / REST)
 	_lost_at = INF
+	_last = INF
+
+
+## A leap in the air after a wall is no cheaper than one along it: else letting go and leaping would carry one up for nothing.
+func leapt() -> void:
+	if used > 0.0:
+		_spend(LEAP_COST)
+		if left() < 0.5:
+			_spend(0.5)                   # too little to take hold with: that is as good as none
 
 
 func _spend(metres: float) -> void:
 	if used < Game.grip() and used + metres >= Game.grip():
-		_lost_at = _p.global_position.y
+		_give_way()
 	used = minf(used + metres, Game.grip())
+
+
+func _give_way() -> void:
+	_lost_at = minf(_p.global_position.y, _last + LITTLE)
+
+
+func _hold_again() -> void:
+	used = Game.grip() - LITTLE
+	_lost_at = INF
+	_last = _p.global_position.y
 
 
 ## ------------------------------------------------------------------ what can be held
@@ -120,8 +140,7 @@ func grab(out: Vector3, push: Vector2) -> bool:
 	if sides < 2 or not _climbs(sum):
 		return false
 	if left() < 0.5:
-		used = Game.grip() - LITTLE
-		_lost_at = INF
+		_hold_again()
 	n = sum
 	_held = sum
 	on = low.collider
@@ -211,8 +230,7 @@ func _choose(want: Vector2, hurry: bool, delta: float) -> void:
 		pace = pace.move_toward(Vector2(0, -SLIDE), 9.0 * delta)
 		if _p.global_position.y < _lost_at - LOST and want.length() > 0.3 and want.y > -0.35:
 			slipping = false
-			used = Game.grip() - LITTLE
-			_lost_at = INF
+			_hold_again()
 		return
 	var to := Vector2(want.x * ASIDE, want.y * (UP if want.y > 0.0 else DOWN)) * (HURRY if hurry else 1.0)
 	pace = pace.move_toward(to, 14.0 * delta)
@@ -308,7 +326,7 @@ func _tire(gone: Vector2, delta: float, hands: bool) -> void:
 		_p.world.tip("grip")
 	if used >= Game.grip() and _dart <= 0.0:
 		slipping = true
-		_lost_at = _p.global_position.y
+		_give_way()
 		Sound.play("step_rock", _p.global_position, -2.0, 0.75)
 		Fx.burst("dust", _p.global_position + Vector3.UP * 0.6 - n * 0.2, {amount = 0.4, size = 0.7})
 
