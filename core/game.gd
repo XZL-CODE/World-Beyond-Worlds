@@ -231,6 +231,13 @@ func finished(w := world) -> bool:
 	return has("warden", "rode", w)
 
 
+## Whether the traveller has been in this world, and so may go there by the map. Whoever was carried out of the world below it has, even
+## if they turned round at once and nothing was written down yet.
+func known(w: String) -> bool:
+	var i := WORLDS.find(w)
+	return cycle > 1 or w == world or books.has(w) or i > 0 and finished(WORLDS[i - 1])
+
+
 func take(item: String, n := 1) -> void:
 	bag[item] = int(bag.get(item, 0)) + n
 	bag_changed.emit()

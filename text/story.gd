@@ -27,7 +27,7 @@ const LINES := {
 	"step.gale": ["请风来托你一把", "Call the wind up under you"],
 	"step.fly": ["按住，往上飞", "Hold it to fly up"],
 
-	"goal.out": ["这一界的事都做完了。翻开地图，可以去外面那一界", "All is done here. Open the map to go on to the world outside"],
+	"goal.out": ["这一界的事都做完了。翻开地图里的界图，可以去外面那一界", "All is done here. The Nest in the map leads to the world outside"],
 	"tip.help": ["忘了怎么做，随时按 {key}", "Press {key} any time to see the controls"],
 	"tip.vista": ["前头地上有块带光的圆石。站上去看看", "There is a round stone ahead with a ring of light. Stand on it and look"],
 	"tip.faint": ["火苗都灭了，你在上一盏灯旁醒来。什么也没丢", "Your flames went out, and you woke at your last lamp. Nothing is lost"],

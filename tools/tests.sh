@@ -25,6 +25,7 @@ all() {
 	echo "mote.clumsy 900 mote play 24 as=isles clumsy=1"
 	for w in $WORLDS; do for s in 21 22; do echo "$w.careless$s 500 careless $w 3 $s"; done; done
 	for w in isles celadon sandfall clockmoon inkcloud; do echo "$w.passage 500 passage $w"; done
+	for w in isles celadon sandfall clockmoon inkcloud; do echo "$w.back 400 back $w"; done
 	echo "homecoming 500 homecoming"
 	echo "mote.way 500 mote way isles"
 	echo "mote.lands 400 mote lands 120"

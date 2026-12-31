@@ -325,7 +325,7 @@ func _show_spot() -> void:
 ## ---- the nest
 
 func _seen(i: int) -> bool:
-	return i < 0 or Game.cycle > 1 or Game.books.has(Game.WORLDS[i]) or Game.WORLDS[i] == Game.world
+	return i < 0 or Game.known(Game.WORLDS[i])
 
 
 func _make_nest() -> void:
@@ -345,6 +345,8 @@ func _make_nest() -> void:
 	side.add_child(sub)
 	side.add_child(_gap(14))
 	_which = maxi(Game.WORLDS.find(Game.world if Game.mote.is_empty() else Game.mote.home), 0)
+	if Game.mote.is_empty() and Game.finished():
+		_which = mini(_which + 1, 5)        # all is done here: the world outside lies ready
 	# the largest at the top, as they hold one another
 	for i in range(5, -1, -1):
 		var c := Choice.make("story." + Game.WORLDS[i] if _seen(i) else "ui.map.unknown", 28)
