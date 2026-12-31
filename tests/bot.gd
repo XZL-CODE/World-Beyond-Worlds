@@ -35,6 +35,9 @@ var _at := 0
 var _fresh := 0.0
 var _was := Vector3.INF
 var _jam := 0.0
+var _under := 0.0                     ## seconds of flying against the underside of something,
+var _round: Array[Vector3] = []       ## and the way out from under it and up beside it
+var _round_for := 0.0
 var _drop := 0.0                      ## seconds of falling clear of a wall it has let go of, towards something further down
 var _hung := 0.0                      ## seconds on a wall without getting on, and where
 var _hung_at := Vector3.ZERO
@@ -466,9 +469,26 @@ func _rise(p: Player, foot: Vector3) -> void:
 ## With wings: up from the ground, and then where one looks.
 func _fly_to(p: Player, to: Vector3) -> void:
 	if p.is_on_floor():
+		_round.clear()
 		press("jump", 0.3, 0.2)
 		return
-	var d := to + Vector3.UP * 1.6 - p.global_position
+	var secs := get_physics_process_delta_time()
+	var here := p.global_position
+	_under = _under + secs if p.velocity.length() < 0.3 and to.y > here.y + 1.0 else 0.0
+	if _under > 0.6:
+		_under = 0.0
+		_round_for = 6.0
+		var away := _flat(here - to)
+		away = (away if away.length() > 0.3 else Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU)).normalized() * 7.0
+		_round = [here + away - Vector3.UP * 1.6, Vector3(here.x + away.x, to.y + 2.0, here.z + away.z)]
+	_round_for -= secs
+	if _round_for <= 0.0:
+		_round.clear()
+	elif _round.size() and here.distance_to(_round[0] + Vector3.UP * 1.6) < 1.5:
+		_round.remove_at(0)
+	if _round.size():
+		to = _round[0]
+	var d := to + Vector3.UP * 1.6 - here
 	turn(p, _flat(d), 0.15)
 	tilt(p, atan2(d.y, _flat(d).length()), 0.15)
 	if d.length() > 1.2:
