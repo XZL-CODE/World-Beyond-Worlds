@@ -5,7 +5,7 @@
 <p align="center">
 <b>An open-world game of six worlds, each one inside a small object in the next.</b><br>
 Made entirely by AI. All its landscapes, models, sounds and music come out of about 102,000 lines of code.<br>
-For Macs with Apple silicon, in English and Chinese.
+For Macs with Apple silicon and PCs with Windows, in English and Chinese.
 </p>
 
 <p align="center"><img src="docs/pictures/isles_two_boats.jpg" alt="Sunset at sea. The traveller rows a small boat with a lantern at its bow. Behind, outside the glass sky, a woman in a straw hat rows a boat as large as a mountain." width="100%"><br>
@@ -188,7 +188,7 @@ Six worlds, one inside another. Gather lights to grow stronger. When lost, **Q**
 
 ## Play
 
-You need a Mac with Apple silicon (M1 or later). The whole game is in English and in Chinese. It starts in the language of your system, and you can
+You need a Mac with Apple silicon (M1 or later); for a PC, see [On Windows](#on-windows) below. The whole game is in English and in Chinese. It starts in the language of your system, and you can
 change that on the title page.
 
 1. Get the game: press the green **Code** button at the top of this page, then **Download ZIP**, and unzip it (Safari usually does that by itself).
@@ -216,6 +216,13 @@ title page opens and counts up to 100 per cent while your graphics chip does its
 
 When you don’t know what to do: the next thing is always written at the top right. Press **Q**, and a small light flies ahead to show you the way.
 
+### On Windows
+
+You need 64-bit Windows 10 or 11 and a graphics card whose driver knows Vulkan, which those of the last ten years or so do. The steps are the same
+three: get the game, install [Godot for Windows](https://godotengine.org/download/windows) (the plain version, not the .NET one), then open Godot,
+import the `project.godot` of the folder, wait until it has got everything ready, and press F5. Or make one program file out of it that needs nothing
+else, `World Beyond Worlds.exe`: see “Turn it into an app” below. The program file has been tried under Wine, on Linux, but not yet on a real PC.
+
 <details>
 <summary><b>Controls</b></summary>
 <br>
@@ -241,7 +248,7 @@ When you don’t know what to do: the next thing is always written at the top ri
 </details>
 
 <details>
-<summary><b>Turn it into a Mac app</b></summary>
+<summary><b>Turn it into an app</b></summary>
 <br>
 
 First install the export templates: open Godot, import the `project.godot` of this folder, and choose Editor → Manage Export Templates →
@@ -257,6 +264,15 @@ If Godot did not come from Homebrew, write `/Applications/Godot.app/Contents/Mac
 This makes `export/World Beyond Worlds.zip` with the app for Apple silicon. An app you made yourself simply opens. It is not notarised by Apple, so
 a copy that was downloaded is stopped the first time: double-click it once, then go to System Settings → Privacy & Security and choose Open Anyway
 at the bottom. The app, too, prepares itself on the title page the first time.
+
+For Windows, use this line instead; it works on a Mac as well:
+
+```bash
+mkdir -p export && godot --headless --path . --export-release Windows
+```
+
+This makes `export/World Beyond Worlds.exe`, one file with everything in it. It is not signed, so Windows may show a blue notice the first time:
+click “More info”, then “Run anyway”.
 
 </details>
 
@@ -291,7 +307,8 @@ open -a "World Beyond Worlds" --args --rendering-driver vulkan
 ```
 
 The game keeps its logs in `~/Library/Application Support/Godot/app_userdata/World Beyond Worlds` (in Finder, choose Go → Go to Folder and paste that
-path): errors are in `logs/godot.log`, and `start.txt` says how long each step of the last start took.
+path): errors are in `logs/godot.log`, and `start.txt` says how long each step of the last start took. On Windows the same files are in
+`%APPDATA%\Godot\app_userdata\World Beyond Worlds`.
 
 </details>
 

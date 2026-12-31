@@ -5,7 +5,7 @@
 <p align="center">
 <b>一个开放世界游戏：六个世界，每一个都只是下一个世界里的一件小东西。</b><br>
 全部由 AI 制作：约 10.2 万行代码，风景、模型、声音和音乐都由这些代码生成。<br>
-需要 Apple 芯片的 Mac，有中文和英文。
+Apple 芯片的 Mac 和 Windows 电脑都能玩，有中文和英文。
 </p>
 
 <p align="center"><img src="docs/pictures/isles_two_boats.jpg" alt="日落的海上，旅人摇着小船，船头挂着灯。玻璃天外，一位戴斗笠的女子摇着一条山一样大的船。" width="100%"><br>
@@ -167,7 +167,7 @@
 
 ## 开始玩
 
-需要一台 Apple 芯片（M1 或更新）的 Mac。中文、英文都有，跟着系统走，标题页上随时能换。
+需要一台 Apple 芯片（M1 或更新）的 Mac；用 Windows 的话，看下面的[在 Windows 上玩](#在-windows-上玩)。中文、英文都有，跟着系统走，标题页上随时能换。
 
 1. 把游戏下载到电脑上：点页面上方绿色的 **Code** 按钮，再点 **Download ZIP**。下载好了双击解压（Safari 通常会自动解压），得到一个名字以 `World-Beyond-Worlds` 开头的文件夹。会用终端的话，也可以改用这条命令，不会就跳过：
 
@@ -188,6 +188,10 @@
 第一次打开要等一会儿：头一分钟左右只看得到终端窗口，Godot 正在准备贴图和声音；然后标题页打开，显示显卡准备到了百分之几。这两步都只有第一次才有。游戏进度会自动保存。
 
 不知道该做什么的时候：屏幕右上角永远写着下一件事，按 **Q** 会放出一点光，飞在前面给你带路。
+
+### 在 Windows 上玩
+
+要 64 位的 Windows 10 或 11，显卡驱动要支持 Vulkan，近十年的显卡基本都行。步骤还是那三步：下载游戏；装 [Windows 版的 Godot](https://godotengine.org/download/windows)（普通版，不用 .NET 版）；打开 Godot，导入文件夹里的 `project.godot`，等它把东西准备好，按 F5。也可以打包成一个单独的 `World Beyond Worlds.exe`，双击就能玩，不用再装别的，做法见下面的“打包成应用”。这个 exe 在 Linux 上用 Wine 试过，还没有在真正的 Windows 电脑上试过。
 
 <details>
 <summary><b>操作</b></summary>
@@ -214,7 +218,7 @@
 </details>
 
 <details>
-<summary><b>打包成 Mac 应用</b></summary>
+<summary><b>打包成应用</b></summary>
 <br>
 
 先装导出模板：打开 Godot，导入这个文件夹里的 `project.godot`，在菜单“编辑器 → 管理导出模板”里点“下载并安装”。然后打开终端（按 ⌘ 和空格，输入“终端”，按回车），输入 `cd `（后面有个空格），把这个文件夹拖进终端窗口，按回车，再运行：
@@ -226,6 +230,14 @@ mkdir -p export && godot --headless --path . --export-release macOS
 不是用 Homebrew 装的，就把 `godot` 换成 `/Applications/Godot.app/Contents/MacOS/Godot`。
 
 得到 `export/World Beyond Worlds.zip`，解压出来就是应用（Apple 芯片）。自己打包的，在自己电脑上可以直接打开。它没有经过 Apple 公证，所以别人从网上下载了你打包的应用，第一次打开会被拦下：先双击一次，再到“系统设置 → 隐私与安全性”最下面点“仍要打开”。应用头一次打开，也会在标题页上准备一会儿。
+
+要 Windows 版就换成这一行，在 Mac 上也能打包：
+
+```bash
+mkdir -p export && godot --headless --path . --export-release Windows
+```
+
+得到 `export/World Beyond Worlds.exe`，所有东西都在这一个文件里。它没有签名，第一次打开时 Windows 可能弹出蓝色的提示：点“更多信息”，再点“仍要运行”。
 
 </details>
 
@@ -253,7 +265,7 @@ Godot 4.8 在 Apple 芯片上画灯光偏慢（[引擎的已知问题](https://g
 open -a "World Beyond Worlds" --args --rendering-driver vulkan
 ```
 
-运行记录在 `~/Library/Application Support/Godot/app_userdata/World Beyond Worlds` 这个文件夹里（在访达里按 ⇧⌘G，把这串路径贴进去，按回车）：`logs/godot.log` 是报错，`start.txt` 是上次启动时每一步花了多久。
+运行记录在 `~/Library/Application Support/Godot/app_userdata/World Beyond Worlds` 这个文件夹里（在访达里按 ⇧⌘G，把这串路径贴进去，按回车）：`logs/godot.log` 是报错，`start.txt` 是上次启动时每一步花了多久。Windows 上这些文件在 `%APPDATA%\Godot\app_userdata\World Beyond Worlds`。
 
 </details>
 
