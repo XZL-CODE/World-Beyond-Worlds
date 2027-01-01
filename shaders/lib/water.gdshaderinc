@@ -46,16 +46,22 @@ vec4 mirror(vec3 from, vec3 dir, float jitter, mat4 proj, mat4 inv_proj) {
 #endif
 		float gap = q.z - view_z(q.xy, inv_proj);
 		if (gap > 0.0) {
-			float lo = before, hi = t;
+			float lo = before;
+			float hi = t;
 			float least = min(-(from.z + dir.z * before), q.z) - 0.3;      // what is nearer than all of this step only hides the place where the ray goes in
+			// Keep the hit at hi. Its depth is already known, even if no closer hit is found.
 			for (int k = 0; k < 5; k++) {
 				float m = 0.5 * (lo + hi);
-				q = on_line(a + b * m, from.z + dir.z * m);
-				float z = view_z(q.xy, inv_proj);
-				if (q.z > z && z > least) hi = m; else lo = m;
+				vec3 sample_at = on_line(a + b * m, from.z + dir.z * m);
+				float z = view_z(sample_at.xy, inv_proj);
+				if (sample_at.z > z && z > least) {
+					hi = m;
+					q = sample_at;
+					gap = q.z - z;
+				} else {
+					lo = m;
+				}
 			}
-			q = on_line(a + b * hi, from.z + dir.z * hi);
-			gap = q.z - view_z(q.xy, inv_proj);
 			if (gap < 0.6 + q.z * 0.04 + (hi - lo) * 2.0) {
 				vec2 e = smoothstep(vec2(0.0), vec2(0.03, 0.08), q.xy) * smoothstep(vec2(1.0), vec2(0.97, 0.92), q.xy);
 				return vec4(textureLod(u_screen, q.xy, 0.0).rgb, e.x * e.y);
