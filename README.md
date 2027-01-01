@@ -284,6 +284,9 @@ click “More info”, then “Run anyway”.
 steps down by itself if the picture stays slow, and up again when there is time to spare. You can also choose Low, Medium or High yourself.
 “Performance readout” shows the frames per second and the time each one takes.
 
+On Macs that support both MetalFX modes, High adjusts the internal 3D resolution to GPU load and uses temporal anti-aliasing with MetalFX
+Spatial upscaling. Fine details can soften in busy scenes. Text and paper grain stay at window resolution, and photo mode restores the full High pixel budget.
+
 Godot 4.8 takes longer over lights on Apple chips than it should (a [known bug in the engine](https://github.com/godotengine/godot/issues/126382);
 the fix is written but not released yet). The game already goes easy on lights, but a later 4.8.x is worth installing when it comes: download it
 again as in step 2 and replace the old one, or with Homebrew: `brew upgrade --cask godot`. An app you exported yourself has to be exported again.
@@ -329,6 +332,7 @@ puzzles. They play every world from the first lamp to the last beacon, some of t
 - [docs/DESIGN.md](docs/DESIGN.md): the idea, the rules, the six worlds
 - [docs/STORY.md](docs/STORY.md): the people and what happens, from the second world on
 - [docs/MAKING.md](docs/MAKING.md): where things are, how they are made, everyday commands, tests
+- [Apple Silicon performance case study](docs/performance/README.md) (Chinese) — measurements, rendering changes and build instructions
 
 <details>
 <summary><b>Typefaces, engine, reference scene</b></summary>

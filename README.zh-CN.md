@@ -247,6 +247,8 @@ mkdir -p export && godot --headless --path . --export-release Windows
 
 设置里的“画面”本来就是“自动”：每个世界打开时，游戏先量一下这台机器，再决定画多细；一直慢，就自己降下来，有余力再升上去。也可以自己选“省力”“适中”或“精细”。打开“显示性能”能看到帧数和每帧耗时。
 
+在同时支持两种 MetalFX 模式的 Mac 上，“精细”会按 GPU 负载调整 3D 内部分辨率，使用时域抗锯齿和 MetalFX 空间放大。繁忙场景中的细节可能变柔。文字和纸纹仍按窗口尺寸绘制，拍照时恢复“精细”的完整像素预算。
+
 Godot 4.8 在 Apple 芯片上画灯光偏慢（[引擎的已知问题](https://github.com/godotengine/godot/issues/126382)，修复已经写好，还没有发布）。游戏已经省着用灯了；以后出了 4.8.1 这样的小版本，还是值得更新：照第 2 步重新下载，换掉旧的；用 Homebrew 装的，输入 `brew upgrade --cask godot`。自己导出的应用要再导出一次。
 
 </details>
@@ -280,6 +282,7 @@ open -a "World Beyond Worlds" --args --rendering-driver vulkan
 - [docs/DESIGN.md](docs/DESIGN.md)：想法、规则、六个世界
 - [docs/STORY.md](docs/STORY.md)：从第二个世界起，每个世界里的人和事
 - [docs/MAKING.md](docs/MAKING.md)：各类文件放在哪、怎么做出来的、常用命令、测试
+- [Apple Silicon 性能优化案例](docs/performance/README.md)，含实测数据、渲染原理、技术复盘和构建指南
 
 <details>
 <summary><b>字体、引擎、参考场景</b></summary>
