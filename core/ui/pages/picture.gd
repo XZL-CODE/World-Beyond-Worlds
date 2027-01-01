@@ -48,6 +48,11 @@ func _ready() -> void:
 	var turned := _was.global_basis.get_euler()
 	_way = Vector2(turned.y, turned.x)
 	_cam.make_current()
+	# A photograph on High gets the full pixel budget, even after a demanding view.
+	if is_instance_valid(Main.it):
+		Main.it.quality.photograph(true)
+		if w.id == "celadon" and Quality.high_view(get_window()):
+			w.tick(0.0)
 	var ball := SphereShape3D.new()
 	ball.radius = 0.25
 	_cast.shape = ball
@@ -235,6 +240,8 @@ func _give_back() -> void:
 		_was.make_current()
 	_cam.queue_free()
 	_cam = null
+	if is_instance_valid(Main.it) and is_instance_valid(Main.it.quality):
+		Main.it.quality.photograph(false)
 	if w == null or not is_instance_valid(w) or w.player == null:
 		return
 	w.player.visible = true

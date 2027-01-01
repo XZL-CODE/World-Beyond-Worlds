@@ -41,6 +41,30 @@ class Machine:
 		return 5.9e6
 
 
+class MetalScreen:
+	extends Machine
+	var showing := true
+	var playing := true
+	var window := 12.0e6
+
+	func _played() -> bool:
+		return playing
+
+	func drawn() -> bool:
+		return showing
+
+	func _whole() -> float:
+		return window
+
+	func _scale(_many: float) -> void:
+		pass                                    # no Metal viewport in a headless test
+
+	func frames(count: int, gpu: float, elapsed := 1.0 / 60.0) -> void:
+		speed = Vector2(gpu, 0.0)
+		for i in count:
+			_process(elapsed)
+
+
 func _ready() -> void:
 	_run.call_deferred()
 
@@ -88,9 +112,72 @@ func _run() -> void:
 					continue
 				_hour(c, beat, tells)
 				await get_tree().process_frame
+	_high()
 	_chosen()
 	print("all in order" if _wrong == 0 else "WRONG: %d" % _wrong)
 	get_tree().quit(1 if _wrong else 0)
+
+
+func _high() -> void:
+	Save.prefs.quality = "high"
+	var q := MetalScreen.new()
+	q.wish = 120.0
+	add_child(q)
+	q.set_process(false)
+	q._metal_high = true
+	q._draw(Quality.PIXELS.high)
+	q._look_again(0.0)
+	q.frames(60, 14.0)
+	q.frames(1, 50.0, 0.05)
+	q.frames(60, 14.0)
+	q.frames(60, 7.0, 0.03)
+	q.showing = false
+	q.frames(60, 28.0, 0.03)
+	q.showing = true
+	q.playing = false
+	q.frames(60, 28.0, 0.03)
+	q.playing = true
+	q.frames(60, 0.0, 0.03)
+	q.photograph(true)
+	q.frames(60, 31.0, 0.032)
+	q.photograph(false)
+	_expect(q.pixels == Quality.PIXELS.high, "High ignores stalls, missing timings and hidden views")
+
+	q.frames(70, 31.0, 0.032)
+	var least := q.window * Quality.METAL_SCALE * Quality.METAL_SCALE
+	_expect(q.pixels == least, "High respects the maximum enlargement of a large window")
+	q.window = 3840.0 * 2160.0
+	q._draw(q.pixels)
+	q.frames(70, 31.0, 0.032)
+	_expect(q.pixels == Quality.METAL_LEAST, "High reacts to sustained GPU load and stops at the minimum")
+	_expect(q._shaded == 4096, "Changing the 3D size keeps High shadows")
+	q.frames(90, 7.0)
+	_expect(q.pixels == Quality.METAL_LEAST, "High waits before raising resolution")
+	q.window = 1.6e6
+	q.frames(480, 7.0)
+	_expect(q.pixels == q.window, "High recovers to the window size")
+	q.window = 5.9e6
+	q.frames(720, 7.0)
+	_expect(q.pixels == Quality.PIXELS.high, "High recovers to its full pixel budget")
+	q.wish = 30.0
+	q._draw(q.pixels)
+	q.frames(90, 26.0, 1.0 / 30.0)
+	_expect(q.pixels == Quality.PIXELS.high, "High respects a lower frame cap")
+	q.wish = 60.0
+	q.frames(90, 26.0, 1.0 / 30.0)
+	_expect(q.pixels < Quality.PIXELS.high, "High follows a faster display after a move")
+	Save.prefs.quality = "medium"
+	q.use(Quality.PIXELS.medium)
+	q.frames(90, 40.0, 0.04)
+	_expect(not q._metal_high and q.pixels == Quality.PIXELS.medium, "Medium stays fixed after High")
+	q.free()
+	Save.prefs.quality = "auto"
+
+
+func _expect(good: bool, what: String) -> void:
+	print("ok    " if good else "WRONG ", what)
+	if not good:
+		_wrong += 1
 
 
 ## Whoever has chosen a size that is too much is told so once, after a while; nobody else is.

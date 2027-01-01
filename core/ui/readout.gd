@@ -36,9 +36,15 @@ func _process(delta: float) -> void:
 	if _sum < 0.5:
 		return
 	var view := get_viewport()
-	var gpu := RenderingServer.viewport_get_measured_render_time_gpu(view.get_viewport_rid())
-	var a := {fps = roundi(_n / _sum), ms = "%.1f" % (_sum / _n * 1000.0), worst = "%.1f" % (_worst * 1000.0), gpu = "%.1f" % gpu, scale = roundi(view.scaling_3d_scale * 100.0)}
-	_words.say(Text.t("ui.readout" if gpu > 0.0 else "ui.readout.short", a))      # a Mac does not say how long its chip works
+	var gpu := Quality.gpu_time(view)
+	var a := {
+		fps = roundi(_n / _sum),
+		ms = "%.1f" % (_sum / _n * 1000.0),
+		worst = "%.1f" % (_worst * 1000.0),
+		gpu = "%.1f" % gpu,
+		scale = roundi(view.scaling_3d_scale * 100.0)
+	}
+	_words.say(Text.t("ui.readout" if gpu > 0.0 else "ui.readout.short", a))
 	_words.reset_size()
 	_words.position = Vector2(48, size.y - 48)
 	_sum = 0.0

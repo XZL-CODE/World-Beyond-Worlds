@@ -326,9 +326,10 @@ func speed(where: String, secs: float) -> void:
 		await get_tree().process_frame
 		var now := Time.get_ticks_usec()
 		took.append((now - last) / 1000.0)
-		chip.append(RenderingServer.viewport_get_measured_render_time_gpu(view))
+		chip.append(Quality.gpu_time(w))
 		last = now
-	RenderingServer.viewport_set_measure_render_time(view, false)
+	if not Quality.high_view(w):
+		RenderingServer.viewport_set_measure_render_time(view, false)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
 	Engine.max_fps = most
 	_draw_for_real(false)
@@ -369,8 +370,9 @@ func cost() -> Vector4:
 	w.mesh_lod_threshold = w.size.x / 1833.0
 	await Snap.take(get_tree(), 2)
 	w.mesh_lod_threshold = was
+	var scene := Quality.scene_view(w).get_viewport_rid()
 	var of := func(kind: RenderingServer.ViewportRenderInfoType, what: RenderingServer.ViewportRenderInfo) -> float:
-		return RenderingServer.viewport_get_render_info(w.get_viewport_rid(), kind, what)
+		return RenderingServer.viewport_get_render_info(scene, kind, what)
 	return Vector4(of.call(RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME),
 		of.call(RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
 		of.call(RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME),
