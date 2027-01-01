@@ -1,7 +1,11 @@
 // The print: exposure, a soft film curve, split toning, a little paper. Reads the finished 3D picture.
 shader_type canvas_item;
 render_mode unshaded, blend_disabled;
+#ifdef DIRECT_PICTURE
+uniform sampler2D u_screen : repeat_disable, filter_linear;
+#else
 uniform sampler2D u_screen : hint_screen_texture, repeat_disable, filter_linear;
+#endif
 uniform sampler2D u_noise : repeat_enable, filter_linear_mipmap;
 uniform float u_exposure = 1.0;
 uniform float u_saturation = 1.0;

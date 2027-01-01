@@ -305,8 +305,14 @@ func _light() -> void:
 	_eye.cull_mask = SEEN
 	add_child(_eye)
 	await _picture()
-	scaling_3d_mode = Quality.scaler()
 	scaling_3d_scale = 0.5
+	# Warm both Metal paths, ending with the one the world will use for its materials.
+	var metal := Quality.supports_metal_high()
+	var high: bool = metal and Save.prefs.quality == "high"
+	if metal:
+		Quality.set_scaler(self, not high)
+		await _picture()
+	Quality.set_scaler(self, high)
 	await _picture()
 	var sun := Sky3D.lamp()
 	sun.shadow_caster_mask = SEEN         # who is hidden throws no shadow either, or the window would wait for the programs of that

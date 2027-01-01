@@ -6,11 +6,16 @@ extends Node
 ## On "auto" fit() tries out how fast this machine draws the world that has just opened, and settles on a size. After that the
 ## size goes down when the pictures stay slow, comes back up once they have been smooth for a while, and goes further if the graphics
 ## chip turns out to have time to spare.
+## On Metal, High fits the 3D picture to 60 fps. The grass density, mesh threshold
+## and shadow map stay on High, even after a resize.
 
 const PIXELS := {low = 1.0e6, medium = 2.1e6, high = 4.2e6}
-const LEAST := 0.9e6                  ## fewer than this looks torn
+const LEAST := 0.9e6                  ## lower limit for the temporal upscalers
+const METAL_LEAST := 0.82e6           ## about 1145 by 715 at 16:10, before antialiasing and enlargement
+const METAL_SCALE := 0.30             ## Post limits MetalFX itself to a 1.75-fold enlargement
+const HIGH_FRAME := 1000.0 / 60.0     ## milliseconds
 const MOST := 4.6e6
-const SMALLEST := 0.34                ## of the width of the screen: Apple's chips cannot enlarge more than three times
+const SMALLEST := 0.34                ## temporal scaling cannot enlarge more than three times
 const SHARE := 0.74                   ## of the time between two pictures that drawing may take: the rest is for surprises
 const STEP := 0.82
 const LATE := 1.04                    ## so many times as long as it should a picture may take, on the average
@@ -49,6 +54,8 @@ var _patience := 60.0                 ## seconds before a step up; longer when t
 var _risen := INF                     ## seconds since the last step up
 var _heard := 0.0                     ## seconds of _chip
 var _chip := PackedFloat32Array()     ## milliseconds the graphics chip took for each picture lately
+var _metal_high := false              ## High with temporal antialiasing and MetalFX spatial scaling
+var _photograph := false              ## use the full High budget while the world stands still
 var _told := false                    ## that the size chosen is too much, see _mention()
 var _shaded := 0                      ## how many points wide the map of the sun's shadows is
 
@@ -61,13 +68,33 @@ static func scaler() -> Viewport.Scaling3DMode:
 	return Viewport.SCALING_3D_MODE_FSR2
 
 
+static func supports_metal_high() -> bool:
+	var rd := RenderingServer.get_rendering_device()
+	return (
+		rd != null
+		and rd.has_feature(RenderingDevice.SUPPORTS_METALFX_TEMPORAL)
+		and rd.has_feature(RenderingDevice.SUPPORTS_METALFX_SPATIAL)
+	)
+
+
+static func high_view(view: Viewport) -> bool:
+	return (
+		Save.prefs.quality == "high"
+		and view.scaling_3d_mode == Viewport.SCALING_3D_MODE_METALFX_SPATIAL
+		and view.use_taa
+	)
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_window().size_changed.connect(func() -> void:
 		if _fitting:
 			fit()                                    # what was timed so far is of another size
 		else:
-			_draw(pixels))
+			_draw(pixels)
+			if _metal_high:
+				_look_again(0.25)
+	)
 	_said = _wish()
 	use(PIXELS.get(_said.get_slice(" ", 0), PIXELS.medium))
 
@@ -92,8 +119,11 @@ func use(many: float) -> void:
 	_calm = 0.0
 	_patience = 60.0
 	_risen = INF
+	_metal_high = Save.prefs.quality == "high" and many == PIXELS.high and supports_metal_high()
+	if _metal_high:
+		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	_draw(_found)
-	_look_again(4.0)
+	_look_again(0.25 if _metal_high else 4.0)
 	var wide := 4096 if pixels >= 1.3e6 else 2048
 	if wide != _shaded:
 		_shaded = wide
@@ -102,17 +132,41 @@ func use(many: float) -> void:
 
 ## The same while somebody plays: all of it but the shadows.
 func _draw(many: float) -> void:
-	pixels = clampf(many, LEAST, MOST)
-	_goal = goal()
-	get_window().scaling_3d_mode = scaler()
+	pixels = clampf(many, METAL_LEAST if _metal_high else LEAST, MOST)
+	_goal = maxf(goal(), HIGH_FRAME) if _metal_high else goal()
 	_scale(pixels)
-	get_window().mesh_lod_threshold = 2.0 if pixels < 1.3e6 else (1.0 if pixels < 3.2e6 else 0.8)
+	var detail: float = PIXELS.high if _metal_high else pixels
+	get_window().mesh_lod_threshold = 2.0 if detail < 1.3e6 else (1.0 if detail < 3.2e6 else 0.8)
 	if is_instance_valid(World.current) and World.current.grass:
-		World.current.grass.amount = clampf(remap(pixels, PIXELS.low, PIXELS.medium, 0.6, 1.0), 0.6, 1.25)
+		var amount := remap(detail, PIXELS.low, PIXELS.medium, 0.6, 1.0)
+		World.current.grass.amount = clampf(amount, 0.6, 1.25)
+
+
+## TAA writes motion in the opaque pass. At full size the spatial upscaler is bypassed.
+static func set_scaler(view: Viewport, metal_high: bool) -> void:
+	if metal_high:
+		view.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_SPATIAL
+		view.use_taa = true
+	else:
+		view.use_taa = false
+		view.scaling_3d_mode = scaler()
 
 
 func _scale(many: float) -> void:
-	get_window().scaling_3d_scale = whole(get_window().size, clampf(sqrt(many / maxf(1.0, _whole())), SMALLEST, 1.0))
+	var view := get_window()
+	set_scaler(view, _metal_high)
+	if _metal_high and _photograph:
+		many = PIXELS.high
+	var minimum := METAL_SCALE if _metal_high else SMALLEST
+	var scale := clampf(sqrt(many / maxf(1.0, _whole())), minimum, 1.0)
+	view.scaling_3d_scale = whole(view.size, scale)
+
+
+## Keep the last playing size for the return from the camera, including after a resize.
+func photograph(on: bool) -> void:
+	_photograph = on
+	if _metal_high:
+		_scale(pixels)
 
 
 ## The engine sorts lamps into tiles of 32 pixels and leaves out a last tile that is only one to three pixels wide or high: no lamp
@@ -147,6 +201,7 @@ func _limit() -> void:
 ## Settles on a size for the world that is open now.
 func fit() -> void:
 	_said = _wish()
+	_metal_high = false
 	_turn += 1
 	var mine := _turn
 	_fitting = false
@@ -262,6 +317,8 @@ func _try(many: float) -> Vector2:
 
 
 func _process(delta: float) -> void:
+	if _metal_high:
+		_high_frame(delta)
 	if PIXELS.has(Save.prefs.quality):
 		_mention(delta)
 		return
@@ -296,7 +353,7 @@ func _process(delta: float) -> void:
 		_listen(delta)
 
 
-## A size somebody has chosen is never changed. But who chose one that is too much for this machine is told so, once.
+## Warn once if the chosen quality stays slow.
 func _mention(delta: float) -> void:
 	if _told or Save.prefs.quality == "low" or not _played():
 		_late = 0.0
@@ -307,6 +364,50 @@ func _mention(delta: float) -> void:
 		_told = true
 		_late = 0.0
 		Ui.toast("ui.slow")
+
+
+## High can use a faster screen without chasing its refresh rate at the expense of detail.
+## Only react to GPU load. A pause, a single long frame or an idle GPU is no reason to shrink.
+func _high_frame(delta: float) -> void:
+	if _photograph or not _played() or not drawn():
+		_look_again(0.25)
+		return
+	_rest -= delta
+	if _rest > 0.0:
+		return
+	var gpu := _chip_took()
+	if gpu <= 0.0 or not is_finite(gpu):
+		return
+	_chip.append(gpu)
+	_heard += minf(delta, _goal * 0.002)
+	if _heard < 0.3 or _chip.size() < 12:
+		return
+
+	_goal = maxf(goal(), HIGH_FRAME)               # the window may have moved to another display
+	_chip.sort()
+	var cost := _chip[_chip.size() * 4 / 5]
+	var frame := _heard * 1000.0 / _chip.size()
+	var ceiling := minf(PIXELS.high, _whole())
+	var least := maxf(METAL_LEAST, _whole() * METAL_SCALE * METAL_SCALE)
+	var current := minf(pixels, ceiling)
+	var next := current
+	if cost > _goal * 0.95 or (cost > _goal * 0.9 and frame > _goal * 1.02):
+		# There is a fixed cost even at the smallest size. Step down decisively in a heavy view.
+		var ratio := _goal * 0.84 / cost
+		next = maxf(least, current * clampf(ratio * ratio, 0.35, STEP))
+		_smooth = 0.0
+	elif cost < _goal * SHARE and current < ceiling:
+		_smooth += _heard
+		if _smooth >= 2.5:
+			next = minf(ceiling, current * clampf(_goal * 0.86 / cost, 1.15, 1.5))
+	else:
+		_smooth = 0.0
+	_chip.clear()
+	_heard = 0.0
+	if next != current and ceiling > least:
+		pixels = next
+		_scale(pixels)
+		_look_again(0.25)                       # let timings from the previous buffers drain
 
 
 ## No step was made a moment ago that might be to blame.
@@ -460,6 +561,25 @@ func _up(many: float) -> void:
 	_smooth = _patience - 9.0                        # once it goes up, one step may follow the other
 
 
+## The print and lettering stay on the window when Post draws the world separately.
+static func scene_view(view: Viewport) -> Viewport:
+	if is_instance_valid(World.current) and is_instance_valid(World.current.post):
+		var picture := World.current.post.picture
+		if is_instance_valid(picture) and view == World.current.get_window():
+			return picture
+	return view
+
+
+## A missing 3D timing must not look like a very fast frame.
+static func gpu_time(view: Viewport) -> float:
+	var elapsed := RenderingServer.viewport_get_measured_render_time_gpu(view.get_viewport_rid())
+	var scene := scene_view(view)
+	if scene == view or elapsed <= 0.0:
+		return elapsed
+	var rendered := RenderingServer.viewport_get_measured_render_time_gpu(scene.get_viewport_rid())
+	return elapsed + rendered if rendered > 0.0 else 0.0
+
+
 ## Milliseconds the graphics chip took for the last picture; 0 where it does not tell.
 func _chip_took() -> float:
-	return RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())
+	return gpu_time(get_viewport())
