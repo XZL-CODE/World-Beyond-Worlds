@@ -12,6 +12,9 @@ var _keep: Array[Resource] = []
 var _blocks: Array[Dictionary] = []     # {at, far (metres), whole: Array[RID], parts: Array[RID], is_far}
 var _dressed: Dictionary = {}           # mesh of a prop -> the same with a crowd's materials
 var _eye := Vector3.INF
+var _small := false
+var _plants: Array[RID] = []
+var _ranges := PackedVector4Array()     # normal near and far, then near and far for a smaller 3D picture
 
 
 func _exit_tree() -> void:
@@ -25,6 +28,8 @@ func _exit_tree() -> void:
 	_keep.clear()
 	_blocks.clear()
 	_dressed.clear()
+	_plants.clear()
+	_ranges.clear()
 
 
 ## cell: metres across the small squares; the finest level is drawn a little further than it asks for by that much.
@@ -39,6 +44,7 @@ func add(land: LandData, list: String, props: Array, reach := 1200.0, solid := -
 		data.append(PropData.of(p))
 		_keep.append(data[-1])
 	var last := data[0].levels.size() - 1
+	var foliage := list in ["bamboo", "tree", "willow"] and Quality.supports_metal_high()
 	var switch := maxf(data[0].from[last], 90.0) + cell
 	var blocks := {}
 	for k in range(0, a.size(), 8):
@@ -67,10 +73,24 @@ func add(land: LandData, list: String, props: Array, reach := 1200.0, solid := -
 					var near := 0.0 if level == 0 else d.from[level] + cell * 0.35
 					var throws := shadows and near < 90.0
 					var by := mini(maxi(level + 1, caster), last)
-					parts.append(_draw(d, level, ts, near, minf(far, reach), throws and by == level))
+					far = minf(far, reach)
+					parts.append(_draw(d, level, ts, near, far, throws and by == level))
+					if foliage and level > 0:
+						# The finest branches and the distance to the last tree stay the same.
+						var start := _handover(near) if level > 1 else near
+						var end := _handover(far) if level < last else far
+						_remember(parts[-1], near, far, start, end)
 					if throws and by > level:
-						parts.append(_draw(d, by, ts, near, minf(far, reach), true))
-						RenderingServer.instance_geometry_set_cast_shadows_setting(parts[-1], RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+						parts.append(_draw(d, by, ts, near, far, true))
+						RenderingServer.instance_geometry_set_cast_shadows_setting(
+							parts[-1], RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+						)
+						# Bamboo has two shadow shapes. Move their common boundary together.
+						if foliage and list == "bamboo":
+							if level == 1:
+								_remember(parts[-1], near, far, near, far * 0.5)
+							elif level == 2:
+								_remember(parts[-1], near, far, near * 0.5, far)
 				if solid >= 0.0:
 					for t in ts:
 						_shape(body, d, t, solid)
@@ -87,8 +107,37 @@ func add(land: LandData, list: String, props: Array, reach := 1200.0, solid := -
 			_blocks.append({box = box, far = switch, whole = all, parts = parts, is_far = false})
 
 
-## Chooses between cells and whole blocks. Call it often; it only works when the eye has moved.
+## At half resolution the thin leaves cover less than a pixel well before the usual
+## change to broader leaves. Keep the first 54 metres intact even in the heaviest view.
+static func _handover(distance: float) -> float:
+	return minf(distance, maxf(54.0, distance * 0.5))
+
+
+func _remember(r: RID, near: float, far: float, start: float, end: float) -> void:
+	if near != start or far != end:
+		_plants.append(r)
+		_ranges.append(Vector4(near, far, start, end))
+
+
+func _fit_leaves() -> void:
+	var window := get_window()
+	var small := (
+		Quality.high_view(window)
+		and window.scaling_3d_scale < 0.99
+		and window.size.y * window.scaling_3d_scale < (1050.0 if _small else 960.0)
+	)
+	if small == _small:
+		return
+	_small = small
+	for i in _plants.size():
+		var r := _ranges[i]
+		_range(_plants[i], r.z if small else r.x, r.w if small else r.y)
+
+
+## A change of resolution can happen while the eye is still.
 func follow(eye: Vector3) -> void:
+	if not _plants.is_empty():
+		_fit_leaves()
 	if eye.distance_squared_to(_eye) < 4.0:
 		return
 	_eye = eye
@@ -125,12 +174,18 @@ func _draw(d: PropData, level: int, ts: Array[Transform3D], near: float, far: fl
 	rs.multimesh_set_buffer(m, f)
 	var r := rs.instance_create2(m, get_world_3d().scenario)
 	rs.instance_set_transform(r, Transform3D(Basis(), mid))
-	rs.instance_geometry_set_visibility_range(r, near, far, 0.0 if near == 0.0 else 1.0, 1.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
+	_range(r, near, far)
 	if not shadows:
 		rs.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 	_meshes.append(m)
 	_drawn.append(r)
 	return r
+
+
+func _range(r: RID, near: float, far: float) -> void:
+	RenderingServer.instance_geometry_set_visibility_range(
+		r, near, far, 0.0 if near == 0.0 else 1.0, 1.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED
+	)
 
 
 func _dress(d: PropData, level: int) -> ArrayMesh:
