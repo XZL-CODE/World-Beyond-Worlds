@@ -17,9 +17,24 @@ people who make the models, the great creatures and the stories: the names and m
    `<world>.toast.passer` the first time one has them before one's eyes). Two worlds wait a little: World 1 until one has the umbrella, World 2
    until one is over the lake (`_may_come()`). One or two people have something to say about it, `<world>.<id>.seen.1`: the first thing in
    their small talk as soon as the giant has gone by, and never before. Whoever it was tells of the small thing they walked past in their own world, among their ordinary lines (`idle`).
-6. **The warden** wakes when the third beacon burns, waits at a place that is easy to reach, and carries the traveller out through the
+6. **The warden** wakes when all three beacons burn and everybody in the world has been helped (`World.may_leave()`; from the second round on the
+   beacons are enough), waits at a place that is easy to reach, and carries the traveller out through the
    sky: `await break_out(curve, pane, shots, ["<world>.up.1", "<world>.up.2"], "<next>")`. The two lines `up.1`, `up.2` are read on the way;
-   then `<next>.rise.1`, `<next>.rise.2` on blank paper while the next world loads.
+   then `<next>.rise.1`, `<next>.rise.2` on blank paper while the next world loads. Before that the traveller is asked whether to go (`set_off()`).
+7. **Who waits** is what the goal line turns to when the beacons burn: the world's `request(who)` says what there is to do next for that person.
+
+## The one who went before
+
+Chu, the keeper in world 6, carried a lantern out of world 1 when Deng was eight. The oil for the village lamp was borrowed from her, and Chu
+said they would be right back. Days go faster the further in one is: Deng is old by now, while the ferrywoman of world 2 has waited thirty years for her fare. Nobody tells this at once:
+
+- Deng says that the three fires were not enough then either: somebody on the island was still waiting. That is the rule of every world.
+- One person in each world remembers somebody with a lantern (`weiniang.there.4`, `shasha.after.3`, `geng.thanks.4`, `diandian.thanks.4`,
+  `diniang.after.3`), each in passing.
+- When everybody in one of the worlds 1 to 5 has been helped, the traveller is handed a note of Chu's (`<world>.note.*`, kept as `note/chu`, read again in the
+  nest). They grow shorter of certainty: first "right back", then "a day or two", then "more than two, anyway",
+  then the comfort that the clock has stopped, and last that it had not.
+- Chu fills the borrowed flask and gives it to the traveller (`item.oil`). At the homecoming it goes back to Deng before the round closes.
 
 Lamps stand at `lamp_1` … `lamp_12` of the land. Each has a name on the map: `<world>.lamp.<id>`. Hush places: 4 or 5 a world, 3 to 7 shades each; strength 1, 1, 2, 2, 3 in worlds 2 to 6. At least one
 lies across the way to every beacon, never on the way to the first person.

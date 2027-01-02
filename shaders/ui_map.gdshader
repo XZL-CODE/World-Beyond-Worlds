@@ -8,13 +8,21 @@ uniform vec4 u_land = vec4(1536.0, 2049.0, -80.0, 160.0);   // span, samples, lo
 uniform float u_reach = 640.0;                                 // metres from the middle to the edge of the map
 uniform float u_pixels = 860.0;                                // size of the map
 uniform float u_water = 1.0;
+uniform vec2 u_middle = vec2(0.0);                             // what lies in the middle of the map, in metres
+uniform float u_turn = 0.0;                                    // how far the land is turned
+uniform float u_loose = 0.0;                                   // 1: it lies over the picture and not on a page
 uniform vec3 u_paper : source_color = vec3(0.914, 0.894, 0.847);
 uniform vec3 u_ink : source_color = vec3(0.137, 0.149, 0.169);
 uniform vec3 u_low : source_color = vec3(0.70, 0.72, 0.56);
 uniform vec3 u_high : source_color = vec3(0.70, 0.64, 0.54);
 uniform vec3 u_sea : source_color = vec3(0.45, 0.60, 0.65);
 
-vec2 land_uv(vec2 uv) { return (uv - 0.5) * 2.0 * u_reach / u_land.x + 0.5; }
+vec2 land_uv(vec2 uv) {
+	vec2 d = (uv - 0.5) * 2.0 * u_reach;
+	float c = cos(u_turn);
+	float s = sin(u_turn);
+	return (vec2(d.x * c + d.y * s, d.y * c - d.x * s) + u_middle) / u_land.x + 0.5;
+}
 float metres(vec2 uv, float lod) { return u_land.z + textureLod(u_height, land_uv(uv), lod).r * u_land.w; }
 
 // distance in screen points to the nearest level of f
@@ -78,5 +86,6 @@ void fragment() {
 	float edge = (r - 0.965) * u_pixels * 0.5;
 	c = mix(c, u_ink, (1.0 - smoothstep(0.8, 1.9, abs(edge))) * 0.9);
 	c = mix(c, u_ink, (1.0 - smoothstep(0.2, 1.0, abs(edge + 7.0))) * 0.55);
+	c = mix(c, u_paper, (1.0 - smoothstep(0.0, 1.0, abs(edge + 3.5) - 2.0)) * u_loose);
 	COLOR = vec4(c, (1.0 - smoothstep(0.0, 1.4, edge - 1.2)) * COLOR.a);
 }

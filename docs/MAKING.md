@@ -28,7 +28,7 @@ and models can be made side by side; `python3 tools/bake/promises.py [world]` sa
 
 ## Everyday commands
 
-The game needs Godot and nothing else. The scripts that make its things need Python 3 with four packages; those for the sounds also `ffmpeg`,
+To work on it, the game needs Godot and nothing else. The scripts that make its things need Python 3 with four packages; those for the sounds also `ffmpeg`,
 the one for the typefaces `fonttools`, `brotli` and `npm`. They are written for a Mac as well as for Linux. The packages get a folder of their own:
 
 ```bash
@@ -38,7 +38,7 @@ python3 -m venv .venv && source .venv/bin/activate && pip install numpy scipy nu
 ```bash
 tools/dev.sh import                                 # after adding a class_name script, texture or sound
 tools/dev.sh check                                  # every script and shader loads, and no shader does what a Mac cannot
-tools/tests.sh                                      # all tests that need no screen, 106 runs; tools/tests.sh sandfall: those of one world
+tools/tests.sh                                      # all tests that need no screen, 107 runs; tools/tests.sh sandfall: those of one world
 python3 tools/bake/rocks.py                         # models  -> build/mesh/<name>.mesh
 tools/dev.sh view out.png lighthouse --marks        # a look at build/mesh in two seconds, without the engine and without a queue
 tools/dev.sh pack lighthouse mirror                 #         -> props/<name>.res
@@ -55,7 +55,7 @@ tools/needs.sh                                      # what the worlds are drawn 
 RES=2560x1280 tools/dev.sh run --fixed-fps 60 res://tools/bake/title.tscn -- isles      # the picture that hangs on the title page at first
 ```
 
-`tools/tests.sh` runs everything below that needs no screen, three at a time; on four cores all 106 runs take an hour and a half to two hours.
+`tools/tests.sh` runs everything below that needs no screen, three at a time; on four cores all 107 runs take an hour and a half to two hours.
 `tools/tests.sh list` tells what they are. The two that need a screen, `start` and `gaps`, are run by hand.
 
 One by one, without a screen unless it says otherwise: `godot --headless --path . --fixed-fps 60 <scene> -- <arguments>`, exit code 0 when all is well:
@@ -71,7 +71,9 @@ One by one, without a screen unless it says otherwise: `godot --headless --path 
 | `res://tests/ways.tscn -- isles` | the wisp's way: from the arrival to every beacon, lamp, person, thing and rising air, back, and from each to the next. It has to come near, take no step that nobody can take, and go through no wall. Then from 250 places at random, hollows and ledges too, back to the arrival and to a beacon, and never up a wall; and from the edges of bridges and the ground below them, beginning underfoot |
 | `res://tests/passage.tscn -- isles` | the warden and the ride out of the world, until the next one is entered |
 | `res://tests/back.tscn -- celadon` | somebody just carried into the next world turns round at once and goes back by the map: the way on must still be there |
-| `res://tests/homecoming.tscn` | the ending |
+| `res://tests/updates.tscn` | a newer version is found, fetched over a line that breaks, proved and put in the place of the old one; nothing that is not signed is believed; the page fits in both languages |
+| `res://tests/map.tscn -- isles` | the map: every sign can be picked and leads there, marks are walked in their order, the small map keeps clear of the words in all four corners, and nobody leaves while somebody still waits |
+| `res://tests/homecoming.tscn` | the ending: the oil goes back to Deng, and the next round begins |
 | `res://tests/ring.tscn -- [first world]` | all six worlds, the ending and the start of the second round without closing the game, with the memory in use at every border; about half an hour |
 | `res://tests/words.tscn` | every text key exists in both languages, every letter exists in the fonts, a journey survives saving |
 | `res://tests/careless.tscn -- isles 4 7` | four minutes of a careless player, number seven: random keys, walking off in the middle of a talk, menus in mid-air, other worlds, back to the title. Asks all the time whether everything is in order; prints `ERROR` and `WRONG` lines |
@@ -99,6 +101,32 @@ Default size is 960×540 (`RES=640x360` is faster). The first picture of a run t
 ask for several at once. Work out shapes, proportions and colours with `view`, which has no queue, and come to `show` and `play` to
 finish. Always look at your pictures with the Read tool and judge them like an art director. Write pictures and scratch files to
 `$OUT`, never into the repository.
+
+## Releases and updates
+
+A release is one merge into `main`:
+
+1. `python3 tools/release/release.py set 1.4.1` writes the version into `project.godot` and `export_presets.cfg`.
+2. Say what is new in `tools/release/notes.md`, in Chinese and in English, for players, seven lines at most: the game shows this text.
+3. `python3 tools/release/release.py check`, commit, merge.
+
+Because `notes.md` has changed, `.github/workflows/release.yml` starts on GitHub: it exports both packages (`tools/release/build.sh`, which also works by
+hand), runs `tests/updates.tscn`, signs, asks the game itself whether it would believe the result (`tools/release/believe.tscn`), uploads everything to a
+draft and only then publishes it. If a step fails, the release stays a draft nobody else sees; mend it and start the workflow again under Actions → Release →
+Run workflow. **What has been published is never changed**: the workflow leaves it alone, and a fault in it is mended by the next version, since the game
+only ever goes to a higher one.
+
+The signature needs two secrets in the settings of the repository, `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. It is the author's
+minisign key, shared with other programs of theirs; the public half is `KEY` in `core/updates.gd`. With a new key the games out there believe nothing any
+more and have to be replaced by hand.
+
+How the game finds it (`core/updates.gd`, the page is `core/ui/pages/update.gd`): `releases/latest/download/latest.json` always leads to the newest published
+release. In it lie the manifest as text, with version, notes, and address, size and SHA-256 of each package, and the signature over exactly that text
+(`core/minisign.gd`; the engine knows neither Ed25519 nor BLAKE2b). So only the small manifest is checked with the slow signature in GDScript, and the packages
+with the engine's own SHA-256. The package comes in pieces and goes on where it stopped. It is laid beside the game, and the two change names as the very last
+thing in `Main.leave()`, because the engine reads from its package as long as it runs. On a Mac a small shell line waits until the game is gone and opens it
+again; on Windows, where a running program can be renamed but not deleted, the next start takes the old file away. A game run from the source never
+replaces anything.
 
 ## Working side by side
 

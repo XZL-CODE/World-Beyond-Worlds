@@ -7,6 +7,7 @@ config/name="World Beyond Worlds"
 config/name_localized={
 "zh": "界外有界"
 }
+config/version="1.4.0"
 config/description="A nested universe: explore a world, then rise into the larger one that holds it."
 run/main_scene="res://core/main.tscn"
 config/icon="res://art/icon.png"
@@ -21,6 +22,7 @@ Text="*res://core/text.gd"
 Keys="*res://core/keys.gd"
 Game="*res://core/game.gd"
 Sound="*res://core/sound.gd"
+Updates="*res://core/updates.gd"
 Ui="*res://core/ui/ui.gd"
 
 [display]

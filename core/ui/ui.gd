@@ -13,6 +13,7 @@ const PAGES := {
 	title = preload("res://core/ui/pages/title.gd"), menu = preload("res://core/ui/pages/menu.gd"), map = preload("res://core/ui/pages/map.gd"),
 	help = preload("res://core/ui/pages/help.gd"), settings = preload("res://core/ui/pages/settings.gd"),
 	picture = preload("res://core/ui/pages/picture.gd"), guide = preload("res://core/ui/pages/guide.gd"),
+	update = preload("res://core/ui/pages/update.gd"), corner = preload("res://core/ui/pages/corner.gd"),
 }
 const HANDS: Array[String] = ["use", "jump", "pulse", "menu", "map", "help", "boon", "picture", "ui_accept", "ui_cancel"]
 
@@ -113,8 +114,8 @@ func toast(key: String, args := {}) -> void:
 
 
 ## The one goal on screen. at: where, or Vector3.INF. have/most: a count, 0 for none.
-func goal(key: String, at := Vector3.INF, have := 0, most := 0) -> void:
-	hud.goal(key, at, have, most)
+func goal(key: String, at := Vector3.INF, have := 0, most := 0, args := {}) -> void:
+	hud.goal(key, at, have, most, args)
 
 
 ## Offers three boons and returns the one picked. The world stands still meanwhile.
@@ -238,9 +239,6 @@ func _on_asked(what: String, about: String) -> void:
 		"lamp":
 			_close_all()
 			lamp_chosen.emit(about)
-		"beacon":
-			_close_all()
-			World.current.head_for(about)
 		"journey":
 			_close_all()
 			_leave_world()
@@ -289,6 +287,7 @@ func _on_pref(id: String) -> void:
 		Prefs.fullscreen(get_tree().root)
 	if id == "text_size":
 		get_tree().call_group("inked", "refresh")
+	hud.refresh()
 	prefs_changed.emit()
 
 

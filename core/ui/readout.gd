@@ -46,7 +46,7 @@ func _process(delta: float) -> void:
 	}
 	_words.say(Text.t("ui.readout" if gpu > 0.0 else "ui.readout.short", a))
 	_words.reset_size()
-	_words.position = Vector2(48, size.y - 48)
+	_words.position = Vector2(48 if Save.prefs.small_map != "bl" else size.x - 48 - _words.size.x, size.y - 48)
 	_sum = 0.0
 	_worst = 0.0
 	_n = 0

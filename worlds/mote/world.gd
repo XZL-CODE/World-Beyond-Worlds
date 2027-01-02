@@ -448,9 +448,22 @@ func goals() -> Array[Dictionary]:
 	g.id = task_name
 	g.done = task.done
 	var out: Array[Dictionary] = [g]
-	if _done:
+	if _done and _awaited():
+		out.append({id = "on", text = "mote.goal.home", at = way_home + Vector3.UP if _free else Vector3.INF, done = func() -> bool: return false})
+	elif _done:
 		out.append({id = "on", text = "mote.goal.on", at = _inner.position + Vector3.UP if _free else Vector3.INF, done = func() -> bool: return false})
 	return out
+
+
+## Whether somebody outside has sent the traveller in here and wants to hear what it was like.
+func _awaited() -> bool:
+	var from: String = Game.mote.get("home", "")
+	match from:
+		"isles":
+			return Game.has("story", "li", from) and not Game.has("folk", "li", from)
+		"sandfall":
+			return Game.mote.keep == "bottle" and Game.has("story", "sandfall.liu", from) and not Game.has("folk", "liu", from)
+	return false
 
 
 ## Done: light runs round the wall, and the ways on appear.

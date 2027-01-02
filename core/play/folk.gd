@@ -108,6 +108,7 @@ func talk() -> void:
 	else:
 		await chat()
 	talking = false
+	world.road.heard(id)
 	if is_instance_valid(p):
 		p.figure.gaze = Vector3.INF
 		p.cam.release(1.2)

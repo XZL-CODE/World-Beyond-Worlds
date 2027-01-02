@@ -30,6 +30,7 @@ func _ready() -> void:
 	_note = Words.make("", 22, "text", "paper", 460)
 	add_child(_note)
 	resized.connect(_lay)
+	Updates.changed.connect(_on_update)
 	_fill()
 
 
@@ -38,15 +39,28 @@ func _fill() -> void:
 	_doing = ["new", "guide", "lang", "settings", "quit"]
 	if Save.has_journey():
 		_doing.push_front("continue")
+	if Updates.found:
+		_doing.insert(_doing.size() - 1, "update")
 	if _sure:
 		_doing = ["sure", "unsure"]
 	for d in _doing:
-		_list.add("ui.title." + d, 34, "paper")
+		var c := _list.add("ui.title." + d, 34, "paper")
+		if d == "update":
+			c.words.args = {v = Updates.found.version}
 	_note.key = "ui.title.ask" if _sure else ""
 	_note.text = Text.t(_note.key) if _sure else ""
 	if _sure:
 		_list.show_at(1, false)
 	_lay.call_deferred()
+
+
+## A newer version has been found while somebody was looking at this page: one line more, and the same one stays chosen.
+func _on_update() -> void:
+	if _sure or Updates.found.is_empty() or _doing.has("update"):
+		return
+	var was := _doing[_list.at]
+	_fill()
+	_list.show_at(_doing.find(was), false)
 
 
 func _lay() -> void:
@@ -175,7 +189,7 @@ func _on_pick(i: int) -> void:
 			Save.prefs.lang = "en" if Text.lang == "zh" else "zh"
 			asked.emit("prefs", "lang")
 			_lay.call_deferred()
-		"guide", "settings": asked.emit("open", _doing[i])
+		"guide", "settings", "update": asked.emit("open", _doing[i])
 		"quit": asked.emit("quit", "")
 
 

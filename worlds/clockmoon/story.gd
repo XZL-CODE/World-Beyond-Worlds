@@ -410,8 +410,11 @@ func _children_play() -> void:
 func _marks() -> void:
 	people.geng.wants = Game.count("lamp") > 0 and not Game.has("folk", "geng")
 	people.xiaohan.wants = Game.has("hush", "square") and not _done("rabbit.go")
+	for who: String in ["xiaohan", "dahan", "lichun"]:
+		if _done("rabbit.3"):
+			people[who].wants = not Game.has("folk", who)
 	people.macaque.wants = not Game.has("folk", "macaque")
-	people.aqiao.wants = not Game.has("folk", "aqiao") and (not _done("runners") or Game.bag.has("letter") or not _done("aqiao"))
+	people.aqiao.wants = not Game.has("folk", "aqiao") and (not _done("runners") or Game.bag.has("letter") or not _done("aqiao.free"))
 	people.fox.wants = not _done("fox") or (_owed() > 0 and _paid())
 
 
@@ -442,7 +445,7 @@ func _talk_geng() -> void:
 	elif not Game.has("folk", "geng"):
 		await f.say("clockmoon.geng.thanks.")
 		f.thank()
-	elif Game.count("beacon") >= 3:
+	elif may_leave():
 		await f.say("clockmoon.geng.dawn.")
 	elif Game.count("beacon") > 0 and not _done("geng.moved"):
 		_note("geng.moved")
@@ -468,7 +471,7 @@ func _talk_child(who: String) -> void:
 		f.figure.play("cheer")
 		await f.say("clockmoon.%s.thanks." % who)
 		f.thank()
-	elif Game.count("beacon") >= 3:
+	elif may_leave():
 		await f.say("clockmoon.%s.dawn." % who)
 	else:
 		await f.chat()
@@ -792,8 +795,7 @@ func begin(_first: bool) -> void:
 		rabbit.visible = false
 	if Game.lamp == "works" and not Game.has("beacon", "gears"):
 		_back_on_the_slope()
-	if Game.count("beacon") >= 3 and not Game.finished():
-		warden()
+	stir()
 
 
 ## Whoever left in the middle of the works is let in again on the step they had reached.
@@ -826,6 +828,39 @@ func goals() -> Array[Dictionary]:
 		var waits := cocoon.lying
 		out.append({text = "clockmoon.goal.moth" if waits else "clockmoon.goal.tree", at = cocoon.seat.global_position if waits else place("moth_tree") + Vector3(-7, 1, -7), done = func() -> bool: return false})
 	return out
+
+
+func request(who: String) -> Dictionary:
+	match who:
+		"geng":
+			if Game.can("melt"):
+				return back_to(who) if _done("door") else {text = "clockmoon.goal.door", at = door.global_position + Vector3.UP}
+		"xiaohan", "dahan", "lichun":
+			if _done("rabbit.3"):
+				return back_to(who)
+			var was := chosen
+			chosen = "lantern"
+			var g := _beacon_goal()
+			chosen = was
+			return g
+		"macaque":
+			if Game.bag.has("persimmon"):
+				return back_to(who)
+			if _done("macaque"):
+				return {text = "clockmoon.goal.macaque.persimmon", at = thing("persimmon")}
+		"aqiao":
+			if Game.bag.has("letter"):
+				return back_to(who)
+			if _done("aqiao") and not _done("runners"):
+				return {text = "clockmoon.goal.aqiao.sledge", at = sledge.top() + Vector3.UP}
+			if _done("aqiao.free"):
+				return {text = "clockmoon.goal.aqiao.letter", at = at(LETTER.x, LETTER.z, 0.6)}
+		"fox":
+			if _owed() > 0:
+				if _paid():
+					return back_to(who)
+				return {text = "clockmoon.goal.fox.lights", at = glimmers.nearest(player.global_position), have = func() -> int: return 10 - clampi(_owed() - Game.count("glimmer"), 0, 10), most = 10}
+	return {}
 
 
 func _beacon_goal() -> Dictionary:

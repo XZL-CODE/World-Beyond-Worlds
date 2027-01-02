@@ -14,6 +14,7 @@ const LINES := {
 	"goal.lamps": ["看清小灯明灭的次序，照样点亮", "Watch the order in which the lamps blink, then kindle them in the same order"],
 	"goal.colour": ["找到还留着颜色的地方", "Find the places that still have their colour"],
 	"goal.bird": ["跟上那只鸟", "Follow the bird"],
+	"goal.home": ["走进光柱，回去告诉等你的人", "Step into the pillar of light, and go and tell the one who is waiting"],
 	"goal.on": ["走进那件小东西，再深一重，光也更多；走进光柱，就回去了", "Step into the next little world for more light, or into the pillar of light to go back"],
 
 	"use.out": ["顺着光回去", "Leave by the light"],

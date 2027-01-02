@@ -6,6 +6,7 @@ const Snap := preload("res://tools/snap.gd")
 const Ear := preload("res://tests/careless.gd").Ear
 var ear := Ear.new()
 var clock := 0.0
+var _oil := false
 
 
 func _ready() -> void:
@@ -21,6 +22,7 @@ func _run() -> void:
 	Keys.bot = true
 	Game.fresh()
 	Game.learn("glide")
+	Game.take("oil")
 	Game.world = "candlestar"
 	var main := Main.new()
 	main.name = "Main"
@@ -35,6 +37,11 @@ func _run() -> void:
 		var p := main.player
 		if p and not p.held:
 			var g: String = Ui.hud.get("_goal_key") if Ui.hud.get("_goal_key") else ""
+			if g == "isles.goal.oil" and int(clock * 2.0) % 4 == 0 and not Ui.speech.busy():
+				_oil = true
+				p.warp(main.world.people.deng.global_position + Vector3(0.9, 0.3, 0.9), 0.0)
+			if g == "isles.goal.oil" or Ui.speech.busy():
+				await _tap("use")
 			var spots := get_tree().get_nodes_in_group("spots")
 			for n in main.world.get_children():
 				if n is Spot and n.enabled and n.label in ["ui.use.take", "ui.use.put"] and int(clock * 2.0) % 6 == 0:
@@ -47,6 +54,8 @@ func _run() -> void:
 						said = n.label
 						print("%.1f s: %s" % [clock, n.label])
 					break
+		elif Ui.speech.busy():
+			await _tap("use")
 		if a.size() and clock >= float(a[0]):
 			var s: String = a.pop_front()
 			(await Snap.take(get_tree())).save_png("%s/h_%s.png" % [out, s])
@@ -56,4 +65,14 @@ func _run() -> void:
 			get_tree().quit(1)
 			return
 	print("%.1f s: round %d has begun in %s" % [clock, Game.cycle, main.world.id])
-	get_tree().quit(0 if ear.quiet() else 1)
+	print("the oil has been given back" if _oil and not Game.bag.has("oil") else "WRONG: nobody gave the oil back")
+	get_tree().quit(0 if ear.quiet() and _oil and not Game.bag.has("oil") else 1)
+
+
+func _tap(key: String) -> void:
+	Input.action_press(key)
+	for i in 3:
+		await get_tree().process_frame
+	Input.action_release(key)
+	for i in 6:
+		await get_tree().process_frame

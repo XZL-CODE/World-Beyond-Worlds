@@ -83,6 +83,10 @@ white, pale yellow, violet or blue.
   lantern, gather, jump, kindle, pulse, glide.
 - One goal line is always on screen, with a count, a marker in the world and its distance. Where there is a choice it points to the
   nearest, and stays with that one until it is done or another is much nearer: a mark that jumps to and fro leads nobody anywhere.
+- The map says what is needed to leave (beacons, people) apart from what is up to the player (lamps, homes, vistas, summits). People who wait
+  are red, those who have been helped are pale. Vistas and summits appear only once they have been found. Any sign can be picked: the way
+  there is drawn, and the goal line follows it until one has arrived or lets it go (`core/play/road.gd`). A click on the land puts down a
+  numbered mark, up to twelve, walked in order. The small map (`core/ui/small_map.gd`) shows the same way; corner, size and turning are settings.
 - **Q** sends a guide wisp along the way to the goal. Prompts show the key to press. **H** shows every control.
 - Hands may be clumsy. Whoever just keeps the umbrella open in rising air is held in its middle and carried to the top, and
   leaves it by pushing forward. With wings, holding on alone is to stand in the air and climb slowly; push forward and one

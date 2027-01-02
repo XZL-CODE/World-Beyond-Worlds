@@ -34,6 +34,7 @@ var mote: Dictionary = {}            ## while inside a keepsake: {seed, kind, de
 var seconds := 0.0
 var steps: Dictionary = {}           ## onboarding cards already done
 var lights: Dictionary = {}          ## world -> [[x, y, z], ...]: what burns there, to be seen from the world above
+var marks: Dictionary = {}           ## world -> [[x, y, z], ...]: the traveller's own marks on its map, in the order they were made
 var trace: Array = []                ## how the traveller walked in the very first minute, see core/trace.gd
 
 
@@ -60,6 +61,7 @@ func fresh() -> void:
 	seconds = 0.0
 	steps = {}
 	lights = {}
+	marks = {}
 	trace = []
 
 
@@ -87,8 +89,9 @@ func next_round() -> void:
 	cycle += 1
 	world = "isles"
 	books = {isles = {story = {lantern = true}}}
-	bag = {}
+	bag = {oil = 1} if bag.has("oil") else {}      # borrowed, and on its way home
 	lights = {}
+	marks = {}
 	lamp = ""
 	rests = {}
 	homing = true
@@ -311,7 +314,7 @@ func leave_mote() -> Array:
 
 ## ---- the journey on disk
 
-const KEPT: Array[String] = ["world", "cycle", "level", "light", "boons", "abilities", "flame", "waiting", "bag", "books", "lamp", "rests", "homing", "depth", "seconds", "steps", "lights", "trace"]
+const KEPT: Array[String] = ["world", "cycle", "level", "light", "boons", "abilities", "flame", "waiting", "bag", "books", "lamp", "rests", "homing", "depth", "seconds", "steps", "lights", "marks", "trace"]
 
 
 func store() -> void:
@@ -334,4 +337,9 @@ func recall() -> bool:
 	for k in KEPT:
 		if d.has(k):
 			set(k, int(d[k]) if get(k) is int else d[k])
+	if not d.has("marks"):
+		# written before 1.5, when three fires were enough: what has woken since does not go back to sleep
+		for w: String in WORLDS:
+			if count("beacon", w) >= 3 and not finished(w):
+				book("story", w).free = 1
 	return true

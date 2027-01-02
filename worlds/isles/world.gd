@@ -543,7 +543,14 @@ func _knows(f: Folk) -> void:
 
 func _talk_deng() -> void:
 	var f: Folk = people.deng
-	if not Game.has("story", "lantern"):
+	if Game.bag.has("oil"):
+		await f.say("isles.deng.oil.")
+		await Ui.talk(f, ["isles.deng.late"] as Array[String])
+		await Ui.choose(["isles.deng.answer.wind", "isles.deng.answer.far"] as Array[String])
+		await f.say("isles.deng.kept.")
+		Game.give("oil")
+		f.figure.play("bow")
+	elif not Game.has("story", "lantern"):
 		await f.say("isles.deng.none.")
 	elif Game.count("lamp") == 0:
 		await f.say("isles.deng.dark.")
@@ -561,7 +568,7 @@ func _talk_deng() -> void:
 			_breeze()
 			await f.say("isles.deng.after.")
 		f.thank()
-	elif Game.count("beacon") >= 3 and not Game.finished():
+	elif may_leave() and not Game.finished():
 		await f.say("isles.deng.bay.")
 	else:
 		await f.chat()
@@ -678,8 +685,7 @@ func begin(first: bool) -> void:
 	if not _home:
 		_teach()
 		_teach_hands()
-	if Game.count("beacon") >= 3 and not Game.finished():
-		warden()
+	stir()
 
 
 func opens_itself(first: bool) -> bool:
@@ -829,6 +835,7 @@ func goals() -> Array[Dictionary]:
 			return []
 		return [_told]
 	var out: Array[Dictionary] = [
+		{text = "isles.goal.oil", at = people.deng.global_position, done = func() -> bool: return not Game.bag.has("oil")},
 		{text = "isles.goal.lantern", at = jetty.at("bench").origin, done = func() -> bool: return Game.has("story", "lantern")},
 		{text = "isles.goal.lamp", at = lamps.village.global_position + Vector3.UP, done = func() -> bool: return Game.count("lamp") > 0},
 		{text = "isles.goal.deng", at = people.deng.global_position, done = func() -> bool: return Game.has("story", "deng") or Game.can("glide")},
@@ -844,6 +851,40 @@ func goals() -> Array[Dictionary]:
 		var waits: bool = whale != null and whale.lying
 		out.append({text = "isles.goal.whale" if waits else "isles.goal.bay", at = whale.seat.global_position if waits else place("bay"), done = func() -> bool: return false})
 	return out
+
+
+func request(who: String) -> Dictionary:
+	match who:
+		"deng":
+			if Game.has("story", "deng") and not Game.has("hush", "well"):
+				return {text = "isles.goal.well", at = shade_in("well")}
+		"zhou":
+			if Game.bag.has("oar"):
+				return {text = "isles.goal.arch.back", at = people.zhou.global_position}
+			if Game.has("story", "zhou"):
+				return {text = "isles.goal.arch.oar", at = thing("oar")}
+		"man":
+			if Game.bag.has("kite"):
+				return back_to(who)
+			if Game.has("story", "man") and Game.can("glide"):
+				return {text = "isles.goal.man.kite", at = thing("kite")}
+		"yan":
+			if Game.count("vista") >= 3:
+				return back_to(who)
+			if Game.has("story", "yan"):
+				var open := vistas.values().filter(func(v: Vista) -> bool: return not Game.has("vista", v.id))
+				return {text = "isles.goal.yan.look", at = nearest(open.map(func(v: Vista) -> Vector3: return v.global_position)), have = Game.count.bind("vista"), most = 3}
+		"heng":
+			if Game.has("story", "rope"):
+				return back_to(who) if Game.has("vista", "summit") else {text = "isles.goal.heng.rope", at = vistas.summit.global_position}
+			if Game.has("story", "heng") and not mirrors.done:
+				return {text = "isles.goal.obs.mirrors", at = beacons.obs.global_position}
+		"li":
+			if Game.count("keep") > 0:
+				return back_to(who)
+			if Game.has("story", "li"):
+				return {text = "isles.goal.li.bottle", at = at(-170, -23, 0.4)}
+	return {}
 
 
 ## What there is to do now for the nearest beacon that does not burn yet.
@@ -1058,6 +1099,9 @@ func homecoming() -> void:
 		glow.queue_free())
 	await other.play()
 	other.figure.speed = 0.0
+	if Game.bag.has("oil"):
+		_told = {text = "isles.goal.oil", at = func() -> Vector3: return people.deng.global_position + Vector3.UP * 0.6, done = never}
+		await until(func() -> bool: return not Game.bag.has("oil"))
 	_told = {}
 	show_goal()
 	# a talk begun on the way is heard to its end, or it would lie over the last picture and give the traveller free in the middle of it

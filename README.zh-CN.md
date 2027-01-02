@@ -161,13 +161,31 @@ Apple 芯片的 Mac 和 Windows 电脑都能玩，有中文和英文。
 
 | <img src="docs/pictures/guide_1.jpg" alt="高高的海面上，一只大铁篮里烧着熊熊的火，旅人提着小灯站在火前。" width="100%"> | <img src="docs/pictures/guide_2.jpg" alt="从后上方看：旅人骑在一头巨鲸的背上，穿过云层。鲸背上有座小花园，亮着一盏灯。" width="100%"> | <img src="docs/pictures/guide_3.jpg" alt="码头边挂着一只网兜着的玻璃浮球，里面装着整片海和海上的岛。旅人站在旁边往里看。" width="100%"> |
 |:-:|:-:|:-:|
-| 每个世界有三处烽火，去把它们点着。 | 三处都亮了，沉睡的巨兽就会醒来，载你飞出这片天。 | 外面是更大的世界。你离开的那个，就在这玻璃球里。 |
+| 每个世界有三处烽火，去把它们点着。 | 三处都亮了，这里的人也都帮到了，沉睡的巨兽就会醒来，载你飞出这片天。 | 外面是更大的世界。你离开的那个，就在这玻璃球里。 |
 
 六个世界，一个套着一个。收集光点就会升级，迷路了有 **Q** 带路。
 
+地图（**M**）上，还在等你帮忙的人是红色的，没进去过的屋子是空心的。点一个图标，就画出去那里的路；点空白处可以做自己的标记，连着做几个，就按顺序走过去。
+画面角落还有一张小地图，显示同一条路，放在哪个角、多大，都由你定。
+
 ## 开始玩
 
-需要一台 Apple 芯片（M1 或更新）的 Mac；用 Windows 的话，看下面的[在 Windows 上玩](#在-windows-上玩)。中文、英文都有，跟着系统走，标题页上随时能换。
+下载，打开，就能玩。所有东西都在一个文件里，不用再装别的。
+
+- **Mac**（Apple 芯片，M1 或更新，macOS 13 以上）：
+  **[World-Beyond-Worlds-macOS.zip](https://github.com/XZL-CODE/World-Beyond-Worlds/releases/latest/download/World-Beyond-Worlds-macOS.zip)**。解压，把应用拖进“应用程序”文件夹，在那里双击。它没有经过 Apple 公证，第一次会被拦下：点“完成”（不要点“移到废纸篓”），打开“系统设置 → 隐私与安全性”，拉到下面，点“仍要打开”，再输入这台 Mac 的登录密码。以后就不再问了。
+- **Windows** 10 或 11，64 位，显卡驱动要支持 Vulkan（近十年的显卡基本都行）：
+  **[World-Beyond-Worlds-Windows.exe](https://github.com/XZL-CODE/World-Beyond-Worlds/releases/latest/download/World-Beyond-Worlds-Windows.exe)**。放进一个自己的文件夹，双击。它没有签名，可能弹出蓝色的提示：点“更多信息”，再点“仍要运行”。这个程序在 Linux 上用 Wine 试过，还没有在真正的 Windows 电脑上试过。
+
+所有版本和每一版的改动都在 [Releases](https://github.com/XZL-CODE/World-Beyond-Worlds/releases) 页。中文、英文都有，跟着系统走，标题页上随时能换。第一次打开时，标题页会显示显卡准备到了百分之几，等它走完。游戏进度会自动保存。
+
+**更新。**游戏每天来这里查一次有没有新版本。有的话标题页上会多一行，点“现在更新”，它就自己下载，核对是不是发布的那一份，然后换上、重新打开，存档都在。游戏只为这件事联网，只连 GitHub，不上传任何东西；不想要的话，在“设置 → 版本与更新”里关掉。1.4.0 以前的版本还不会自己更新，要手动换一次。
+
+不知道该做什么的时候：屏幕右上角永远写着下一件事，按 **Q** 会放出一点光，飞在前面给你带路。
+
+<details>
+<summary><b>用 Godot 直接运行源码</b></summary>
+<br>
 
 1. 把游戏下载到电脑上：点页面上方绿色的 **Code** 按钮，再点 **Download ZIP**。下载好了双击解压（Safari 通常会自动解压），得到一个名字以 `World-Beyond-Worlds` 开头的文件夹。会用终端的话，也可以改用这条命令，不会就跳过：
 
@@ -185,13 +203,11 @@ Apple 芯片的 Mac 和 Windows 电脑都能玩，有中文和英文。
 
 3. 打开第 1 步解压出来的文件夹，双击里面的 `play.command`。如果下载的是 ZIP，macOS 第一次会拦下这个文件，弹出一个提示。这时点“完成”（不要点“移到废纸篓”），打开“系统设置 → 隐私与安全性”，拉到下面，点“仍要打开”，再输入这台 Mac 的登录密码。以后就不再问了。先出现的是一个终端窗口，然后游戏才打开。玩的时候别关终端窗口。
 
-第一次打开要等一会儿：头一分钟左右只看得到终端窗口，Godot 正在准备贴图和声音；然后标题页打开，显示显卡准备到了百分之几。这两步都只有第一次才有。游戏进度会自动保存。
+在 Mac 上，第一次打开要等一会儿：头一分钟左右只看得到终端窗口，Godot 正在准备贴图和声音；然后标题页打开，显示显卡准备到了百分之几。这两步都只有第一次才有。
 
-不知道该做什么的时候：屏幕右上角永远写着下一件事，按 **Q** 会放出一点光，飞在前面给你带路。
+Windows 上也是这三步：下载游戏；装 [Windows 版的 Godot](https://godotengine.org/download/windows)（普通版，不用 .NET 版）；打开 Godot，导入文件夹里的 `project.godot`，等它把东西准备好，按 F5。
 
-### 在 Windows 上玩
-
-要 64 位的 Windows 10 或 11，显卡驱动要支持 Vulkan，近十年的显卡基本都行。步骤还是那三步：下载游戏；装 [Windows 版的 Godot](https://godotengine.org/download/windows)（普通版，不用 .NET 版）；打开 Godot，导入文件夹里的 `project.godot`，等它把东西准备好，按 F5。也可以打包成一个单独的 `World Beyond Worlds.exe`，双击就能玩，不用再装别的，做法见下面的“打包成应用”。这个 exe 在 Linux 上用 Wine 试过，还没有在真正的 Windows 电脑上试过。
+</details>
 
 <details>
 <summary><b>操作</b></summary>
@@ -218,7 +234,7 @@ Apple 芯片的 Mac 和 Windows 电脑都能玩，有中文和英文。
 </details>
 
 <details>
-<summary><b>打包成应用</b></summary>
+<summary><b>自己打包</b></summary>
 <br>
 
 先装导出模板：打开 Godot，导入这个文件夹里的 `project.godot`，在菜单“编辑器 → 管理导出模板”里点“下载并安装”。然后打开终端（按 ⌘ 和空格，输入“终端”，按回车），输入 `cd `（后面有个空格），把这个文件夹拖进终端窗口，按回车，再运行：

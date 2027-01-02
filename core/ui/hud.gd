@@ -10,6 +10,7 @@ const NAMED := 5.8                    ## seconds after which the name of a world
 signal steps_skipped
 
 var marker: Marker
+var chart: SmallMap
 var unsaid: Array[Array] = []        ## short lines that came while nothing could be seen: [key, args]
 
 var _flames: Array[float] = []
@@ -28,7 +29,8 @@ var _goal_text: Words
 var _goal_under: Control
 var _goal_far: Words
 var _goal_key := ""
-var _goal_next := ""                 ## the goal that wants to take its place, and how often in a row it has asked
+var _goal_args := {}
+var _goal_next := []                 ## the goal that wants to take its place, and how often in a row it has asked
 var _goal_asked := 0
 var _metres := -1
 var _goal_awake := 0.0
@@ -61,6 +63,8 @@ func _ready() -> void:
 	marker = Marker.new()
 	add_child(marker)
 	add_child(Grip.new())
+	chart = SmallMap.new()
+	add_child(chart)
 	_make_flame()
 	_make_goal()
 	_make_hint()
@@ -91,9 +95,20 @@ func _lay() -> void:
 	_goal.queue_redraw()
 	Ink.rest(_goal, Vector2(size.x - EDGE, EDGE - 10))
 	_place_hint()
-	_toasts.position = Vector2(size.x - EDGE - 520, size.y * 0.3)
+	# in an upper corner the small map hangs below what is written there, and the short lines and cards begin below it
+	chart.lay(size, EDGE - 12.0, Vector2(_boon.position.y + 54.0, _goal_foot() + 16.0))
+	_toasts.position = Vector2(size.x - EDGE - 520, maxf(size.y * 0.3, _under_chart("tr")))
 	_toasts.size = Vector2(520, 0)
 	_lay_step()
+
+
+## Where the goal and its lanterns end.
+func _goal_foot() -> float:
+	return _goal.position.y + _goal_under.position.y + 34.0
+
+
+func _under_chart(corner: String) -> float:
+	return chart.position.y + chart.size.y + 24.0 if SmallMap.wanted() and Save.prefs.small_map == corner else 0.0
 
 
 func _process(delta: float) -> void:
@@ -119,7 +134,7 @@ func _written() -> Array[Rect2]:
 	var out: Array[Rect2] = [Rect2(EDGE, 0, 210, foot)]
 	if _goal.visible:
 		var wide := maxf(_goal_text.filled().size.x, 90.0 + mini(_most, 10) * 26.0)
-		out.append(Rect2(size.x - EDGE - wide, 0, wide, _goal.position.y + _goal_under.position.y + 34.0))
+		out.append(Rect2(size.x - EDGE - wide, 0, wide, _goal_foot()))
 	return out
 
 
@@ -130,6 +145,8 @@ func _aside() -> Array[Rect2]:
 		out.append(Rect2(_step.position, _card))
 	if _toasts.get_child_count():
 		out.append(Rect2(_toasts.position, _toasts.size))
+	if chart.visible:
+		out.append(Rect2(chart.position, chart.size))
 	return out
 
 
@@ -264,26 +281,29 @@ func _make_goal() -> void:
 
 ## A new one has to ask three times in a row, which takes half a second: on the edge of two places the goal may turn over many times,
 ## and nobody could read that.
-func goal(key: String, at: Vector3, have: int, most: int) -> void:
-	if key != _goal_key and key != "" and _goal_key != "":
-		_goal_asked = _goal_asked + 1 if key == _goal_next else 1
-		_goal_next = key
+func goal(key: String, at: Vector3, have: int, most: int, args := {}) -> void:
+	var same := key == _goal_key and args == _goal_args
+	if not same and key != "" and _goal_key != "":
+		_goal_asked = _goal_asked + 1 if [key, args] == _goal_next else 1
+		_goal_next = [key, args]
 		if _goal_asked < 3:
 			return
-	_goal_next = ""
-	marker.aim(at if key != "" else Vector3.INF, key)
-	if key == _goal_key and have == _have and most == _most:
+	_goal_next = []
+	marker.aim(at if key != "" else Vector3.INF, key + str(args))
+	if same and have == _have and most == _most:
 		return
-	var fresh := key != _goal_key
+	var fresh := not same
 	_goal_awake = 7.0
 	_have = have
 	_most = most
 	_goal_key = key
+	_goal_args = args
 	if key == "":
 		Ink.fade(_goal, false, 0.5)
 		return
 	if fresh and _goal.visible:
 		await Ink.fade(_goal, false, 0.3).finished
+	_goal_text.args = _goal_args
 	_goal_text.key = _goal_key
 	_goal_text.self_modulate.a = 1.0
 	_lay()
@@ -500,7 +520,7 @@ func _lay_step() -> void:
 	_card = box
 	(_step.get_node("sheet") as Sheet).cover(Rect2(Vector2.ZERO, box))
 	_step.get_node("tick").position = Vector2(box.x - 62, box.y - 58)
-	Ink.rest(_step, Vector2(EDGE - 18, size.y * 0.44))
+	Ink.rest(_step, Vector2(EDGE - 18, maxf(size.y * 0.44 if Save.prefs.small_map != "bl" else minf(size.y * 0.44, chart.position.y - _card.y - 16.0), _under_chart("tl"))))
 
 
 func step_done(id: String) -> void:

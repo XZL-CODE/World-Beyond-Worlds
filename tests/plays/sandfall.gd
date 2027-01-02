@@ -61,7 +61,15 @@ func _cross(bot: Node, w: World, p: Player) -> bool:
 	if _down:
 		# down the canyon the sand does the walking
 		bot._path.clear()
-		bot.turn(p, _flat(s[0] - p.global_position), 0.5)
+		if p.mode == Player.Mode.CLIMB:
+			bot.press("use", 0.05, 0.6)            # pushed against a wall and took hold of it: off again
+			Keys.bot_move = Vector2.ZERO
+			return true
+		var low := 0
+		for k in s.size():
+			if _flat(s[k] - p.global_position).length() < _flat(s[low] - p.global_position).length():
+				low = k
+		bot.turn(p, _flat(s[maxi(low - 1, 0)] - p.global_position), 0.5)      # from bend to bend, not straight at the wall
 		Keys.bot_move = Vector2(0, 1)
 		_past = p.global_position.distance_to(s[0]) < 3.0 or _flat(s[1] - s[0]).dot(p.global_position - s[0]) < 0.0      # out of it below
 		return not _past

@@ -207,7 +207,7 @@ func _blank() -> void:
 	ferry.setup()
 	ferry.landed.connect(_on_landed)
 	var s := Spot.new("inkcloud.use.sit", 2.2, _sit)
-	s.position = b + Vector3(-4.6, 0, 3.0)
+	s.position = _seat_by_the_water()
 	add_child(s)
 	put("rock_step", b + Vector3(-5.0, 0.04, 3.0), 0.7, 0.55)
 
@@ -337,6 +337,7 @@ func _ways() -> void:
 	for i in range(18, ridge.size() - 1):
 		way.bridge(ridge[i], ridge[i + 1], 0.9)
 	way.lift(at(HAT_FOOT.x, HAT_FOOT.z), 14.0)
+	way.lift(at(-88, 9), WORD.y - land.y_at(-88, 9) + 7.0)
 	_no_way_through_cloud()
 	_winds()
 
@@ -460,7 +461,7 @@ func _marks() -> void:
 	people.diandian.wants = Game.count("lamp") > 0 and (not Game.has("story", "inkcloud.dian") or Game.bag.has("brush"))
 	people.shiju.wants = not Game.has("folk", "shiju") and (not Game.has("story", "inkcloud.shiju") or Game.bag.has("word"))
 	people.yangui.wants = not Game.has("folk", "yangui") and (not Game.has("story", "inkcloud.yangui") or Game.bag.has("great_brush"))
-	people.liubai.wants = Game.count("beacon") >= 3 and not Game.has("story", "inkcloud.cinnabar") or not Game.has("folk", "liubai")
+	people.liubai.wants = may_leave() and not Game.has("story", "inkcloud.cinnabar") or not Game.has("folk", "liubai")
 
 
 ## Someone from an earlier round: they know the lantern, and cannot say from where.
@@ -494,7 +495,7 @@ func _talk_dian() -> void:
 	var f: Folk = people.diandian
 	await _again(f)
 	if Game.has("folk", "diandian"):
-		var topic := "last" if Game.count("beacon") >= 3 else "mountain" if f.position.z > 140.0 else "cloud" if f.position.z < 0.0 else "water"
+		var topic := "last" if may_leave() else "mountain" if f.position.z > 140.0 else "cloud" if f.position.z < 0.0 else "water"
 		var n: int = f.get_meta(topic, 0)
 		f.set_meta(topic, n + 1)
 		await Ui.talk(f, ["inkcloud.diandian.%s.%d" % [topic, n % 2 + 1]] as Array[String])
@@ -585,7 +586,7 @@ const PEOPLE_POOL := Vector3(0, 1.05, -0.42)       ## the ink on the tortoise's 
 func _talk_liubai() -> void:
 	var f: Folk = people.liubai
 	await _again(f)
-	if Game.count("beacon") >= 3 and not Game.has("story", "inkcloud.cinnabar"):
+	if may_leave() and not Game.has("story", "inkcloud.cinnabar"):
 		await f.say("inkcloud.liubai.give.")
 		f.figure.play("point")
 		Sound.play("pickup", f.position)
@@ -642,8 +643,7 @@ func begin(_first: bool) -> void:
 	_send_ferry()
 	if Game.can("gale") and not Game.has("item", "brush"):
 		_teach()
-	if Game.count("beacon") >= 3 and not Game.finished():
-		warden()
+	stir()
 
 
 ## Who closed the game half way up the clouds wakes on the one reached last, and on the peak while its fire is still to be kindled.
@@ -702,8 +702,8 @@ func _towards() -> String:
 
 
 func _beacon_goal() -> Dictionary:
-	var g := {}
-	match _towards():
+	var g := _off_the_white()
+	match _towards() if g.is_empty() else "":
 		"mountain":
 			var k := _strokes_done()
 			if k >= 3:
@@ -742,6 +742,36 @@ func _beacon_goal() -> Dictionary:
 				return g
 	g.merge({have = Game.count.bind("beacon"), most = 3})
 	return g
+
+
+## Nothing else can be reached from the white except by boat.
+func _off_the_white() -> Dictionary:
+	return {text = "inkcloud.goal.blank.back", at = ferry.shore()} if near(place("blank"), 60.0) and ferry.lies != "" else {}
+
+
+func _seat_by_the_water() -> Vector3:
+	return place("blank") + Vector3(-4.6, 0, 3.0)
+
+
+func request(who: String) -> Dictionary:
+	if who != "liubai" and _off_the_white():
+		return _off_the_white()
+	match who:
+		"diandian":
+			if Game.has("story", "inkcloud.dian"):
+				return back_to(who) if Game.bag.has("brush") else {text = "inkcloud.goal.brush", at = HAT + Vector3.UP * 0.6}
+		"shiju":
+			if Game.has("story", "inkcloud.shiju"):
+				return back_to(who) if Game.bag.has("word") else {text = "inkcloud.goal.shiju.word", at = thing("word")}
+		"yangui":
+			if Game.has("story", "inkcloud.yangui"):
+				return back_to(who) if Game.bag.has("great_brush") else {text = "inkcloud.goal.yangui.brush", at = thing("great_brush")}
+		"liubai":
+			if not near(place("blank"), 60.0):
+				return {text = "inkcloud.goal.boat", at = ferry.shore()}
+			if Game.has("story", "inkcloud.liubai"):
+				return {text = "inkcloud.goal.liubai.sit", at = _seat_by_the_water()}
+	return {}
 
 
 ## After the third beacon: the vermilion, and the dragon.
