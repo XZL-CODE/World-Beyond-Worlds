@@ -72,7 +72,8 @@ One by one, without a screen unless it says otherwise: `godot --headless --path 
 | `res://tests/passage.tscn -- isles` | the warden and the ride out of the world, until the next one is entered |
 | `res://tests/back.tscn -- celadon` | somebody just carried into the next world turns round at once and goes back by the map: the way on must still be there |
 | `res://tests/updates.tscn` | a newer version is found, fetched over a line that breaks, proved and put in the place of the old one; nothing that is not signed is believed; the page fits in both languages |
-| `res://tests/homecoming.tscn` | the ending |
+| `res://tests/map.tscn -- isles` | the map: every sign can be picked and leads there, marks are walked in their order, the small map keeps clear of the words in all four corners, and nobody leaves while somebody still waits |
+| `res://tests/homecoming.tscn` | the ending: the oil goes back to Deng, and the next round begins |
 | `res://tests/ring.tscn -- [first world]` | all six worlds, the ending and the start of the second round without closing the game, with the memory in use at every border; about half an hour |
 | `res://tests/words.tscn` | every text key exists in both languages, every letter exists in the fonts, a journey survives saving |
 | `res://tests/careless.tscn -- isles 4 7` | four minutes of a careless player, number seven: random keys, walking off in the middle of a talk, menus in mid-air, other worlds, back to the title. Asks all the time whether everything is in order; prints `ERROR` and `WRONG` lines |

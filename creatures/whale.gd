@@ -143,7 +143,9 @@ func wait_for_rider() -> void:
 	spot.rank = 2
 	spot.position = Vector3(0, 0.6, 0)
 	seat.add_child(spot)
-	spot.on_use = func() -> void: await _climb_on(p)
+	spot.on_use = func() -> void:
+		if await world.set_off():
+			await _climb_on(p)
 	while not carries(p) and is_inside_tree():
 		await frame()
 	spot.queue_free()

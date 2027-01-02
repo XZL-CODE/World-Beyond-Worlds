@@ -1,7 +1,7 @@
 extends RefCounted
 ## What somebody works out alone on Clockmoon Ridge: that ice wants a long light, how one gets over roofs, and how one rides the works.
 
-const MELT: Array[String] = ["door", "lake.first", "lake.order", "gears.ice"]
+const MELT: Array[String] = ["door", "lake.first", "lake.order", "gears.ice", "aqiao.sledge", "aqiao.letter"]
 
 var _i := 0                           ## the bend of the rabbit's way one is making for
 var _leg := -1
@@ -17,6 +17,8 @@ var _side := 1.0
 func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 	var g := goal.trim_prefix("clockmoon.goal.")
 	if g in MELT:
+		if g == "aqiao.letter" and w._done("letter"):
+			return false                    # out of the ice: pick it up
 		var at: Vector3 = bot.goal_at
 		if flat(at - p.global_position).length() < 4.2 and absf(at.y - p.global_position.y) < 4.0:
 			bot.press("pulse", 0.95, 0.5)

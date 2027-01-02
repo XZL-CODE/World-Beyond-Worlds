@@ -552,11 +552,12 @@ func begin(first: bool) -> void:
 	bells.awake = Game.has("hush", "temple")
 	if Game.can("leap2") and near(ferry.shores_at[1], 330.0) and player.global_position.z < 170.0 and done("crossed"):
 		ferry.lie_at(1)
+	if done("crossed") and not Game.has("folk", "weiniang"):
+		people.weiniang.thank()          # closed while she was still speaking on the far shore: across is across
 	_teach()
 	if first:
 		await _pause(1.0)
-	if Game.count("beacon") >= 3 and not Game.finished():
-		warden()
+	stir()
 
 
 func _on_story(kind: String, what: String) -> void:
@@ -693,6 +694,33 @@ func goals() -> Array[Dictionary]:
 		var waits: bool = crane != null and crane.get("lying")
 		out.append({text = "celadon.goal.crane" if waits else "celadon.goal.shore", at = _wing() if waits else BERTH, done = _never})
 	return out
+
+
+func request(who: String) -> Dictionary:
+	match who:
+		"weiniang":
+			if Game.can("leap2"):
+				return {text = "celadon.goal.ferry", at = ferry.step_in.global_position}
+		"chabo":
+			if Game.has("hush", "tea"):
+				return back_to(who)
+			if done("chabo"):
+				return {text = "celadon.goal.chabo.hush", at = shade_in("tea")}
+		"aniu":
+			return _mill_goal() if mill.open < 4 else {}
+		"yisheng":
+			if bells.done:
+				return back_to(who)
+			if not Game.has("hush", "temple"):
+				return {text = "celadon.goal.temple.hush" if near(at(268, -128), 70.0) else "celadon.goal.temple.way", at = shade_in("temple")}
+			if done("yisheng"):
+				return {text = "celadon.goal.temple.play", at = temple.global_position + Vector3.UP * 1.2}
+		"su":
+			if shards() == 5:
+				return back_to(who)
+			if done("su"):
+				return {text = "celadon.goal.su.shards", at = nearest(SHARDS.keys().map(func(k: String) -> Vector3: return thing("shard_" + k))), have = shards, most = 5}
+	return {}
 
 
 func _never() -> bool:

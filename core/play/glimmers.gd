@@ -93,6 +93,15 @@ func trail(id: String, points: PackedVector3Array, count: int, height := 0.8, gr
 		add("%s_%d" % [id, n], p)
 
 
+## The one that is nearest to a place, or INF.
+func nearest(at: Vector3) -> Vector3:
+	var best := Vector3.INF
+	for i in _ids.size():
+		if _here[i] and _at[i].distance_squared_to(at) < best.distance_squared_to(at):
+			best = _at[i]
+	return best
+
+
 ## How many are left within reach of a place.
 func left(at: Vector3, radius: float) -> int:
 	var n := 0

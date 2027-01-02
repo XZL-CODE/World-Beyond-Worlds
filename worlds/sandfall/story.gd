@@ -552,7 +552,7 @@ func _said_already(f: Folk) -> bool:
 	if Game.cycle > 1 and not Game.has("story", "sandfall.again_" + f.id):
 		Game.note("story", "sandfall.again_" + f.id, Vector3.INF, 0)
 		await f.say("sandfall.%s.again." % f.id)
-	if Game.count("beacon") >= 3 and Text.has("sandfall.%s.late.1" % f.id) and not Game.has("story", "sandfall.late_" + f.id):
+	if may_leave() and Text.has("sandfall.%s.late.1" % f.id) and not Game.has("story", "sandfall.late_" + f.id):
 		Game.note("story", "sandfall.late_" + f.id, Vector3.INF, 0)
 		await f.say("sandfall.%s.late." % f.id)
 		return true
@@ -713,8 +713,7 @@ func landmarks() -> Array:
 func begin(_first: bool) -> void:
 	Game.noted.connect(_on_note)
 	_teach()
-	if Game.count("beacon") >= 3 and not Game.finished():
-		warden()
+	stir()
 
 
 func _on_note(_kind: String, _what: String) -> void:
@@ -755,6 +754,34 @@ func goals() -> Array[Dictionary]:
 		by_air.merge({text = "sandfall.goal.manta" if waits else "sandfall.goal.basin", at = great.seat.global_position if waits else place("manta_basin") + Vector3(14, 0, 22), done = never})
 		out.append(by_air)
 	return out
+
+
+func request(who: String) -> Dictionary:
+	match who:
+		"shasha":
+			if Game.bag.get("map_stone", 0) >= 3:
+				return back_to(who)
+			if Game.can("dash"):
+				return {text = "sandfall.goal.shasha.stones", at = nearest(["stone_a", "stone_b", "stone_c"].map(thing)), have = func() -> int: return Game.bag.get("map_stone", 0), most = 3}
+		"tuoling":
+			if Game.bag.has("camel_bell"):
+				return back_to(who)
+			if Game.has("story", "sandfall.tuoling"):
+				return {text = "sandfall.goal.tuoling.bell", at = thing("camel_bell")}
+		"laotuo":
+			if near(people.laotuo.global_position, 40.0) and near_folk("laotuo", "tuoling"):
+				return {text = "sandfall.goal.laotuo.alone", at = people.laotuo.global_position}
+		"jing":
+			if Game.bag.has("bucket"):
+				return back_to(who)
+			if Game.has("story", "sandfall.jing"):
+				return {text = "sandfall.goal.jing.bucket", at = thing("bucket")}
+		"liu":
+			if Game.has("keep", "bottle"):
+				return back_to(who)
+			if Game.has("story", "sandfall.liu"):
+				return {text = "sandfall.goal.liu.bottle", at = at(219.5, 151.5, 0.4)}
+	return {}
 
 
 ## The beacon whose places are nearest, so that nobody is sent away in the middle of a canyon.

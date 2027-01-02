@@ -236,7 +236,9 @@ func wait_for_rider() -> void:
 	var spot := Spot.new("ui.use.ride", 3.5)
 	spot.rank = 2
 	add_child(spot)
-	spot.on_use = func() -> void: await _climb_on(p)
+	spot.on_use = func() -> void:
+		if await world.set_off():
+			await _climb_on(p)
 	while not carries(p) and is_inside_tree():
 		var q := to_local(p.global_position)
 		var at := Vector3(clampf(q.x, -2.6, 2.6), 0, clampf(q.z, _seat_at.z - 0.6, _seat_at.z + 1.8))

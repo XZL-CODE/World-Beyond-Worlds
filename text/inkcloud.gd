@@ -35,6 +35,13 @@ const LINES := {
 	"goal.eye.1": ["点另一只眼睛", "Dot the other eye"],
 	"goal.dragon": ["它醒了，等它落下来", "It is awake. Wait for it to come down"],
 	"goal.ride": ["骑到它的角后面去", "Climb on behind its horns"],
+	"goal.shiju.word": ["唤风上去，把飘在云上的“外”字取下来", "Call the wind, and bring down the word that floats above the cloud"],
+	"goal.yangui.brush": ["往北过第一道石桥，找那支扔掉的大笔", "Go north over the first stone arch and find the great brush that was thrown away"],
+	"goal.liubai.sit": ["在水边的石头上坐一会儿，什么也不做", "Sit on the stone by the water for a while, and do nothing"],
+	"goal.blank.back": ["坐船回岸上去", "Take the boat back to the shore"],
+	"beacon.mountain": ["“山”的烽火", "Mountain Beacon"],
+	"beacon.water": ["“水”的烽火", "Water Beacon"],
+	"beacon.cloud": ["“云”的烽火", "Cloud Beacon"],
 
 	"use.set": ["放进诗里", "Set it in"],
 	"use.dot": ["点睛", "Dot the eye"],
@@ -99,6 +106,7 @@ const LINES := {
 	"diandian.thanks.1": ["我的笔。……我是说，山的笔。", "My brush. … The mountain's brush, I mean."],
 	"diandian.thanks.2": ["他还有三处没画完：一座山，一潭水，一片云。火都没点着。", "He left three things unfinished. A mountain, some water, a cloud. None of the fires are lit."],
 	"diandian.thanks.3": ["你碰过的地方会有颜色。我先走，我去占个位子。", "Things go into colour where you've been. I'll run ahead. I want a good spot."],
+	"diandian.thanks.4": ["以前有个提灯的在这儿坐过，我画下来了。没画脸，那人一直低着头看灯。", "Somebody with a lantern sat here once. I drew them. I left the face out, they only ever looked at the lamp."],
 	"diandian.mountain.1": ["这里的山只画了一半。我站在这儿，算另一半。", "There's only half a mountain here. I'm standing in for the rest."],
 	"diandian.mountain.2": ["大笔走多快，全看你跑多快。它怕一个人画。", "The brush goes as fast as you do. It doesn't like painting alone."],
 	"diandian.water.1": ["我去潭里照过了。还是圆的。", "I had a look at myself in the pool. Still round."],
@@ -196,4 +204,6 @@ const LINES := {
 	"dragon.2": ["它抖了抖，把石头留在原处。", "It gives a shake, and leaves the cliff where it was."],
 	"up.1": ["那轮太阳，走近了是一方印。", "From close to, the sun is a seal."],
 	"up.2": ["盖得很轻。纸那边，有人提着灯。", "Pressed on lightly. On the other side, someone is carrying a lantern."],
+	"note.1": ["有个墨点把我画下来了，没画脸。也好。家里人要是看见，该问我怎么还不回去。", "An ink blot has drawn me, without a face. Just as well. If they saw it at home, they'd ask why I'm not back."],
+	"note.2": ["不是钟停了。是我没回去。", "It wasn't that the clock had stopped. I didn't go back."],
 }

@@ -1,7 +1,7 @@
 extends Page
 ## Every preference on one page. Each change is kept and takes effect at once.
 
-const ROWS: Array[Array] = [
+var ROWS: Array[Array] = [
 	["lang", ["zh", "en"]],
 	["text_size", [0.9, 1.0, 1.15, 1.3]],
 	["music", []],
@@ -13,13 +13,17 @@ const ROWS: Array[Array] = [
 	["fullscreen", [false, true]],
 	["calm", [false, true]],
 	["readout", [false, true]],
-	["version", ["page"]],               # leads to a page of its own
+	["small_map", ["page"]],             # these two lead to pages of their own
+	["version", ["page"]],
 ]
 const RANGE := {music = Vector2(0, 1), effects = Vector2(0, 1), sensitivity = Vector2(0.3, 2.0)}
 const TOP := 206.0
-const STEP := 55.0
+const STEP := 51.0
 const RIGHT := 800.0
 const LONG := 420.0
+const PAGES := {version = "update", small_map = "corner"}
+
+static var _left_by := ""              ## the row that led to another page: whoever comes back stands there again
 
 var _at := 0
 var _names: Array[Words] = []
@@ -35,7 +39,11 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	paper("ui.menu.settings")
+	paper(_heading())
+	for i in ROWS.size():
+		if _leads(i) and ROWS[i][0] == _left_by:
+			_at = i
+			_left_by = ""
 	_marks = Control.new()
 	_marks.size = LEAF
 	_marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -58,6 +66,15 @@ func _ready() -> void:
 	_show()
 
 
+func _heading() -> String:
+	return "ui.menu.settings"
+
+
+## Does this row lead to a page of its own?
+func _leads(i: int) -> bool:
+	return ROWS[i][1] == ["page"]
+
+
 func refresh() -> void:
 	_show.call_deferred()
 
@@ -66,8 +83,11 @@ func _show() -> void:
 	for i in ROWS.size():
 		var id: String = ROWS[i][0]
 		var v := _values[i]
-		if id == "version":
-			v.say(Updates.version() if Updates.found.is_empty() else "%s → %s" % [Updates.version(), Updates.found.version])
+		if _leads(i):
+			if id == "version":
+				v.say(Updates.version() if Updates.found.is_empty() else "%s → %s" % [Updates.version(), Updates.found.version])
+			else:
+				v.key = "ui.set.%s.%s" % [id, Save.prefs[id]]
 			v.position = Vector2(RIGHT, TOP + i * STEP)
 			v.size.x = LONG
 			continue
@@ -107,7 +127,7 @@ func _draw_marks() -> void:
 			Ink.line(_marks, a, a.lerp(b, k), 4.0, Ink.INK, 0.3)
 			Ink.fill(_marks, Ink.oval(a.lerp(b, k), Vector2(5, 11)), Ink.INK)
 		else:
-			for s: float in [-1.0, 1.0] if ROWS[i][0] != "version" else [1.0]:
+			for s: float in [-1.0, 1.0] if not _leads(i) else [1.0]:
 				var c := Vector2(RIGHT + 6 if s < 0 else RIGHT + LONG - 6, y)
 				Ink.stroke(_marks, PackedVector2Array([c + Vector2(-s * 5, -8), c + Vector2(s * 4, 0), c + Vector2(-s * 5, 8)]), 2.2, Color(Ink.INK, 0.9 if on else 0.4))
 
@@ -115,8 +135,9 @@ func _draw_marks() -> void:
 func _change(i: int, by: int) -> void:
 	var id: String = ROWS[i][0]
 	var many: Array = ROWS[i][1]
-	if id == "version":
-		asked.emit("open", "update")
+	if _leads(i):
+		_left_by = id
+		asked.emit("open", PAGES[id])
 		return
 	if many.is_empty():
 		var r: Vector2 = RANGE[id]
@@ -143,7 +164,7 @@ func move(by: Vector2i) -> void:
 		_at = posmod(_at + by.y, ROWS.size())
 		Sound.play("ui_move")
 		_show()
-	if by.x != 0 and (ROWS[_at][0] != "version" or by.x > 0):
+	if by.x != 0 and (not _leads(_at) or by.x > 0):
 		_change(_at, by.x)
 
 

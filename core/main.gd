@@ -208,6 +208,7 @@ func enter() -> void:
 	if not world.opens_itself(first):
 		Ui.place("story." + world.id)
 	world.begin(first)
+	world._find_note()
 
 
 ## To another world by the nest map: to the lamp rested at last there, or to where one arrives.

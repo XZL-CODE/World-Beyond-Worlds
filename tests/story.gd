@@ -58,11 +58,11 @@ func _run() -> void:
 		bot.goal_met.connect(func(_text: String, _secs: float) -> void: met += 1)
 	var t0 := Time.get_ticks_msec()
 	var later := a.filter(func(o: String) -> bool: return o.begins_with("after:"))
-	while bot.clock < most and bot.stuck == "" and (main.travelling or is_instance_valid(main.world) and main.world.id == id):
+	while bot.clock < most and bot.stuck == "" and (main.travelling or is_instance_valid(main.world) and main.world.id in [id, "mote"]):     # a world in a bottle belongs to it
 		await get_tree().physics_frame
 		if later.size() and bot.clock > float(later[0].get_slice(":", 1)):
 			_do(str(later.pop_front()).split(":", true, 2)[2])
-		if met >= 3 and not left_at.has(bot.goal) and not main.travelling and main.player and not main.player.held and not Ui.speech.busy() and Ui.page == null and Game.count("beacon") < 3:
+		if met >= 3 and Game.mote.is_empty() and not left_at.has(bot.goal) and not main.travelling and main.player and not main.player.held and not Ui.speech.busy() and Ui.page == null and Game.count("beacon") < 3:
 			met = 0
 			left_at[bot.goal] = true
 			await _again(id)

@@ -26,7 +26,16 @@ func t(key: String, args := {}) -> String:
 			push_warning("no text for " + key)
 		return key
 	var s: String = _all[key][0 if lang == "zh" else 1]
-	return s.format(args) if args else s
+	return s.format(_spoken(args)) if args else s
+
+
+## A value that begins with @ is the key of a text: {name = "@isles.deng.name"} follows the language.
+func _spoken(args: Dictionary) -> Dictionary:
+	var out := {}
+	for k: Variant in args:
+		var v: Variant = args[k]
+		out[k] = t(v.substr(1)) if v is String and v.begins_with("@") else v
+	return out
 
 
 func has(key: String) -> bool:

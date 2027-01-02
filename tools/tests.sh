@@ -14,11 +14,11 @@ WORLDS="isles celadon sandfall clockmoon inkcloud candlestar"
 all() {
 	local w s a
 	echo "ring 3600 ring"
-	for w in $WORLDS; do echo "$w.clumsy 1200 story $w 40 clumsy"; done
-	for w in $WORLDS; do echo "$w.keyboard 1200 story $w 40 keyboard"; done
-	for w in $WORLDS; do echo "$w.again 1500 story $w 40 again clumsy"; done
+	for w in $WORLDS; do echo "$w.clumsy 2400 story $w 70 clumsy"; done
+	for w in $WORLDS; do echo "$w.keyboard 2400 story $w 70 keyboard"; done
+	for w in $WORLDS; do echo "$w.again 2600 story $w 70 again clumsy"; done
 	for w in $WORLDS; do echo "$w.round2 1500 story $w 40 clumsy round2 again seed4"; done
-	for w in $WORLDS; do echo "$w.machine 900 story $w 25"; done
+	for w in $WORLDS; do echo "$w.machine 1800 story $w 50"; done
 	echo "mote.more 1500 mote play 36 24 clumsy=1"
 	for w in isles celadon sandfall clockmoon inkcloud; do echo "$w.keeps 1500 mote keeps 3 as=$w clumsy=1"; done
 	echo "mote.play 900 mote play 24"
@@ -26,6 +26,7 @@ all() {
 	for w in $WORLDS; do for s in 21 22; do echo "$w.careless$s 500 careless $w 3 $s"; done; done
 	for w in isles celadon sandfall clockmoon inkcloud; do echo "$w.passage 500 passage $w"; done
 	for w in isles celadon sandfall clockmoon inkcloud; do echo "$w.back 400 back $w"; done
+	for w in $WORLDS; do echo "$w.map 300 map $w"; done
 	echo "homecoming 500 homecoming"
 	echo "mote.way 500 mote way isles"
 	echo "mote.lands 400 mote lands 120"

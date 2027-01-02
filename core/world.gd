@@ -33,11 +33,13 @@ var ground_mat: ShaderMaterial
 var lamps: Dictionary = {}            ## id -> Lamp
 var beacons: Dictionary = {}          ## id -> Beacon
 var people: Dictionary = {}           ## id -> Folk
+var things: Dictionary = {}           ## id -> Pickup
 var vistas: Dictionary = {}           ## id -> Vista
 var rooms: Dictionary = {}            ## id -> Room, the houses one can enter
 var peaks: Dictionary = {}            ## id -> Peak
 var chosen := ""                       ## the beacon picked on the map: until it burns it is the one to go to
 var bound_for := ""                    ## the one the goal points to when none was picked
+var road := Road.new(self)             ## what the traveller has chosen to go to, and who waits for them
 var is_raised := false
 var paper := 0.0                      ## how much of this world is blank paper now: above a half, what is written over it is ink
 var edge := 560.0                     ## metres from the middle where the air thickens before the glass
@@ -291,6 +293,7 @@ func _process(delta: float) -> void:
 		_goal_wait -= delta
 		if _goal_wait <= 0.0:
 			_goal_wait = 0.25
+			road.mind(0.25)
 			show_goal()
 			_mind_strays(0.25)
 		if Keys.hit("guide") and not player.held:
@@ -320,8 +323,14 @@ func _lean_back(out: Vector3, past: float) -> void:
 
 
 func current_goal() -> Dictionary:
+	if not Game.homing:
+		var own := road.goal()
+		if own:
+			return own
 	if Game.finished(id):
 		return {text = "story.goal.out"}      # also for whoever left out some of the first steps, as one may the second time round
+	if three_burn() and not may_leave():
+		return road.waiting_goal()
 	var all: Array = goals()
 	if Game.cycle > 1 and Game.count("beacon") > 0:
 		all = all.slice(-1)            # whoever flew straight to a beacon is not sent back to the first lamp
@@ -331,12 +340,80 @@ func current_goal() -> Dictionary:
 	return {}
 
 
+## ---- what it takes to get out of here
+
+func three_burn() -> bool:
+	return Game.count("beacon") >= 3
+
+
+## Three fires wake what sleeps here, but it does not stir while somebody still waits for help. Whoever comes round again has done all that.
+func may_leave() -> bool:
+	return three_burn() and (Game.cycle > 1 or road.owed().is_empty() or Game.has("story", "free", id))
+
+
+var _stirred := false
+
+
+## Whoever gets on its back leaves this world: nobody does that by mistake. True when they mean it.
+func set_off() -> bool:
+	player.hold(true)
+	player.velocity = Vector3.ZERO
+	await Ui.talk(null, ["ui.leave.ask"] as Array[String])
+	var go := await Ui.choose(["ui.leave.go", "ui.leave.stay"] as Array[String]) == 0
+	player.hold(false)
+	return go
+
+
+## The great creature wakes, if everything is done for it.
+func stir() -> void:
+	if may_leave() and not _stirred and not Game.finished(id):
+		_stirred = true
+		warden()
+
+
+## All of the steps at the beginning are done: from here on the traveller chooses.
+func past_first_steps() -> bool:
+	return goals().slice(0, -1).all(func(g: Dictionary) -> bool: return g.done.call())
+
+
+## What there is to do now for this person who waits for help: {text, at, to, have, most}, {} when one should simply go and talk to them.
+func request(_who: String) -> Dictionary:
+	return {}
+
+
+## Everybody here has been helped: somebody finds a note in the lantern's handle, left by who carried one like it long ago.
+func _find_note() -> void:
+	if Game.has("note", "chu") or not Text.has(id + ".note.1") or road.owed().size() > 0:
+		return
+	await until(_at_leisure)
+	if not is_inside_tree() or Game.has("note", "chu"):
+		return
+	Game.note("note", "chu", Vector3.INF, 0)
+	Sound.play("ui_page")
+	await Ui.talk(null, [_note_from()] as Array[String] + Text.keys(id + ".note."))
+	Ui.toast("ui.toast.note")
+
+
+func _note_from() -> String:
+	return "story.note.first" if notes() == 1 else "story.note.next"
+
+
+## How many of them have been found, in all worlds.
+static func notes() -> int:
+	return Game.WORLDS.filter(func(w: String) -> bool: return Game.has("note", "chu", w)).size()
+
+
+## Neither in a talk nor in a picture, and with both feet on something.
+func _at_leisure() -> bool:
+	return not is_inside_tree() or player != null and not player.held and not Ui.speech.busy() and not Ui.verses.busy and Ui.page == null and player.mode == Player.Mode.WALK and player.is_on_floor()
+
+
 func show_goal() -> void:
 	var g := current_goal()
 	if g.is_empty():
 		Ui.goal("")
 		return
-	Ui.goal(winged(g.text), goal_place(g), int(g.have.call()) if g.has("have") else 0, int(g.get("most", 0)))
+	Ui.goal(winged(g.text), goal_place(g), int(g.have.call()) if g.has("have") else 0, int(g.get("most", 0)), g.get("args", {}))
 
 
 ## What is said about the umbrella has other words for those who fly: "<key>.wings".
@@ -377,7 +454,12 @@ func open_beacons() -> Dictionary:
 
 ## The traveller has picked this one on the map.
 func head_for(beacon_id: String) -> void:
-	chosen = beacon_id
+	lead_to("beacon", beacon_id)
+
+
+## The same for anything that has a sign on the map.
+func lead_to(kind: String, what: String) -> void:
+	road.head_for(kind, what)
 	show_goal()
 	guide()
 
@@ -534,10 +616,31 @@ func _on_noted(kind: String, what: String) -> void:
 		to_stage(20.0)
 	if kind == "beacon":
 		to_stage(14.0)
-		if Game.count("beacon") >= 3:
-			warden()
+		if may_leave():
+			stir()
+		elif three_burn():
+			_still_asleep()
+	elif kind == "folk":
+		_helped(what)
 	if kind in ["folk", "vista", "peak", "keep"]:
 		Game.store.call_deferred()     # so that little is lost if the machine goes out
+
+
+## The fires burn, and nothing comes: somebody is still waiting.
+func _still_asleep() -> void:
+	await get_tree().create_timer(3.0, false).timeout
+	await until(_at_leisure)
+	if is_inside_tree() and not may_leave():
+		await Ui.poem(["story.asleep.1", "story.asleep.2"] as Array[String], 4.2)
+
+
+func _helped(_who: String) -> void:
+	if road.owed().size() > 0:
+		return
+	await _find_note()
+	if is_inside_tree():
+		await until(_at_leisure)
+		stir()
 
 
 ## A ring of returning colour runs over the land from here.
@@ -658,7 +761,28 @@ func pickup(pickup_id: String, item: String, model: String, where: Vector3, yaw 
 	p.position = where
 	p.rotation.y = yaw
 	add_child(p)
+	things[pickup_id] = p
 	return p
+
+
+## Where this thing lies, or INF once it has been taken.
+func thing(pickup_id: String) -> Vector3:
+	var p: Variant = things.get(pickup_id)
+	return (p as Node3D).global_position if is_instance_valid(p) and not Game.has("item", pickup_id) else Vector3.INF
+
+
+## Back to somebody who waits for what one brings.
+func back_to(who: String) -> Dictionary:
+	return {text = "ui.goal.back", args = {name = "@%s.%s.name" % [id, who]}, at = people[who].global_position + Vector3.UP * 0.6}
+
+
+## The nearest of these places that is still worth going to, INF when there is none.
+func nearest(places: Array) -> Vector3:
+	var best := Vector3.INF
+	for p: Vector3 in places:
+		if p.is_finite() and player.global_position.distance_to(p) < player.global_position.distance_to(best):
+			best = p
+	return best
 
 
 func keepsake(keep_id: String, model: String, where: Vector3, yaw := 0.0, depth := 1) -> Keepsake:

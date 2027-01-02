@@ -38,6 +38,8 @@ func _run() -> void:
 	Game.note("story", "whale", Vector3.INF, 0)
 	Game.note("story", "warden", Vector3.INF, 0)
 	Game.waiting = 0
+	for who: String in w.people:           # nobody leaves while somebody still waits for help
+		Game.note("folk", who, Vector3.INF, 0)
 	for b: String in w.beacons:
 		w.beacons[b].kindle(true)
 		Game.note("beacon", b, Vector3.INF, 0)
@@ -49,6 +51,10 @@ func _run() -> void:
 		await get_tree().process_frame
 		clock += get_process_delta_time()
 		if main.world == w and is_instance_valid(w) and riding < 0.0:
+			if Ui.speech.open:                 # somebody gives one a note: read on
+				Input.action_press("use")
+				await get_tree().process_frame
+				Input.action_release("use")
 			var whale := w.great
 			if whale and whale.get("lying"):
 				if told == "":

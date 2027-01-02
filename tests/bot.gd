@@ -10,7 +10,7 @@ extends Node
 signal goal_met(text: String, seconds: float)
 
 const Riddles := "res://tests/plays/%s.gd"
-const PATIENCE := 150.0               ## game seconds without coming nearer before a goal counts as unclear
+const PATIENCE := 240.0               ## game seconds without coming nearer before a goal counts as unclear: some ways lead round a whole canyon
 
 var main: Main
 var clock := 0.0                      ## seconds of the game played
@@ -23,6 +23,7 @@ var clumsy := 0.0
 var mouse := true
 
 var _since := 0.0                     ## when this goal came
+var _left := INF                     ## the least that was ever left of the way
 var _near := INF                      ## the nearest it has been to it
 var _had: Variant = 0                 ## how many of several it had
 var _calm := 0.0                      ## seconds since it last came nearer
@@ -193,6 +194,7 @@ func _watch(w: World, p: Player, delta: float) -> void:
 		goal = text
 		_since = clock
 		_near = INF
+		_left = INF
 		_calm = 0.0
 		_fresh = 0.0
 	goal_at = w.goal_end(g) if text != "" else Vector3.INF
@@ -202,12 +204,21 @@ func _watch(w: World, p: Player, delta: float) -> void:
 	if got != _had:                    # one of several is done: the next one begins anew
 		_had = got
 		_near = INF
+		_left = INF
 		_calm = 0.0
 	var far := p.global_position.distance_to(goal_at) if goal_at.is_finite() else INF
 	_calm += delta
 	if far < _near - 0.5:
 		_near = far
 		_calm = 0.0
+	# the way there may lead round a whole canyon: what is left of it counts as well, but only the least there ever was
+	if _path.size() > 1 and _at > 0:
+		var left := 0.0
+		for i in range(_at, _path.size()):
+			left += _path[i].distance_to(_path[i - 1])
+		if left < _left - 5.0:
+			_left = left
+			_calm = 0.0
 	if _calm > 15.0 and fmod(_calm, 15.0) < delta:
 		say("  ... %s at %.1v, %.1f m from it, %s%s%s" % [goal, p.global_position, far, Player.STATES[p.mode], ", held" if p.held else "", ", offered " + p.spot.label if p.spot else ""])
 		if _calm > 40.0:
@@ -303,7 +314,7 @@ func go(p: Player, w: World, to: Vector3, delta: float) -> void:
 	if p.mode == Player.Mode.RIDE:
 		_steer(p, w, to)
 		return
-	if p.spot and p.spot.label not in ["ui.use.rest", "ui.use.open", "ui.use.close"] and (p.spot.global_position.distance_to(to) < 6.0 or p.spot.label in ["ui.use.kindle", "ui.use.look"]):
+	if p.spot and p.spot.label not in ["ui.use.rest", "ui.use.open", "ui.use.close", "clockmoon.use.sit"] and (p.spot.label == "ui.use.talk" or w.current_goal().get("text") not in ["ui.goal.back", "ui.goal.folk"]) and (p.spot.global_position.distance_to(to) < 6.0 or p.spot.label in ["ui.use.kindle", "ui.use.look"]):
 		press("use", 0.05, 0.6)
 		return
 	if _drop > 0.0:
@@ -343,6 +354,11 @@ func go(p: Player, w: World, to: Vector3, delta: float) -> void:
 		return
 	while _at < _path.size() - 1 and _flat(_path[_at] - p.global_position).length() < (1.6 if clumsy > 0.0 else 1.3) and _path[_at].y - p.global_position.y < 3.0:
 		_at += 1
+	if _path[_at].y - here.y > 3.0 and _flat(_path[_at] - here).length() < 3.0:
+		for l: Array in w.way._lifts:      # the way goes straight up here: in the air that rises
+			if _flat(l[0] - _path[_at]).length() < 1.0:
+				_rise(p, l[0])
+				return
 	if clumsy > 0.0:
 		_look_ahead(w, p)
 		_by_eye -= delta

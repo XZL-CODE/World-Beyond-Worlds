@@ -182,9 +182,13 @@ bottle. There is no last one.
 
 | <img src="docs/pictures/guide_1.jpg" alt="The traveller, small lantern in hand, stands before a great iron basket full of flames, high over the sea." width="100%"> | <img src="docs/pictures/guide_2.jpg" alt="Seen from behind and above: the traveller rides on the back of a huge whale through the clouds. A small garden with a lamp grows on it." width="100%"> | <img src="docs/pictures/guide_3.jpg" alt="A glass float in a net hangs beside a jetty, with a whole sea and its islands inside. The traveller stands next to it and looks in." width="100%"> |
 |:-:|:-:|:-:|
-| Each world has three beacons. Go and light them. | With all three lit, a great creature wakes and carries you out through the sky. | Outside is a larger world. The one you left is in this glass ball. |
+| Each world has three beacons. Go and light them. | Once all three are lit and everyone there has been helped, a great creature wakes and carries you out through the sky. | Outside is a larger world. The one you left is in this glass ball. |
 
 Six worlds, one inside another. Gather lights to grow stronger. When lost, **Q** shows the way.
+
+The map (**M**) shows who still needs you, in red, and every house you have not been in yet. Click an icon and it draws the way there. Click empty ground to
+leave marks of your own, one after another, and walk them in that order. A small map shows the same way in a corner of the screen; you choose which
+corner, and how large.
 
 ## Play
 

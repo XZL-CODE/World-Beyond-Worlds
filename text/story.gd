@@ -28,6 +28,10 @@ const LINES := {
 	"step.fly": ["按住，往上飞", "Hold it to fly up"],
 
 	"goal.out": ["这一界的事都做完了。翻开地图里的界图，可以去外面那一界", "All is done here. The Nest in the map leads to the world outside"],
+	"asleep.1": ["三处火都亮了。等了一会儿，什么也没有来。", "All three fires are burning. You wait a while. Nothing comes."],
+	"asleep.2": ["这里还有人在等你。", "Somebody here is still waiting for you."],
+	"note.first": ["有人往你手里塞了一张纸，折得很小。纸旧了，字还清楚。", "Someone puts a piece of paper into your hand, folded very small. The paper is old, but the writing is clear."],
+	"note.next": ["又是一张折得很小的纸，还是那笔字。", "Another piece of paper, folded very small. The same handwriting."],
 	"tip.help": ["忘了怎么做，随时按 {key}", "Press {key} any time to see the controls"],
 	"tip.vista": ["前头地上有块带光的圆石。站上去看看", "There is a round stone ahead with a ring of light. Stand on it and look"],
 	"tip.faint": ["火苗都灭了，你在上一盏灯旁醒来。什么也没丢", "Your flames went out, and you woke at your last lamp. Nothing is lost"],

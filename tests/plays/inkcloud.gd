@@ -7,6 +7,7 @@ var _seen := Vector3.ZERO
 var _held_up := 0.0                  ## seconds against something on the way over the stones
 var _last := 0.0                     ## when it was last in charge
 var _back := false                   ## stepping back for a run-up
+var _across := Vector3.INF            ## the far side of the gap one has set out over
 var _next := Vector3.INF              ## the floating stone that is jumped to
 
 
@@ -30,6 +31,9 @@ func help(bot: Node, w: World, p: Player, goal: String) -> bool:
 	match goal:
 		"inkcloud.goal.brush":
 			return _rise_to(bot, w, p, w.hat.cloud.position + Vector3.UP * 0.1, w.at(w.HAT.x + 3.6, w.HAT.z + 2.4))
+		"inkcloud.goal.shiju.word":
+			if p.global_position.distance_to(w.at(-88, 9)) < 40.0 or not p.is_on_floor():
+				return _rise_to(bot, w, p, w.loose.cloud.position + Vector3.UP * 0.1, w.at(-88, 9))
 		"inkcloud.goal.mountain.start":
 			var s: InkStroke = w.strokes[w._strokes_done()]
 			var ahead := s.point(3.0) - s.point(0.0)
@@ -224,7 +228,10 @@ func _over_gap(bot: Node, w: World, p: Player) -> bool:
 		if bot._path.size() == 0:
 			continue
 		var end: Vector3 = bot._path[-1]
-		if to.distance_to(end) > from.distance_to(end):
+		var i := _step_of(bot._path, from)
+		var j := _step_of(bot._path, to)
+		# the way itself says from which side it is crossed; what is left of it may hold only one side, or none
+		if i > j if i >= 0 and j >= 0 else to.distance_to(end) > from.distance_to(end):
 			var t := from
 			from = to
 			to = t
@@ -240,15 +247,26 @@ func _over_gap(bot: Node, w: World, p: Player) -> bool:
 				Keys.bot_move = Vector2(0, 0.0 if off.length() < 0.8 and ahead else 0.4)
 				if not ahead:
 					return true
+				_across = to
 				if p._gale_wait <= 0.0:
 					bot.press("ability", 0.05, 1.0)
 				return true
-		elif p.global_position.distance_to(from) < 34.0 and d.length() < 34.0 and (p.global_position - from).dot((to - from).normalized()) > -9.0 and _next == Vector3.INF and p.global_position.y > to.y - 2.0:
+			elif d.length() < 4.0 and _across == to:
+				_across = Vector3.INF    # over it: what is flown from here on leads elsewhere
+		elif _across == to and p.global_position.distance_to(from) < 34.0 and d.length() < 34.0 and (p.global_position - from).dot((to - from).normalized()) > -9.0 and _next == Vector3.INF and p.global_position.y > to.y - 2.0:
 			var over := p.global_position - from
 			if over.y < 3.0 and Vector2(over.x, over.z).length() < 2.5 and p.velocity.y < 1.0:
 				return true         # just set down again: stand first, then call
 			return _rise_to(bot, w, p, to, from)
 	return false
+
+
+## Where on a way this stone lies, -1 when it does not.
+func _step_of(road: PackedVector3Array, stone: Vector3) -> int:
+	for n in road.size():
+		if road[n].distance_to(stone) < 3.0:
+			return n
+	return -1
 
 
 ## From one floating stone to the next, with a leap at the edge.

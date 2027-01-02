@@ -386,7 +386,7 @@ func _talk_diniang() -> void:
 			await f.say("candlestar.diniang.sister.")
 		await f.say("candlestar.diniang.after.")
 		Game.note("story", "told", Vector3.INF, 0)
-	elif Game.count("beacon") >= 3:
+	elif may_leave():
 		await f.say("candlestar.diniang.late.")
 	else:
 		await f.chat()
@@ -415,7 +415,10 @@ func _let_go() -> void:
 func _talk_chu() -> void:
 	var f: Folk = people.chu
 	if Game.has("folk", "chu"):
-		await f.chat()
+		if Game.has("story", "oil"):
+			await f.chat()
+		else:
+			await _lend_back(f)          # helped before there was any oil to carry
 	elif not Game.has("hush", "keeper"):
 		await f.say("candlestar.chu.dark.")
 	else:
@@ -428,9 +431,23 @@ func _talk_chu() -> void:
 		await f.say("candlestar.chu.fire.")
 		await _hand_on_the_light(f)
 		await f.say("candlestar.chu.thanks.")
+		if notes() > 0:
+			await f.say("candlestar.chu.notes.")
+		await _lend_back(f)
 		f.thank()
 		_take_seat(f)
 	_marks()
+
+
+## What was borrowed for the first lamp goes back with whoever is on the way round.
+func _lend_back(f: Folk) -> void:
+	var lines := Text.keys("candlestar.chu.oil.")
+	await Ui.talk(f, lines.slice(0, 3))
+	Game.note("story", "oil", Vector3.INF, 0)
+	Game.take("oil")
+	Sound.play("pickup", f.global_position)
+	Ui.toast("ui.toast.got", {thing = "@candlestar.item.oil"})
+	await Ui.talk(f, lines.slice(3))
 
 
 ## He has stood long enough.
@@ -478,8 +495,7 @@ func begin(_first: bool) -> void:
 	if Game.has("folk", "diniang") and not Game.has("story", "home"):
 		_gone = _nearest_on_trail(player.global_position)
 	_teach()
-	if Game.count("beacon") >= 3 and not Game.finished():
-		warden()
+	stir()
 
 
 func _on_marks(_kind: String, _id: String) -> void:
@@ -530,6 +546,19 @@ func goals() -> Array[Dictionary]:
 		else:
 			out.append({text = "candlestar.goal.deep", at = DEEP, done = never})
 	return out
+
+
+func request(who: String) -> Dictionary:
+	match who:
+		"diniang":
+			if Game.bag.has("lantern"):
+				return back_to(who)
+			if Game.has("story", "diniang"):
+				return {text = "candlestar.goal.stray", at = STRAY}
+		"chu":
+			if not Game.has("hush", "keeper"):
+				return {text = "candlestar.goal.chu.hush" if near(place("first_keeper"), 70.0) else "candlestar.goal.chu.way", at = shade_in("keeper")}
+	return {}
 
 
 ## The beacon to go for: one picked on the map, or else the figure somebody is in the middle of, or else the nearest.
@@ -728,7 +757,7 @@ func _nearest_on_trail(p: Vector3) -> float:
 
 ## Set down on the wick and looked into: it is the first world, very small. When all the fires burn, something stirs in its bay.
 func _look_inside() -> void:
-	var late := Game.count("beacon") >= 3 and not Game.has("story", "candle")
+	var late := may_leave() and not Game.has("story", "candle")
 	var p := player
 	var ahead := p.facing()
 	var there := p.global_position + ahead * 0.85
@@ -860,7 +889,9 @@ func warden() -> void:
 func _help_up() -> void:
 	var spot := Spot.new("ui.use.ride", 9.0)
 	spot.rank = 1
-	spot.on_use = func() -> void: await whale._climb_on(player)
+	spot.on_use = func() -> void:
+		if await set_off():
+			await whale._climb_on(player)
 	whale.seat.add_child(spot)
 	spot.position = Vector3.DOWN * 1.8
 	await whale.mounted

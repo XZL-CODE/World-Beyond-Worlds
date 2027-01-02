@@ -40,6 +40,13 @@ const LINES := {
 	"goal.gears.kindle": ["点燃齿轮坡顶的烽火", "Kindle the beacon above the gears"],
 	"goal.tree": ["去湖东的红梅树下，茧亮了", "Go to the red plum east of the lake. The cocoon is glowing"],
 	"goal.moth": ["踩着翅膀，坐到它背上", "Step over a wing and onto its back"],
+	"goal.macaque.persimmon": ["老猴想要狐狸门口那只柿子，去北边取来", "Fetch the old monkey the persimmon by the fox's door, up north"],
+	"goal.aqiao.sledge": ["对着雪橇滑板下的冰，灯按久一点", "Hold your light on the ice under the sledge"],
+	"goal.aqiao.letter": ["去湖北边的冰瀑，把冻住的信化出来", "Melt the letter out of the icefall, north of the lake"],
+	"goal.fox.lights": ["替狐狸攒十点微光", "Gather ten glimmers for the fox"],
+	"beacon.lantern": ["广场的烽火", "Square Beacon"],
+	"beacon.lake": ["冰湖的烽火", "Lake Beacon"],
+	"beacon.gears": ["齿轮坡的烽火", "Gears Beacon"],
 
 	"use.rope": ["拉绳", "Pull the rope"],
 	"use.lever": ["扳动", "Pull the lever"],
@@ -57,6 +64,7 @@ const LINES := {
 	"geng.thanks.1": ["开了。水壶还是温的。你看，根本没过多久。", "There. And the kettle's still warm. You see? No time at all."],
 	"geng.thanks.2": ["月亮不是坏了，是没人催它。底下有三样东西该响，都冻着：湖上的编钟，坡上的轮子，孩子们的灯会。", "The moon isn't broken. Nobody has hurried it, that's all. Three things down there ought to be making a noise, and they're all frozen up: the chimes, the wheels, the children's lantern night."],
 	"geng.thanks.3": ["响一样，它兴许就走一步。", "Get one going and it might take a step."],
+	"geng.thanks.4": ["早先也有个提灯的孩子问我：这儿钟停着，家里的人是不是也停着等。我说是。……我哄人的。", "There was a child with a lantern here once. If the clock's stopped, they asked, has everyone at home stopped as well? I said yes. … It wasn't true."],
 	"geng.moved.1": ["它走了。我看见了。我表都没来得及对。", "It moved. I saw it. I hadn't even time to set my watch."],
 	"geng.moved.2": ["七十年了，头一回有人让我觉得自己迟到。", "Seventy years, and that's the first time anyone's made me feel late."],
 	"geng.idle.1": ["我什么都能修，除了月亮。梯子不够长。", "I can mend anything but the moon. It's a question of ladders."],
@@ -161,6 +169,8 @@ const LINES := {
 
 	"item.persimmon": ["柿子", "A persimmon"],
 	"item.letter": ["冰里的信", "The letter from the ice"],
+	"note.1": ["钟匠说，钟停着，家里的人也停着。那我不算晚。", "The clock-maker says that while the clock stands still, so does everyone at home. Then I'm not late."],
+	"note.2": ["他说这话的时候没看我。", "He didn't look at me when he said it."],
 
 	"lamp.terrace": ["钟匠的平台", "The Clock-maker's Terrace"],
 	"lamp.stair": ["下山的石阶", "The Stair Down"],

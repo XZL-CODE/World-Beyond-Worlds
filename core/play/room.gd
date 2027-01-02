@@ -244,6 +244,11 @@ func covers(x: float, z: float, wider := 0.0) -> bool:
 	return false
 
 
+## In front of the first door.
+func door_step() -> Vector3:
+	return way_out(doors[0].spot.global_position)[-1]
+
+
 ## From in here to the doorstep, by the nearest door.
 func way_out(from: Vector3) -> PackedVector3Array:
 	var out := PackedVector3Array([from])

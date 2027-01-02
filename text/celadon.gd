@@ -37,6 +37,11 @@ const LINES := {
 	"goal.temple.kindle": ["点燃庙前的烽火", "Kindle the beacon in the temple yard"],
 	"goal.shore": ["回到北岸的渡口，鹤落在那里", "Go to the landing on the north shore. The crane has come down there"],
 	"goal.crane": ["踩着她的翅膀，坐到背上去", "Step up along her wing and onto her back"],
+	"goal.chabo.hush": ["照散茶垄里的影子", "Clear the shadows from between the rows of tea"],
+	"goal.su.shards": ["替素捡回五片掉下来的天", "Bring Su the five pieces of sky that fell down"],
+	"beacon.cloud": ["云台的烽火", "Cloud Terrace Beacon"],
+	"beacon.mill": ["水车的烽火", "Mill Beacon"],
+	"beacon.temple": ["钟庙的烽火", "Temple Beacon"],
 
 	"use.ring": ["敲钟", "Ring it"],
 	"use.call": ["叫船", "Call the boat"],
@@ -58,6 +63,7 @@ const LINES := {
 	"weiniang.there.1": ["到了。原来船载着人，吃水是这么深。我都忘了。", "Here we are. So that's how low she sits with somebody in her. I'd forgotten."],
 	"weiniang.there.2": ["要回去就敲渡口的钟，我听得见。", "Ring the bell at the landing when you want to go back. I'll hear it."],
 	"weiniang.there.3": ["路口那盏我点上了。灯亮着，才像有人到过。", "And I'll see to the lamp up there. A shore ought to look as if somebody had come."],
+	"weiniang.there.4": ["上一个坐我船的也提着灯，个子才到我腰。说过两天回来，船钱先欠着。三十年了。", "My last passenger had a lantern too, and stood about as high as my belt. Said they'd be back in a day or two, and could the fare wait. That was thirty years ago."],
 	"weiniang.idle.1": ["下雨的时候我尝过，天上的水有泥味。", "I've tasted the rain. It comes down with clay in it."],
 	"weiniang.idle.2": ["湖有名字以前我就在划了。后来人家给它起名字，也没来问我。", "I was rowing before the lake had a name. Then they gave it one. Nobody consulted me."],
 	"weiniang.idle.3": ["有些夜里水面往一边斜，就斜一点点。茶碗端起来那样。", "Some nights the whole lake leans to one side. Only a little. The way a teacup does when it's lifted."],
@@ -127,6 +133,8 @@ const LINES := {
 
 	"item.lotus": ["荷花", "A lotus"],
 	"item.shard": ["一片天青色的釉", "A shard of sky"],
+	"note.1": ["网里那只玻璃球，夜里还有一点亮。隔着湖看，已经分不出哪儿是岛了。", "At night there's still a speck of light in the glass float. From over the lake I can't make out the islands any more."],
+	"note.2": ["摆渡的问我回不回去。我说回，过两天。", "The ferrywoman asked if I was going back. I said yes, in a day or two."],
 
 	"toast.passer": ["山外头，有一队骆驼走过去", "A string of camels is going by, beyond the hills"],
 	"toast.water": ["水到下一层了", "The water has reached the next terrace"],
