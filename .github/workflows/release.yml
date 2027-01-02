@@ -1,0 +1,106 @@
+# Builds the game for the Mac and for Windows and publishes it under Releases, where the game itself looks for new versions.
+#
+# It starts when a merge into main changes tools/release/notes.md, or by hand (Actions → Release → Run workflow). The steps of a
+# release are told in docs/MAKING.md. It needs two secrets (Settings → Secrets and variables → Actions):
+#   TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD     the author's key; the public half is in core/updates.gd
+# Until everything has worked the release is a draft nobody else sees, and the games out there still find the last one.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [tools/release/notes.md]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: 4.8-stable
+  TEMPLATES: 4.8.stable
+  SIGNER: "@tauri-apps/cli@2.11.0"
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Is there something to release?
+        id: what
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          python3 tools/release/release.py check
+          v=$(python3 tools/release/release.py version)
+          echo "tag=v$v" >> "$GITHUB_OUTPUT"
+          # asked for the whole list: an answer that does not come must not look like a release that is not there
+          state=$(gh release list --limit 200 --json tagName,isDraft --jq ".[] | select(.tagName == \"v$v\") | .isDraft")
+          if [ "$state" = false ]; then
+            echo "::notice::v$v is already published and stays as it is. For a new release, raise the version."
+            echo "go=no" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          [ -n "$KEY" ] || { echo "::error::The secret TAURI_SIGNING_PRIVATE_KEY is missing (Settings → Secrets and variables → Actions)."; exit 1; }
+          echo "go=yes" >> "$GITHUB_OUTPUT"
+
+      - name: Godot and its export templates
+        if: steps.what.outputs.go == 'yes'
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot" && cd "$RUNNER_TEMP/godot"
+          from="https://github.com/godotengine/godot-builds/releases/download/$GODOT_VERSION"
+          for f in "Godot_v${GODOT_VERSION}_linux.x86_64.zip" "Godot_v${GODOT_VERSION}_export_templates.tpz" SHA512-SUMS.txt; do
+            curl -fsSL --retry 5 --retry-all-errors -o "$f" "$from/$f"
+          done
+          sha512sum --check --ignore-missing --strict SHA512-SUMS.txt
+          unzip -q "Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          to="$HOME/.local/share/godot/export_templates/$TEMPLATES"; mkdir -p "$to"
+          unzip -q -j "Godot_v${GODOT_VERSION}_export_templates.tpz" templates/macos.zip templates/windows_release_x86_64.exe templates/version.txt -d "$to"
+          [ "$(cat "$to/version.txt")" = "$TEMPLATES" ]
+          rm ./*.zip ./*.tpz
+          echo "GODOT=$PWD/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Build both packages
+        if: steps.what.outputs.go == 'yes'
+        run: tools/release/build.sh "$RUNNER_TEMP/out"
+
+      - name: The updater works
+        if: steps.what.outputs.go == 'yes'
+        run: timeout 180 "$GODOT" --headless --path . --fixed-fps 60 res://tests/updates.tscn
+
+      - name: Sign
+        if: steps.what.outputs.go == 'yes'
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          python3 tools/release/release.py manifest "$RUNNER_TEMP/out"
+          cd "$RUNNER_TEMP" && npx -y "$SIGNER" signer sign "$RUNNER_TEMP/out/manifest.json" > /dev/null
+
+      - name: Would the game believe it?
+        if: steps.what.outputs.go == 'yes'
+        run: |
+          python3 tools/release/release.py seal "$RUNNER_TEMP/out"
+          timeout 120 "$GODOT" --headless --path . res://tools/release/believe.tscn -- "$RUNNER_TEMP/out/latest.json"
+
+      - name: Upload as a draft, then publish
+        if: steps.what.outputs.go == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.what.outputs.tag }}
+        run: |
+          cd "$RUNNER_TEMP/out"
+          python3 "$GITHUB_WORKSPACE/tools/release/release.py" body > body.md
+          export GH_REPO="$GITHUB_REPOSITORY"
+          state=$(gh release list --limit 200 --json tagName,isDraft --jq ".[] | select(.tagName == \"$TAG\") | .isDraft")
+          [ "$state" != false ] || { echo "::error::$TAG has been published in the meantime."; exit 1; }
+          [ -n "$state" ] || gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "World Beyond Worlds 界外有界 $TAG" --notes-file body.md
+          gh release edit "$TAG" --draft --target "$GITHUB_SHA" --notes-file body.md
+          gh release upload "$TAG" --clobber World-Beyond-Worlds-macOS.zip World-Beyond-Worlds-Windows.exe latest.json
+          gh release edit "$TAG" --draft=false --latest

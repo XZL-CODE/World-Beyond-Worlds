@@ -26,6 +26,7 @@ func add(key: String, points := 30.0, tone := "ink", wide := 0.0) -> Choice:
 
 func clear() -> void:
 	for c in lines:
+		c.hide()                         # it takes no room any more, and is gone after this picture
 		c.queue_free()
 	lines.clear()
 	at = 0

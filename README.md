@@ -188,8 +188,30 @@ Six worlds, one inside another. Gather lights to grow stronger. When lost, **Q**
 
 ## Play
 
-You need a Mac with Apple silicon (M1 or later); for a PC, see [On Windows](#on-windows) below. The whole game is in English and in Chinese. It starts in the language of your system, and you can
-change that on the title page.
+Download it, open it, play. Everything is in the one file, and nothing else has to be installed.
+
+- **Mac** with Apple silicon (M1 or later), macOS 13 or later:
+  **[World-Beyond-Worlds-macOS.zip](https://github.com/XZL-CODE/World-Beyond-Worlds/releases/latest/download/World-Beyond-Worlds-macOS.zip)**.
+  Unzip it, drag the app into Applications and double-click it there. It is not notarised by Apple, so macOS stops it the first time: click Done (not
+  Move to Trash), go to System Settings → Privacy & Security, scroll down, click Open Anyway and enter the password of your Mac. It does not ask again.
+- **Windows** 10 or 11, 64-bit, with a graphics card whose driver knows Vulkan (those of the last ten years or so do):
+  **[World-Beyond-Worlds-Windows.exe](https://github.com/XZL-CODE/World-Beyond-Worlds/releases/latest/download/World-Beyond-Worlds-Windows.exe)**.
+  Put it in a folder of its own and double-click it. It is not signed, so a blue notice may appear: click “More info”, then “Run anyway”. It has been
+  tried under Wine, on Linux, but not yet on a real PC.
+
+All versions, and what is new in each, are under [Releases](https://github.com/XZL-CODE/World-Beyond-Worlds/releases). The whole game is in English and
+in Chinese. It starts in the language of your system, and you can change that on the title page. The first time, the title page counts up to 100 per
+cent while your graphics chip gets ready. Your progress is saved automatically.
+
+**New versions.** Once a day the game looks here for a newer version. If there is one, the title page says so, and “Update now” fetches it, checks that it
+is the one that was published, and opens it. Your journey stays. For this, and for nothing else, the game connects to the internet (to GitHub); it
+uploads nothing. You can switch the daily look off under Settings → Version and updates. Versions before 1.4.0 cannot do this yet: replace them by hand once.
+
+When you don’t know what to do: the next thing is always written at the top right. Press **Q**, and a small light flies ahead to show you the way.
+
+<details>
+<summary><b>Run it from the source, with Godot</b></summary>
+<br>
 
 1. Get the game: press the green **Code** button at the top of this page, then **Download ZIP**, and unzip it (Safari usually does that by itself).
    You get a folder whose name begins with `World-Beyond-Worlds`. If you use Terminal, you can run this instead; otherwise skip it:
@@ -211,17 +233,13 @@ change that on the title page.
    Done (not Move to Trash), go to System Settings → Privacy & Security, scroll down, click Open Anyway and enter the password of your Mac. It does
    not ask again. A Terminal window opens first, then the game. Leave both open while you play.
 
-The first start takes some patience. For about a minute you see only the Terminal window, while Godot gets the pictures and sounds ready. Then the
-title page opens and counts up to 100 per cent while your graphics chip does its part. Both happen only once. Your progress is saved automatically.
+On a Mac the first start takes some patience. For about a minute you see only the Terminal window, while Godot gets the pictures and sounds ready. Then the
+title page opens and counts up to 100 per cent while your graphics chip does its part. Both happen only once.
 
-When you don’t know what to do: the next thing is always written at the top right. Press **Q**, and a small light flies ahead to show you the way.
+On Windows the steps are the same: get the game, install [Godot for Windows](https://godotengine.org/download/windows) (the plain version, not the .NET
+one), then open Godot, import the `project.godot` of the folder, wait until it has got everything ready, and press F5.
 
-### On Windows
-
-You need 64-bit Windows 10 or 11 and a graphics card whose driver knows Vulkan, which those of the last ten years or so do. The steps are the same
-three: get the game, install [Godot for Windows](https://godotengine.org/download/windows) (the plain version, not the .NET one), then open Godot,
-import the `project.godot` of the folder, wait until it has got everything ready, and press F5. Or make one program file out of it that needs nothing
-else, `World Beyond Worlds.exe`: see “Turn it into an app” below. The program file has been tried under Wine, on Linux, but not yet on a real PC.
+</details>
 
 <details>
 <summary><b>Controls</b></summary>
@@ -248,7 +266,7 @@ else, `World Beyond Worlds.exe`: see “Turn it into an app” below. The progra
 </details>
 
 <details>
-<summary><b>Turn it into an app</b></summary>
+<summary><b>Build the app yourself</b></summary>
 <br>
 
 First install the export templates: open Godot, import the `project.godot` of this folder, and choose Editor → Manage Export Templates →
@@ -289,7 +307,7 @@ Spatial upscaling. Fine details can soften in busy scenes. Text and paper grain 
 
 Godot 4.8 takes longer over lights on Apple chips than it should (a [known bug in the engine](https://github.com/godotengine/godot/issues/126382);
 the fix is written but not released yet). The game already goes easy on lights, but a later 4.8.x is worth installing when it comes: download it
-again as in step 2 and replace the old one, or with Homebrew: `brew upgrade --cask godot`. An app you exported yourself has to be exported again.
+again as in step 2 and replace the old one, or with Homebrew: `brew upgrade --cask godot`. This is only about playing from the source: the downloaded app has its engine inside.
 
 </details>
 

@@ -727,6 +727,17 @@ func _settings() -> void:
 	for i: int in page.ROWS.size():
 		var id: String = page.ROWS[i][0]
 		var steps: Array = page.ROWS[i][1]
+		if id == "version":                                # leads to a page of its own
+			if device == "mouse":
+				await click(Vector2(page.leaf.position.x + 1190.0, page.leaf.position.y + page.TOP + i * page.STEP + 20.0))
+			else:
+				await go("right")
+			check("settings, version", _where(), "title/settings/update")
+			await until(func() -> bool: return Updates.now != Updates.Now.ASKING, 40.0)
+			Ui.page.back()
+			await pictures(3)
+			check("settings again", _where(), "title/settings")
+			continue
 		var now := func() -> Variant: return Text.lang if id == "lang" else Save.prefs[id]
 		var first: Variant = now.call()
 		var seen := {}

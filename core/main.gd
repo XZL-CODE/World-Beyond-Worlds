@@ -43,6 +43,7 @@ func _ready() -> void:
 		return
 	if DisplayServer.get_name() != "headless":
 		add_child(Diary.new())
+		Updates.greet()
 	title()
 
 
@@ -62,6 +63,7 @@ func _notification(what: int) -> void:
 static func leave(tree: SceneTree, code := 0) -> void:
 	if going > 0:
 		if Time.get_ticks_msec() - going > 400:
+			Updates.leave(true)
 			OS.kill(OS.get_process_id())
 		return
 	going = maxi(Time.get_ticks_msec(), 1)
@@ -72,9 +74,16 @@ static func leave(tree: SceneTree, code := 0) -> void:
 		var last := WorkerThreadPool.add_task(func() -> void: pass)
 		while not WorkerThreadPool.is_task_completed(last):
 			if Time.get_ticks_msec() - going > 6000:
+				Updates.leave(true)
 				OS.kill(OS.get_process_id())
 			await tree.process_frame
 		WorkerThreadPool.wait_for_task_completion(last)
+	while Updates.busy() or is_instance_valid(it) and it._job >= 0 and not WorkerThreadPool.is_task_completed(it._job):
+		if Time.get_ticks_msec() - going > 6000:
+			Updates.leave(true)
+			OS.kill(OS.get_process_id())
+		await tree.process_frame
+	Updates.leave()
 	tree.quit(code)
 
 

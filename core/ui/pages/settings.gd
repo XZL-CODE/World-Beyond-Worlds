@@ -13,10 +13,11 @@ const ROWS: Array[Array] = [
 	["fullscreen", [false, true]],
 	["calm", [false, true]],
 	["readout", [false, true]],
+	["version", ["page"]],               # leads to a page of its own
 ]
 const RANGE := {music = Vector2(0, 1), effects = Vector2(0, 1), sensitivity = Vector2(0.3, 2.0)}
 const TOP := 206.0
-const STEP := 60.0
+const STEP := 55.0
 const RIGHT := 800.0
 const LONG := 420.0
 
@@ -65,6 +66,11 @@ func _show() -> void:
 	for i in ROWS.size():
 		var id: String = ROWS[i][0]
 		var v := _values[i]
+		if id == "version":
+			v.say(Updates.version() if Updates.found.is_empty() else "%s → %s" % [Updates.version(), Updates.found.version])
+			v.position = Vector2(RIGHT, TOP + i * STEP)
+			v.size.x = LONG
+			continue
 		var now: Variant = Save.prefs[id] if id != "lang" else Text.lang
 		if (ROWS[i][1] as Array).is_empty():
 			v.say("%d" % roundi(now * 100.0))
@@ -101,7 +107,7 @@ func _draw_marks() -> void:
 			Ink.line(_marks, a, a.lerp(b, k), 4.0, Ink.INK, 0.3)
 			Ink.fill(_marks, Ink.oval(a.lerp(b, k), Vector2(5, 11)), Ink.INK)
 		else:
-			for s: float in [-1.0, 1.0]:
+			for s: float in [-1.0, 1.0] if ROWS[i][0] != "version" else [1.0]:
 				var c := Vector2(RIGHT + 6 if s < 0 else RIGHT + LONG - 6, y)
 				Ink.stroke(_marks, PackedVector2Array([c + Vector2(-s * 5, -8), c + Vector2(s * 4, 0), c + Vector2(-s * 5, 8)]), 2.2, Color(Ink.INK, 0.9 if on else 0.4))
 
@@ -109,6 +115,9 @@ func _draw_marks() -> void:
 func _change(i: int, by: int) -> void:
 	var id: String = ROWS[i][0]
 	var many: Array = ROWS[i][1]
+	if id == "version":
+		asked.emit("open", "update")
+		return
 	if many.is_empty():
 		var r: Vector2 = RANGE[id]
 		_set_to(id, clampf(snappedf(Save.prefs[id] + by * 0.1, 0.1), r.x, r.y))
@@ -134,7 +143,7 @@ func move(by: Vector2i) -> void:
 		_at = posmod(_at + by.y, ROWS.size())
 		Sound.play("ui_move")
 		_show()
-	if by.x != 0:
+	if by.x != 0 and (ROWS[_at][0] != "version" or by.x > 0):
 		_change(_at, by.x)
 
 

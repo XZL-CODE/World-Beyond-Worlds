@@ -13,6 +13,7 @@ const PAGES := {
 	title = preload("res://core/ui/pages/title.gd"), menu = preload("res://core/ui/pages/menu.gd"), map = preload("res://core/ui/pages/map.gd"),
 	help = preload("res://core/ui/pages/help.gd"), settings = preload("res://core/ui/pages/settings.gd"),
 	picture = preload("res://core/ui/pages/picture.gd"), guide = preload("res://core/ui/pages/guide.gd"),
+	update = preload("res://core/ui/pages/update.gd"),
 }
 const HANDS: Array[String] = ["use", "jump", "pulse", "menu", "map", "help", "boon", "picture", "ui_accept", "ui_cancel"]
 

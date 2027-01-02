@@ -40,6 +40,7 @@ all() {
 	for a in keys pad mouse; do echo "pages.$a 400 hands pages $a"; done
 	echo "size 400 size"
 	echo "words 200 words"
+	echo "updates 200 updates"
 	echo "leave.menu 200 leave menu"
 	echo "leave.early 200 leave early"
 }
